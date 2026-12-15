@@ -428,7 +428,11 @@ def extract_human_tz_spec_from_code(
         invariants.append("Сохранить округление `Окр(...)` числовых итогов.")
     if re.search(r"(?i)\bЦел\s*\(", clean_no_str):
         m_cel_expr = re.search(r"(?i)\b(Цел\s*\([^;]+\))", no_comm)
-        cel_hint = f" (`{re.sub(r'[А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_]*\.', '', m_cel_expr.group(1).strip())}`)" if m_cel_expr else ""
+        if m_cel_expr:
+            cleaned_cel = re.sub(r"[А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_]*\.", "", m_cel_expr.group(1).strip())
+            cel_hint = f" (`{cleaned_cel}`)"
+        else:
+            cel_hint = ""
         invariants.append(
             f"Применять целочисленное отсечение `Цел(...)`{cel_hint} к каждой подошедшей записи индивидуально перед суммированием."
         )

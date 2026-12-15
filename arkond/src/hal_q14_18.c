@@ -1,8 +1,8 @@
 /*
- * Upstream Algorithmic Attribution:
+ * Upstream Mathematical Attribution:
  *   Implements integer Q14.18 fixed-point WKV-7 DPLR recurrence based on the RWKV-7 ('Goose')
  *   architecture by Bo Peng (BlinkDL) & the RWKV Project (arXiv:2503.14456, Apache-2.0,
- *   https://github.com/BlinkDL/RWKV-LM).
+ *   https://github.com/BlinkDL/RWKV-LM). Zero float/double types, zero <math.h>.
  */
 /*
  * Wave 11 — Stand 11.5: Portable ISO C11 Deterministic `Arkon-HAL` (`Q14.18` / `INT64` Engine)
@@ -419,7 +419,9 @@ static void int_layernorm_q16(
     if (is_pow2) {
         mean_x = (p > 0) ? ashr64(sum_x + shl64(1LL, p - 1), p) : sum_x;
     } else {
-        mean_x = ashr64(sum_x * inv_d_q32 + (1LL << 31), 32);
+        int64_t sum_hi = ashr64(sum_x, 32);
+        int64_t sum_lo = sum_x & 0xFFFFFFFFLL;
+        mean_x = sum_hi * inv_d_q32 + ashr64(sum_lo * inv_d_q32 + (1LL << 31), 32);
     }
 
     int64_t max_d = 0LL;
@@ -441,7 +443,9 @@ static void int_layernorm_q16(
         int64_t bias_v = shl64(1LL, (p > 0) ? (p - 1) : 0);
         var_sc = ashr64(sq_sum + bias_v, p);
     } else {
-        var_sc = ashr64(sq_sum * inv_d_q32 + (1LL << 31), 32);
+        int64_t sq_hi = ashr64(sq_sum, 32);
+        int64_t sq_lo = sq_sum & 0xFFFFFFFFLL;
+        var_sc = sq_hi * inv_d_q32 + ashr64(sq_lo * inv_d_q32 + (1LL << 31), 32);
     }
 
     int64_t eps_sc = eps_q32;

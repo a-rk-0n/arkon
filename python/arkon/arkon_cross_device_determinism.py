@@ -1282,7 +1282,9 @@ def int_layernorm_q16_np(
         mean_x = (sum_x + (np.int64(1) << np.int64(max(p - 1, 0))) if p > 0 else sum_x) >> np.int64(p)
     else:
         inv_d_q32 = np.int64(round(Q32_ONE / d))
-        mean_x = (sum_x * inv_d_q32 + np.int64(1 << 31)) >> np.int64(32)
+        sum_hi = sum_x >> np.int64(32)
+        sum_lo = sum_x & np.int64(0xFFFFFFFF)
+        mean_x = sum_hi * inv_d_q32 + ((sum_lo * inv_d_q32 + np.int64(1 << 31)) >> np.int64(32))
 
     diff = x64 - mean_x
     # Dynamic pre-shift if `max|diff| >= 2^22` so `sum(diff^2)` never exceeds `2^56`
@@ -1296,7 +1298,9 @@ def int_layernorm_q16_np(
         var_sc = (sq_sum + (np.int64(1) << np.int64(max(p - 1, 0)))) >> np.int64(p)
     else:
         inv_d_q32 = np.int64(round(Q32_ONE / d))
-        var_sc = (sq_sum * inv_d_q32 + np.int64(1 << 31)) >> np.int64(32)
+        sq_hi = sq_sum >> np.int64(32)
+        sq_lo = sq_sum & np.int64(0xFFFFFFFF)
+        var_sc = sq_hi * inv_d_q32 + ((sq_lo * inv_d_q32 + np.int64(1 << 31)) >> np.int64(32))
 
     eps_q32 = np.int64(max(1, round(eps_float * Q32_ONE)))
     eps_sc = np.where(pre_sh > 0, np.maximum(eps_q32 >> np.int64(16), np.int64(1)), eps_q32)
@@ -1632,7 +1636,9 @@ def run_fixed_point_sequence_torch(
             mean_x = (sum_x + ((1 << max(p - 1, 0)) if p > 0 else 0)) >> p
         else:
             inv_d = int(round(Q32_ONE / d))
-            mean_x = (sum_x * inv_d + (1 << 31)) >> 32
+            sum_hi = sum_x >> 32
+            sum_lo = sum_x & 0xFFFFFFFF
+            mean_x = sum_hi * inv_d + ((sum_lo * inv_d + (1 << 31)) >> 32)
         diff = x64 - mean_x
         max_d = torch.amax(torch.abs(diff), dim=-1, keepdim=True)
         pre_sh = torch.where(max_d >= (1 << 22), torch.full_like(max_d, 8), torch.zeros_like(max_d))
@@ -1643,7 +1649,9 @@ def run_fixed_point_sequence_torch(
             var_sc = (sq_sum + (1 << max(p - 1, 0))) >> p
         else:
             inv_d = int(round(Q32_ONE / d))
-            var_sc = (sq_sum * inv_d + (1 << 31)) >> 32
+            sq_hi = sq_sum >> 32
+            sq_lo = sq_sum & 0xFFFFFFFF
+            var_sc = sq_hi * inv_d + ((sq_lo * inv_d + (1 << 31)) >> 32)
         eps_q32 = max(1, int(round(eps_f * Q32_ONE)))
         eps_sc = torch.where(pre_sh > 0, max(1, eps_q32 >> 16), eps_q32)
         inv_std = _isqrt(var_sc + eps_sc)
@@ -1894,7 +1902,9 @@ def run_fixed_point_sequence_jax(
             mean_x = (sum_x + jnp.int64((1 << max(p - 1, 0)) if p > 0 else 0)) >> jnp.int64(p)
         else:
             inv_d = jnp.int64(round(Q32_ONE / d))
-            mean_x = (sum_x * inv_d + jnp.int64(1 << 31)) >> jnp.int64(32)
+            sum_hi = sum_x >> jnp.int64(32)
+            sum_lo = sum_x & jnp.int64(0xFFFFFFFF)
+            mean_x = sum_hi * inv_d + ((sum_lo * inv_d + jnp.int64(1 << 31)) >> jnp.int64(32))
         diff = x64 - mean_x
         max_d = jnp.max(jnp.abs(diff), axis=-1, keepdims=True)
         pre_sh = jnp.where(max_d >= jnp.int64(1 << 22), jnp.int64(8), jnp.int64(0))
@@ -1905,7 +1915,9 @@ def run_fixed_point_sequence_jax(
             var_sc = (sq_sum + jnp.int64(1 << max(p - 1, 0))) >> jnp.int64(p)
         else:
             inv_d = jnp.int64(round(Q32_ONE / d))
-            var_sc = (sq_sum * inv_d + jnp.int64(1 << 31)) >> jnp.int64(32)
+            sq_hi = sq_sum >> jnp.int64(32)
+            sq_lo = sq_sum & jnp.int64(0xFFFFFFFF)
+            var_sc = sq_hi * inv_d + ((sq_lo * inv_d + jnp.int64(1 << 31)) >> jnp.int64(32))
         eps_q32 = jnp.int64(max(1, round(eps_f * Q32_ONE)))
         eps_sc = jnp.where(pre_sh > 0, jnp.int64(max(1, int(eps_q32) >> 16)), eps_q32)
         inv_std = _isqrt(var_sc + eps_sc)

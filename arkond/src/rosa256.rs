@@ -1,5 +1,5 @@
 // Upstream Algorithmic Attribution:
-//   Byte-level online suffix-automaton drafter following Bo Peng's (BlinkDL) RWKV-8 ROSA
+//   Byte-level online suffix-automaton lookup following Bo Peng's (BlinkDL) RWKV-8 ROSA
 //   (Rapid Online Suffix Automaton) concept & Ukkonen/Blumer SAM construction.
 //   Includes 929 simple 1:1 Unicode case-fold mappings (excludes multi-codepoint folds).
 //! Wave 11 — Stand 11.5: Pure Safe Rust `Alphabet-ROSA |V| = 256` Suffix Automaton

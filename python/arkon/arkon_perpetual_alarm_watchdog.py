@@ -675,8 +675,9 @@ def apply_opposite_180_operator(
         )
 
     sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Экспорт"
+    quoted_keys_1 = ", ".join(f'`"{k}"`' for k in req.required_contract_keys)
     keys_line = (
-        f"\n- Обязательные ключи контракта: {', '.join(f'`\"{k}\"`' for k in req.required_contract_keys)}"
+        f"\n- Обязательные ключи контракта: {quoted_keys_1}"
         if req.required_contract_keys
         else ""
     )
@@ -735,8 +736,9 @@ def apply_mince_backwards_a_inv_operator(
     )
 
     sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Экспорт"
+    quoted_keys_1 = ", ".join(f'`"{k}"`' for k in req.required_contract_keys)
     keys_line = (
-        f"\n- Обязательные ключи контракта: {', '.join(f'`\"{k}\"`' for k in req.required_contract_keys)}"
+        f"\n- Обязательные ключи контракта: {quoted_keys_1}"
         if req.required_contract_keys
         else ""
     )
@@ -1407,8 +1409,9 @@ class ArkonPerpetualAlarmWatchdog:
         """Builds bounded `O(1)` Mode-1 prompt (`0` chat-log accumulation!)."""
         cap = (self.s_tz.format_pinned_invariant_capsule() + "\n") if pin_tz_capsule else ""
         sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Экспорт"
+        quoted_keys_m1 = ", ".join(f'`"{k}"`' for k in req.required_contract_keys)
         keys_line = (
-            f"\n- Ключи результата: {', '.join(f'`\"{k}\"`' for k in req.required_contract_keys)}"
+            f"\n- Ключи результата: {quoted_keys_m1}"
             if req.required_contract_keys
             else ""
         )

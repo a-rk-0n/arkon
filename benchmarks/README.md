@@ -1,5 +1,6 @@
-# Reproducible Benchmarks (`Arkon v1.0.1`)
+# Reproducible Benchmarks (`Arkon v1.0.2`)
 
-- `python benchmarks/run_all.py` — executes state accounting (`16.50 MiB FP16` vs `33.00 MiB Q14.18`), `Q14.18` vs `FP64` drift, and Dual Woodbury vs Primal `4096×4096` ridge solver verification in `< 5s` on any CPU with `numpy`.
-- `benchmarks/bench_t4_gguf_eval_and_niah.py` — full `Tesla T4` GPU evaluation (`HumanEval`, `GSM8K`, `MMLU`, `Passkey NIAH` with `ROSA-256` CPU RAM accounting).
-- `benchmarks/results/v1_0_1_t4_benchmarks.json` — raw JSON output from `Tesla T4`.
+- **Fast CPU-only checks (`< 10 s`, requires only `numpy`):** `python benchmarks/run_all.py`
+- **End-to-End Real 12-Layer `RWKV7-G1d-0.1B` on Zero-Float C11 `arkond`:** `python benchmarks/demo_arkond_e2e_rwkv7_0b1.py --download`
+- **Full `Tesla T4` GPU Suite (`HumanEval-164` paired vs `Qwen2.5-7B-Instruct`, `GSM8K N=150`, `MMLU N=150`, `Passkey NIAH N=30` 4-arm ablation, fixed `num_ctx=32768` VRAM):** `python benchmarks/bench_t4_gguf_eval_and_niah.py`
+- **Committed Raw JSON Outputs:** `benchmarks/results/v1_0_2_t4_full_benchmarks.json` and `benchmarks/results/v1_0_1_t4_benchmarks.json`.

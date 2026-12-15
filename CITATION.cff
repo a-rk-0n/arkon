@@ -1,8 +1,8 @@
 cff-version: 1.2.0
-title: "Arkon: Experimental Systems Runtime, Fixed-Point Q14.18 Primitives, and Adaptation Toolkit for RWKV-7"
+title: "Arkon: Open-Source RWKV-7 Local Distribution & Experimental Q14.18 Fixed-Point / Indexing / TPU Systems Toolkit"
 message: "Science(Honesty) = Result. If you use Arkon, arkond, or our falsified-hypotheses benchmarks, please cite this software release."
 type: software
-version: "1.0.1"
+version: "1.0.2"
 date-released: "2026-12-15"
 license: Apache-2.0
 repository-code: "https://github.com/a-rk-on/arkon"

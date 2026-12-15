@@ -1,8 +1,8 @@
 {
-  "title": "Arkon v1.0.1: Experimental Systems Runtime, Fixed-Point Q14.18 Primitives, and Adaptation Toolkit for RWKV-7",
+  "title": "Arkon v1.0.2: Open-Source RWKV-7 Local Distribution & Experimental Q14.18 Fixed-Point / Indexing / TPU Systems Toolkit",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "publication_date": "2026-12-15",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Experimental systems runtime, standalone zero-crate Rust + Portable C11 Q14.18 fixed-point recurrent daemon (arkond), custom JAX Pallas TPU v5e kernels, closed-form dual Woodbury ridge-regression readout adapters, and reproducible Tesla T4 benchmarks built on top of the open-source RWKV-7 ('Goose') architecture by Bo Peng (BlinkDL) & the RWKV Project (Apache-2.0)."
+  "description": "Arkon v1.0.2: Open-source local distribution of RWKV-7 7.2B (Bo Peng / BlinkDL & RWKV Project, Apache-2.0) and experimental systems toolkit featuring the zero-crate Rust + Portable C11 Q14.18 fixed-point daemon (arkond) verified end-to-end across all 12 layers of RWKV7-G1d-0.1B, ARKQ1418 (.arkhal) weight converter, ROSA-256 byte suffix index, dual Woodbury linear readout solver, JAX Pallas TPU kernels, full HumanEval-164 paired benchmarks vs Qwen2.5-7B-Instruct, and N=30 controlled Passkey NIAH evaluations on Tesla T4."
 }

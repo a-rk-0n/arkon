@@ -1,0 +1,352 @@
+{
+  "version": "1.0.2",
+  "timestamp_utc": "2026-12-15T21:26:12Z",
+  "elapsed_sec": 4084.0,
+  "environment": {
+    "gpu_name": "Tesla T4",
+    "driver_version": "580.82.07",
+    "vram_total": "15360 MiB",
+    "ollama_version": "Ollama 0.40.22 (llama.cpp CUDA)"
+  },
+  "gguf_artifact_single_source_of_truth": {
+    "filename": "arkon2-7b2-Q4_K_M.gguf",
+    "upstream_source": "shoumenchougou/RWKV7-G1n-7.2B-GGUF (unmodified Q4_K_M of BlinkDL/rwkv7-g1 RWKV7-G1n-7.2B-20261212-ctx65536)",
+    "exact_bytes": 4579576128,
+    "exact_gib_binary": 4.265,
+    "exact_gb_decimal": 4.58,
+    "sha256": "3b69c8d284d8496b75b9f9c5ca046766059d363a9a3e6244ca183d4e233c3384"
+  },
+  "arkond_e2e_real_rwkv7_0b1": {
+    "upstream_model": "BlinkDL/rwkv7-g1 (rwkv7-g1d-0.1b-20260129-ctx8192.pth, Apache-2.0)",
+    "upstream_pth_sha256": "e10d7b1930c2644c5c6b194444774d6d82ec8212a78763493149de09aac7d83f",
+    "exported_arkhal_size_bytes": 110205760,
+    "exported_arkhal_size_mib": 105.1,
+    "exported_arkhal_sha256": "9883af74a2360f216ca55933eeb912bac63dd1a09529d7d338275f566b770038",
+    "geometry": {
+      "n_layers": 12,
+      "d_model": 768,
+      "n_head": 12,
+      "head_dim": 64,
+      "ffn_dim": 3072
+    },
+    "c11_disassembly_zero_float_verified": true,
+    "c11_disassembly_fp_instruction_count": 0,
+    "arkond_self_test": {
+      "status": "ok",
+      "mode": "self_test",
+      "casefold_pairs": 929,
+      "rosa_draft_bytes": 16,
+      "sha256_nist_ok": true,
+      "causal_cone_ok": true,
+      "elapsed_ms": 0.035
+    },
+    "bitwise_determinism_12layer_real_weights": {
+      "probe_tokens": 22,
+      "total_recurrent_state_bits": 18874368,
+      "differing_state_bits_arkond_c11_vs_python_int64": 0,
+      "differing_state_bits_dense_vs_relu2_zeroskip": 0,
+      "differing_x_out_bits_arkond_c11_vs_python_int64": 0,
+      "sha256_all_12layer_states_q18": "88e11bed29832e9c862dea94b9a2f733b4f531785883ee23bc37e8295bba8419",
+      "sha256_x_out_q16": "9330b62eabb807ad017d4772688f4be6f30c6c836b564a7f3e92ccb43772cc11",
+      "empirical_12layer_ffn_relu2_sparsity_pct": 81.27,
+      "arkond_cpu_tok_per_s": 51.15
+    },
+    "numerical_parity_vs_pytorch_fp32": {
+      "final_12layer_hidden_cosine_similarity": 0.999565,
+      "vocab_65536_logits_cosine_similarity": 0.999959,
+      "next_token_top1_agreement_pct": 95.45,
+      "next_token_top5_recall_pct": 100.0
+    },
+    "empirical_w0_decay_channel_audit": {
+      "total_channels": 9216,
+      "min_base_decay": 0.5517996,
+      "p50_base_decay": 0.98551667,
+      "p99_base_decay": 0.99973059,
+      "max_base_decay": 0.99993795,
+      "q14_18_unit_snap_threshold": 0.9999980926513672,
+      "channels_snapping_to_1_at_zero_input": 0,
+      "channels_snapping_pct": 0.0
+    },
+    "greedy_generations_arkond_vs_fp32": [
+      {
+        "prompt": "The capital of France is",
+        "arkond_int8_q14_18_output": " Paris.\n- The capital of the United States is Washington",
+        "pytorch_fp32_reference_output": " Paris.\n- The capital of the United States is Washington"
+      },
+      {
+        "prompt": "def square(x):\n    return",
+        "arkond_int8_q14_18_output": " x * x\n\n# Test the function\nprint(square",
+        "pytorch_fp32_reference_output": " x * x\n\n# Test the function\nprint(square"
+      },
+      {
+        "prompt": "1, 2, 3, 4, 5,",
+        "arkond_int8_q14_18_output": " 6, 7, 8, 9, 10, 11,",
+        "pytorch_fp32_reference_output": " 6, 7, 8, 9, 10, 11,"
+      },
+      {
+        "prompt": "Water freezes at 0 degrees",
+        "arkond_int8_q14_18_output": " Celsius and boils at 100 degrees Celsius.\n-",
+        "pytorch_fp32_reference_output": " Celsius and boils at 100 degrees Celsius.\n-"
+      }
+    ]
+  },
+  "llama_cpp_allocator_audit": {
+    "parallel_4_slots": {
+      "matched_llama_cpp_allocator_lines": [
+        "0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false OLLAMA_VULKAN:true ROCR_VISIBLE_DEVICES: http_proxy: https_proxy: no_proxy:]\"",
+        "load_tensors:        CUDA0 model buffer size =  4156.06 MiB",
+        "llama_memory_recurrent:      CUDA0 RS buffer size =   132.00 MiB",
+        "llama_memory_recurrent: size =  132.00 MiB (     4 cells,  32 layers,  4 seqs  0 rs_seq), R (f32):    4.00 MiB, S (f32):  128.00 MiB, P (f32):    0.00 MiB",
+        "sched_reserve:      CUDA0 compute buffer size =   292.51 MiB",
+        "sched_reserve:  CUDA_Host compute buffer size =    64.02 MiB",
+        "srv        update:  - cache state: 0 prompts, 0.000 MiB (limits: 8192.000 MiB, 16384 tokens, 8589934592 est)"
+      ]
+    },
+    "single_slot_32k": {
+      "matched_llama_cpp_allocator_lines": [
+        "0.0.0:* https://0.0.0.0:* app://* file://* tauri://* vscode-webview://* vscode-file://*] OLLAMA_REMOTES:[ollama.com] OLLAMA_SCHED_SPREAD:false OLLAMA_VULKAN:true ROCR_VISIBLE_DEVICES: http_proxy: https_proxy: no_proxy:]\"",
+        "load_tensors:        CUDA0 model buffer size =  4156.06 MiB",
+        "llama_memory_recurrent:      CUDA0 RS buffer size =    33.00 MiB",
+        "llama_memory_recurrent: size =   33.00 MiB (     1 cells,  32 layers,  1 seqs  0 rs_seq), R (f32):    1.00 MiB, S (f32):   32.00 MiB, P (f32):    0.00 MiB",
+        "sched_reserve:      CUDA0 compute buffer size =   289.51 MiB",
+        "sched_reserve:  CUDA_Host compute buffer size =    64.02 MiB",
+        "srv        update:  - cache state: 0 prompts, 0.000 MiB (limits: 8192.000 MiB, 32768 tokens, 8589934592 est)",
+        "srv   prompt_save:  - saving prompt with length 630, total state size = 33.001 MiB (draft: 0.000 MiB)",
+        "srv        update:  - cache state: 1 prompts, 66.002 MiB (limits: 8192.000 MiB, 32768 tokens, 78194 est)",
+        "ot   operator(): id  0 | task 121 | forcing full prompt re-processing due to lack of cache data (likely due to SWA or hybrid/recurrent memory, see https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)",
+        "srv   prompt_save:  - saving prompt with length 2280, total state size = 33.001 MiB (draft: 0.000 MiB)",
+        "srv        update:  - cache state: 2 prompts, 165.004 MiB (limits: 8192.000 MiB, 32768 tokens, 144473 est)",
+        "ot   operator(): id  0 | task 244 | forcing full prompt re-processing due to lack of cache data (likely due to SWA or hybrid/recurrent memory, see https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)",
+        "srv   prompt_save:  - saving prompt with length 9070, total state size = 33.001 MiB (draft: 0.000 MiB)",
+        "srv        update:  - cache state: 3 prompts, 264.006 MiB (limits: 8192.000 MiB, 32768 tokens, 371734 est)",
+        "ot   operator(): id  0 | task 391 | forcing full prompt re-processing due to lack of cache data (likely due to SWA or hybrid/recurrent memory, see https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)",
+        "srv   prompt_save:  - saving prompt with length 17999, total state size = 33.001 MiB (draft: 0.000 MiB)",
+        "srv        update:  - cache state: 4 prompts, 363.008 MiB (limits: 8192.000 MiB, 32768 tokens, 676535 est)",
+        "ot   operator(): id  0 | task 556 | forcing full prompt re-processing due to lack of cache data (likely due to SWA or hybrid/recurrent memory, see https://github.com/ggml-org/llama.cpp/pull/13194#issuecomment-2868343055)",
+        "load_tensors:        CUDA0 model buffer size =  4156.06 MiB",
+        "llama_memory_recurrent:      CUDA0 RS buffer size =    33.00 MiB",
+        "llama_memory_recurrent: size =   33.00 MiB (     1 cells,  32 layers,  1 seqs  0 rs_seq), R (f32):    1.00 MiB, S (f32):   32.00 MiB, P (f32):    0.00 MiB",
+        "sched_reserve:      CUDA0 compute buffer size =   145.25 MiB",
+        "sched_reserve:  CUDA_Host compute buffer size =    32.01 MiB",
+        "srv        update:  - cache state: 0 prompts, 0.000 MiB (limits: 8192.000 MiB, 2048 tokens, 8589934592 est)"
+      ]
+    }
+  },
+  "full_humaneval_164_paired": {
+    "rwkv7_g1n_7b2_q4_k_m": {
+      "n": 164,
+      "passed": 107,
+      "pass_at_1_pct": 65.24,
+      "wilson_95_ci_pct": [
+        57.68,
+        72.11
+      ],
+      "median_decode_tok_s": 17.44
+    },
+    "qwen2_5_7b_instruct_q4_k_m": {
+      "n": 164,
+      "passed": 126,
+      "pass_at_1_pct": 76.83,
+      "wilson_95_ci_pct": [
+        69.8,
+        82.63
+      ],
+      "median_decode_tok_s": 19.11
+    },
+    "paired_mcnemar": {
+      "rwkv_only_solved": 10,
+      "qwen_only_solved": 29,
+      "two_sided_exact_p_value": 0.0033778479119064286
+    }
+  },
+  "gsm8k_random150_seed20261215": {
+    "n": 150,
+    "correct": 115,
+    "exact_match_pct": 76.67,
+    "wilson_95_ci_pct": [
+      69.28,
+      82.72
+    ],
+    "sample_seed": 20261215,
+    "first_10_indices": [
+      1,
+      12,
+      23,
+      48,
+      52,
+      67,
+      82,
+      86,
+      92,
+      97
+    ]
+  },
+  "mmlu_10subjects_n150": {
+    "n": 150,
+    "correct": 82,
+    "accuracy_pct": 54.67,
+    "wilson_95_ci_pct": [
+      46.68,
+      62.42
+    ],
+    "subjects": [
+      "high_school_computer_science",
+      "college_mathematics",
+      "machine_learning",
+      "logical_fallacies",
+      "high_school_physics",
+      "world_religions",
+      "high_school_macroeconomics",
+      "professional_law",
+      "clinical_knowledge",
+      "high_school_european_history"
+    ]
+  },
+  "system_prefix_ablation_n50": {
+    "clean_empty_system_n50": {
+      "n": 50,
+      "correct": 24,
+      "accuracy_pct": 48.0,
+      "wilson_95_ci_pct": [
+        34.8,
+        61.49
+      ]
+    },
+    "forced_system_prefix_n50": {
+      "n": 50,
+      "correct": 25,
+      "accuracy_pct": 50.0,
+      "wilson_95_ci_pct": [
+        36.64,
+        63.36
+      ]
+    }
+  },
+  "vram_scaling_and_niah_n30": {
+    "fixed_num_ctx_32768_scaling": [
+      {
+        "context_tokens": 512,
+        "fixed_num_ctx": 32768,
+        "rwkv7_vram_mib": 4645,
+        "prefill_tok_s_median": 9331.2,
+        "decode_tok_s_median": 33.69,
+        "decode_tok_s_min": 33.66,
+        "decode_tok_s_max": 33.71
+      },
+      {
+        "context_tokens": 2048,
+        "fixed_num_ctx": 32768,
+        "rwkv7_vram_mib": 4655,
+        "prefill_tok_s_median": 30863.3,
+        "decode_tok_s_median": 32.99,
+        "decode_tok_s_min": 32.96,
+        "decode_tok_s_max": 33.49
+      },
+      {
+        "context_tokens": 8192,
+        "fixed_num_ctx": 32768,
+        "rwkv7_vram_mib": 4683,
+        "prefill_tok_s_median": 124508.6,
+        "decode_tok_s_median": 32.73,
+        "decode_tok_s_min": 32.52,
+        "decode_tok_s_max": 33.07
+      },
+      {
+        "context_tokens": 16384,
+        "fixed_num_ctx": 32768,
+        "rwkv7_vram_mib": 4683,
+        "prefill_tok_s_median": 238990.4,
+        "decode_tok_s_median": 34.17,
+        "decode_tok_s_min": 33.97,
+        "decode_tok_s_max": 34.24
+      },
+      {
+        "context_tokens": 32768,
+        "fixed_num_ctx": 32768,
+        "rwkv7_vram_mib": 4683,
+        "prefill_tok_s_median": 128201.4,
+        "decode_tok_s_median": 34.4,
+        "decode_tok_s_min": 34.28,
+        "decode_tok_s_max": 34.51
+      }
+    ],
+    "kv_cache_vram_contrast_single_slot": {
+      "rwkv7_g1n_7b2_q4_k_m_vram_at_32k_ctx_mib": 4683,
+      "rwkv7_g1n_7b2_vram_delta_512_to_32768_tokens_mib": 38,
+      "qwen2_5_7b_instruct_q4_k_m_vram_at_4k_ctx_mib": 4663,
+      "qwen2_5_7b_instruct_q4_k_m_vram_at_32k_ctx_mib": 6431,
+      "qwen2_5_7b_kv_cache_vram_growth_4k_to_32k_mib": 1768
+    },
+    "passkey_niah_16384_n30_controlled_ablation": {
+      "context_tokens": 16384,
+      "n_independent_trials": 30,
+      "depths_tested": [
+        0.1,
+        0.3,
+        0.5,
+        0.7,
+        0.9
+      ],
+      "arm1_plain_rwkv7_model_only": {
+        "hits": 30,
+        "recall_pct": 100.0,
+        "wilson_95_ci_pct": [
+          88.65,
+          100.0
+        ]
+      },
+      "arm2_system_rag_rosa256_plus_rwkv7": {
+        "protocol": "ROSA-256 O(|query|) longest-anchor span retrieval in Host CPU RAM -> span passed to RWKV-7 -> RWKV-7 generates answer",
+        "hits": 30,
+        "recall_pct": 100.0,
+        "wilson_95_ci_pct": [
+          88.65,
+          100.0
+        ],
+        "median_query_lookup_us": 56.69,
+        "median_automaton_states": 159602,
+        "median_packed_c_index_kib": 2658.1
+      },
+      "arm3_naive_substring_scan_control": {
+        "hits": 30,
+        "recall_pct": 100.0,
+        "median_linear_scan_us": 19.67,
+        "note": "Exact substring scan matches structured prefix accuracy at O(N) per query vs O(|query|) indexed walk in ROSA-256"
+      },
+      "arm4_paraphrased_query_boundary_control": {
+        "rosa256_anchor_contains_key_hits": 0,
+        "rosa256_anchor_contains_key_pct": 0.0,
+        "plain_rwkv7_n10_probe_hits": 8,
+        "note": "Honest boundary: without lexical overlap near the target key, byte-level suffix lookup does not replace semantic embedding retrieval"
+      },
+      "paired_mcnemar_arm2_vs_arm1": {
+        "plain_only_wins": 0,
+        "rosa_rag_only_wins": 0,
+        "two_sided_exact_p_value": 1.0
+      }
+    }
+  },
+  "real_unedited_user_dialogues": [
+    {
+      "id": "ru_contract",
+      "user": "Объясни простыми словами пункт договора и выдели главные риски для арендатора: «Арендодатель вправе в одностороннем внесудебном порядке изменять размер арендной платы не чаще одного раза в квартал, уведомив Арендатора за 5 календарных дней; при расторжении договора по инициативе Арендатора обеспечительный платёж не возвращается».",
+      "assistant_unedited": "Простыми словами:\n\n**Арендодатель** — это человек или компания, которая даёт в аренду помещение. **Арендатор** — это человек или компания, которая его арендует.\n\nВ договоре есть два важных пункта:\n\n1. **О плате за аренду**  \n   Арендодатель может сам, без суда, изменить размер арендной платы не чаще одного раза в квартал. Но он обязан за 5 календарных дней предупредить Арендатора.  \n   *Главный риск для Арендатора:* плата может резко вырасти, и Арендатор об этом может не узнать вовремя.\n\n2. **О возврате обеспечительного платежа**  \n   Если Арендатор расторгает договор по своей инициативе, то обеспечительный платеж — то есть залог или депозит — не возвращается.  \n   *Главный риск для Арендатора:* если он уходит из аренды, он может потерять часть денег, которые уже внес.\n\nИтог: главный риск — неожиданное увеличение арендной платы и потеря обеспечительного платежа при расторжении",
+      "eval_tokens": 320,
+      "decode_tok_s": 33.8
+    },
+    {
+      "id": "py_bugfix",
+      "user": "Найди ошибку в этой функции Python и покажи исправленный вариант:\ndef add_item(item, bucket=[]):\n    bucket.append(item)\n    return bucket",
+      "assistant_unedited": "Ошибка в функции `add_item` заключается в использовании **по умолчанию** для аргумента `bucket`. В Python по умолчанию аргументы функций инициализируются **при каждом вызове**, а не один раз при определении функции. Поэтому при вызове `add_item('a')` создаётся новый пустой список, и результат будет `['a']`, а не `['a', 'b']`.\n**Исправленный вариант:**\n```python\ndef add_item(item, bucket=None):\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket\n```\n**Пример использования:**\n```python\nprint(add_item('a'))  # ['a']\nprint(add_item('b'))  # ['b']\nprint(add_item('c', ['a', 'b']))  # ['a', 'b', 'c']\n```\n**Альтернативный вариант** (если нужно, чтобы список не создавался при каждом вызове, но сохранялся между вызовами):\n```python\ndef add_item(item, bucket=None):\n    if bucket is None:\n        bucket = []\n    bucket.append(item)\n    return bucket\n```\n**Важно:**",
+      "eval_tokens": 320,
+      "decode_tok_s": 33.02
+    },
+    {
+      "id": "ru_weekly_plan",
+      "user": "Преврати мои сырые заметки в короткий список задач на неделю по приоритетам: «отправить акт клиенту до среды, купить SSD для резервной копии, проверить отчёт за ноябрь, позвонить стоматологу, обновить пароль почты».",
+      "assistant_unedited": "Вот список задач на неделю по приоритетам:\n\n1. **Высокий приоритет** — Отправить акт клиенту до среды.\n2. **Высокий приоритет** — Купить SSD для резервной копии.\n3. **Высокий приоритет** — Проверить отчёт за ноябрь.\n4. **Средний приоритет** — Позвонить стоматологу.\n5. **Низкий приоритет** — Обновить пароль почты.\n\nЕсли нужно, могу переформулировать это в рабочий чек-лист или распределить по дням недели.",
+      "eval_tokens": 160,
+      "decode_tok_s": 32.59
+    }
+  ]
+}
