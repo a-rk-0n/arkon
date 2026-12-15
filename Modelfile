@@ -1,0 +1,14 @@
+FROM ./arkon2-7b2-Q4_K_M.gguf
+
+# Native RWKV7-G1n (Bo Peng / BlinkDL, Apache-2.0) turn template without forced system prompt bloat
+TEMPLATE """{{ if .System }}System✿{{ .System }}✿
+{{ end }}{{ range .Messages }}{{ if eq .Role "user" }}User✿{{ .Content }}✿
+{{ else if eq .Role "assistant" }}Bot✿{{ .Content }}✿
+{{ end }}{{ end }}Bot✿<think></think>"""
+
+PARAMETER temperature 0.4
+PARAMETER top_p 0.85
+PARAMETER repeat_penalty 1.08
+PARAMETER stop "✿"
+PARAMETER stop "User✿"
+PARAMETER num_ctx 16384

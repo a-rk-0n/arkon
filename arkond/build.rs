@@ -1,0 +1,142 @@
+use std::env;
+use std::path::PathBuf;
+use std::process::Command;
+
+fn tool_works(bin: &str, flag: &str) -> bool {
+    Command::new(bin)
+        .arg(flag)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+fn pick_compiler() -> String {
+    if let Ok(cc) = env::var("CC") {
+        let trimmed = cc.trim();
+        if !trimmed.is_empty() && tool_works(trimmed, "--version") {
+            return trimmed.to_string();
+        }
+    }
+    for cand in ["gcc", "clang", "cc"] {
+        if tool_works(cand, "--version") {
+            return cand.to_string();
+        }
+    }
+    panic!("No C11 compiler (gcc / clang / cc) found in PATH for building hal_q14_18.c");
+}
+
+fn pick_archiver() -> String {
+    if let Ok(ar) = env::var("AR") {
+        let trimmed = ar.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    for cand in ["ar", "llvm-ar", "x86_64-linux-gnu-ar"] {
+        if tool_works(cand, "--version") || Command::new(cand).arg("-V").output().is_ok() {
+            return cand.to_string();
+        }
+    }
+    "ar".to_string()
+}
+
+fn main() {
+    println!("cargo:rerun-if-changed=src/hal_q14_18.c");
+    println!("cargo:rerun-if-changed=build.rs");
+
+    let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
+    let target_arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
+    let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+
+    let cc = pick_compiler();
+    let ar = pick_archiver();
+    let src_c = PathBuf::from("src").join("hal_q14_18.c");
+    let obj_path = out_dir.join("hal_q14_18.o");
+    let lib_path = out_dir.join("libarkon_hal_q14_18.a");
+
+    let mut flag_sets: Vec<Vec<&str>> = Vec::new();
+    if target_arch == "x86_64" {
+        flag_sets.push(vec![
+            "-O3",
+            "-std=c11",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=x86-64-v3",
+            "-Wall",
+            "-Wextra",
+        ]);
+        flag_sets.push(vec![
+            "-O3",
+            "-std=c11",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-mavx2",
+            "-Wall",
+            "-Wextra",
+        ]);
+    } else if target_arch == "aarch64" {
+        flag_sets.push(vec![
+            "-O3",
+            "-std=c11",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-Wall",
+            "-Wextra",
+        ]);
+    }
+    flag_sets.push(vec!["-O3", "-std=c11", "-fno-fast-math", "-Wall", "-Wextra"]);
+
+    let mut compiled = false;
+    let mut last_err = String::new();
+    for flags in &flag_sets {
+        let mut cmd = Command::new(&cc);
+        for f in flags {
+            cmd.arg(f);
+        }
+        if target_os != "windows" {
+            cmd.arg("-fPIC");
+        }
+        cmd.arg("-c")
+            .arg(&src_c)
+            .arg("-o")
+            .arg(&obj_path);
+        match cmd.output() {
+            Ok(out) if out.status.success() => {
+                compiled = true;
+                break;
+            }
+            Ok(out) => {
+                last_err = format!(
+                    "status={} stderr={}",
+                    out.status,
+                    String::from_utf8_lossy(&out.stderr)
+                );
+            }
+            Err(e) => {
+                last_err = format!("spawn error: {}", e);
+            }
+        }
+    }
+    if !compiled {
+        panic!("Failed to compile src/hal_q14_18.c with {}: {}", cc, last_err);
+    }
+
+    if lib_path.exists() {
+        let _ = std::fs::remove_file(&lib_path);
+    }
+    let ar_out = Command::new(&ar)
+        .arg("crs")
+        .arg(&lib_path)
+        .arg(&obj_path)
+        .output()
+        .expect("Failed to invoke archiver `ar`");
+    if !ar_out.status.success() {
+        panic!(
+            "Failed to archive libarkon_hal_q14_18.a: {}",
+            String::from_utf8_lossy(&ar_out.stderr)
+        );
+    }
+
+    println!("cargo:rustc-link-search=native={}", out_dir.display());
+    println!("cargo:rustc-link-lib=static=arkon_hal_q14_18");
+}

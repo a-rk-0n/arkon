@@ -1,0 +1,14 @@
+{
+  "title": "Arkon v1.0.1: Experimental Systems Runtime, Fixed-Point Q14.18 Primitives, and Adaptation Toolkit for RWKV-7",
+  "upload_type": "software",
+  "license": "Apache-2.0",
+  "version": "1.0.1",
+  "publication_date": "2026-12-15",
+  "creators": [
+    {
+      "name": "Mantush, Mike",
+      "orcid": "0009-0004-8539-6661"
+    }
+  ],
+  "description": "Experimental systems runtime, standalone zero-crate Rust + Portable C11 Q14.18 fixed-point recurrent daemon (arkond), custom JAX Pallas TPU v5e kernels, closed-form dual Woodbury ridge-regression readout adapters, and reproducible Tesla T4 benchmarks built on top of the open-source RWKV-7 ('Goose') architecture by Bo Peng (BlinkDL) & the RWKV Project (Apache-2.0)."
+}

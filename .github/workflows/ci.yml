@@ -1,0 +1,31 @@
+name: Arkon Cross-ISA (x86_64 + ARM64) Q14.18 & Python CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-cross-isa-q14-18:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build zero-crate arkond & verify deterministic Q14.18 self-test
+        working-directory: arkond
+        run: |
+          uname -m
+          cargo build --release
+          ./target/release/arkond --self-test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify Python package import & Cross-ISA Q14.18 golden SHA-256 (e152f7e001e341a8...)
+        run: |
+          python -m pip install numpy
+          PYTHONPATH=python python -c "import arkon; print('Exported symbols:', len(arkon.__all__)); assert len(arkon.__all__) >= 270"
+          python benchmarks/bench_state_and_params.py
+          python benchmarks/bench_q14_numerics_and_woodbury.py --steps 4096 --assert-golden e152f7e001e341a8ab15033c4cab1dae9247ab38d14c170dfa0a9f6947b84f89

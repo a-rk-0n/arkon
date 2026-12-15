@@ -1,0 +1,25 @@
+Arkon Toolkit & Runtime (https://github.com/a-rk-on/arkon)
+Copyright 2026 Mike Mantush & Arkon Contributors
+Licensed under the Apache License, Version 2.0.
+
+================================================================================
+THIRD-PARTY UPSTREAM ATTRIBUTIONS & NOTICES
+================================================================================
+
+1. RWKV-7 ("Goose") Architecture & Pretrained Foundation Weights (`RWKV7-G1n-7.2B`)
+   Copyright (c) Bo Peng (BlinkDL) and the RWKV Project Contributors
+   License: Apache License, Version 2.0
+   Paper:   "RWKV-7 'Goose' with Expressive Dynamic State Evolution" (Peng et al., 2025, https://arxiv.org/abs/2503.14456)
+   Source:  https://github.com/BlinkDL/RWKV-LM
+   Weights: https://huggingface.co/BlinkDL/rwkv7-g1 (`RWKV7-G1n-7.2B-20261212-ctx65536`)
+   GGUF:    https://huggingface.co/shoumenchougou/RWKV7-G1n-7.2B-GGUF (`Q4_K_M`, SHA-256: 3b69c8d284d8496b75b9f9c5ca046766059d363a9a3e6244ca183d4e233c3384)
+
+   Note: `arkon2-7b2-Q4_K_M.gguf` distributed via Hugging Face (`a-rk-on/arkon`) and Ollama (`a-rk-on/arkon`)
+   contains the unmodified `Q4_K_M` quantized weights of `RWKV7-G1n-7.2B-20261212-ctx65536`. Arkon did not
+   pretrain this foundation model.
+
+2. Rapid Online Suffix Automaton (`ROSA`) & Suffix-Automaton Speculative Drafting
+   Algorithmic credit:
+   - Bo Peng (BlinkDL), RWKV-8 `ROSA` (Rapid Online Suffix Automaton) concept discussions (RWKV-LM).
+   - Ukkonen (1995) / Blumer et al. (1985) online suffix automaton construction & SAM-Decoding literature.
+   Implementation in `arkond/src/rosa256.rs` and `python/arkon/` is written from scratch under Apache-2.0.

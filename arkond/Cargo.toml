@@ -1,0 +1,31 @@
+[package]
+name = "arkond"
+version = "1.0.1"
+edition = "2021"
+description = "Standalone Rust + Portable C11 Q14.18 fixed-point recurrent micro-daemon and ROSA-256 drafter for RWKV-7 primitives (0 external crates)."
+license = "Apache-2.0"
+repository = "https://github.com/a-rk-on/arkon"
+homepage = "https://a-rk-on.github.io"
+readme = "README.md"
+build = "build.rs"
+keywords = ["rwkv", "recurrent", "fixed-point", "deterministic", "no-kv-cache"]
+categories = ["command-line-utilities", "science", "mathematics"]
+
+[lib]
+name = "arkon"
+path = "src/lib.rs"
+
+[[bin]]
+name = "arkond"
+path = "src/main.rs"
+
+[dependencies]
+
+[build-dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

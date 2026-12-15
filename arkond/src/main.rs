@@ -1,0 +1,1835 @@
+//! Wave 11 — Stand 11.5: `arkond` Standalone Native `Rust + Portable C11 Q14.18` Micro-Daemon & CLI
+//! (`< 15 MiB` Stripped Binary, `0` External Crates, `0` Python/PyTorch/JAX Dependencies, `< 25 ms` Cold Boot).
+
+extern crate arkon;
+mod arkdb_arena;
+mod rosa256;
+
+use arkdb_arena::{
+    align64, bytes_to_hex, compute_arkhal_checksum64, filter_arkdb_v3_causal_cone, is_ptr_aligned64,
+    json_escape, json_extract_i64, json_extract_i64_array, json_extract_string,
+    normalize_branch_lineage, read_linux_vm_rss_mib, sha256_hex, write_arkhal_header_bytes,
+    ArkdbV3Episode, ArkonMmapArena, RawFileMmap, Sha256Hasher,
+    ARKHAL_DTYPE_FLOAT16, ARKHAL_KIND_ARKDB, ARKHAL_KIND_ARKPLUG, DEFAULT_ARENA_BUDGET_BYTES,
+};
+use rosa256::{
+    casefold_bijective_vec, is_valid_utf8_rfc3629, AlphabetRosa256,
+    CASEFOLD_TOTAL_BIJECTIVE_PAIRS,
+};
+use std::env;
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+
+// ============================================================================
+// 1. `extern "C"` FFI Bindings to `libarkon_hal_q14_18.a` (`src/hal_q14_18.c`)
+// ============================================================================
+
+pub const ARKON_SKIP_DENSE: i32 = 0;
+pub const ARKON_SKIP_RELU2_EXACT: i32 = 1;
+
+pub const ARKON_STATE_OP_RESET: i32 = 0;
+pub const ARKON_STATE_OP_EXPORT_Q18: i32 = 1;
+pub const ARKON_STATE_OP_IMPORT_Q18: i32 = 2;
+pub const ARKON_STATE_OP_SNAPSHOT_SAVE: i32 = 3;
+pub const ARKON_STATE_OP_SNAPSHOT_ROLLBACK: i32 = 4;
+pub const ARKON_STATE_OP_SHERMAN_MORRISON_UNREAD: i32 = 5;
+pub const ARKON_STATE_OP_FREE: i32 = 6;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ArkonQ1418LayerParams {
+    pub layer_idx: i32,
+    pub is_l0: i32,
+    pub d_model: i32,
+    pub c_att: i32,
+    pub n_head: i32,
+    pub ffn_dim: i32,
+    pub lora_rank_w: i32,
+    pub lora_rank_a: i32,
+    pub lora_rank_g: i32,
+    pub lora_rank_v: i32,
+    pub has_miss: i32,
+    pub miss_rank: i32,
+
+    pub ln1_w_q16: *const i32,
+    pub ln1_b_q16: *const i32,
+    pub ln2_w_q16: *const i32,
+    pub ln2_b_q16: *const i32,
+
+    pub x_r_q16: *const i32,
+    pub x_w_q16: *const i32,
+    pub x_k_q16: *const i32,
+    pub x_v_q16: *const i32,
+    pub x_a_q16: *const i32,
+    pub x_g_q16: *const i32,
+    pub ffn_x_k_q16: *const i32,
+
+    pub w0_eff_q16: *const i32,
+    pub a0_eff_q16: *const i32,
+    pub slow_k_mult_q16: *const i32,
+    pub k_k_q16: *const i32,
+    pub k_a_q16: *const i32,
+    pub r_k_q16: *const i32,
+    pub ln_x_w_q16: *const i32,
+    pub ln_x_b_q16: *const i32,
+    pub v0_q16: *const i32,
+
+    pub w_r_i8: *const i8,
+    pub w_r_mult_q24: *const i64,
+    pub w_r_rshift: *const i64,
+    pub w_k_i8: *const i8,
+    pub w_k_mult_q24: *const i64,
+    pub w_k_rshift: *const i64,
+    pub w_v_i8: *const i8,
+    pub w_v_mult_q24: *const i64,
+    pub w_v_rshift: *const i64,
+    pub w_o_i8: *const i8,
+    pub w_o_mult_q24: *const i64,
+    pub w_o_rshift: *const i64,
+    pub w_fk_i8: *const i8,
+    pub w_fk_mult_q24: *const i64,
+    pub w_fk_rshift: *const i64,
+    pub w_fv_i8: *const i8,
+    pub w_fv_mult_q24: *const i64,
+    pub w_fv_rshift: *const i64,
+
+    pub mb_r_hi_i8: *const i8,
+    pub mb_r_lo_i8: *const i8,
+    pub mb_r_mult_q24: *const i64,
+    pub mb_r_rshift: *const i64,
+    pub mb_k_hi_i8: *const i8,
+    pub mb_k_lo_i8: *const i8,
+    pub mb_k_mult_q24: *const i64,
+    pub mb_k_rshift: *const i64,
+    pub mb_v_hi_i8: *const i8,
+    pub mb_v_lo_i8: *const i8,
+    pub mb_v_mult_q24: *const i64,
+    pub mb_v_rshift: *const i64,
+    pub mb_o_hi_i8: *const i8,
+    pub mb_o_lo_i8: *const i8,
+    pub mb_o_mult_q24: *const i64,
+    pub mb_o_rshift: *const i64,
+    pub mb_fk_hi_i8: *const i8,
+    pub mb_fk_lo_i8: *const i8,
+    pub mb_fk_mult_q24: *const i64,
+    pub mb_fk_rshift: *const i64,
+    pub mb_fv_hi_i8: *const i8,
+    pub mb_fv_lo_i8: *const i8,
+    pub mb_fv_mult_q24: *const i64,
+    pub mb_fv_rshift: *const i64,
+
+    pub w1_hi_i8: *const i8,
+    pub w1_lo_i8: *const i8,
+    pub w1_mult_q24: *const i64,
+    pub w1_rshift: *const i64,
+    pub w2_hi_i8: *const i8,
+    pub w2_lo_i8: *const i8,
+    pub w2_mult_q24: *const i64,
+    pub w2_rshift: *const i64,
+    pub a1_hi_i8: *const i8,
+    pub a1_lo_i8: *const i8,
+    pub a1_mult_q24: *const i64,
+    pub a1_rshift: *const i64,
+    pub a2_hi_i8: *const i8,
+    pub a2_lo_i8: *const i8,
+    pub a2_mult_q24: *const i64,
+    pub a2_rshift: *const i64,
+    pub g1_hi_i8: *const i8,
+    pub g1_lo_i8: *const i8,
+    pub g1_mult_q24: *const i64,
+    pub g1_rshift: *const i64,
+    pub g2_hi_i8: *const i8,
+    pub g2_lo_i8: *const i8,
+    pub g2_mult_q24: *const i64,
+    pub g2_rshift: *const i64,
+    pub v1_hi_i8: *const i8,
+    pub v1_lo_i8: *const i8,
+    pub v1_mult_q24: *const i64,
+    pub v1_rshift: *const i64,
+    pub v2_hi_i8: *const i8,
+    pub v2_lo_i8: *const i8,
+    pub v2_mult_q24: *const i64,
+    pub v2_rshift: *const i64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct ArkonHalQ1418Stats {
+    pub active_ffn_rows: i32,
+    pub total_ffn_rows: i32,
+    pub skipped_ffn_rows: i32,
+    pub bound_plug_rank: i32,
+    pub bytes_read_wval: i64,
+    pub step_count: i64,
+}
+
+extern "C" {
+    fn arkon_inv_sqrt_q32_to_q24(v_in: i64) -> i64;
+    fn arkon_exp_neg_q16_to_q24(u_in: i64) -> i64;
+    fn arkon_sigmoid_q16(x: i64) -> i32;
+    fn arkon_tanh_q16(x: i64) -> i32;
+    fn arkon_softplus_q16(z: i64) -> i32;
+    fn arkon_wkv7_decay_from_w_q24(w_q16: i32) -> i64;
+    fn arkon_hal_bf16_u16_to_q16(in_bf16: *const u16, out_q16: *mut i32, n: usize);
+
+    fn arkon_hal_load_base(layer_slot: i32, params: *const ArkonQ1418LayerParams) -> i32;
+    fn arkon_hal_bind_adapter_mmap(
+        layer_slot: i32,
+        plug_rank: i32,
+        plug_pfv_fp16_aligned64: *const u16,
+        plug_gate_q16: i32,
+    ) -> i32;
+    fn arkon_hal_step_q14_18(
+        layer_slot: i32,
+        x_in_q16: *const i64,
+        v_first_in_q16: *const i64,
+        x_out_q16: *mut i64,
+        v_first_out_q16: *mut i64,
+        skip_mode: i32,
+        stats_out: *mut ArkonHalQ1418Stats,
+    ) -> i32;
+    fn arkon_hal_state_op(
+        op_code: i32,
+        layer_slot: i32,
+        buf_aligned64: *mut u8,
+        buf_nbytes: usize,
+    ) -> i32;
+    fn arkon_hal_run_sequence_q14_18(
+        layer_slots: *const i32,
+        n_layers: i32,
+        x0_q16_seq: *const i32,
+        t_steps: i32,
+        d_model: i32,
+        c_att: i32,
+        skip_mode: i32,
+        x_final_out_q16: *mut i64,
+        total_active_ffn_out: *mut i64,
+        total_ffn_out: *mut i64,
+    ) -> i32;
+    fn arkon_hal_channelmix_relu2_q14_18(
+        fk_q16: *const i64,
+        ffn_dim: i32,
+        d_model: i32,
+        w_fv_i8: *const i8,
+        w_fv_mult_q24: *const i64,
+        w_fv_rshift: *const i64,
+        skip_mode: i32,
+        act_scratch: *mut i64,
+        x_hi_scratch: *mut i8,
+        x_lo_scratch: *mut i8,
+        acc_hi_scratch: *mut i32,
+        acc_lo_scratch: *mut i32,
+        y_out_q16: *mut i64,
+        active_rows_out: *mut i32,
+    ) -> i32;
+}
+
+// ============================================================================
+// 2. `64B`-Aligned Memory Buffer & Zero-Copy `ARKQ1418` Model Mmap Loader
+// ============================================================================
+
+struct Aligned64Buf {
+    backing: Vec<u8>,
+    offset: usize,
+    len: usize,
+}
+
+impl Aligned64Buf {
+    fn new_zeroed(len_bytes: usize) -> Self {
+        let cap = len_bytes.max(64) + 64;
+        let backing = vec![0u8; cap];
+        let addr = backing.as_ptr() as usize;
+        let offset = (64 - (addr % 64)) % 64;
+        debug_assert_eq!((addr + offset) % 64, 0);
+        Self {
+            backing,
+            offset,
+            len: len_bytes,
+        }
+    }
+
+    #[inline]
+    fn as_ptr(&self) -> *const u8 {
+        unsafe { self.backing.as_ptr().add(self.offset) }
+    }
+
+    #[inline]
+    fn as_mut_ptr(&mut self) -> *mut u8 {
+        unsafe { self.backing.as_mut_ptr().add(self.offset) }
+    }
+
+    #[inline]
+    fn as_slice(&self) -> &[u8] {
+        &self.backing[self.offset..self.offset + self.len]
+    }
+}
+
+struct MountedQ1418Model {
+    _mmap: RawFileMmap,
+    pub layer_params: Vec<ArkonQ1418LayerParams>,
+    pub layer_slots: Vec<i32>,
+}
+
+impl MountedQ1418Model {
+    fn open_and_load(path: &Path, slot_base: i32) -> Result<Self, String> {
+        let file = File::open(path).map_err(|e| format!("Failed opening {}: {}", path.display(), e))?;
+        let fsize = file
+            .metadata()
+            .map_err(|e| format!("Stat failed {}: {}", path.display(), e))?
+            .len() as usize;
+        if fsize < 64 {
+            return Err("ARKQ1418 file smaller than 64 bytes".to_string());
+        }
+        let mmap = RawFileMmap::map_readonly(file, fsize, true)?;
+        let raw = mmap.as_slice();
+        if &raw[0..8] != b"ARKQ1418" {
+            return Err("Invalid ARKQ1418 magic header".to_string());
+        }
+        let ver = u32::from_le_bytes([raw[8], raw[9], raw[10], raw[11]]);
+        let n_layers = u32::from_le_bytes([raw[12], raw[13], raw[14], raw[15]]) as usize;
+        let tbl_off = u64::from_le_bytes([
+            raw[24], raw[25], raw[26], raw[27], raw[28], raw[29], raw[30], raw[31],
+        ]) as usize;
+        if ver != 1 || n_layers == 0 || tbl_off + n_layers * 64 > fsize {
+            return Err(format!("Invalid ARKQ1418 header ver={} n_layers={}", ver, n_layers));
+        }
+
+        let mut layer_params = Vec::with_capacity(n_layers);
+        let mut layer_slots = Vec::with_capacity(n_layers);
+
+        for l in 0..n_layers {
+            let rec = &raw[tbl_off + l * 64..tbl_off + (l + 1) * 64];
+            let rd_i32 = |o: usize| i32::from_le_bytes([rec[o], rec[o + 1], rec[o + 2], rec[o + 3]]);
+            let layer_idx = rd_i32(0);
+            let is_l0 = rd_i32(4);
+            let d_model = rd_i32(8);
+            let c_att = rd_i32(12);
+            let n_head = rd_i32(16);
+            let ffn_dim = rd_i32(20);
+            let lora_rank_w = rd_i32(24);
+            let lora_rank_a = rd_i32(28);
+            let lora_rank_g = rd_i32(32);
+            let lora_rank_v = rd_i32(36);
+            let has_miss = rd_i32(40);
+            let miss_rank = rd_i32(44);
+            let data_off = u64::from_le_bytes([
+                rec[48], rec[49], rec[50], rec[51], rec[52], rec[53], rec[54], rec[55],
+            ]) as usize;
+            let data_nb = u64::from_le_bytes([
+                rec[56], rec[57], rec[58], rec[59], rec[60], rec[61], rec[62], rec[63],
+            ]) as usize;
+
+            if (data_off % 64) != 0 || data_off + data_nb > fsize {
+                return Err(format!("Layer {} data slab out of bounds or unaligned", l));
+            }
+
+            let mut cur = data_off;
+            let mut take = |nbytes: usize| -> Result<*const u8, String> {
+                if cur + nbytes > data_off + data_nb {
+                    return Err(format!("ARKQ1418 layer {} truncated at offset {}", l, cur));
+                }
+                let ptr = unsafe { raw.as_ptr().add(cur) };
+                if !is_ptr_aligned64(ptr as usize) {
+                    return Err(format!("Unaligned tensor pointer {:#x} in layer {}", ptr as usize, l));
+                }
+                cur = align64(cur + nbytes);
+                Ok(ptr)
+            };
+
+            let dm = d_model as usize;
+            let ca = c_att as usize;
+            let ff = ffn_dim as usize;
+            let mr = miss_rank.max(64) as usize;
+            let rw = lora_rank_w as usize;
+            let ra = lora_rank_a as usize;
+            let rg = lora_rank_g as usize;
+            let rv = lora_rank_v as usize;
+
+            let ln1_w_q16 = take(dm * 4)? as *const i32;
+            let ln1_b_q16 = take(dm * 4)? as *const i32;
+            let ln2_w_q16 = take(dm * 4)? as *const i32;
+            let ln2_b_q16 = take(dm * 4)? as *const i32;
+
+            let x_r_q16 = take(dm * 4)? as *const i32;
+            let x_w_q16 = take(dm * 4)? as *const i32;
+            let x_k_q16 = take(dm * 4)? as *const i32;
+            let x_v_q16 = take(dm * 4)? as *const i32;
+            let x_a_q16 = take(dm * 4)? as *const i32;
+            let x_g_q16 = take(dm * 4)? as *const i32;
+            let ffn_x_k_q16 = take(dm * 4)? as *const i32;
+
+            let w0_eff_q16 = take(ca * 4)? as *const i32;
+            let a0_eff_q16 = take(ca * 4)? as *const i32;
+            let slow_k_mult_q16 = take(ca * 4)? as *const i32;
+            let k_k_q16 = take(ca * 4)? as *const i32;
+            let k_a_q16 = take(ca * 4)? as *const i32;
+            let r_k_q16 = take(ca * 4)? as *const i32;
+            let ln_x_w_q16 = take(ca * 4)? as *const i32;
+            let ln_x_b_q16 = take(ca * 4)? as *const i32;
+            let v0_q16 = take(ca * 4)? as *const i32;
+
+            let w_r_i8 = take(dm * ca)? as *const i8;
+            let w_r_mult_q24 = take(ca * 8)? as *const i64;
+            let w_r_rshift = take(ca * 8)? as *const i64;
+
+            let w_k_i8 = take(dm * ca)? as *const i8;
+            let w_k_mult_q24 = take(ca * 8)? as *const i64;
+            let w_k_rshift = take(ca * 8)? as *const i64;
+
+            let w_v_i8 = take(dm * ca)? as *const i8;
+            let w_v_mult_q24 = take(ca * 8)? as *const i64;
+            let w_v_rshift = take(ca * 8)? as *const i64;
+
+            let w_o_i8 = take(ca * dm)? as *const i8;
+            let w_o_mult_q24 = take(dm * 8)? as *const i64;
+            let w_o_rshift = take(dm * 8)? as *const i64;
+
+            let w_fk_i8 = take(dm * ff)? as *const i8;
+            let w_fk_mult_q24 = take(ff * 8)? as *const i64;
+            let w_fk_rshift = take(ff * 8)? as *const i64;
+
+            let w_fv_i8 = take(ff * dm)? as *const i8;
+            let w_fv_mult_q24 = take(dm * 8)? as *const i64;
+            let w_fv_rshift = take(dm * 8)? as *const i64;
+
+            let mb_r_hi_i8 = take(mr * ca)? as *const i8;
+            let mb_r_lo_i8 = take(mr * ca)? as *const i8;
+            let mb_r_mult_q24 = take(ca * 8)? as *const i64;
+            let mb_r_rshift = take(ca * 8)? as *const i64;
+
+            let mb_k_hi_i8 = take(mr * ca)? as *const i8;
+            let mb_k_lo_i8 = take(mr * ca)? as *const i8;
+            let mb_k_mult_q24 = take(ca * 8)? as *const i64;
+            let mb_k_rshift = take(ca * 8)? as *const i64;
+
+            let mb_v_hi_i8 = take(mr * ca)? as *const i8;
+            let mb_v_lo_i8 = take(mr * ca)? as *const i8;
+            let mb_v_mult_q24 = take(ca * 8)? as *const i64;
+            let mb_v_rshift = take(ca * 8)? as *const i64;
+
+            let mb_o_hi_i8 = take(mr * dm)? as *const i8;
+            let mb_o_lo_i8 = take(mr * dm)? as *const i8;
+            let mb_o_mult_q24 = take(dm * 8)? as *const i64;
+            let mb_o_rshift = take(dm * 8)? as *const i64;
+
+            let mb_fk_hi_i8 = take(mr * ff)? as *const i8;
+            let mb_fk_lo_i8 = take(mr * ff)? as *const i8;
+            let mb_fk_mult_q24 = take(ff * 8)? as *const i64;
+            let mb_fk_rshift = take(ff * 8)? as *const i64;
+
+            let mb_fv_hi_i8 = take(mr * dm)? as *const i8;
+            let mb_fv_lo_i8 = take(mr * dm)? as *const i8;
+            let mb_fv_mult_q24 = take(dm * 8)? as *const i64;
+            let mb_fv_rshift = take(dm * 8)? as *const i64;
+
+            let w1_hi_i8 = take(dm * rw)? as *const i8;
+            let w1_lo_i8 = take(dm * rw)? as *const i8;
+            let w1_mult_q24 = take(rw * 8)? as *const i64;
+            let w1_rshift = take(rw * 8)? as *const i64;
+
+            let w2_hi_i8 = take(rw * ca)? as *const i8;
+            let w2_lo_i8 = take(rw * ca)? as *const i8;
+            let w2_mult_q24 = take(ca * 8)? as *const i64;
+            let w2_rshift = take(ca * 8)? as *const i64;
+
+            let a1_hi_i8 = take(dm * ra)? as *const i8;
+            let a1_lo_i8 = take(dm * ra)? as *const i8;
+            let a1_mult_q24 = take(ra * 8)? as *const i64;
+            let a1_rshift = take(ra * 8)? as *const i64;
+
+            let a2_hi_i8 = take(ra * ca)? as *const i8;
+            let a2_lo_i8 = take(ra * ca)? as *const i8;
+            let a2_mult_q24 = take(ca * 8)? as *const i64;
+            let a2_rshift = take(ca * 8)? as *const i64;
+
+            let g1_hi_i8 = take(dm * rg)? as *const i8;
+            let g1_lo_i8 = take(dm * rg)? as *const i8;
+            let g1_mult_q24 = take(rg * 8)? as *const i64;
+            let g1_rshift = take(rg * 8)? as *const i64;
+
+            let g2_hi_i8 = take(rg * ca)? as *const i8;
+            let g2_lo_i8 = take(rg * ca)? as *const i8;
+            let g2_mult_q24 = take(ca * 8)? as *const i64;
+            let g2_rshift = take(ca * 8)? as *const i64;
+
+            let v1_hi_i8 = take(dm * rv)? as *const i8;
+            let v1_lo_i8 = take(dm * rv)? as *const i8;
+            let v1_mult_q24 = take(rv * 8)? as *const i64;
+            let v1_rshift = take(rv * 8)? as *const i64;
+
+            let v2_hi_i8 = take(rv * ca)? as *const i8;
+            let v2_lo_i8 = take(rv * ca)? as *const i8;
+            let v2_mult_q24 = take(ca * 8)? as *const i64;
+            let v2_rshift = take(ca * 8)? as *const i64;
+
+            let params = ArkonQ1418LayerParams {
+                layer_idx,
+                is_l0,
+                d_model,
+                c_att,
+                n_head,
+                ffn_dim,
+                lora_rank_w,
+                lora_rank_a,
+                lora_rank_g,
+                lora_rank_v,
+                has_miss,
+                miss_rank,
+                ln1_w_q16,
+                ln1_b_q16,
+                ln2_w_q16,
+                ln2_b_q16,
+                x_r_q16,
+                x_w_q16,
+                x_k_q16,
+                x_v_q16,
+                x_a_q16,
+                x_g_q16,
+                ffn_x_k_q16,
+                w0_eff_q16,
+                a0_eff_q16,
+                slow_k_mult_q16,
+                k_k_q16,
+                k_a_q16,
+                r_k_q16,
+                ln_x_w_q16,
+                ln_x_b_q16,
+                v0_q16,
+                w_r_i8,
+                w_r_mult_q24,
+                w_r_rshift,
+                w_k_i8,
+                w_k_mult_q24,
+                w_k_rshift,
+                w_v_i8,
+                w_v_mult_q24,
+                w_v_rshift,
+                w_o_i8,
+                w_o_mult_q24,
+                w_o_rshift,
+                w_fk_i8,
+                w_fk_mult_q24,
+                w_fk_rshift,
+                w_fv_i8,
+                w_fv_mult_q24,
+                w_fv_rshift,
+                mb_r_hi_i8,
+                mb_r_lo_i8,
+                mb_r_mult_q24,
+                mb_r_rshift,
+                mb_k_hi_i8,
+                mb_k_lo_i8,
+                mb_k_mult_q24,
+                mb_k_rshift,
+                mb_v_hi_i8,
+                mb_v_lo_i8,
+                mb_v_mult_q24,
+                mb_v_rshift,
+                mb_o_hi_i8,
+                mb_o_lo_i8,
+                mb_o_mult_q24,
+                mb_o_rshift,
+                mb_fk_hi_i8,
+                mb_fk_lo_i8,
+                mb_fk_mult_q24,
+                mb_fk_rshift,
+                mb_fv_hi_i8,
+                mb_fv_lo_i8,
+                mb_fv_mult_q24,
+                mb_fv_rshift,
+                w1_hi_i8,
+                w1_lo_i8,
+                w1_mult_q24,
+                w1_rshift,
+                w2_hi_i8,
+                w2_lo_i8,
+                w2_mult_q24,
+                w2_rshift,
+                a1_hi_i8,
+                a1_lo_i8,
+                a1_mult_q24,
+                a1_rshift,
+                a2_hi_i8,
+                a2_lo_i8,
+                a2_mult_q24,
+                a2_rshift,
+                g1_hi_i8,
+                g1_lo_i8,
+                g1_mult_q24,
+                g1_rshift,
+                g2_hi_i8,
+                g2_lo_i8,
+                g2_mult_q24,
+                g2_rshift,
+                v1_hi_i8,
+                v1_lo_i8,
+                v1_mult_q24,
+                v1_rshift,
+                v2_hi_i8,
+                v2_lo_i8,
+                v2_mult_q24,
+                v2_rshift,
+            };
+
+            let slot_id = slot_base + (l as i32);
+            let rc = unsafe { arkon_hal_load_base(slot_id, &params) };
+            if rc != 0 {
+                return Err(format!("arkon_hal_load_base(slot={}) failed with rc={}", slot_id, rc));
+            }
+            layer_params.push(params);
+            layer_slots.push(slot_id);
+        }
+
+        Ok(Self {
+            _mmap: mmap,
+            layer_params,
+            layer_slots,
+        })
+    }
+}
+
+impl Drop for MountedQ1418Model {
+    fn drop(&mut self) {
+        for &slot_id in &self.layer_slots {
+            unsafe {
+                let _ = arkon_hal_state_op(ARKON_STATE_OP_FREE, slot_id, std::ptr::null_mut(), 0);
+            }
+        }
+    }
+}
+
+fn load_arkt_tokens_q16(path: &Path) -> Result<(usize, usize, Vec<i32>), String> {
+    let raw = fs::read(path).map_err(|e| format!("Failed reading {}: {}", path.display(), e))?;
+    if raw.len() < 64 || &raw[0..8] != b"ARKT0001" {
+        return Err("Invalid ARKT0001 header".to_string());
+    }
+    let t_steps = u32::from_le_bytes([raw[12], raw[13], raw[14], raw[15]]) as usize;
+    let d_model = u32::from_le_bytes([raw[16], raw[17], raw[18], raw[19]]) as usize;
+    let dtype_code = u32::from_le_bytes([raw[20], raw[21], raw[22], raw[23]]);
+    let pay_off = u64::from_le_bytes([
+        raw[24], raw[25], raw[26], raw[27], raw[28], raw[29], raw[30], raw[31],
+    ]) as usize;
+    let count = t_steps * d_model;
+
+    if dtype_code == 1 {
+        let need = count * 4;
+        if pay_off + need > raw.len() {
+            return Err("Truncated ARKT0001 int32 payload".to_string());
+        }
+        let mut out = vec![0i32; count];
+        for i in 0..count {
+            let o = pay_off + i * 4;
+            out[i] = i32::from_le_bytes([raw[o], raw[o + 1], raw[o + 2], raw[o + 3]]);
+        }
+        Ok((t_steps, d_model, out))
+    } else if dtype_code == 2 {
+        let need = count * 2;
+        if pay_off + need > raw.len() {
+            return Err("Truncated ARKT0001 bf16_u16 payload".to_string());
+        }
+        let mut u16_vec = vec![0u16; count];
+        for i in 0..count {
+            let o = pay_off + i * 2;
+            u16_vec[i] = u16::from_le_bytes([raw[o], raw[o + 1]]);
+        }
+        let mut out = vec![0i32; count];
+        unsafe {
+            arkon_hal_bf16_u16_to_q16(u16_vec.as_ptr(), out.as_mut_ptr(), count);
+        }
+        Ok((t_steps, d_model, out))
+    } else {
+        Err(format!("Unsupported ARKT0001 dtype_code={}", dtype_code))
+    }
+}
+
+// ============================================================================
+// 3. CLI Benchmarks: `--self-test`, `--bench-q14-18`, `--bench-zeroskip`,
+//    `--bench-mmap`, `--bench-rosa`
+// ============================================================================
+
+fn cmd_self_test() -> Result<(), String> {
+    let t0 = Instant::now();
+
+    // 1. Verify C11 Q14.18 fixed-point LUT & transcendental invariants (`0` floats!)
+    let e0 = unsafe { arkon_exp_neg_q16_to_q24(0) };
+    let sig0 = unsafe { arkon_sigmoid_q16(0) };
+    let tanh0 = unsafe { arkon_tanh_q16(0) };
+    let sp0 = unsafe { arkon_softplus_q16(0) };
+    let isqrt1 = unsafe { arkon_inv_sqrt_q32_to_q24(1i64 << 32) };
+    let dec_cap = unsafe { arkon_wkv7_decay_from_w_q24(0) };
+    if e0 != 16_777_216 || sig0 != 32_768 || tanh0 != 0 || isqrt1 != 16_777_216 {
+        return Err(format!(
+            "Transcendental fixed-point invariant failed: e0={} sig0={} tanh0={} isqrt1={}",
+            e0, sig0, tanh0, isqrt1
+        ));
+    }
+    if sp0 < 45_420 || sp0 > 45_432 || dec_cap < 8_582_250 {
+        return Err(format!("Softplus/decay invariant out of expected Q16/Q24 band: sp0={} dec={}", sp0, dec_cap));
+    }
+
+    // 2. Verify FIPS 180-4 SHA-256 on NIST vector `"abc"`
+    let sha_abc = sha256_hex(b"abc");
+    if sha_abc != "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" {
+        return Err(format!("SHA-256 NIST test vector mismatch: {}", sha_abc));
+    }
+
+    // 3. Verify 929-pair casefold bijection + RFC-3629 UTF-8 + Alphabet-ROSA 256 burst draft
+    if CASEFOLD_TOTAL_BIJECTIVE_PAIRS != 929 {
+        return Err("Expected exact 929 bijective casefold pairs".to_string());
+    }
+    let sample_multilingual = "Документ.ТаможеннаяДекларацияВЭД85 ҚалдықСклад85 ÄÖÜ ẞ İ Ω K 𝕏_Ledger";
+    let folded = casefold_bijective_vec(sample_multilingual.as_bytes());
+    if folded.len() != sample_multilingual.len() || !is_valid_utf8_rfc3629(&folded) {
+        return Err("929-pair casefold violated 1:1 byte-length bijection or RFC-3629 UTF-8".to_string());
+    }
+
+    let mut rosa = AlphabetRosa256::with_capacity(1024);
+    rosa.ingest_scope(
+        "ТаможеннаяДекларацияВЭД85",
+        "С.Вставить(\"Регистр\", \"ПартииТаможенногоСклада85\");\n".as_bytes(),
+    );
+    let draft = rosa.draft_burst("С.Вставить(\"Регистр\", \"".as_bytes(), 16, None);
+    if draft.predicted_bytes.is_empty() || !draft.valid_utf8 {
+        return Err("Alphabet-ROSA 256 self-test burst draft failed".to_string());
+    }
+
+    // 4. Verify `.arkdb v3` 4D Causal Spacetime Light-Cone Gate (0% future/fork leak)
+    let episodes = vec![
+        ArkdbV3Episode {
+            episode_id: "ep_root_v1".to_string(),
+            arkdb_slot_id: "db0".to_string(),
+            tau_wall_ms: 100,
+            branch_lineage: normalize_branch_lineage("main"),
+            s_rev: 1,
+            lineage_key: "schema_a".to_string(),
+        },
+        ArkdbV3Episode {
+            episode_id: "ep_root_v2".to_string(),
+            arkdb_slot_id: "db1".to_string(),
+            tau_wall_ms: 200,
+            branch_lineage: normalize_branch_lineage("main"),
+            s_rev: 2,
+            lineage_key: "schema_a".to_string(),
+        },
+        ArkdbV3Episode {
+            episode_id: "ep_future_leak".to_string(),
+            arkdb_slot_id: "db2".to_string(),
+            tau_wall_ms: 900,
+            branch_lineage: normalize_branch_lineage("main"),
+            s_rev: 3,
+            lineage_key: "schema_a".to_string(),
+        },
+        ArkdbV3Episode {
+            episode_id: "ep_sibling_fork".to_string(),
+            arkdb_slot_id: "db3".to_string(),
+            tau_wall_ms: 150,
+            branch_lineage: normalize_branch_lineage("main/branch_B"),
+            s_rev: 5,
+            lineage_key: "schema_b".to_string(),
+        },
+    ];
+    let cone = filter_arkdb_v3_causal_cone(&episodes, 300, "main/branch_A");
+    if cone.len() != 1 || cone[0].episode_id != "ep_root_v2" {
+        return Err("Causal light-cone v3 filter failed future/sibling/CRDT invariant".to_string());
+    }
+
+    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    println!(
+        "{{\"status\":\"ok\",\"mode\":\"self_test\",\"casefold_pairs\":{},\"rosa_draft_bytes\":{},\"sha256_nist_ok\":true,\"causal_cone_ok\":true,\"elapsed_ms\":{:.3}}}",
+        CASEFOLD_TOTAL_BIJECTIVE_PAIRS,
+        draft.predicted_bytes.len(),
+        elapsed_ms
+    );
+    Ok(())
+}
+
+fn cmd_bench_q14_18(
+    weights_path: &Path,
+    tokens_path: &Path,
+    skip_mode: i32,
+    out_json: Option<&Path>,
+    out_state: Option<&Path>,
+    out_x: Option<&Path>,
+) -> Result<(), String> {
+    let t_load0 = Instant::now();
+    let model = MountedQ1418Model::open_and_load(weights_path, 0)?;
+    let (t_steps, d_model, x0_q16) = load_arkt_tokens_q16(tokens_path)?;
+    let load_ms = t_load0.elapsed().as_secs_f64() * 1000.0;
+
+    let n_layers = model.layer_params.len();
+    let d_m0 = model.layer_params[0].d_model as usize;
+    let c_att = model.layer_params[0].c_att;
+    let n_head = model.layer_params[0].n_head as usize;
+    if d_model != d_m0 {
+        return Err(format!("Token d_model={} != layer d_model={}", d_model, d_m0));
+    }
+
+    let mut x_out = vec![0i64; t_steps * d_model];
+    let mut active_ffn: i64 = 0;
+    let mut total_ffn: i64 = 0;
+
+    let t_run0 = Instant::now();
+    let rc = unsafe {
+        arkon_hal_run_sequence_q14_18(
+            model.layer_slots.as_ptr(),
+            n_layers as i32,
+            x0_q16.as_ptr(),
+            t_steps as i32,
+            d_model as i32,
+            c_att,
+            skip_mode,
+            x_out.as_mut_ptr(),
+            &mut active_ffn,
+            &mut total_ffn,
+        )
+    };
+    let run_ms = t_run0.elapsed().as_secs_f64() * 1000.0;
+    if rc != 0 {
+        return Err(format!("arkon_hal_run_sequence_q14_18 failed with rc={}", rc));
+    }
+
+    let state_elems_per_layer = n_head * 64 * 64;
+    let state_bytes_per_layer = state_elems_per_layer * 4;
+    let mut all_states_bytes = Vec::with_capacity(n_layers * state_bytes_per_layer);
+    let mut per_layer_sha256 = Vec::with_capacity(n_layers);
+
+    for &slot_id in &model.layer_slots {
+        let mut s_buf = Aligned64Buf::new_zeroed(state_bytes_per_layer);
+        let rc_e = unsafe {
+            arkon_hal_state_op(
+                ARKON_STATE_OP_EXPORT_Q18,
+                slot_id,
+                s_buf.as_mut_ptr(),
+                state_bytes_per_layer,
+            )
+        };
+        if rc_e != 0 {
+            return Err(format!("EXPORT_Q18 failed on slot {} with rc={}", slot_id, rc_e));
+        }
+        per_layer_sha256.push(sha256_hex(s_buf.as_slice()));
+        all_states_bytes.extend_from_slice(s_buf.as_slice());
+    }
+
+    let all_states_sha256 = sha256_hex(&all_states_bytes);
+    let last_layer_sha256 = per_layer_sha256.last().cloned().unwrap_or_default();
+
+    let mut x_hasher = Sha256Hasher::new();
+    let mut x_raw_bytes = Vec::with_capacity(if out_x.is_some() { x_out.len() * 8 } else { 0 });
+    for &v in &x_out {
+        let b8 = v.to_le_bytes();
+        x_hasher.update(&b8);
+        if out_x.is_some() {
+            x_raw_bytes.extend_from_slice(&b8);
+        }
+    }
+    let x_out_sha256 = x_hasher.finalize_hex();
+
+    if let Some(sp) = out_state {
+        fs::write(sp, &all_states_bytes)
+            .map_err(|e| format!("Failed writing {}: {}", sp.display(), e))?;
+    }
+    if let Some(xp) = out_x {
+        fs::write(xp, &x_raw_bytes)
+            .map_err(|e| format!("Failed writing {}: {}", xp.display(), e))?;
+    }
+
+    let tok_per_s = (t_steps as f64) / (run_ms / 1000.0).max(1e-9);
+    let sparsity_pct = if total_ffn > 0 {
+        100.0 * ((total_ffn - active_ffn) as f64) / (total_ffn as f64)
+    } else {
+        0.0
+    };
+    let per_layer_json = per_layer_sha256
+        .iter()
+        .map(|h| format!("\"{}\"", h))
+        .collect::<Vec<_>>()
+        .join(",");
+
+    let report = format!(
+        "{{\"status\":\"ok\",\"mode\":\"bench_q14_18\",\"n_layers\":{},\"t_steps\":{},\"d_model\":{},\"c_att\":{},\"n_head\":{},\"skip_mode\":{},\"load_mmap_ms\":{:.3},\"run_ms\":{:.3},\"tok_per_s\":{:.2},\"ffn_sparsity_pct\":{:.4},\"active_ffn_rows_total\":{},\"total_ffn_rows_total\":{},\"sha256_all_states_q18\":\"{}\",\"sha256_last_layer_state_q18\":\"{}\",\"per_layer_sha256\":[{}],\"sha256_x_out_q16\":\"{}\",\"total_state_bits\":{}}}",
+        n_layers,
+        t_steps,
+        d_model,
+        c_att,
+        n_head,
+        skip_mode,
+        load_ms,
+        run_ms,
+        tok_per_s,
+        sparsity_pct,
+        active_ffn,
+        total_ffn,
+        all_states_sha256,
+        last_layer_sha256,
+        per_layer_json,
+        x_out_sha256,
+        all_states_bytes.len() * 8
+    );
+
+    if let Some(jp) = out_json {
+        fs::write(jp, &report).map_err(|e| format!("Failed writing {}: {}", jp.display(), e))?;
+    }
+    println!("{}", report);
+    Ok(())
+}
+
+fn cmd_bench_zeroskip(
+    cm_path: &Path,
+    iters: usize,
+    out_json: Option<&Path>,
+) -> Result<(), String> {
+    let file = File::open(cm_path).map_err(|e| format!("Failed opening {}: {}", cm_path.display(), e))?;
+    let fsize = file
+        .metadata()
+        .map_err(|e| format!("Stat error {}: {}", cm_path.display(), e))?
+        .len() as usize;
+    if fsize < 64 {
+        return Err("ARKCM001 file too small".to_string());
+    }
+    let mmap = RawFileMmap::map_readonly(file, fsize, true)?;
+    let raw = mmap.as_slice();
+    if &raw[0..8] != b"ARKCM001" {
+        return Err("Invalid ARKCM001 magic".to_string());
+    }
+    let n_ring = u32::from_le_bytes([raw[12], raw[13], raw[14], raw[15]]) as usize;
+    let d_model = u32::from_le_bytes([raw[16], raw[17], raw[18], raw[19]]) as usize;
+    let ffn_dim = u32::from_le_bytes([raw[20], raw[21], raw[22], raw[23]]) as usize;
+    let n_steps = u32::from_le_bytes([raw[24], raw[25], raw[26], raw[27]]) as usize;
+    let pay_off = u64::from_le_bytes([
+        raw[32], raw[33], raw[34], raw[35], raw[36], raw[37], raw[38], raw[39],
+    ]) as usize;
+
+    let mut cur = pay_off;
+    let mut take = |nb: usize| -> Result<*const u8, String> {
+        if cur + nb > fsize {
+            return Err("ARKCM001 payload truncated".to_string());
+        }
+        let p = unsafe { raw.as_ptr().add(cur) };
+        if !is_ptr_aligned64(p as usize) {
+            return Err("Unaligned pointer in ARKCM001".to_string());
+        }
+        cur = align64(cur + nb);
+        Ok(p)
+    };
+
+    let fk_seq_ptr = take(n_steps * ffn_dim * 8)? as *const i64;
+    let mut ring_w: Vec<(*const i8, *const i64, *const i64)> = Vec::with_capacity(n_ring);
+    for _ in 0..n_ring {
+        let wi8 = take(ffn_dim * d_model)? as *const i8;
+        let wm = take(d_model * 8)? as *const i64;
+        let wr = take(d_model * 8)? as *const i64;
+        ring_w.push((wi8, wm, wr));
+    }
+
+    let total_calls = iters.max(n_steps);
+    let mut act_sc = vec![0i64; ffn_dim];
+    let mut xhi_sc = vec![0i8; ffn_dim];
+    let mut xlo_sc = vec![0i8; ffn_dim];
+    let mut achi_sc = vec![0i32; d_model];
+    let mut aclo_sc = vec![0i32; d_model];
+
+    let mut out_dense = vec![0i64; total_calls * d_model];
+    let mut out_skip = vec![0i64; total_calls * d_model];
+
+    // Warmup 2 calls to fault mmap PTEs cleanly
+    for w_i in 0..2.min(total_calls) {
+        let fk_p = unsafe { fk_seq_ptr.add((w_i % n_steps) * ffn_dim) };
+        let (wi8, wm, wr) = ring_w[w_i % n_ring];
+        let mut dummy_act: i32 = 0;
+        unsafe {
+            let _ = arkon_hal_channelmix_relu2_q14_18(
+                fk_p,
+                ffn_dim as i32,
+                d_model as i32,
+                wi8,
+                wm,
+                wr,
+                ARKON_SKIP_DENSE,
+                act_sc.as_mut_ptr(),
+                xhi_sc.as_mut_ptr(),
+                xlo_sc.as_mut_ptr(),
+                achi_sc.as_mut_ptr(),
+                aclo_sc.as_mut_ptr(),
+                out_dense.as_mut_ptr(),
+                &mut dummy_act,
+            );
+        }
+    }
+
+    let t_d0 = Instant::now();
+    for c_i in 0..total_calls {
+        let fk_p = unsafe { fk_seq_ptr.add((c_i % n_steps) * ffn_dim) };
+        let (wi8, wm, wr) = ring_w[c_i % n_ring];
+        let mut act_r: i32 = 0;
+        let rc = unsafe {
+            arkon_hal_channelmix_relu2_q14_18(
+                fk_p,
+                ffn_dim as i32,
+                d_model as i32,
+                wi8,
+                wm,
+                wr,
+                ARKON_SKIP_DENSE,
+                act_sc.as_mut_ptr(),
+                xhi_sc.as_mut_ptr(),
+                xlo_sc.as_mut_ptr(),
+                achi_sc.as_mut_ptr(),
+                aclo_sc.as_mut_ptr(),
+                out_dense.as_mut_ptr().add(c_i * d_model),
+                &mut act_r,
+            )
+        };
+        if rc != 0 {
+            return Err(format!("Dense channelmix failed rc={}", rc));
+        }
+    }
+    let dense_total_ms = t_d0.elapsed().as_secs_f64() * 1000.0;
+
+    let mut sum_active_rows: u64 = 0;
+    let t_s0 = Instant::now();
+    for c_i in 0..total_calls {
+        let fk_p = unsafe { fk_seq_ptr.add((c_i % n_steps) * ffn_dim) };
+        let (wi8, wm, wr) = ring_w[c_i % n_ring];
+        let mut act_r: i32 = 0;
+        let rc = unsafe {
+            arkon_hal_channelmix_relu2_q14_18(
+                fk_p,
+                ffn_dim as i32,
+                d_model as i32,
+                wi8,
+                wm,
+                wr,
+                ARKON_SKIP_RELU2_EXACT,
+                act_sc.as_mut_ptr(),
+                xhi_sc.as_mut_ptr(),
+                xlo_sc.as_mut_ptr(),
+                achi_sc.as_mut_ptr(),
+                aclo_sc.as_mut_ptr(),
+                out_skip.as_mut_ptr().add(c_i * d_model),
+                &mut act_r,
+            )
+        };
+        if rc != 0 {
+            return Err(format!("Zero-skip channelmix failed rc={}", rc));
+        }
+        sum_active_rows += act_r as u64;
+    }
+    let skip_total_ms = t_s0.elapsed().as_secs_f64() * 1000.0;
+
+    let mut max_abs_diff: i64 = 0;
+    let mut diff_bits: u64 = 0;
+    let mut h_dense = Sha256Hasher::new();
+    let mut h_skip = Sha256Hasher::new();
+    for i in 0..out_dense.len() {
+        let a = out_dense[i];
+        let b = out_skip[i];
+        let df = (a - b).abs();
+        if df > max_abs_diff {
+            max_abs_diff = df;
+        }
+        diff_bits += ((a ^ b) as u64).count_ones() as u64;
+        h_dense.update(&a.to_le_bytes());
+        h_skip.update(&b.to_le_bytes());
+    }
+    let sha_dense = h_dense.finalize_hex();
+    let sha_skip = h_skip.finalize_hex();
+
+    let dense_ms_per_layer = dense_total_ms / (total_calls as f64);
+    let skip_ms_per_layer = skip_total_ms / (total_calls as f64);
+    let speedup_x = dense_ms_per_layer / skip_ms_per_layer.max(1e-9);
+    let total_rows_all = (total_calls as u64) * (ffn_dim as u64);
+    let sparsity_pct = 100.0 * ((total_rows_all - sum_active_rows) as f64) / (total_rows_all as f64);
+    let mean_active_rows = (sum_active_rows as f64) / (total_calls as f64);
+    let dense_bytes_per_layer_mib = ((ffn_dim * d_model) as f64) / (1024.0 * 1024.0);
+    let skip_bytes_per_layer_mib = (mean_active_rows * (d_model as f64)) / (1024.0 * 1024.0);
+
+    let report = format!(
+        "{{\"status\":\"ok\",\"mode\":\"bench_zeroskip\",\"n_ring_layers\":{},\"ring_buffer_mib\":{:.2},\"d_model\":{},\"ffn_dim\":{},\"calls\":{},\"dense_ms_per_layer\":{:.4},\"relu2_zeroskip_ms_per_layer\":{:.4},\"speedup_x\":{:.4},\"mean_active_rows\":{:.2},\"mean_sparsity_pct\":{:.4},\"dense_wval_read_mib_per_layer\":{:.3},\"zeroskip_wval_read_mib_per_layer\":{:.3},\"max_abs_diff\":{},\"differing_bits\":{},\"sha256_dense\":\"{}\",\"sha256_zeroskip\":\"{}\",\"bit_exact_match\":{}}}",
+        n_ring,
+        ((n_ring * ffn_dim * d_model) as f64) / (1024.0 * 1024.0),
+        d_model,
+        ffn_dim,
+        total_calls,
+        dense_ms_per_layer,
+        skip_ms_per_layer,
+        speedup_x,
+        mean_active_rows,
+        sparsity_pct,
+        dense_bytes_per_layer_mib,
+        skip_bytes_per_layer_mib,
+        max_abs_diff,
+        diff_bits,
+        sha_dense,
+        sha_skip,
+        if max_abs_diff == 0 && diff_bits == 0 && sha_dense == sha_skip { "true" } else { "false" }
+    );
+
+    if let Some(jp) = out_json {
+        fs::write(jp, &report).map_err(|e| format!("Write failed {}: {}", jp.display(), e))?;
+    }
+    println!("{}", report);
+    Ok(())
+}
+
+fn percentile_f64(sorted: &[f64], q: f64) -> f64 {
+    if sorted.is_empty() {
+        return 0.0;
+    }
+    let idx = (((sorted.len() - 1) as f64) * q).round() as usize;
+    sorted[idx.min(sorted.len() - 1)]
+}
+
+fn cmd_bench_mmap(
+    dir: &Path,
+    n_swaps: usize,
+    arena_mib: usize,
+    out_json: Option<&Path>,
+) -> Result<(), String> {
+    let budget = arena_mib * 1024 * 1024;
+    let mut arena = ArkonMmapArena::new(budget, 2, 1);
+    let mut entries: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(|e| format!("Failed listing {}: {}", dir.display(), e))?
+        .filter_map(|e| e.ok().map(|x| x.path()))
+        .collect();
+    entries.sort();
+
+    for p in &entries {
+        let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("");
+        let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("slot");
+        if ext == "arkplug" || ext == "arkdb" {
+            arena.register_file(stem, p)?;
+        }
+    }
+
+    let plug_ids = arena.catalog_ids_by_kind(ARKHAL_KIND_ARKPLUG);
+    let db_ids = arena.catalog_ids_by_kind(ARKHAL_KIND_ARKDB);
+    if plug_ids.is_empty() {
+        return Err(format!("No .arkplug files found in {}", dir.display()));
+    }
+
+    // Warm initial arena state (`2 x 24 MiB` plugs + `1 x 16 MiB` db = `64 MiB <= 80 MiB`) before measuring steady-state RSS drift
+    for warm_i in 0..plug_ids.len().min(2) {
+        let _ = arena.activate_slot(&plug_ids[warm_i], false, true)?;
+    }
+    if !db_ids.is_empty() {
+        let _ = arena.activate_slot(&db_ids[0], false, true)?;
+    }
+    let rss_steady_start_mib = read_linux_vm_rss_mib();
+
+    let mut latencies_ms: Vec<f64> = Vec::with_capacity(n_swaps);
+    let mut all_aligned64 = true;
+    let mut xor_guard: u8 = 0;
+
+    for i in 0..n_swaps {
+        let sid = &plug_ids[(i * 7 + 3) % plug_ids.len()];
+        let (_, addr, ms) = arena.activate_slot(sid, false, true)?;
+        if !is_ptr_aligned64(addr) {
+            all_aligned64 = false;
+        }
+        if let Some(slot) = arena.active_plug(sid) {
+            xor_guard ^= slot.touch_xor;
+            let pfv_l0 = slot.arkplug_layer_pfv_ptr(0)?;
+            let rc = unsafe {
+                arkon_hal_bind_adapter_mmap(0, slot.header.dim0 as i32, pfv_l0, 65536)
+            };
+            if rc != 0 {
+                return Err(format!("arkon_hal_bind_adapter_mmap failed rc={}", rc));
+            }
+        }
+        if !db_ids.is_empty() && (i % 10 == 9) {
+            let dsid = &db_ids[(i / 10) % db_ids.len()];
+            let (_, daddr, _) = arena.activate_slot(dsid, false, true)?;
+            if !is_ptr_aligned64(daddr) {
+                all_aligned64 = false;
+            }
+        }
+        latencies_ms.push(ms);
+    }
+
+    unsafe {
+        let _ = arkon_hal_bind_adapter_mmap(0, 0, std::ptr::null(), 0);
+    }
+    let rss_steady_end_mib = read_linux_vm_rss_mib();
+    let peak_arena_bytes = arena.peak_mapped_bytes;
+    let evictions = arena.evictions;
+    arena.clear_all();
+    let rss_after_clear_mib = read_linux_vm_rss_mib();
+
+    latencies_ms.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let mean_ms = latencies_ms.iter().sum::<f64>() / (latencies_ms.len().max(1) as f64);
+    let p50_ms = percentile_f64(&latencies_ms, 0.50);
+    let p95_ms = percentile_f64(&latencies_ms, 0.95);
+    let steady_rss_leak_mib = (rss_steady_end_mib - rss_steady_start_mib).max(0.0);
+
+    let report = format!(
+        "{{\"status\":\"ok\",\"mode\":\"bench_mmap\",\"registered_plugs\":{},\"registered_dbs\":{},\"swaps\":{},\"arena_budget_mib\":{:.2},\"peak_mapped_mib\":{:.3},\"within_80mib_budget\":{},\"all_ptrs_64b_aligned\":{},\"swap_p50_ms\":{:.4},\"swap_p95_ms\":{:.4},\"swap_mean_ms\":{:.4},\"evictions\":{},\"rss_steady_start_mib\":{:.3},\"rss_steady_end_mib\":{:.3},\"rss_after_clear_mib\":{:.3},\"rss_steady_leak_mib\":{:.3},\"touch_xor\":{}}}",
+        plug_ids.len(),
+        db_ids.len(),
+        n_swaps,
+        (budget as f64) / (1024.0 * 1024.0),
+        (peak_arena_bytes as f64) / (1024.0 * 1024.0),
+        if peak_arena_bytes <= budget { "true" } else { "false" },
+        if all_aligned64 { "true" } else { "false" },
+        p50_ms,
+        p95_ms,
+        mean_ms,
+        evictions,
+        rss_steady_start_mib,
+        rss_steady_end_mib,
+        rss_after_clear_mib,
+        steady_rss_leak_mib,
+        xor_guard
+    );
+
+    if let Some(jp) = out_json {
+        fs::write(jp, &report).map_err(|e| format!("Write failed {}: {}", jp.display(), e))?;
+    }
+    println!("{}", report);
+    Ok(())
+}
+
+fn cmd_bench_rosa(
+    corpus_path: &Path,
+    n_queries: usize,
+    draft_k: usize,
+    out_json: Option<&Path>,
+) -> Result<(), String> {
+    let raw = fs::read(corpus_path)
+        .map_err(|e| format!("Failed reading {}: {}", corpus_path.display(), e))?;
+    if raw.is_empty() {
+        return Err("Empty ROSA corpus".to_string());
+    }
+
+    let t_cf0 = Instant::now();
+    let folded = casefold_bijective_vec(&raw);
+    let cf_ms = t_cf0.elapsed().as_secs_f64() * 1000.0;
+    let cf_mb_per_s = ((raw.len() as f64) / (1024.0 * 1024.0)) / (cf_ms / 1000.0).max(1e-9);
+    let bijection_exact = folded.len() == raw.len();
+
+    let text = String::from_utf8_lossy(&raw);
+    let modules: Vec<&str> = text.split("\n\n").filter(|s| !s.trim().is_empty()).collect();
+
+    let t_ing0 = Instant::now();
+    let mut rosa = AlphabetRosa256::with_capacity(raw.len());
+    for (idx, blk) in modules.iter().enumerate() {
+        let mod_name = format!("mod_{:04}", idx);
+        rosa.ingest_scope(&mod_name, blk.as_bytes());
+    }
+    let ingest_ms = t_ing0.elapsed().as_secs_f64() * 1000.0;
+    let ingest_mb_per_s =
+        ((rosa.num_bytes() as f64) / (1024.0 * 1024.0)) / (ingest_ms / 1000.0).max(1e-9);
+
+    // Collect valid UTF-8 query slices from interior prefixes of ingested modules
+    let mut queries: Vec<&[u8]> = Vec::with_capacity(n_queries);
+    for m_i in 0..n_queries {
+        let blk = modules[m_i % modules.len()].as_bytes();
+        let target_end = (blk.len() / 2).max(16).min(blk.len());
+        let mut end = target_end;
+        while end < blk.len() && (blk[end] & 0xC0) == 0x80 {
+            end += 1;
+        }
+        queries.push(&blk[..end]);
+    }
+
+    let mut draft_us: Vec<f64> = Vec::with_capacity(queries.len());
+    let mut valid_utf8_count = 0usize;
+    let mut non_empty_drafts = 0usize;
+    let mut total_drafted_bytes = 0usize;
+
+    for q in &queries {
+        let t_q0 = Instant::now();
+        let res = rosa.draft_burst(q, draft_k, None);
+        let us = t_q0.elapsed().as_secs_f64() * 1_000_000.0;
+        draft_us.push(us);
+        if res.valid_utf8 {
+            valid_utf8_count += 1;
+        }
+        if !res.predicted_bytes.is_empty() {
+            non_empty_drafts += 1;
+            total_drafted_bytes += res.predicted_bytes.len();
+        }
+    }
+
+    draft_us.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let p50_us = percentile_f64(&draft_us, 0.50);
+    let p95_us = percentile_f64(&draft_us, 0.95);
+    let mean_us = draft_us.iter().sum::<f64>() / (draft_us.len().max(1) as f64);
+
+    let report = format!(
+        "{{\"status\":\"ok\",\"mode\":\"bench_rosa\",\"corpus_bytes\":{},\"num_scopes\":{},\"num_sam_nodes\":{},\"casefold_929_bijection_exact\":{},\"casefold_mb_per_s\":{:.2},\"ingest_ms\":{:.3},\"ingest_mb_per_s\":{:.2},\"queries\":{},\"draft_k\":{},\"draft_p50_us\":{:.3},\"draft_p95_us\":{:.3},\"draft_mean_us\":{:.3},\"non_empty_drafts\":{},\"total_drafted_bytes\":{},\"valid_utf8_pct\":{:.2}}}",
+        raw.len(),
+        rosa.num_scopes(),
+        rosa.num_nodes(),
+        if bijection_exact { "true" } else { "false" },
+        cf_mb_per_s,
+        ingest_ms,
+        ingest_mb_per_s,
+        queries.len(),
+        draft_k,
+        p50_us,
+        p95_us,
+        mean_us,
+        non_empty_drafts,
+        total_drafted_bytes,
+        100.0 * (valid_utf8_count as f64) / (queries.len().max(1) as f64)
+    );
+
+    if let Some(jp) = out_json {
+        fs::write(jp, &report).map_err(|e| format!("Write failed {}: {}", jp.display(), e))?;
+    }
+    println!("{}", report);
+    Ok(())
+}
+
+// ============================================================================
+// 4. Zero-Dep Pure Rust HTTP/1.1 JSON Micro-Daemon (`std::net::TcpListener`)
+//    Endpoints: `/v1/health`, `/v1/step`, `/v1/rosa_draft`, `/v1/mmap_swap`,
+//               `/v1/shutdown`
+// ============================================================================
+
+struct DaemonState {
+    boot_instant: Instant,
+    arena: ArkonMmapArena,
+    rosa: AlphabetRosa256,
+    episodes_v3: Vec<ArkdbV3Episode>,
+    model: Option<MountedQ1418Model>,
+    requests_served: u64,
+    should_shutdown: bool,
+}
+
+fn read_http_request(stream: &mut TcpStream) -> Result<(String, String, String), String> {
+    let mut buf = Vec::with_capacity(4096);
+    let mut tmp = [0u8; 4096];
+    let header_end: usize;
+
+    loop {
+        let n = stream.read(&mut tmp).map_err(|e| format!("read err: {}", e))?;
+        if n == 0 {
+            return Err("eof".to_string());
+        }
+        buf.extend_from_slice(&tmp[..n]);
+        if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+            header_end = pos + 4;
+            break;
+        }
+        if buf.len() > 1024 * 1024 {
+            return Err("HTTP header exceeded 1 MiB".to_string());
+        }
+    }
+
+    let hdr_str = String::from_utf8_lossy(&buf[..header_end]).to_string();
+    let mut lines = hdr_str.lines();
+    let req_line = lines.next().unwrap_or("");
+    let mut parts = req_line.split_whitespace();
+    let method = parts.next().unwrap_or("GET").to_uppercase();
+    let raw_path = parts.next().unwrap_or("/");
+    let path = raw_path.split('?').next().unwrap_or("/").to_string();
+
+    let mut content_len = 0usize;
+    for ln in lines {
+        let low = ln.to_ascii_lowercase();
+        if let Some(rest) = low.strip_prefix("content-length:") {
+            content_len = rest.trim().parse::<usize>().unwrap_or(0);
+        }
+    }
+
+    while buf.len() < header_end + content_len {
+        let n = stream.read(&mut tmp).map_err(|e| format!("body read err: {}", e))?;
+        if n == 0 {
+            break;
+        }
+        buf.extend_from_slice(&tmp[..n]);
+    }
+    let body_end = (header_end + content_len).min(buf.len());
+    let body = String::from_utf8_lossy(&buf[header_end..body_end]).to_string();
+    Ok((method, path, body))
+}
+
+fn write_http_json(stream: &mut TcpStream, code: u16, status_text: &str, json_body: &str) {
+    let hdr = format!(
+        "HTTP/1.1 {} {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        code,
+        status_text,
+        json_body.len()
+    );
+    let _ = stream.write_all(hdr.as_bytes());
+    let _ = stream.write_all(json_body.as_bytes());
+    let _ = stream.flush();
+}
+
+fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: &str) -> (u16, &'static str, String) {
+    st.requests_served += 1;
+
+    if path == "/v1/health" {
+        let up_ms = st.boot_instant.elapsed().as_secs_f64() * 1000.0;
+        let n_layers = st.model.as_ref().map(|m| m.layer_params.len()).unwrap_or(0);
+        let resp = format!(
+            "{{\"status\":\"ok\",\"daemon\":\"arkond\",\"version\":\"1.0.0\",\"zero_python\":true,\"zero_crates\":true,\"pid\":{},\"uptime_ms\":{:.3},\"requests_served\":{},\"loaded_q14_18_layers\":{},\"arena_mapped_bytes\":{},\"arena_budget_bytes\":{},\"rosa_bytes\":{},\"rosa_scopes\":{}}}",
+            std::process::id(),
+            up_ms,
+            st.requests_served,
+            n_layers,
+            st.arena.current_mapped_bytes(),
+            st.arena.arena_budget_bytes,
+            st.rosa.num_bytes(),
+            st.rosa.num_scopes()
+        );
+        return (200, "OK", resp);
+    }
+
+    if path == "/v1/shutdown" {
+        st.should_shutdown = true;
+        return (200, "OK", "{\"status\":\"ok\",\"shutting_down\":true}".to_string());
+    }
+
+    if path == "/v1/rosa_draft" {
+        let t0 = Instant::now();
+        if let Some(ingest_txt) = json_extract_string(body, "ingest_text") {
+            if !ingest_txt.is_empty() {
+                let mod_name = json_extract_string(body, "module_name")
+                    .unwrap_or_else(|| format!("http_scope_{}", st.rosa.num_scopes()));
+                st.rosa.ingest_scope(&mod_name, ingest_txt.as_bytes());
+            }
+        }
+        let ctx = json_extract_string(body, "context").unwrap_or_default();
+        let k = json_extract_i64(body, "k").unwrap_or(16).clamp(1, 128) as usize;
+        let hint = json_extract_i64(body, "scope_id").and_then(|v| if v >= 0 { Some(v as u16) } else { None });
+        let res = st.rosa.draft_burst(ctx.as_bytes(), k, hint);
+        let elapsed_us = t0.elapsed().as_secs_f64() * 1_000_000.0;
+        let draft_str = String::from_utf8_lossy(&res.predicted_bytes);
+        let resp = format!(
+            "{{\"status\":\"ok\",\"draft_utf8\":\"{}\",\"draft_hex\":\"{}\",\"draft_bytes_len\":{},\"matched_byte_len\":{},\"winning_scope_id\":{},\"candidate_scopes\":{},\"branch_count\":{},\"valid_utf8\":{},\"rosa_total_bytes\":{},\"elapsed_us\":{:.2}}}",
+            json_escape(&draft_str),
+            bytes_to_hex(&res.predicted_bytes),
+            res.predicted_bytes.len(),
+            res.matched_byte_len,
+            res.winning_scope_id,
+            res.candidate_scopes_count,
+            res.intra_scope_branch_count,
+            if res.valid_utf8 { "true" } else { "false" },
+            st.rosa.num_bytes(),
+            elapsed_us
+        );
+        return (200, "OK", resp);
+    }
+
+    if path == "/v1/mmap_swap" {
+        if let Some(reg_path) = json_extract_string(body, "path") {
+            let p = Path::new(&reg_path);
+            let sid = json_extract_string(body, "slot_id").unwrap_or_else(|| {
+                p.file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("slot0")
+                    .to_string()
+            });
+            if let Err(e) = st.arena.register_file(&sid, p) {
+                return (400, "Bad Request", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e)));
+            }
+            if let Some(tau) = json_extract_i64(body, "tau_wall_ms") {
+                let br = json_extract_string(body, "branch").unwrap_or_else(|| "main".to_string());
+                let rev = json_extract_i64(body, "s_rev").unwrap_or(1).max(1) as u32;
+                let lk = json_extract_string(body, "lineage_key").unwrap_or_default();
+                st.episodes_v3.push(ArkdbV3Episode {
+                    episode_id: format!("ep_{}", st.episodes_v3.len()),
+                    arkdb_slot_id: sid.clone(),
+                    tau_wall_ms: tau,
+                    branch_lineage: normalize_branch_lineage(&br),
+                    s_rev: rev,
+                    lineage_key: lk,
+                });
+            }
+        }
+
+        let Some(slot_id) = json_extract_string(body, "slot_id") else {
+            return (400, "Bad Request", "{\"status\":\"error\",\"error\":\"missing slot_id\"}".to_string());
+        };
+
+        // Optional `.arkdb v3` causal light-cone gate enforcement
+        let mut causal_allowed = true;
+        if let (Some(q_tau), Some(q_br)) = (
+            json_extract_i64(body, "query_tau_ms"),
+            json_extract_string(body, "query_branch"),
+        ) {
+            if !st.episodes_v3.is_empty() {
+                let winners = filter_arkdb_v3_causal_cone(&st.episodes_v3, q_tau, &q_br);
+                causal_allowed = winners.iter().any(|w| w.arkdb_slot_id == slot_id);
+                if !causal_allowed {
+                    return (
+                        200,
+                        "OK",
+                        format!(
+                            "{{\"status\":\"blocked_by_causal_cone\",\"slot_id\":\"{}\",\"causal_allowed\":false,\"eligible_episodes\":{}}}",
+                            json_escape(&slot_id),
+                            winners.len()
+                        ),
+                    );
+                }
+            }
+        }
+
+        return match st.arena.activate_slot(&slot_id, false, true) {
+            Ok((kind, addr, swap_ms)) => {
+                let aligned64 = is_ptr_aligned64(addr);
+                if kind == ARKHAL_KIND_ARKPLUG {
+                    if let Some(slot) = st.arena.active_plug(&slot_id) {
+                        if let Ok(pfv_ptr) = slot.arkplug_layer_pfv_ptr(0) {
+                            unsafe {
+                                let _ = arkon_hal_bind_adapter_mmap(0, slot.header.dim0 as i32, pfv_ptr, 65536);
+                            }
+                        }
+                    }
+                }
+                let resp = format!(
+                    "{{\"status\":\"ok\",\"slot_id\":\"{}\",\"kind\":{},\"aligned64\":{},\"swap_ms\":{:.4},\"arena_mapped_bytes\":{},\"arena_peak_bytes\":{},\"evictions\":{},\"causal_allowed\":{}}}",
+                    json_escape(&slot_id),
+                    kind,
+                    if aligned64 { "true" } else { "false" },
+                    swap_ms,
+                    st.arena.current_mapped_bytes(),
+                    st.arena.peak_mapped_bytes,
+                    st.arena.evictions,
+                    if causal_allowed { "true" } else { "false" }
+                );
+                (200, "OK", resp)
+            }
+            Err(e) => (400, "Bad Request", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e))),
+        };
+    }
+
+    if path == "/v1/step" {
+        let Some(ref model) = st.model else {
+            return (400, "Bad Request", "{\"status\":\"error\",\"error\":\"no Q14.18 model loaded\"}".to_string());
+        };
+        let t0 = Instant::now();
+        if let Some(op_str) = json_extract_string(body, "state_op") {
+            let op_code = match op_str.as_str() {
+                "reset" => ARKON_STATE_OP_RESET,
+                "snapshot_save" => ARKON_STATE_OP_SNAPSHOT_SAVE,
+                "snapshot_rollback" => ARKON_STATE_OP_SNAPSHOT_ROLLBACK,
+                "sherman_morrison_unread" => ARKON_STATE_OP_SHERMAN_MORRISON_UNREAD,
+                _ => -1,
+            };
+            if op_code >= 0 {
+                for &slot_id in &model.layer_slots {
+                    unsafe {
+                        let _ = arkon_hal_state_op(op_code, slot_id, std::ptr::null_mut(), 0);
+                    }
+                }
+            }
+        }
+
+        let d_m = model.layer_params[0].d_model as usize;
+        let c_att = model.layer_params[0].c_att as usize;
+        let n_head = model.layer_params[0].n_head as usize;
+        let skip_mode = json_extract_i64(body, "skip_mode").unwrap_or(1) as i32;
+
+        let mut x_cur = vec![0i64; d_m];
+        if let Some(vals) = json_extract_i64_array(body, "x_q16") {
+            for (i, &v) in vals.iter().take(d_m).enumerate() {
+                x_cur[i] = v;
+            }
+        } else {
+            let seed = json_extract_i64(body, "token_id").unwrap_or(187);
+            for i in 0..d_m {
+                x_cur[i] = (((seed.wrapping_mul(1103515245).wrapping_add((i as i64) * 12345)) >> 8) & 0xFFFF) - 32768;
+            }
+        }
+
+        let mut x_nxt = vec![0i64; d_m];
+        let mut vf_a = vec![0i64; c_att];
+        let mut vf_b = vec![0i64; c_att];
+        let mut vf_in: *const i64 = std::ptr::null();
+        let mut stats = ArkonHalQ1418Stats::default();
+        let mut sum_act: i64 = 0;
+        let mut sum_tot: i64 = 0;
+
+        for (li, &slot_id) in model.layer_slots.iter().enumerate() {
+            let vf_out_ptr = if li % 2 == 0 { vf_a.as_mut_ptr() } else { vf_b.as_mut_ptr() };
+            let rc = unsafe {
+                arkon_hal_step_q14_18(
+                    slot_id,
+                    x_cur.as_ptr(),
+                    vf_in,
+                    x_nxt.as_mut_ptr(),
+                    vf_out_ptr,
+                    skip_mode,
+                    &mut stats,
+                )
+            };
+            if rc != 0 {
+                return (500, "Internal Server Error", format!("{{\"status\":\"error\",\"rc\":{}}}", rc));
+            }
+            sum_act += stats.active_ffn_rows as i64;
+            sum_tot += stats.total_ffn_rows as i64;
+            std::mem::swap(&mut x_cur, &mut x_nxt);
+            vf_in = vf_out_ptr as *const i64;
+        }
+
+        let last_slot = *model.layer_slots.last().unwrap();
+        let st_bytes = n_head * 64 * 64 * 4;
+        let mut s_buf = Aligned64Buf::new_zeroed(st_bytes);
+        unsafe {
+            let _ = arkon_hal_state_op(ARKON_STATE_OP_EXPORT_Q18, last_slot, s_buf.as_mut_ptr(), st_bytes);
+        }
+        let state_sha = sha256_hex(s_buf.as_slice());
+        let elapsed_us = t0.elapsed().as_secs_f64() * 1_000_000.0;
+        let head_str = x_cur
+            .iter()
+            .take(8)
+            .map(|v| v.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        let sp_pct = if sum_tot > 0 {
+            100.0 * ((sum_tot - sum_act) as f64) / (sum_tot as f64)
+        } else {
+            0.0
+        };
+
+        let resp = format!(
+            "{{\"status\":\"ok\",\"layers_executed\":{},\"skip_mode\":{},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"x_out_head8_q16\":[{}],\"step_count\":{},\"elapsed_us\":{:.2}}}",
+            model.layer_slots.len(),
+            skip_mode,
+            sp_pct,
+            state_sha,
+            head_str,
+            stats.step_count,
+            elapsed_us
+        );
+        return (200, "OK", resp);
+    }
+
+    (404, "Not Found", format!("{{\"status\":\"not_found\",\"path\":\"{}\"}}", json_escape(path)))
+}
+
+fn cmd_serve(
+    bind_addr: &str,
+    asset_dir: Option<&Path>,
+    weights_path: Option<&Path>,
+    max_requests: Option<u64>,
+) -> Result<(), String> {
+    let boot_instant = Instant::now();
+    let listener = TcpListener::bind(bind_addr)
+        .map_err(|e| format!("TcpListener::bind({}) failed: {}", bind_addr, e))?;
+    let local_addr = listener
+        .local_addr()
+        .map_err(|e| format!("local_addr failed: {}", e))?;
+
+    let mut arena = ArkonMmapArena::new(DEFAULT_ARENA_BUDGET_BYTES, 2, 1);
+    let mut rosa = AlphabetRosa256::with_capacity(4096);
+
+    if let Some(dir) = asset_dir {
+        if let Ok(rd) = fs::read_dir(dir) {
+            let mut paths: Vec<PathBuf> = rd.filter_map(|e| e.ok().map(|x| x.path())).collect();
+            paths.sort();
+            for p in paths {
+                let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("");
+                let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("slot");
+                if ext == "arkplug" || ext == "arkdb" {
+                    let _ = arena.register_file(stem, &p);
+                } else if matches!(ext, "rosa" | "txt" | "md" | "rs" | "py" | "c") {
+                    if let Ok(bytes) = fs::read(&p) {
+                        rosa.ingest_scope(stem, &bytes);
+                    }
+                }
+            }
+        }
+    }
+
+    let model = match weights_path {
+        Some(wp) => Some(MountedQ1418Model::open_and_load(wp, 0)?),
+        None => None,
+    };
+
+    println!("ARKOND_READY http://{}", local_addr);
+    let _ = std::io::stdout().flush();
+
+    let mut state = DaemonState {
+        boot_instant,
+        arena,
+        rosa,
+        episodes_v3: Vec::new(),
+        model,
+        requests_served: 0,
+        should_shutdown: false,
+    };
+
+    for incoming in listener.incoming() {
+        match incoming {
+            Ok(mut stream) => {
+                let _ = stream.set_nodelay(true);
+                if let Ok((method, path, body)) = read_http_request(&mut stream) {
+                    let (code, status_txt, resp_json) =
+                        handle_daemon_request(&mut state, &method, &path, &body);
+                    write_http_json(&mut stream, code, status_txt, &resp_json);
+                }
+                if state.should_shutdown {
+                    break;
+                }
+                if let Some(lim) = max_requests {
+                    if state.requests_served >= lim {
+                        break;
+                    }
+                }
+            }
+            Err(_) => continue,
+        }
+    }
+    Ok(())
+}
+
+// ============================================================================
+// 5. Minimal Zero-Crate CLI Entrypoint + Helper Test Container Generator
+// ============================================================================
+
+fn cmd_make_synthetic_arkplug(path: &Path, n_layers: u32, rank: u32, d_model: u32, d_ffn: u32) -> Result<(), String> {
+    let (_, nb_po, off_pfk, nb_pfk, off_pfv, nb_pfv, pay_nb) = arkdb_arena::arkplug_offsets(
+        n_layers as usize,
+        rank as usize,
+        d_model as usize,
+        d_ffn as usize,
+        2,
+    );
+    let mut payload = vec![0u8; pay_nb];
+    // Deterministic lightweight FP16 marker values (`0x3000 = 0.125`)
+    for i in (0..nb_po).step_by(4096) {
+        payload[i] = 0x00;
+        payload[i + 1] = 0x30;
+    }
+    let pfk_rel = off_pfk - 64;
+    for i in (0..nb_pfk).step_by(4096) {
+        payload[pfk_rel + i] = 0x00;
+        payload[pfk_rel + i + 1] = 0x2C;
+    }
+    let pfv_rel = off_pfv - 64;
+    for i in (0..nb_pfv).step_by(4096) {
+        payload[pfv_rel + i] = 0x00;
+        payload[pfv_rel + i + 1] = 0x28;
+    }
+    let csum = compute_arkhal_checksum64(&payload);
+    let tag = path.file_stem().and_then(|s| s.to_str()).unwrap_or("plug0000");
+    let hdr = write_arkhal_header_bytes(
+        ARKHAL_KIND_ARKPLUG,
+        ARKHAL_DTYPE_FLOAT16,
+        n_layers,
+        rank,
+        d_model,
+        d_ffn,
+        pay_nb,
+        csum,
+        tag,
+    );
+    let mut f = File::create(path).map_err(|e| format!("Create error {}: {}", path.display(), e))?;
+    f.write_all(&hdr).map_err(|e| e.to_string())?;
+    f.write_all(&payload).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn find_opt(args: &[String], flag: &str) -> Option<String> {
+    for i in 0..args.len() {
+        if args[i] == flag && i + 1 < args.len() {
+            return Some(args[i + 1].clone());
+        }
+    }
+    None
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    if args.len() <= 1 || args.iter().any(|a| a == "--help" || a == "-h") {
+        println!(
+            "arkond v1.0.0 — Standalone Rust + Portable C11 Q14.18 Deterministic RWKV-7 Micro-Daemon\n\
+             Usage:\n  \
+               arkond --self-test\n  \
+               arkond --bench-q14-18 <weights.arkhal> <tokens.bin> [--skip-mode 0|1] [--out-json <p>] [--out-state <p>] [--out-x <p>]\n  \
+               arkond --bench-zeroskip <channelmix.arkcm> [--iters N] [--out-json <p>]\n  \
+               arkond --bench-mmap <dir> [--swaps 200] [--arena-mib 80] [--out-json <p>]\n  \
+               arkond --bench-rosa <corpus.txt> [--queries 200] [--draft-k 16] [--out-json <p>]\n  \
+               arkond --serve <host:port> [--dir <asset_dir>] [--weights <weights.arkhal>] [--max-requests N]"
+        );
+        return;
+    }
+
+    let res = if args[1] == "--self-test" {
+        cmd_self_test()
+    } else if args[1] == "--bench-q14-18" {
+        if args.len() < 4 {
+            Err("Usage: arkond --bench-q14-18 <weights.arkhal> <tokens.bin>".to_string())
+        } else {
+            let skip = find_opt(&args, "--skip-mode")
+                .and_then(|s| s.parse::<i32>().ok())
+                .unwrap_or(ARKON_SKIP_RELU2_EXACT);
+            let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+            let out_s = find_opt(&args, "--out-state").map(PathBuf::from);
+            let out_x = find_opt(&args, "--out-x").map(PathBuf::from);
+            cmd_bench_q14_18(
+                Path::new(&args[2]),
+                Path::new(&args[3]),
+                skip,
+                out_j.as_deref(),
+                out_s.as_deref(),
+                out_x.as_deref(),
+            )
+        }
+    } else if args[1] == "--bench-zeroskip" {
+        if args.len() < 3 {
+            Err("Usage: arkond --bench-zeroskip <channelmix.arkcm>".to_string())
+        } else {
+            let iters = find_opt(&args, "--iters")
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(64);
+            let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+            cmd_bench_zeroskip(Path::new(&args[2]), iters, out_j.as_deref())
+        }
+    } else if args[1] == "--bench-mmap" {
+        if args.len() < 3 {
+            Err("Usage: arkond --bench-mmap <dir>".to_string())
+        } else {
+            let swaps = find_opt(&args, "--swaps")
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(200);
+            let arena_mib = find_opt(&args, "--arena-mib")
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(80);
+            let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+            cmd_bench_mmap(Path::new(&args[2]), swaps, arena_mib, out_j.as_deref())
+        }
+    } else if args[1] == "--bench-rosa" {
+        if args.len() < 3 {
+            Err("Usage: arkond --bench-rosa <corpus.txt>".to_string())
+        } else {
+            let queries = find_opt(&args, "--queries")
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(200);
+            let draft_k = find_opt(&args, "--draft-k")
+                .and_then(|s| s.parse::<usize>().ok())
+                .unwrap_or(16);
+            let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+            cmd_bench_rosa(Path::new(&args[2]), queries, draft_k, out_j.as_deref())
+        }
+    } else if args[1] == "--make-arkplug" {
+        if args.len() < 3 {
+            Err("Usage: arkond --make-arkplug <out.arkplug>".to_string())
+        } else {
+            cmd_make_synthetic_arkplug(Path::new(&args[2]), 32, 16, 4096, 16384)
+        }
+    } else if args[1] == "--serve" {
+        if args.len() < 3 {
+            Err("Usage: arkond --serve <host:port>".to_string())
+        } else {
+            let dir = find_opt(&args, "--dir").map(PathBuf::from);
+            let wp = find_opt(&args, "--weights").map(PathBuf::from);
+            let max_r = find_opt(&args, "--max-requests").and_then(|s| s.parse::<u64>().ok());
+            cmd_serve(&args[2], dir.as_deref(), wp.as_deref(), max_r)
+        }
+    } else {
+        Err(format!("Unknown subcommand: {}", args[1]))
+    };
+
+    if let Err(err) = res {
+        eprintln!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&err));
+        std::process::exit(1);
+    }
+}
