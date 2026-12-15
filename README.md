@@ -1,17 +1,59 @@
-# Arkon (`v1.0.1`)
+# Arkon (`Ark-On` · `a-rk-on` · `v1.0.1`)
 
-**Experimental Systems Runtime, Fixed-Point `Q14.18` Primitives, TPU Pallas Kernels, and Closed-Form Readout Adaptation Toolkit for `RWKV-7` Recurrent Language Models.**
+**Local Private Neural Model Distribution & Fixed-Point / TPU Adaptation Toolkit Built on `RWKV-7`.**  
+**Локальная приватная нейросеть с нераздувающейся памятью диалога и системный инструментарий на базе `RWKV-7`.**
 
 [![Zenodo Archive DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25248766.svg)](https://doi.org/10.5281/zenodo.25248766)
 
-> **Upstream Foundation & Attribution (`Apache-2.0`):** `Arkon` does **not** pretrain a new foundation model or claim authorship of the `RWKV-7` architecture. It builds directly on the **`RWKV-7 "Goose"`** recurrent architecture and unmodified pretrained **`RWKV7-G1n-7.2B-20261212-ctx65536`** weights created by **Bo Peng ([`BlinkDL`](https://github.com/BlinkDL/RWKV-LM)) and the RWKV Project** ([Peng et al., arXiv:2503.14456](https://arxiv.org/abs/2503.14456) · [`BlinkDL/rwkv7-g1`](https://huggingface.co/BlinkDL/rwkv7-g1), `Apache-2.0`; `Q4_K_M` GGUF conversion from [`shoumenchougou/RWKV7-G1n-7.2B-GGUF`](https://huggingface.co/shoumenchougou/RWKV7-G1n-7.2B-GGUF)). Byte-level suffix-automaton drafting (`ROSA-256`) follows **BlinkDL's RWKV-8 `ROSA`** (Rapid Online Suffix Automaton) and SAM-Decoding lineage. See [`NOTICE`](NOTICE) and [`UPSTREAM.md`](UPSTREAM.md) for full provenance.
+> **Upstream Foundation & Attribution (`Apache-2.0`):** `Arkon` does **not** pretrain a new foundation model from scratch and does not claim authorship of `RWKV-7`. The `WKV-7` recurrence, constant-size recurrent state (`0 B` KV-cache), and unmodified pretrained **`RWKV7-G1n-7.2B-20261212-ctx65536`** weights were created by **Bo Peng ([`BlinkDL`](https://github.com/BlinkDL/RWKV-LM)) and the RWKV Project** ([Peng et al., arXiv:2503.14456](https://arxiv.org/abs/2503.14456) · [`BlinkDL/rwkv7-g1`](https://huggingface.co/BlinkDL/rwkv7-g1), `Apache-2.0`; `Q4_K_M` GGUF conversion from [`shoumenchougou/RWKV7-G1n-7.2B-GGUF`](https://huggingface.co/shoumenchougou/RWKV7-G1n-7.2B-GGUF)). Byte-level suffix-automaton drafting (`ROSA-256`) follows **BlinkDL's RWKV-8 `ROSA`** and SAM-Decoding lineage. Practical mathematical language model — **not `AGI` and not `SI` (Superintelligence)**. See [`NOTICE`](NOTICE) and [`UPSTREAM.md`](UPSTREAM.md).
 
-- **Website:** https://a-rk-on.github.io · **Source:** https://github.com/a-rk-on/arkon *(mirror: https://gitlab.com/a-rk-on/arkon)*
-- **Weights & Adapters:** https://huggingface.co/a-rk-on/arkon · **Ollama (`GGUF`):** `ollama run a-rk-on/arkon`
+- **Website (Light/Dark B&W · Visual Human Guide + Engineer/AI Spec):** https://a-rk-on.github.io
+- **Source & Multi-Arch (`x86_64` + `ARM64`) CI:** https://github.com/a-rk-on/arkon *(mirror: https://gitlab.com/a-rk-on/arkon)*
+- **Weights & Adapters:** https://huggingface.co/a-rk-on/arkon · **1-Command Local Run:** `ollama run a-rk-on/arkon`
 - **Native `Q14.18` Daemon (`Rust + C11`, `0` external crates):** `cargo install arkond` · **Python Toolkit:** `pip install arkond`
-- **License:** `Apache-2.0` · **Zenodo Software Archive DOI:** [10.5281/zenodo.25248766](https://doi.org/10.5281/zenodo.25248766) *(self-deposited software snapshot, not peer-reviewed)*
+- **License:** `Apache-2.0` · **Zenodo Archive DOI:** [10.5281/zenodo.25248766](https://doi.org/10.5281/zenodo.25248766) *(self-deposited software snapshot, not peer-reviewed)*
 
 ---
+
+## What `Ark-On` / `A-RK-ON` Means (Расшифровка имени)
+
+- **`Ark-On` («Постоянный Ковчег» / Always-On Local Ark):** A self-contained offline AI vault on your own laptop or PC. Works **100% locally without internet** and **sends `0` bytes anywhere** — full privacy for your code, contracts, and private notes without cloud subscriptions.
+- **`A-RK-ON` (Engineering Formula):**
+  - **`A`** — **Alphabet & Allostatic `Q14.18`**: byte-level `UTF-8` exact-quote suffix lookup (`ROSA-256`) + deterministic `int32 Q14.18` fixed-point daemon (`arkond`).
+  - **`RK`** — **Recurrent Kernel (`WKV-7`)**: recurrent state update (`RWKV-7` by `BlinkDL`) instead of growing Transformer KV-cache.
+  - **`ON`** — **Always-On Constant Dialogue State**: dialogue state stays fixed at **`16.50 MiB`** (`FP16`, on top of `4.27 GiB` static model weights) regardless of conversation length.
+
+---
+
+# Part I — For Humans (Просто для людей: какую проблему решает и все плюсы)
+
+### 1. Какую проблему решает `Arkon` / What Problem It Solves
+1. **Приватность (Cloud Leak vs. Local Ark):** Облачные чаты отправляют ваши документы и код на чужие серверы и не работают без сети. `Arkon` запускается локально одной командой (`ollama run a-rk-on/arkon`) и работает при полностью выключенном Wi-Fi.
+2. **Память не пухнет на длинных текстах (No Memory Bloat):** Обычные локальные модели (Трансформеры) копят в памяти весь чат (`KV-кэш` раздувается от сотен МБ до `+4..8 ГБ` на больших документах). В `Arkon` (ядро `RWKV-7`) сама модель весит `4.27 ГБ` (загружается один раз), а её **рабочий блокнот диалога весит ровно `16.50 МБ` и не растёт вообще**:
+
+```text
+Память диалога сверх весов модели (Dialogue State Memory Growth):
+Трансформер (7B-8B):  [512 МБ] ──▶ [2 ГБ] ──▶ [8 ГБ] ──▶ Зависание ноутбука (OOM)
+Arkon (RWKV-7 7.2B):  [16.5 МБ] ─▶ [16.5 МБ] ─▶ [16.5 МБ] (ровная линия + закладка ROSA-256 в CPU)
+```
+
+### 2. Все плюсы коротко / Key Benefits at a Glance
+- **100% Офлайн и Приватно:** `0` байт уходит в интернет, никаких API-ключей и ежемесячной оплаты.
+- **Ровная скорость на любой длине беседы:** `~38.1–38.4 tok/s` на видеокарте `Tesla T4` как на `512`, так и на `16 384` токенах.
+- **Готовый чат-ассистент с рассуждением (Instruction + CoT `<think>`, а не сырая base-модель):** чекпоинт `RWKV7-G1n-7.2B` (`G1` = SFT/RL серия с выверенным безпробельным шаблоном `User✿...✿`) свободно отвечает на русском и английском (`17+` языков), решая **`84.0%`** задач Python `HumanEval` и **`78.0%`** математики `GSM8K`.
+- **«Блокнот 16.5 МБ + Закладка `ROSA-256`»:** компактное состояние держит смысл разговора, а лёгкий побайтовый индекс `ROSA-256` в обычной памяти процессора (`~3.7 МБ` на `16K` токенов, `0 Б` видеопамяти) поднимает точный возврат случайных 8-значных кодов и номеров с `33.3%` до **`100%`**.
+- **Нативный микро-движок `arkond` (`633 КБ`):** написан на `Rust + C11` без внешних библиотек, выдаёт побитово идентичный `SHA-256` на процессорах `x86_64` и `ARM64`.
+- **Научная честность (`Science(Honesty) = Result`):** без сказок про «разум / AGI / SI», с открытой таблицей неудачных экспериментов и воспроизводимыми скриптами в [`benchmarks/`](benchmarks/).
+
+### 3. Запуск за 1 минуту / 1-Minute Quickstart
+```bash
+# Установите бесплатный Ollama (https://ollama.com) и выполните 1 команду:
+ollama run a-rk-on/arkon
+```
+
+---
+
+# Part II — For Engineers & AI Auditors (Technical Specification & Reproducible Benchmarks)
 
 ## 1. Backend Support Matrix (Three Distinct Execution Paths)
 
