@@ -3,7 +3,7 @@
   "version": "1.0.2",
   "release_date": "2026-12-15",
   "license": "Apache-2.0",
-  "zenodo_doi": "10.5281/zenodo.25248766",
+  "zenodo_doi": "10.5281/zenodo.25256777",
   "upstream_foundation": {
     "architecture": "RWKV-7 ('Goose', WKV-7 DPLR recurrence)",
     "authors": "Bo Peng (BlinkDL) & the RWKV Project",
