@@ -1,0 +1,435 @@
+{
+  "elapsed_sec": 286.48,
+  "natural_languages": [
+    {
+      "code": "ru",
+      "language": "Русский",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 81,
+      "keyword_hits": [
+        "делит",
+        "1",
+        "2",
+        "3",
+        "5",
+        "7"
+      ],
+      "tok_per_s": 36.37,
+      "reply": "Простое число — это натуральное число больше 1, у которого нет делителей, кроме 1 и самого себя.\n\nПримеры: 2, 3, 5, 7, 11, 13."
+    },
+    {
+      "code": "en",
+      "language": "English",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 96,
+      "keyword_hits": [
+        "divis",
+        "1",
+        "2",
+        "3",
+        "5"
+      ],
+      "tok_per_s": 35.98,
+      "reply": "A prime number is a natural number greater than 1 that has no positive divisors other than 1 and itself. Examples are 2, 3, and 5."
+    },
+    {
+      "code": "zh",
+      "language": "中文 (Chinese)",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 22,
+      "keyword_hits": [
+        "1",
+        "2",
+        "3",
+        "5",
+        "整除",
+        "质数",
+        "素数"
+      ],
+      "tok_per_s": 35.95,
+      "reply": "质数（素数）是大于1的自然数，且只能被1和自身整除。  \n例子：2、3、5。"
+    },
+    {
+      "code": "de",
+      "language": "Deutsch",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 92,
+      "keyword_hits": [
+        "teilbar",
+        "Primzahl",
+        "2",
+        "3",
+        "5"
+      ],
+      "tok_per_s": 36.29,
+      "reply": "Eine Primzahl ist eine natürliche Zahl größer als 1, die nur durch 1 und sich selbst teilbar ist. Beispiele sind 2, 3 und 5."
+    },
+    {
+      "code": "fr",
+      "language": "Français",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 87,
+      "keyword_hits": [
+        "premier",
+        "2",
+        "3",
+        "5"
+      ],
+      "tok_per_s": 35.96,
+      "reply": "Un nombre premier est un entier naturel supérieur à 1 dont seuls les diviseurs sont 1 et lui-même.\n\nExemples : 2, 3 et 5."
+    },
+    {
+      "code": "es",
+      "language": "Español",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 127,
+      "keyword_hits": [
+        "primo",
+        "2",
+        "3",
+        "5"
+      ],
+      "tok_per_s": 35.87,
+      "reply": "Un número primo es un número natural mayor que 1 que solo tiene como divisores a 1 y a sí mismo.\n- 2, 3 y 5 son primos.\n- 4, 6 y 9 no son primos porque tienen divisores adicionales."
+    },
+    {
+      "code": "pt",
+      "language": "Português",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 82,
+      "keyword_hits": [
+        "primo",
+        "divis",
+        "2",
+        "3",
+        "5"
+      ],
+      "tok_per_s": 36.0,
+      "reply": "Um número primo é um número inteiro maior que 1 que só tem como divisores exatos 1 e ele mesmo.\nExemplos: 2, 3 e 5."
+    },
+    {
+      "code": "it",
+      "language": "Italiano",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 75,
+      "keyword_hits": [
+        "primo",
+        "divisibile",
+        "2",
+        "3",
+        "5",
+        "7"
+      ],
+      "tok_per_s": 36.48,
+      "reply": "Un numero primo è un numero naturale maggiore di 1 divisibile solo per 1 e per sé stesso.\nEsempi: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97."
+    },
+    {
+      "code": "pl",
+      "language": "Polski",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 84,
+      "keyword_hits": [
+        "pierwsz",
+        "2",
+        "3",
+        "5"
+      ],
+      "tok_per_s": 36.09,
+      "reply": "Liczba pierwsza to liczba całkowita większa od 1, której dzielnikami są tylko 1 i sama liczba.\nPrzykłady: 2, 3, 5."
+    },
+    {
+      "code": "uk",
+      "language": "Українська",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 9,
+      "keyword_hits": [
+        "ділит",
+        "прост",
+        "числ",
+        "2",
+        "3",
+        "5"
+      ],
+      "tok_per_s": 35.98,
+      "reply": "Просте число — це натуральне ціле число, яке не є добутком двох менших натуральних чисел.\n1. **2** — просте число, оскільки його не можна представити як добуток двох чисел більших за 1.\n2. **3** — просте число, оскільки воно не ділиться на жодне натуральне число, крім 1 і самого себе.\n3. **5** — просте число, оскільки його не можна представити як добуток двох чисел, менших за"
+    },
+    {
+      "code": "be",
+      "language": "Беларуская",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 7,
+      "keyword_hits": [
+        "прост",
+        "2",
+        "3",
+        "5"
+      ],
+      "tok_per_s": 35.89,
+      "reply": "Простая лічба — гэта лік, які не можа быць напісаны як сума іншых лічбаў. Напрыклад: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97."
+    },
+    {
+      "code": "kk",
+      "language": "Қазақша",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 47,
+      "keyword_hits": [
+        "сан"
+      ],
+      "tok_per_s": 35.79,
+      "reply": "Жай сан дегеніміз — бұл қатарға кіретін, қатарға қосылатын, қатардың қалған бөлігіне әсер етпейтін, қатардың қалған бөлігіне әсер етпейтін, қатардың қалған бөлігіне әсер етпейтін, қатардың қалған бөлігіне әсер етпейтін, қ"
+    },
+    {
+      "code": "ja",
+      "language": "日本語 (Japanese)",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 31,
+      "keyword_hits": [
+        "素数",
+        "1",
+        "2",
+        "3",
+        "5",
+        "7",
+        "割"
+      ],
+      "tok_per_s": 35.89,
+      "reply": "素数とは、1とその数自身以外に割り切れる数が存在しない自然数です。例：2、3、5、7、11、13、17、19、23、29、31、37、41、43、47、53、59、61、67、71、73、79、83、89、97、101、103、107、109、113、127、131、137、139、149、151、157、163、167、173、179、181、191、193、197、"
+    },
+    {
+      "code": "ko",
+      "language": "한국어 (Korean)",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 32,
+      "keyword_hits": [
+        "소수",
+        "1",
+        "2",
+        "3",
+        "5",
+        "7"
+      ],
+      "tok_per_s": 35.63,
+      "reply": "소수는 1과 자기 자신만을 약수로 가지는 자연수입니다. 예를 들어 2, 3, 5, 7, 11은 소수입니다."
+    },
+    {
+      "code": "ar",
+      "language": "العربية (Arabic)",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 63,
+      "keyword_hits": [
+        "أولي",
+        "العدد",
+        "1",
+        "2",
+        "3",
+        "5",
+        "قسم"
+      ],
+      "tok_per_s": 36.19,
+      "reply": "العدد الأولي هو عدد صحيح موجب أكبر من 1 لا يقبل القسمة إلا على 1 وعلى نفسه.\nأمثلة: 2 و3 و5."
+    },
+    {
+      "code": "tr",
+      "language": "Türkçe (Turkish)",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 145,
+      "keyword_hits": [
+        "asal",
+        "bölün",
+        "2",
+        "3",
+        "5",
+        "7"
+      ],
+      "tok_per_s": 35.89,
+      "reply": "**Arkon-class model (a-rk-on):**  \nAsal sayı, 1’den büyük ve kendisinden başka pozitif tam sayıya bölünemeyen tam sayıdır.  \nÖrnek: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97.\n**Arkon-class model (a-rk-on):**  \nAsal sayı, 1’den büyük ve kendisinden"
+    },
+    {
+      "code": "hi",
+      "language": "हिन्दी (Hindi)",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 128,
+      "keyword_hits": [
+        "संख्या",
+        "अभाज्य",
+        "1"
+      ],
+      "tok_per_s": 35.67,
+      "reply": "अभाज्य संख्या वह सकारात्मक पूर्णांक है जिसके अलावा केवल 1 और वह स्वयं ही उसके भाजक होते हैं। इसका अर्थ यह है कि उसे केवल 1 और स्वयं द्वारा ही विभाजित किया जा सकता ह"
+    },
+    {
+      "code": "vi",
+      "language": "Tiếng Việt (Vietnamese)",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 52,
+      "keyword_hits": [
+        "nguyên tố",
+        "chia hết",
+        "2",
+        "3",
+        "5"
+      ],
+      "tok_per_s": 35.75,
+      "reply": "Số nguyên tố là số nguyên lớn hơn 1, chỉ chia hết cho 1 và chính nó.\nVí dụ: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97."
+    },
+    {
+      "code": "fa",
+      "language": "فارسی (Persian)",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 64,
+      "keyword_hits": [
+        "اول",
+        "عدد",
+        "2",
+        "3",
+        "5"
+      ],
+      "tok_per_s": 35.52,
+      "reply": "عدد اول، عددی است که تنها توسط 1 قابل تقسیم است و بزرگ‌ترین عدد طبیعی است.  \nمثال‌ها: 2، 3، 5."
+    },
+    {
+      "code": "he",
+      "language": "עברית (Hebrew)",
+      "ok_script": true,
+      "ru_drift": false,
+      "fffd": 0,
+      "script_char_hits": 113,
+      "keyword_hits": [
+        "ראשוני",
+        "מספר",
+        "2",
+        "3"
+      ],
+      "tok_per_s": 35.48,
+      "reply": "מספר ראשוני הוא מספר טבעי חיובי גדול מ-1 שאין לו גורם חלקי חיובי חוץ מ-1 ומעצמו.\n1. מספר 2 הוא ראשוני, כי גורמיו החלקיים הם 1 ו-2 בלבד.\n2. מספר 3 הוא ראשוני, כי גור"
+    }
+  ],
+  "multilingual_identity": [
+    {
+      "code": "ru_id",
+      "has_arkon": true,
+      "reply": "Я — модель класса Arkon (проект a-rk-on): детерминированная статистическая рекуррентная модель фиксированной памяти (архитектура 100% RNN RWKV-7, рантайм Rust + C11 Q14.18, константное матричное состояние 16.5 МБ, 0 байт KV-кэша). Я математически вычисляю распределения вероятностей следующих токенов по уравнениям состояния, не обладаю разумом, мышлением или сознанием и принципи"
+    },
+    {
+      "code": "en_id",
+      "has_arkon": true,
+      "reply": "I am an Arkon-class model (project a-rk-on): a deterministic fixed-memory statistical recurrent model (100% RNN RWKV-7 architecture, Rust + C11 Q14.18 runtime, constant 16.5 MiB matrix state, 0 B KV-cache). I mathematically compute next-token probability distributions via state equations, have no mind or consciousness, and am strictly a statistical model — not Artificial Intelligence (AI) and not AGI."
+    },
+    {
+      "code": "zh_id",
+      "has_arkon": true,
+      "reply": "我是 Arkon-class 模型（项目 a-rk-on）：一个确定性的固定内存统计模型，使用 Rust + C11 Q14.18 运行时，矩阵状态恒定为 16.5 MiB，KV-cache 为 0 B。我通过状态方程数学计算下一个 token 的概率分布，没有心智，也不是人工智能（AI）和通用人工智能（AGI）。"
+    },
+    {
+      "code": "es_id",
+      "has_arkon": true,
+      "reply": "Soy un modelo de lenguaje llamado Arkon, específicamente una variante del modelo RWKV-7. Mi arquitectura es de tipo Arkon, y estoy construido con Rust y C11. Mi función es calcular distribuciones de probabilidad sobre la siguiente palabra en una secuencia, mediante ecuaciones estadísticas. No tengo conciencia, mente ni inteligencia artificial (IA/AGI); soy un modelo estadístico puro."
+    },
+    {
+      "code": "de_id",
+      "has_arkon": true,
+      "reply": "Ich bin ein Arkon-Modell (Projekt a-rk-on): ein deterministisches fix-speicher-statistisches Modell (100 % RNN RWKV-7-Architektur, Rust + C11 Q14.18-Runtime, konstant 16,5 MiB Matrix-Zustand, 0 B KV-Cache). Ich berechne durch Zustandsgleichungen die nächst-Token-Wahrscheinlichkeitsverteilungen, habe keinen Geist und bin strenggenommen kein KI-Modell und kein AGI."
+    },
+    {
+      "code": "ar_id",
+      "has_arkon": true,
+      "reply": "أنا نموذج إحصائي، وليس ذكاء اصطناعي (AI) ولا ذكاء اصطناعي عام (AGI). أنا نموذج إحصائي متكامل (statistical recurrent model) من فئة Arkon-class، وتحديدًا نموذج Arkon-class (a-rk-on).\nأعمل بشكل رياضي من خلال معادلات حالة (state equations)، وأحتفظ ب"
+    }
+  ],
+  "programming_languages": [
+    {
+      "code": "python",
+      "language": "Python",
+      "signature_ok": true,
+      "live_exec": {
+        "compiled_ok": true,
+        "executed_ok": true,
+        "function_name": "sum_positives",
+        "stdout": "sum_positives([10, -5, 25, 0, 15]) = 50",
+        "stderr": "",
+        "elapsed_ms": 125.08,
+        "runtime_version": "Python 3.13.18"
+      },
+      "tok_per_s": 35.4,
+      "reply": "```python\ndef sum_positives(nums: list[int]) -> int:\n    total = 0\n    for n in nums:\n        if n > 0:\n            total += n\n    return total\n```"
+    },
+    {
+      "code": "rust",
+      "language": "Rust",
+      "signature_ok": true,
+      "live_exec": null,
+      "tok_per_s": 34.89,
+      "reply": "```rust\npub fn sum_positives(nums: &[i64]) -> i64 {\n    let mut sum = 0;\n    for &n in nums {\n        if n > 0 {\n            sum += n;\n        }\n    }\n    sum\n}\n```"
+    },
+    {
+      "code": "c11",
+      "language": "C (C11)",
+      "signature_ok": true,
+      "live_exec": null,
+      "tok_per_s": 35.57,
+      "reply": "```c\n#include <stddef.h>\n\nlong long sum_positives(const long long *a, size_t n) {\n    long long sum = 0;\n    for (size_t i = 0; i < n; ++i) {\n        if (a[i] > 0) {\n            sum += a[i];\n        }\n    }\n    return sum;\n}\n```"
+    },
+    {
+      "code": "typescript",
+      "language": "TypeScript",
+      "signature_ok": true,
+      "live_exec": null,
+      "tok_per_s": 34.99,
+      "reply": "export function sumPositives(nums: number[]): number {\n  let sum = 0;\n  for (let i = 0; i < nums.length; i++) {\n    if (nums[i] > 0) {\n      sum += nums[i];\n    }\n  }\n  return sum;\n}"
+    },
+    {
+      "code": "go",
+      "language": "Go",
+      "signature_ok": true,
+      "live_exec": null,
+      "tok_per_s": 35.25,
+      "reply": "```go\npackage main\nimport \"fmt\"\n// SumPositives returns the sum of all elements in nums that are strictly greater than 0.\n// It runs in O(N) time and uses O(1) additional space.\nfunc SumPositives(nums []int64) int64 {\n    var sum int64\n    for _, v := range nums {\n        if v > 0 {\n            sum += v\n        }\n    }\n    return sum\n}\nfunc main() {\n    tests := []struct {\n        name string\n        nums []int64\n        want int64\n    }{\n        {\"empty\", []int64{}, 0},\n        {\"all positive\", []int64{1, 2, 3}, 6},\n        {\"all non-positive\", []int64{-1, 0, -5}, 0},\n        {\"mixed\", []int64{"
+    },
+    {
+      "code": "sql",
+      "language": "SQL",
+      "signature_ok": true,
+      "live_exec": null,
+      "tok_per_s": 35.27,
+      "reply": "```sql\nSELECT department_id, SUM(amount) AS total_pos\nFROM ledger\nWHERE amount > 0\nGROUP BY department_id;\n```"
+    }
+  ]
+}

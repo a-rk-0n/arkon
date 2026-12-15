@@ -1,0 +1,25 @@
+{
+  "title": "Arkon v1.0.0: Deterministic Fixed-Memory Recurrent Engine (Q14.18, Constant 16.5 MiB State, 0 B KV-Cache) with Closed-Form Woodbury Skill Modules",
+  "upload_type": "software",
+  "license": "Apache-2.0",
+  "version": "1.0.0",
+  "publication_date": "2026-12-15",
+  "creators": [
+    {
+      "name": "Mantush, Mike",
+      "orcid": "0009-0004-8539-6661"
+    }
+  ],
+  "description": "Science(Honesty) = Result. Arkon is a deterministic fixed-memory statistical recurrent engine and model lineup (100% RNN WKV-7 DPLR, constant 16.50 MiB matrix state, 0 B KV-cache, 0*n context memory growth) featuring a standalone zero-dependency Rust + Portable C11 Q14.18 fixed-point runtime daemon (arkond, 0/16,777,216 bit cross-ISA SHA-256 drift), Alphabet-ROSA 256 byte-level speculative drafting, closed-form backprop-free Woodbury skill modules (.arkplug), 11.16 KiB 0-LSB subcortical reflex ROM, zero-punishment learning law (A^- = 0), Stage C2 5-domain sparse upcycled MoE (Arkon-2-24B-A3.6B), physical comparison against Transformers and SSM+Attention Hybrids, and an upfront registry of falsified and bounded hypotheses with exact paired McNemar p-values and Wilson 95% confidence intervals.",
+  "keywords": [
+    "recurrent-neural-networks",
+    "rwkv-7",
+    "fixed-point-determinism",
+    "q14-18",
+    "zero-kv-cache",
+    "woodbury-identity",
+    "suffix-automaton",
+    "reproducible-science",
+    "negative-results"
+  ]
+}

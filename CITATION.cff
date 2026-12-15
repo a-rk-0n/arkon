@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "Arkon: Deterministic Fixed-Memory Recurrent Engine (Q14.18, Constant 16.5 MiB State, 0 B KV-Cache)"
+message: "Science(Honesty) = Result. If you use Arkon, arkond, or our falsified-hypotheses benchmarks, please cite this software release."
+type: software
+version: "1.0.0"
+date-released: "2026-12-15"
+license: Apache-2.0
+repository-code: "https://github.com/a-rk-on/arkon"
+url: "https://a-rk-on.github.io"
+authors:
+  - family-names: "Mantush"
+    given-names: "Mike"
+    orcid: "https://orcid.org/0009-0004-8539-6661"

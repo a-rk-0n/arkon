@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arkond"
+version = "1.0.0"
+description = "Arkon — Deterministic Fixed-Memory Recurrent Engine (Q14.18, constant 16.5 MiB state, 0 B KV-cache) with Closed-Form Woodbury Skill Modules. Science(Honesty) = Result."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [{name = "Mike Mantush"}]
+keywords = ["rwkv-7", "recurrent", "fixed-point", "q14-18", "zero-kv-cache", "woodbury"]
+dependencies = ["numpy>=1.24"]
+
+[project.urls]
+Homepage = "https://a-rk-on.github.io"
+Repository = "https://github.com/a-rk-on/arkon"
+Mirror = "https://gitlab.com/a-rk-on/arkon"
+Weights = "https://huggingface.co/a-rk-on/arkon"
+
+[tool.setuptools]
+package-dir = {"" = "python"}
+
+[tool.setuptools.packages.find]
+where = ["python"]
