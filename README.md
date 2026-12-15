@@ -2,14 +2,14 @@
 
 **Experimental Systems Runtime, Fixed-Point `Q14.18` Primitives, TPU Pallas Kernels, and Closed-Form Readout Adaptation Toolkit for `RWKV-7` Recurrent Language Models.**
 
-[![Zenodo Archive DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25245858.svg)](https://doi.org/10.5281/zenodo.25245858)
+[![Zenodo Archive DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25248766.svg)](https://doi.org/10.5281/zenodo.25248766)
 
 > **Upstream Foundation & Attribution (`Apache-2.0`):** `Arkon` does **not** pretrain a new foundation model or claim authorship of the `RWKV-7` architecture. It builds directly on the **`RWKV-7 "Goose"`** recurrent architecture and unmodified pretrained **`RWKV7-G1n-7.2B-20261212-ctx65536`** weights created by **Bo Peng ([`BlinkDL`](https://github.com/BlinkDL/RWKV-LM)) and the RWKV Project** ([Peng et al., arXiv:2503.14456](https://arxiv.org/abs/2503.14456) · [`BlinkDL/rwkv7-g1`](https://huggingface.co/BlinkDL/rwkv7-g1), `Apache-2.0`; `Q4_K_M` GGUF conversion from [`shoumenchougou/RWKV7-G1n-7.2B-GGUF`](https://huggingface.co/shoumenchougou/RWKV7-G1n-7.2B-GGUF)). Byte-level suffix-automaton drafting (`ROSA-256`) follows **BlinkDL's RWKV-8 `ROSA`** (Rapid Online Suffix Automaton) and SAM-Decoding lineage. See [`NOTICE`](NOTICE) and [`UPSTREAM.md`](UPSTREAM.md) for full provenance.
 
 - **Website:** https://a-rk-on.github.io · **Source:** https://github.com/a-rk-on/arkon *(mirror: https://gitlab.com/a-rk-on/arkon)*
 - **Weights & Adapters:** https://huggingface.co/a-rk-on/arkon · **Ollama (`GGUF`):** `ollama run a-rk-on/arkon`
 - **Native `Q14.18` Daemon (`Rust + C11`, `0` external crates):** `cargo install arkond` · **Python Toolkit:** `pip install arkond`
-- **License:** `Apache-2.0` · **Zenodo Software Archive DOI:** [10.5281/zenodo.25245858](https://doi.org/10.5281/zenodo.25245858) *(self-deposited software snapshot, not peer-reviewed)*
+- **License:** `Apache-2.0` · **Zenodo Software Archive DOI:** [10.5281/zenodo.25248766](https://doi.org/10.5281/zenodo.25248766) *(self-deposited software snapshot, not peer-reviewed)*
 
 ---
 
