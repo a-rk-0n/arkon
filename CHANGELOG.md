@@ -1,6 +1,6 @@
 # Changelog — Arkon (`Ark-On` · `a-rk-on`)
 
-All notable releases, architectural changes, external audit fixes, and reproducible benchmarks are recorded in this file. Commit history and versioned releases are permanently archived on GitHub (`https://github.com/a-rk-on/arkon/releases`) and CERN Zenodo (`10.5281/zenodo.25266761`).
+All notable releases, architectural changes, external audit fixes, and reproducible benchmarks are recorded in this file. Commit history and versioned releases are permanently archived on GitHub (`https://github.com/a-rk-on/arkon/releases`) and CERN Zenodo (`10.5281/zenodo.25278207`).
 
 ---
 
