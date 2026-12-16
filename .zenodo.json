@@ -1,8 +1,8 @@
 {
-  "title": "Arkon v1.0.3: Open-Source RWKV-7 Local Distribution, Zero-Float Q14.18 Engine (arkond) & Native From-Scratch Arkon-Zero Iso-FLOPs Proof",
+  "title": "Arkon v1.0.4: Full 32-Layer RWKV-7 7.2B Execution on Zero-Float C11 arkond & Complete From-Scratch Arkon-Zero Reproducibility Package",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "publication_date": "2026-12-16",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Arkon v1.0.3: Open-source local distribution of RWKV-7 7.2B (Bo Peng / BlinkDL & RWKV Project, Apache-2.0), portable zero-crate Rust + ISO C11 Q14.18 fixed-point daemon (arkond) verified over 1,024 real tokens on 12-layer RWKV7-G1d-0.1B with 0 FP instructions, uncached cold prefill & symmetric VRAM benchmarks on Tesla T4, full N=30 unprimed post-hoc Passkey NIAH + ROSA-256 multi-query amortization, and controlled from-scratch Arkon-Zero 3-way Iso-FLOPs Knockout Duel (-42.1% held-out PPL vs Vanilla Transformer, -27.2% vs Vanilla RWKV-7, 0 foreign weights)."
+  "description": "Arkon v1.0.4: Open-source local distribution of RWKV-7 7.2B (Bo Peng / BlinkDL & RWKV Project, Apache-2.0), portable zero-crate Rust + ISO C11 Q14.18 fixed-point daemon (arkond) now verified end-to-end across all 32 layers of RWKV7-G1n-7.2B (7.20B params, 0 FP instructions, 268.4M state bits 0-bit diff across 1..N threads & odd T=33, public 7.2B .arkhal on Hugging Face), and complete reproducibility package (code, 568.8M-token open shards, and trained 285 MiB checkpoint) for the from-scratch Arkon-Zero 3-Way Iso-FLOPs Knockout Duel (160.16 held-out PPL vs 219.85 Vanilla RWKV-7 and 276.53 Vanilla Transformer)."
 }

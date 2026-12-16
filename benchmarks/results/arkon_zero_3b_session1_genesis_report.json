@@ -54,27 +54,32 @@
         "code_py": {
           "ce_rosa_on": 16.3267,
           "ce_rosa_off": 16.3268,
-          "ppl_rosa_on": 3269017.37
+          "ppl_rosa_on": 12319574.77,
+          "ppl_rosa_off": 12320806.79
         },
         "en_cosmo": {
           "ce_rosa_on": 16.1817,
           "ce_rosa_off": 16.1817,
-          "ppl_rosa_on": 3269017.37
+          "ppl_rosa_on": 10656706.82,
+          "ppl_rosa_off": 10656706.82
         },
         "en_edu": {
           "ce_rosa_on": 16.2432,
           "ce_rosa_off": 16.2432,
-          "ppl_rosa_on": 3269017.37
+          "ppl_rosa_on": 11332667.02,
+          "ppl_rosa_off": 11332667.02
         },
         "math": {
           "ce_rosa_on": 16.1609,
           "ce_rosa_off": 16.1606,
-          "ppl_rosa_on": 3269017.37
+          "ppl_rosa_on": 10437336.67,
+          "ppl_rosa_off": 10434205.94
         },
         "ru_wiki": {
           "ce_rosa_on": 16.2085,
           "ce_rosa_off": 16.2086,
-          "ppl_rosa_on": 3269017.37
+          "ppl_rosa_on": 10946168.01,
+          "ppl_rosa_off": 10947262.69
         }
       }
     },
@@ -84,27 +89,32 @@
         "code_py": {
           "ce_rosa_on": 8.136,
           "ce_rosa_off": 8.1361,
-          "ppl_rosa_on": 3415.13
+          "ppl_rosa_on": 3415.23,
+          "ppl_rosa_off": 3415.57
         },
         "en_cosmo": {
           "ce_rosa_on": 8.4549,
           "ce_rosa_off": 8.4549,
-          "ppl_rosa_on": 4698.12
+          "ppl_rosa_on": 4698.04,
+          "ppl_rosa_off": 4698.04
         },
         "en_edu": {
           "ce_rosa_on": 8.1854,
           "ce_rosa_off": 8.1854,
-          "ppl_rosa_on": 3588.28
+          "ppl_rosa_on": 3588.18,
+          "ppl_rosa_off": 3588.18
         },
         "math": {
           "ce_rosa_on": 8.0725,
           "ce_rosa_off": 8.0726,
-          "ppl_rosa_on": 3205.18
+          "ppl_rosa_on": 3205.1,
+          "ppl_rosa_off": 3205.43
         },
         "ru_wiki": {
           "ce_rosa_on": 8.5368,
           "ce_rosa_off": 8.5368,
-          "ppl_rosa_on": 5098.9
+          "ppl_rosa_on": 5099.0,
+          "ppl_rosa_off": 5099.0
         }
       }
     },
@@ -114,27 +124,32 @@
         "code_py": {
           "ce_rosa_on": 7.8505,
           "ce_rosa_off": 7.8507,
-          "ppl_rosa_on": 2566.97
+          "ppl_rosa_on": 2567.02,
+          "ppl_rosa_off": 2567.53
         },
         "en_cosmo": {
           "ce_rosa_on": 8.311,
           "ce_rosa_off": 8.311,
-          "ppl_rosa_on": 4068.4
+          "ppl_rosa_on": 4068.38,
+          "ppl_rosa_off": 4068.38
         },
         "en_edu": {
           "ce_rosa_on": 8.0211,
           "ce_rosa_off": 8.0211,
-          "ppl_rosa_on": 3044.42
+          "ppl_rosa_on": 3044.52,
+          "ppl_rosa_off": 3044.52
         },
         "math": {
           "ce_rosa_on": 7.9321,
           "ce_rosa_off": 7.9322,
-          "ppl_rosa_on": 2785.33
+          "ppl_rosa_on": 2785.27,
+          "ppl_rosa_off": 2785.55
         },
         "ru_wiki": {
           "ce_rosa_on": 8.4142,
           "ce_rosa_off": 8.4142,
-          "ppl_rosa_on": 4510.59
+          "ppl_rosa_on": 4510.67,
+          "ppl_rosa_off": 4510.67
         }
       }
     }
@@ -285,5 +300,14 @@
       "moe_load_max": 0.5
     }
   ],
-  "zero_proprietary_dsl_contamination": true
+  "zero_proprietary_dsl_contamination": true,
+  "corpus_pool_vs_training_progress": {
+    "staged_open_corpus_pool_tokens": 568818656,
+    "staged_open_corpus_hf_tree": "https://huggingface.co/a-rk-on/arkon/tree/main/duel_shards_v1",
+    "tokens_trained_in_session1_genesis": 325632,
+    "steps_completed_in_session1_genesis": 159,
+    "session2_cloud_marathon_status": "IN_PROGRESS_DUAL_T4_PIPELINE_PARALLEL",
+    "step0_ppl_note": "Exact unclamped exp(raw_ce) (~10.44M-12.32M at random initialization; fixed v1.0.3 min(ce,15.0) display clamp)",
+    "moe_load_telemetry_definition": "moe_load_min / moe_load_max report the minimum and maximum per-expert routed token fraction (normalized so sum across 16 experts = 1.0 under Top-2 routing; early warmup steps before sign-bias equilibration touch [0.0, 0.5], which corresponds to at most 1 of the 2 Top-2 slots)."
+  }
 }

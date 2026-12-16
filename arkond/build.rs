@@ -85,7 +85,7 @@ fn main() {
             cmd.arg(f);
         }
         if target_os != "windows" {
-            cmd.arg("-fPIC");
+            cmd.arg("-fPIC").arg("-pthread");
         }
         cmd.arg("-c")
             .arg(&src_c)
@@ -130,4 +130,7 @@ fn main() {
 
     println!("cargo:rustc-link-search=native={}", out_dir.display());
     println!("cargo:rustc-link-lib=static=arkon_hal_q14_18");
+    if target_os != "windows" {
+        println!("cargo:rustc-link-lib=pthread");
+    }
 }

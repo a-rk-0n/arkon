@@ -1,8 +1,8 @@
 [package]
 name = "arkond"
-version = "1.0.3"
+version = "1.0.4"
 edition = "2021"
-description = "Standalone portable zero-float Rust + C11 Q14.18 fixed-point recurrent daemon and ROSA-256 index for RWKV-7 (0 external Cargo crates)."
+description = "Standalone portable zero-float Rust + C11 Q14.18 fixed-point recurrent daemon and ROSA-256 index for RWKV-7 0.1B-7.2B (0 external Cargo crates)."
 license = "Apache-2.0"
 repository = "https://github.com/a-rk-on/arkon"
 homepage = "https://a-rk-on.github.io"

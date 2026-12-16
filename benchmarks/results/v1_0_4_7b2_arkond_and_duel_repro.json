@@ -1,0 +1,367 @@
+{
+  "status": "OK",
+  "version": "1.0.4",
+  "zero_float_disassembly_audit": {
+    "compiler": "gcc -O3 -std=c11 -fno-fast-math -ffp-contract=off -pthread -Wall -Wextra -Werror",
+    "disassembly_lines_checked": 16724,
+    "fp_instructions_found": 0,
+    "arkond_binary_bytes": 628064,
+    "arkond_binary_kib": 613.3,
+    "arkond_binary_sha256": "e947b2fd93f03c1148c9ceb316174ed210d2cb6abc49ebd8ed5ca5d52815af25",
+    "health_endpoint_version": "1.0.4",
+    "selftest_passed": true
+  },
+  "rwkv7_0b1_multithread_odd_length_invariance": {
+    "artifact": {
+      "total_parameters": 191084544,
+      "n_layers": 12,
+      "d_model": 768,
+      "c_att": 768,
+      "n_head": 12,
+      "ffn_dim": 3072,
+      "arkhal_filename": "rwkv7_g1d_0b1_q1418.arkhal",
+      "arkhal_bytes": 110205760,
+      "arkhal_mib": 105.1,
+      "arkhal_gib": 0.103,
+      "arkhal_sha256": "6d4d11db1ff2e0259df1e2f334ddaf9c8e211fa5bd65a85f24532a7ed232f7c3",
+      "readout_filename": "rwkv7_g1d_0b1_q1418.readout.npz",
+      "readout_bytes": 151271116,
+      "readout_mib": 144.26,
+      "readout_sha256": "ffb4ccec5def27136cac68312b592e84db6f34f6ee6724de39895247e70a7c97",
+      "export_elapsed_s": 4.34
+    },
+    "invariance_gates": {
+      "T_33": {
+        "t_steps": 33,
+        "configs_tested": [
+          "THREADS=1,skip=0",
+          "THREADS=1,skip=1",
+          "THREADS=4,skip=0",
+          "THREADS=4,skip=1"
+        ],
+        "differing_bits": 0,
+        "sha256_all_states_q18": "415c6208fe11e53507eae7f638133df93b55698a03d1807112db9061b2516f96",
+        "sha256_x_out_q16": "a760f92a0c91b5a52aca610d95298e2e9eb9c6ab3f941e142b9befab8de3e66d"
+      },
+      "T_64": {
+        "t_steps": 64,
+        "configs_tested": [
+          "THREADS=1,skip=0",
+          "THREADS=1,skip=1",
+          "THREADS=4,skip=0",
+          "THREADS=4,skip=1"
+        ],
+        "differing_bits": 0,
+        "sha256_all_states_q18": "19ab7a90d206fd009e25529a11d9683d063b249aa985fffd425c6a171bbc03d4",
+        "sha256_x_out_q16": "b5584a4808982dcb1ce32d1f786eee7c43013dc1ae38b96e8c974c6ac103e855"
+      },
+      "T_97": {
+        "t_steps": 97,
+        "configs_tested": [
+          "THREADS=1,skip=0",
+          "THREADS=1,skip=1",
+          "THREADS=4,skip=0",
+          "THREADS=4,skip=1"
+        ],
+        "differing_bits": 0,
+        "sha256_all_states_q18": "170db7b58389abb31c6a990e5058f0d0bcf54244f5bda9b0759f79fc140d2849",
+        "sha256_x_out_q16": "6f3c626d4a5ac3014050aa5e9c458756199381a062ef8f6e8eeee99c8ee83b35"
+      }
+    }
+  },
+  "rwkv7_7b2_32layer_full_arkond_e2e": {
+    "upstream_checkpoint": "BlinkDL/rwkv7-g1/rwkv7-g1n-7.2b-20261212-ctx65536.pth",
+    "artifact": {
+      "total_parameters": 7199932416,
+      "n_layers": 32,
+      "d_model": 4096,
+      "c_att": 4096,
+      "n_head": 64,
+      "ffn_dim": 16384,
+      "arkhal_filename": "rwkv7_g1n_7b2_q1418.arkhal",
+      "arkhal_bytes": 7086704704,
+      "arkhal_mib": 6758.41,
+      "arkhal_gib": 6.6,
+      "arkhal_sha256": "eb1b3c3602f7a9be1c0b746bbbc7202689c51bcd038455d0a7b335097610e144",
+      "readout_filename": "rwkv7_g1n_7b2_q1418.readout.npz",
+      "readout_bytes": 805635788,
+      "readout_mib": 768.31,
+      "readout_sha256": "4725ba9e97326bf9e8820174841aaf8baa6e8807a72abe4217218dd2cbb76556",
+      "export_elapsed_s": 252.14,
+      "upstream_pth_filename": "rwkv7-g1n-7.2b-20261212-ctx65536.pth",
+      "upstream_pth_bytes": 14400007869,
+      "upstream_pth_sha256": "af28887bda33f82a7432e0fcdadd63a9c67ff2690936dc967696c9873cece974"
+    },
+    "bitwise_determinism_32layer_odd_T33": {
+      "t_steps": 33,
+      "threads_compared": [
+        1,
+        2
+      ],
+      "modes_compared": [
+        "ARKON_THREADS=1,skip=0",
+        "ARKON_THREADS=1,skip=1",
+        "ARKON_THREADS=2,skip=1"
+      ],
+      "total_state_bits_32layers": 268435456,
+      "differing_state_bits_skip0_vs_skip1": 0,
+      "differing_state_bits_1thread_vs_multithread": 0,
+      "differing_output_bits_all_modes": 0,
+      "sha256_all_32layer_states_q18": "21ad496381789009d8d9bcb9c56e0d807feba48542df01228d94ce2a8d61cbe1",
+      "sha256_x_out_q16": "e14b7d9f1b3cee4775e008d1cae892780c113284f1dd24e9b6d9349a52f99246"
+    },
+    "numerical_parity_5domains_320tok_vs_pytorch_fp32": {
+      "n_independent_domains": 5,
+      "tokens_per_domain": 64,
+      "total_evaluated_tokens": 320,
+      "pooled_top1_agree_hits": 310,
+      "pooled_top1_agreement_pct": 96.88,
+      "pooled_top1_wilson_95_ci_pct": [
+        94.34,
+        98.29
+      ],
+      "per_domain_top1_mean_pct": 96.88,
+      "per_domain_top1_std_pct": 1.11,
+      "pooled_top5_recall_hits": 320,
+      "pooled_top5_recall_pct": 100.0,
+      "pooled_top5_wilson_95_ci_pct": [
+        98.81,
+        100.0
+      ],
+      "per_domain_top5_mean_pct": 100.0,
+      "per_domain_top5_std_pct": 0.0,
+      "hidden_32layer_cosine_mean": 0.999216,
+      "hidden_32layer_cosine_min": 0.998058,
+      "logits_65536_cosine_mean": 0.999977,
+      "logits_65536_cosine_min": 0.999952,
+      "mean_kl_divergence_fp32_vs_q14_18": 0.002482,
+      "empirical_32layer_ffn_relu2_sparsity_mean_pct": 88.73,
+      "colab_cpu_tiled_tok_per_s_median": 0.4,
+      "per_domain": [
+        {
+          "domain": "en_science",
+          "tokens": 64,
+          "top1_agree_hits": 62,
+          "top1_agree_pct": 96.88,
+          "top5_recall_hits": 64,
+          "top5_recall_pct": 100.0,
+          "hidden_32layer_cosine": 0.998058,
+          "logits_65536_cosine": 0.999952,
+          "mean_kl_fp32_vs_q14_18": 0.006674,
+          "ffn_relu2_sparsity_pct": 88.32,
+          "cpu_tok_per_s": 0.4
+        },
+        {
+          "domain": "python_code",
+          "tokens": 64,
+          "top1_agree_hits": 62,
+          "top1_agree_pct": 96.88,
+          "top5_recall_hits": 64,
+          "top5_recall_pct": 100.0,
+          "hidden_32layer_cosine": 0.999445,
+          "logits_65536_cosine": 0.999991,
+          "mean_kl_fp32_vs_q14_18": 0.000736,
+          "ffn_relu2_sparsity_pct": 87.9,
+          "cpu_tok_per_s": 0.4
+        },
+        {
+          "domain": "math_derivation",
+          "tokens": 64,
+          "top1_agree_hits": 61,
+          "top1_agree_pct": 95.31,
+          "top5_recall_hits": 64,
+          "top5_recall_pct": 100.0,
+          "hidden_32layer_cosine": 0.999557,
+          "logits_65536_cosine": 0.999983,
+          "mean_kl_fp32_vs_q14_18": 0.001214,
+          "ffn_relu2_sparsity_pct": 88.96,
+          "cpu_tok_per_s": 0.4
+        },
+        {
+          "domain": "ru_encyclopedia",
+          "tokens": 64,
+          "top1_agree_hits": 62,
+          "top1_agree_pct": 96.88,
+          "top5_recall_hits": 64,
+          "top5_recall_pct": 100.0,
+          "hidden_32layer_cosine": 0.999557,
+          "logits_65536_cosine": 0.999982,
+          "mean_kl_fp32_vs_q14_18": 0.002376,
+          "ffn_relu2_sparsity_pct": 89.93,
+          "cpu_tok_per_s": 0.4
+        },
+        {
+          "domain": "systems_c_rust",
+          "tokens": 64,
+          "top1_agree_hits": 63,
+          "top1_agree_pct": 98.44,
+          "top5_recall_hits": 64,
+          "top5_recall_pct": 100.0,
+          "hidden_32layer_cosine": 0.999462,
+          "logits_65536_cosine": 0.999977,
+          "mean_kl_fp32_vs_q14_18": 0.001411,
+          "ffn_relu2_sparsity_pct": 88.55,
+          "cpu_tok_per_s": 0.4
+        }
+      ]
+    },
+    "relu2_cap250_32layer_7b2_binding_audit": {
+      "total_ffn_activations_evaluated": 167772160,
+      "activations_exceeding_cap250_count": 0,
+      "cap250_binding_rate_pct": 0.0,
+      "observed_global_max_relu2": 97.9686
+    },
+    "decay_131072_channels_audit": {
+      "total_channels": 131072,
+      "stationary_w_arg_min": -14.875,
+      "stationary_w_arg_median": -4.4721,
+      "stationary_w_arg_max": -0.5541,
+      "stationary_decay_min": 0.562921,
+      "stationary_decay_max": 0.99999965,
+      "q24_taylor_branch_channels_pct": 55.38,
+      "unit_snap_channels_count": 0
+    },
+    "greedy_text_generations_32layer_7b2": [
+      {
+        "prompt": "The capital of France is",
+        "arkond_int8_q14_18_32layer_7b2": " Paris.\nThe capital of Japan is Tokyo.\nThe",
+        "pytorch_fp32_32layer_7b2": " Paris.\nThe capital of Japan is Tokyo.\nThe",
+        "exact_12tok_string_match": true
+      },
+      {
+        "prompt": "def square(x):\n    return",
+        "arkond_int8_q14_18_32layer_7b2": " x * x\n\n# Example usage:\nx = 5",
+        "pytorch_fp32_32layer_7b2": " x * x\n\n# Example usage:\nx = 5",
+        "exact_12tok_string_match": true
+      },
+      {
+        "prompt": "1, 2, 3, 4, 5,",
+        "arkond_int8_q14_18_32layer_7b2": " 6, 7, 8, 9, 10, 11,",
+        "pytorch_fp32_32layer_7b2": " 6, 7, 8, 9, 10, 11,",
+        "exact_12tok_string_match": true
+      },
+      {
+        "prompt": "Water freezes at 0 degrees",
+        "arkond_int8_q14_18_32layer_7b2": " Celsius (32 degrees Fahrenheit) and boils at",
+        "pytorch_fp32_32layer_7b2": " Celsius (32 degrees Fahrenheit) and boils at",
+        "exact_12tok_string_match": true
+      }
+    ]
+  },
+  "arkon_zero_duel_public_reproducibility": {
+    "weights_filename": "arkon_zero_duel_native_weights.pt",
+    "weights_bytes": 298908695,
+    "weights_mib": 285.06,
+    "weights_sha256": "6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c",
+    "val_sets_filename": "duel_shards_v1/duel_val_sets_v1.npz",
+    "val_sets_bytes": 33894,
+    "val_sets_sha256": "cdc0fbcfd2384763939fbab7d226c27818166d738c152ee1937886a1938dcb1f",
+    "live_gpu_checkpoint_verification": {
+      "arkon_zero_rosa_on": {
+        "code_py": {
+          "val_ce": 4.5027,
+          "val_ppl": 90.26
+        },
+        "en_edu": {
+          "val_ce": 6.0787,
+          "val_ppl": 436.45
+        },
+        "math": {
+          "val_ce": 5.5543,
+          "val_ppl": 258.34
+        },
+        "ru_wiki": {
+          "val_ce": 4.1691,
+          "val_ppl": 64.66
+        },
+        "mean_val_ce": 5.0762,
+        "mean_val_ppl": 160.16
+      },
+      "arkon_zero_rosa_off": {
+        "code_py": {
+          "val_ce": 4.5621,
+          "val_ppl": 95.79
+        },
+        "en_edu": {
+          "val_ce": 6.0895,
+          "val_ppl": 441.22
+        },
+        "math": {
+          "val_ce": 5.6116,
+          "val_ppl": 273.58
+        },
+        "ru_wiki": {
+          "val_ce": 4.1737,
+          "val_ppl": 64.96
+        },
+        "mean_val_ce": 5.1092,
+        "mean_val_ppl": 165.54
+      }
+    },
+    "shards_manifest": {
+      "schema": "arkon_zero_open_shards_v1",
+      "tokenizer": "rwkv_vocab_v20230424.txt (65,536 byte-complete vocabulary, uint16 little-endian)",
+      "total_tokens": 568818656,
+      "zero_proprietary_dsl_contamination": true,
+      "duel_heldout_validation_slice": {
+        "file": "duel_shards_v1/duel_val_sets_v1.npz",
+        "bytes": 33894,
+        "sha256": "cdc0fbcfd2384763939fbab7d226c27818166d738c152ee1937886a1938dcb1f",
+        "slice_rule": "First 16 * 257 = 4,112 uint16 tokens of each duel domain (code_py, en_edu, math, ru_wiki); training stream starts strictly at token offset 4,112."
+      },
+      "shards": {
+        "en_edu": {
+          "file": "duel_shards_v1/train_en_edu.bin",
+          "docs": 110000,
+          "tokens": 115493260,
+          "bytes": 230986520,
+          "sha256": "c66ee0764b36847899787180a93a42252a5f765a584fb7a8c6511d4524dd71db",
+          "upstream_hf_dataset": "HuggingFaceFW/fineweb-edu",
+          "subset": "sample-10BT/train",
+          "license": "ODC-By-1.0"
+        },
+        "en_cosmo": {
+          "file": "duel_shards_v1/train_en_cosmo.bin",
+          "docs": 110000,
+          "tokens": 80506640,
+          "bytes": 161013280,
+          "sha256": "c98e902a6fe079baefc458efd619eb4552abdbfdfacc3ee4284dad781d457992",
+          "upstream_hf_dataset": "HuggingFaceTB/cosmopedia-v2",
+          "subset": "default/train",
+          "license": "Apache-2.0"
+        },
+        "ru_wiki": {
+          "file": "duel_shards_v1/train_ru_wiki.bin",
+          "docs": 35000,
+          "tokens": 117016120,
+          "bytes": 234032240,
+          "sha256": "47bb9c3404c2e9b3191b2afcbd58a3d8a4b1dc276554ee949010ad8213bd160e",
+          "upstream_hf_dataset": "wikimedia/wikipedia",
+          "subset": "20231101.ru/train",
+          "license": "CC-BY-SA-3.0"
+        },
+        "code_py": {
+          "file": "duel_shards_v1/train_code_py.bin",
+          "docs": 35000,
+          "tokens": 95418761,
+          "bytes": 190837522,
+          "sha256": "cb321fe4ef5219e4481e1ed4c5c27769c1c32fd33277ed7fff5227b35e1bc485",
+          "upstream_hf_dataset": "codeparrot/codeparrot-clean",
+          "subset": "default/train",
+          "license": "Apache-2.0 / permissive"
+        },
+        "math": {
+          "file": "duel_shards_v1/train_math.bin",
+          "docs": 110000,
+          "tokens": 160383875,
+          "bytes": 320767750,
+          "sha256": "35b400d49775490550fe5a024c3d262d5a85feb70c129114a4a53fd7d9135591",
+          "upstream_hf_dataset": "HuggingFaceTB/finemath",
+          "subset": "finemath-4plus/train",
+          "license": "ODC-By-1.0"
+        }
+      }
+    }
+  },
+  "total_elapsed_s": 4501.85
+}

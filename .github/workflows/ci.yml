@@ -17,20 +17,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile portable C11 hal_q14_18.o, enforce 0 FP instructions via objdump -d, and run arkond self-test
+      - name: Compile portable C11 hal_q14_18.o (-pthread), enforce 0 FP instructions via objdump -d, and run arkond v1.0.4 self-test
         working-directory: arkond
         run: |
           uname -m
-          gcc -O3 -std=c11 -fno-fast-math -ffp-contract=off -Wall -Wextra -Werror -c src/hal_q14_18.c -o /tmp/hal_q14_18.o
+          gcc -O3 -std=c11 -fno-fast-math -ffp-contract=off -pthread -Wall -Wextra -Werror -c src/hal_q14_18.c -o /tmp/hal_q14_18.o
           objdump -d /tmp/hal_q14_18.o > /tmp/hal_q14_18.disasm
           python -c "import pathlib, re; txt = pathlib.Path('/tmp/hal_q14_18.disasm').read_text(); hits = []; [hits.extend(re.findall(r'\t(addss|subss|mulss|divss|sqrtss|addsd|subsd|mulsd|divsd|sqrtsd|addps|subps|mulps|divps|addpd|subpd|mulpd|divpd|vaddps|vmulps|vaddpd|vmulpd|vfmadd\w*|cvtsi2ss|cvtsi2sd|cvtss2sd|cvtsd2ss|ucomiss|ucomisd|comiss|comisd|fld\w*|fstp\w*|fadd|fsub|fmul|fdiv|fmla|fmls|fcvt\w*|fcmp\w*|scvtf|ucvtf|fcvtzs)\b', ln)) for ln in txt.splitlines()]; print('Disassembly lines:', len(txt.splitlines()), 'FP opcodes found:', len(hits)); assert len(hits) == 0, f'Forbidden FP instructions found: {hits[:10]}'"
           cargo build --release
+          ./target/release/arkond --help | grep "arkond v1.0.4"
           ./target/release/arkond --self-test
       - name: Verify Cross-ISA Q14.18 golden SHA-256 (e152f7e001e341a8...), compileall & manifest consistency
         run: |
           python -m pip install numpy
           python -m compileall -q python benchmarks tools
-          python -c "import json, pathlib; mf = json.loads(pathlib.Path('release-manifest.json').read_text(encoding='utf-8')); rd = pathlib.Path('README.md').read_text(encoding='utf-8'); assert mf['version'] == '1.0.3'; assert mf['artifacts']['gguf_7b2_q4_k_m']['sha256'] in rd; print('Manifest v1.0.3 verified!')"
+          python -c "import json, pathlib; mf = json.loads(pathlib.Path('release-manifest.json').read_text(encoding='utf-8')); rd = pathlib.Path('README.md').read_text(encoding='utf-8'); assert mf['version'] == '1.0.4'; assert mf['artifacts']['gguf_7b2_q4_k_m']['sha256'] in rd; assert mf['artifacts']['arkhal_7b2_q14_18']['sha256'] in rd; assert mf['artifacts']['arkon_zero_duel_weights_pt']['sha256'] in rd; print('Manifest v1.0.4 verified!')"
           PYTHONPATH=python python -c "import arkon; print('Exported symbols:', len(arkon.__all__)); assert len(arkon.__all__) >= 270"
           python benchmarks/bench_state_and_params.py
           python benchmarks/bench_q14_numerics_and_woodbury.py --steps 4096 --assert-golden e152f7e001e341a8ab15033c4cab1dae9247ab38d14c170dfa0a9f6947b84f89

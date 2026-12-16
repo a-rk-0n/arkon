@@ -342,5 +342,44 @@
     "machine_shape": "NvidiaTeslaT4",
     "zero_local_disk_weights": true,
     "zero_embedded_secrets": true
+  },
+  "methodology_and_reproducibility_v1_0_4": {
+    "scale_scope": "Controlled pilot-scale Iso-Active-FLOPs architectural knockout duel (not Chinchilla-saturated 20 tok/param convergence)",
+    "tokens_per_active_non_embedding_param": {
+      "vanilla_transformer": 0.2152,
+      "vanilla_rwkv7": 0.2311,
+      "arkon_zero": 0.2269
+    },
+    "tokens_per_total_non_embedding_param": {
+      "vanilla_transformer": 0.2152,
+      "vanilla_rwkv7": 0.2311,
+      "arkon_zero_sparse_moe_total": 0.1344
+    },
+    "symmetric_optimizer_and_schedule": {
+      "optimizer": "torch.optim.AdamW",
+      "lr_peak": 0.0006,
+      "betas": [
+        0.9,
+        0.95
+      ],
+      "weight_decay": 0.1,
+      "warmup_steps": 60,
+      "cosine_decay_min_ratio": 0.1,
+      "grad_clip_global_norm": 1.0,
+      "microbatch_grad_accum": 4,
+      "deterministic_seed_all_3_arms": 20261215
+    },
+    "mean_ppl_aggregation_formula": "Mean PPL = exp(arithmetic_mean(CE_code_py, CE_en_edu, CE_math, CE_ru_wiki))",
+    "confidence_interval_convention": "Classic Wilson score 95% interval without continuity correction (z = 1.959963984540054)",
+    "public_reproducibility_package": {
+      "standalone_training_script": "benchmarks/reproduce_arkon_zero_3way_duel.py",
+      "fast_checkpoint_verifier": "benchmarks/verify_arkon_zero_duel_checkpoint.py",
+      "plain_math_glossary": "docs/module_map.md",
+      "weights_hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/arkon_zero_duel_native_weights.pt",
+      "weights_sha256": "6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c",
+      "val_slice_hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/duel_shards_v1/duel_val_sets_v1.npz",
+      "val_slice_sha256": "cdc0fbcfd2384763939fbab7d226c27818166d738c152ee1937886a1938dcb1f",
+      "tokenized_shards_hf_tree": "https://huggingface.co/a-rk-on/arkon/tree/main/duel_shards_v1"
+    }
   }
 }

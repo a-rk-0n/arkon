@@ -1,6 +1,6 @@
 {
   "project": "Arkon (Ark-On / a-rk-on)",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "release_date": "2026-12-16",
   "license": "Apache-2.0",
   "zenodo_doi": "10.5281/zenodo.25266761",
@@ -10,7 +10,8 @@
     "paper": "https://arxiv.org/abs/2503.14456",
     "checkpoint": "BlinkDL/rwkv7-g1 (RWKV7-G1n-7.2B-20261212-ctx65536)",
     "gguf_quantizer": "shoumenchougou/RWKV7-G1n-7.2B-GGUF (unmodified Q4_K_M)",
-    "e2e_integer_demo_checkpoint": "BlinkDL/rwkv7-g1 (rwkv7-g1d-0.1b-20260129-ctx8192.pth)"
+    "e2e_integer_demo_checkpoint": "BlinkDL/rwkv7-g1 (rwkv7-g1d-0.1b-20260129-ctx8192.pth)",
+    "e2e_integer_full_7b2_checkpoint": "BlinkDL/rwkv7-g1 (rwkv7-g1n-7.2b-20261212-ctx65536.pth, 32 layers, 7,199,141,888 params)"
   },
   "native_from_scratch_research": {
     "iso_flops_3way_knockout_duel": {
@@ -27,7 +28,10 @@
       "total_parameters": 3000608260,
       "active_non_embedding_parameters": 1087999492,
       "arkdb_state_bf16_mib": 10.0312,
-      "step0_genesis_sha256": "e31dc876886e49e705b9e37562bc2b8c354198bfc8dbd529097d85000f042917"
+      "step0_genesis_sha256": "e31dc876886e49e705b9e37562bc2b8c354198bfc8dbd529097d85000f042917",
+      "staged_open_corpus_pool_tokens": 568818656,
+      "tokens_trained_session1_genesis": 325632,
+      "session2_status": "RUNNING_CLOUD_MARATHON"
     }
   },
   "artifacts": {
@@ -49,15 +53,74 @@
     },
     "arkond_linux_x86_64": {
       "filename": "arkond-linux-x86_64",
-      "bytes": 594008,
-      "size_kib": 580.1,
-      "sha256": "fbb2e4cec03531cb730f19046f1c0c6cffd62e24de07413f0116747d43f079cc"
+      "bytes": 628064,
+      "size_kib": 613.3,
+      "sha256": "e947b2fd93f03c1148c9ceb316174ed210d2cb6abc49ebd8ed5ca5d52815af25"
     },
     "aux_modules_tar_gz": {
       "filename": "arkon_aux_modules_v1_0_1.tar.gz",
       "bytes": 160454,
       "size_kib": 156.7,
       "sha256": "7910ec46944c5f8dbc0617f7e88523e39e72a60c4a896e2ec6b0b4e063833d6c"
+    },
+    "arkhal_7b2_q14_18": {
+      "filename": "rwkv7_g1n_7b2_q1418.arkhal",
+      "bytes": 7086704704,
+      "size_gib": 6.6,
+      "size_mib": 6758.41,
+      "sha256": "eb1b3c3602f7a9be1c0b746bbbc7202689c51bcd038455d0a7b335097610e144",
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/rwkv7_g1n_7b2_q1418.arkhal"
+    },
+    "arkhal_7b2_readout_npz": {
+      "filename": "rwkv7_g1n_7b2_q1418.readout.npz",
+      "bytes": 805635788,
+      "size_mib": 768.31,
+      "sha256": "4725ba9e97326bf9e8820174841aaf8baa6e8807a72abe4217218dd2cbb76556",
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/rwkv7_g1n_7b2_q1418.readout.npz"
+    },
+    "arkhal_0b1_q14_18": {
+      "filename": "rwkv7_g1d_0b1_q1418.arkhal",
+      "bytes": 110205760,
+      "size_mib": 105.1,
+      "sha256": "6d4d11db1ff2e0259df1e2f334ddaf9c8e211fa5bd65a85f24532a7ed232f7c3",
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/rwkv7_g1d_0b1_q1418.arkhal"
+    },
+    "arkon_zero_duel_weights_pt": {
+      "filename": "arkon_zero_duel_native_weights.pt",
+      "bytes": 298908695,
+      "size_mib": 285.06,
+      "sha256": "6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c",
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/arkon_zero_duel_native_weights.pt"
+    },
+    "arkon_zero_duel_val_sets_npz": {
+      "filename": "duel_shards_v1/duel_val_sets_v1.npz",
+      "bytes": 33894,
+      "sha256": "cdc0fbcfd2384763939fbab7d226c27818166d738c152ee1937886a1938dcb1f",
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/duel_shards_v1/duel_val_sets_v1.npz"
     }
+  },
+  "mirrors": {
+    "website_primary": "https://a-rk-on.github.io",
+    "website_mirror": "https://a-rk-0n.github.io",
+    "github_primary": "https://github.com/a-rk-on/arkon",
+    "github_mirror": "https://github.com/a-rk-0n/arkon",
+    "gitlab_source_mirror": "https://gitlab.com/a-rk-on/arkon",
+    "huggingface_primary": "https://huggingface.co/a-rk-on/arkon",
+    "huggingface_mirror": "https://huggingface.co/a-rk-0n/arkon"
+  },
+  "arkond_32layer_7b2_verification": {
+    "layers_executed": 32,
+    "total_parameters": 7199932416,
+    "total_state_bits": 268435456,
+    "differing_bits_1_vs_multithread_and_zeroskip_odd_T33": 0,
+    "evaluated_tokens_5domains": 320,
+    "pooled_top1_agreement_vs_pytorch_fp32_pct": 96.88,
+    "pooled_top1_wilson_95_ci_pct": [
+      94.34,
+      98.29
+    ],
+    "pooled_top5_recall_vs_pytorch_fp32_pct": 100.0,
+    "mean_kl_fp32_vs_q14_18": 0.002482,
+    "fp_instructions_in_hal_q14_18_o": 0
   }
 }

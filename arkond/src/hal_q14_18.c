@@ -3,6 +3,7 @@
  *   Implements integer Q14.18 fixed-point WKV-7 DPLR recurrence based on the RWKV-7 ('Goose')
  *   architecture by Bo Peng (BlinkDL) & the RWKV Project (arXiv:2503.14456, Apache-2.0,
  *   https://github.com/BlinkDL/RWKV-LM). Zero float/double types, zero <math.h>.
+ *   v1.0.4: Layer-major 64-token windowing + 16-token tiled INT8 GEMM + POSIX pthread column-striping.
  */
 /*
  * Wave 11 — Stand 11.5: Portable ISO C11 Deterministic `Arkon-HAL` (`Q14.18` / `INT64` Engine)
@@ -35,6 +36,8 @@
   #include <malloc.h>
   #define ARKON_API __declspec(dllexport)
 #else
+  #include <pthread.h>
+  #include <unistd.h>
   #define ARKON_API __attribute__((visibility("default")))
 #endif
 
@@ -56,6 +59,9 @@
 
 #define ARKON_SKIP_DENSE       0
 #define ARKON_SKIP_RELU2_EXACT 1
+#define ARKON_TILE_TOKENS_MAX  16
+#define ARKON_SEQ_WINDOW_MAX   64
+#define ARKON_MAX_THREADS      16
 
 #define ARKON_STATE_OP_RESET                     0
 #define ARKON_STATE_OP_EXPORT_Q18                1
@@ -540,6 +546,234 @@ static int64_t quantize_act_dual_int8(
     return b;
 }
 
+static int resolve_arkon_threads(int d_out) {
+#if defined(_WIN32)
+    (void)d_out;
+    return 1;
+#else
+    if (d_out < 1024) return 1;
+    const char* env_t = getenv("ARKON_THREADS");
+    if (env_t && env_t[0] != '\0') {
+        long v = strtol(env_t, NULL, 10);
+        if (v <= 1L) return 1;
+        if (v > (long)ARKON_MAX_THREADS) return ARKON_MAX_THREADS;
+        return (int)v;
+    }
+    long ncpu = sysconf(_SC_NPROCESSORS_ONLN);
+    if (ncpu <= 1L) return 1;
+    if (ncpu > 8L) ncpu = 8L;
+    return (int)ncpu;
+#endif
+}
+
+typedef struct {
+    int B;
+    int d_in;
+    int d_out;
+    int j0;
+    int j1;
+    int skip_zero;
+    const int8_t* x_hi_mat;      /* [B * d_in] */
+    const int8_t* x_lo_mat;      /* [B * d_in] */
+    const int64_t* b_scales;     /* [B] */
+    const int8_t* w_i8;          /* [d_in * d_out] */
+    const int64_t* w_mult_q24;   /* [d_out] */
+    const int64_t* w_rshift;     /* [d_out] */
+    int32_t* acc_hi_mat;         /* [B * d_out] */
+    int32_t* acc_lo_mat;         /* [B * d_out] */
+    int64_t* out_mat_q16;        /* [B * d_out] */
+} ArkonGemmTileWorkerArgs;
+
+static void* gemm_dual_int8_tile_worker(void* raw_arg) {
+    ArkonGemmTileWorkerArgs* a = (ArkonGemmTileWorkerArgs*)raw_arg;
+    const int B     = a->B;
+    const int d_in  = a->d_in;
+    const int d_out = a->d_out;
+    const int j0    = a->j0;
+    const int j1    = a->j1;
+    const int len_j = j1 - j0;
+    if (len_j <= 0) return NULL;
+
+    for (int b = 0; b < B; ++b) {
+        memset(a->acc_hi_mat + (size_t)b * (size_t)d_out + (size_t)j0, 0, (size_t)len_j * sizeof(int32_t));
+        memset(a->acc_lo_mat + (size_t)b * (size_t)d_out + (size_t)j0, 0, (size_t)len_j * sizeof(int32_t));
+    }
+
+    int act_idx[ARKON_TILE_TOKENS_MAX];
+    int32_t act_xh[ARKON_TILE_TOKENS_MAX];
+    int32_t act_xl[ARKON_TILE_TOKENS_MAX];
+
+    if (a->skip_zero) {
+        for (int k = 0; k < d_in; ++k) {
+            int n_act = 0;
+            for (int b = 0; b < B; ++b) {
+                int32_t xh = (int32_t)a->x_hi_mat[(size_t)b * (size_t)d_in + (size_t)k];
+                int32_t xl = (int32_t)a->x_lo_mat[(size_t)b * (size_t)d_in + (size_t)k];
+                if ((xh | xl) != 0) {
+                    act_idx[n_act] = b;
+                    act_xh[n_act]  = xh;
+                    act_xl[n_act]  = xl;
+                    n_act += 1;
+                }
+            }
+            if (n_act == 0) continue;
+            const int8_t* __restrict__ w_row = a->w_i8 + (size_t)k * (size_t)d_out + (size_t)j0;
+            for (int m = 0; m < n_act; ++m) {
+                const int b = act_idx[m];
+                const int32_t xh = act_xh[m];
+                const int32_t xl = act_xl[m];
+                int32_t* __restrict__ ah = a->acc_hi_mat + (size_t)b * (size_t)d_out + (size_t)j0;
+                int32_t* __restrict__ al = a->acc_lo_mat + (size_t)b * (size_t)d_out + (size_t)j0;
+                for (int jj = 0; jj < len_j; ++jj) {
+                    int32_t wv = (int32_t)w_row[jj];
+                    ah[jj] += xh * wv;
+                    al[jj] += xl * wv;
+                }
+            }
+        }
+    } else {
+        for (int k = 0; k < d_in; ++k) {
+            const int8_t* __restrict__ w_row = a->w_i8 + (size_t)k * (size_t)d_out + (size_t)j0;
+            for (int b = 0; b < B; ++b) {
+                const int32_t xh = (int32_t)a->x_hi_mat[(size_t)b * (size_t)d_in + (size_t)k];
+                const int32_t xl = (int32_t)a->x_lo_mat[(size_t)b * (size_t)d_in + (size_t)k];
+                int32_t* __restrict__ ah = a->acc_hi_mat + (size_t)b * (size_t)d_out + (size_t)j0;
+                int32_t* __restrict__ al = a->acc_lo_mat + (size_t)b * (size_t)d_out + (size_t)j0;
+                for (int jj = 0; jj < len_j; ++jj) {
+                    int32_t wv = (int32_t)w_row[jj];
+                    ah[jj] += xh * wv;
+                    al[jj] += xl * wv;
+                }
+            }
+        }
+    }
+
+    for (int b = 0; b < B; ++b) {
+        const int64_t base_sh = 38LL - a->b_scales[b];
+        const int32_t* __restrict__ ah = a->acc_hi_mat + (size_t)b * (size_t)d_out;
+        const int32_t* __restrict__ al = a->acc_lo_mat + (size_t)b * (size_t)d_out;
+        int64_t* __restrict__ out_row  = a->out_mat_q16 + (size_t)b * (size_t)d_out;
+        for (int j = j0; j < j1; ++j) {
+            int64_t acc_14b = shl64((int64_t)ah[j], 7) + (int64_t)al[j];
+            int64_t prod    = acc_14b * a->w_mult_q24[j];
+            out_row[j]      = round_rshift_var(prod, base_sh + a->w_rshift[j]);
+        }
+    }
+    return NULL;
+}
+
+static int64_t gemm_dual_int8_tiled_to_q16(
+    const int64_t* __restrict__ x_batch_q16, /* [B * d_in] */
+    int B,
+    int d_in,
+    const int8_t* __restrict__ w_i8,
+    const int64_t* __restrict__ w_mult_q24,
+    const int64_t* __restrict__ w_rshift,
+    int d_out,
+    int skip_zero,
+    int8_t* __restrict__ x_hi_mat,           /* [B * d_in] */
+    int8_t* __restrict__ x_lo_mat,           /* [B * d_in] */
+    int32_t* __restrict__ acc_hi_mat,        /* [B * d_out] */
+    int32_t* __restrict__ acc_lo_mat,        /* [B * d_out] */
+    int64_t* __restrict__ out_batch_q16      /* [B * d_out] */
+) {
+    int64_t b_scales[ARKON_TILE_TOKENS_MAX];
+    int64_t active_rows_sum = 0LL;
+
+    for (int b = 0; b < B; ++b) {
+        int8_t* xh_b = x_hi_mat + (size_t)b * (size_t)d_in;
+        int8_t* xl_b = x_lo_mat + (size_t)b * (size_t)d_in;
+        b_scales[b] = quantize_act_dual_int8(x_batch_q16 + (size_t)b * (size_t)d_in, d_in, xh_b, xl_b);
+        if (skip_zero) {
+            int32_t act_b = 0;
+            for (int k = 0; k < d_in; ++k) {
+                if (((int32_t)xh_b[k] | (int32_t)xl_b[k]) != 0) act_b += 1;
+            }
+            active_rows_sum += (int64_t)act_b;
+        } else {
+            active_rows_sum += (int64_t)d_in;
+        }
+    }
+
+    int n_threads = resolve_arkon_threads(d_out);
+    if ((size_t)B * (size_t)d_in * (size_t)d_out < (size_t)(1u << 20)) {
+        n_threads = 1;
+    }
+
+#if !defined(_WIN32)
+    if (n_threads > 1) {
+        /* 16-column alignment guarantees 64B alignment on int32_t and 128B alignment on int64_t (zero false sharing) */
+        int chunk_j = ((d_out / n_threads + 15) / 16) * 16;
+        if (chunk_j < 64) chunk_j = 64;
+        ArkonGemmTileWorkerArgs wargs[ARKON_MAX_THREADS];
+        pthread_t tids[ARKON_MAX_THREADS];
+        int spawned = 0;
+        int cur_j = 0;
+        for (int t = 0; t < n_threads && cur_j < d_out; ++t) {
+            int nxt_j = (t == n_threads - 1) ? d_out : (cur_j + chunk_j);
+            if (nxt_j > d_out) nxt_j = d_out;
+            wargs[spawned].B           = B;
+            wargs[spawned].d_in        = d_in;
+            wargs[spawned].d_out       = d_out;
+            wargs[spawned].j0          = cur_j;
+            wargs[spawned].j1          = nxt_j;
+            wargs[spawned].skip_zero   = skip_zero;
+            wargs[spawned].x_hi_mat    = x_hi_mat;
+            wargs[spawned].x_lo_mat    = x_lo_mat;
+            wargs[spawned].b_scales    = b_scales;
+            wargs[spawned].w_i8        = w_i8;
+            wargs[spawned].w_mult_q24  = w_mult_q24;
+            wargs[spawned].w_rshift    = w_rshift;
+            wargs[spawned].acc_hi_mat  = acc_hi_mat;
+            wargs[spawned].acc_lo_mat  = acc_lo_mat;
+            wargs[spawned].out_mat_q16 = out_batch_q16;
+            cur_j = nxt_j;
+            spawned += 1;
+        }
+        int created_ok = 1;
+        int n_created = 0;
+        for (int t = 1; t < spawned; ++t) {
+            if (pthread_create(&tids[t], NULL, gemm_dual_int8_tile_worker, &wargs[t]) != 0) {
+                created_ok = 0;
+                break;
+            }
+            n_created = t;
+        }
+        gemm_dual_int8_tile_worker(&wargs[0]);
+        for (int t = 1; t <= n_created; ++t) {
+            (void)pthread_join(tids[t], NULL);
+        }
+        if (!created_ok) {
+            for (int t = n_created + 1; t < spawned; ++t) {
+                gemm_dual_int8_tile_worker(&wargs[t]);
+            }
+        }
+        return active_rows_sum;
+    }
+#else
+    (void)n_threads;
+#endif
+
+    ArkonGemmTileWorkerArgs single_arg;
+    single_arg.B           = B;
+    single_arg.d_in        = d_in;
+    single_arg.d_out       = d_out;
+    single_arg.j0          = 0;
+    single_arg.j1          = d_out;
+    single_arg.skip_zero   = skip_zero;
+    single_arg.x_hi_mat    = x_hi_mat;
+    single_arg.x_lo_mat    = x_lo_mat;
+    single_arg.b_scales    = b_scales;
+    single_arg.w_i8        = w_i8;
+    single_arg.w_mult_q24  = w_mult_q24;
+    single_arg.w_rshift    = w_rshift;
+    single_arg.acc_hi_mat  = acc_hi_mat;
+    single_arg.acc_lo_mat  = acc_lo_mat;
+    single_arg.out_mat_q16 = out_batch_q16;
+    gemm_dual_int8_tile_worker(&single_arg);
+    return active_rows_sum;
+}
+
 static int32_t gemv_dual_int8_to_q16(
     const int64_t* __restrict__ x_q16,
     int d_in,
@@ -554,45 +788,10 @@ static int32_t gemv_dual_int8_to_q16(
     int32_t* __restrict__ acc_lo,
     int64_t* __restrict__ out_q16
 ) {
-    int64_t b = quantize_act_dual_int8(x_q16, d_in, x_hi_buf, x_lo_buf);
-    memset(acc_hi, 0, (size_t)d_out * sizeof(int32_t));
-    memset(acc_lo, 0, (size_t)d_out * sizeof(int32_t));
-
-    int32_t active_rows = 0;
-    if (skip_zero) {
-        for (int k = 0; k < d_in; ++k) {
-            int32_t xh = (int32_t)x_hi_buf[k];
-            int32_t xl = (int32_t)x_lo_buf[k];
-            if ((xh | xl) == 0) continue;
-            active_rows += 1;
-            const int8_t* __restrict__ w_row = w_i8 + (size_t)k * (size_t)d_out;
-            for (int j = 0; j < d_out; ++j) {
-                int32_t wv = (int32_t)w_row[j];
-                acc_hi[j] += xh * wv;
-                acc_lo[j] += xl * wv;
-            }
-        }
-    } else {
-        active_rows = d_in;
-        for (int k = 0; k < d_in; ++k) {
-            int32_t xh = (int32_t)x_hi_buf[k];
-            int32_t xl = (int32_t)x_lo_buf[k];
-            const int8_t* __restrict__ w_row = w_i8 + (size_t)k * (size_t)d_out;
-            for (int j = 0; j < d_out; ++j) {
-                int32_t wv = (int32_t)w_row[j];
-                acc_hi[j] += xh * wv;
-                acc_lo[j] += xl * wv;
-            }
-        }
-    }
-
-    int64_t base_sh = 38LL - b;
-    for (int j = 0; j < d_out; ++j) {
-        int64_t acc_14b = shl64((int64_t)acc_hi[j], 7) + (int64_t)acc_lo[j];
-        int64_t prod    = acc_14b * w_mult_q24[j];
-        out_q16[j]      = round_rshift_var(prod, base_sh + w_rshift[j]);
-    }
-    return active_rows;
+    return (int32_t)gemm_dual_int8_tiled_to_q16(
+        x_q16, 1, d_in, w_i8, w_mult_q24, w_rshift, d_out, skip_zero,
+        x_hi_buf, x_lo_buf, acc_hi, acc_lo, out_q16
+    );
 }
 
 static void gemv_dual_act_dual_weight_to_q16(
@@ -1300,8 +1499,432 @@ ARKON_API int32_t arkon_hal_state_op(
 }
 
 /* ============================================================================
- * 5. Multi-Layer Sequence Runner & Standalone ChannelMix ReLU^2 Zero-Skip Kernel
+ * 5. Layer-Major Tiled Multi-Layer Sequence Runner (`0`-Bit Diff vs Single-Step)
+ *    & Standalone ChannelMix ReLU^2 Zero-Skip Kernel
  * ============================================================================ */
+
+static void miss_proj_tiled_q16(
+    const int64_t* __restrict__ x_batch_q16,
+    int B,
+    int d_in,
+    const int8_t* __restrict__ w_i8,
+    const int64_t* __restrict__ w_mult,
+    const int64_t* __restrict__ w_rsh,
+    int d_out,
+    int has_miss,
+    const int8_t* __restrict__ mb_hi,
+    const int8_t* __restrict__ mb_lo,
+    const int64_t* __restrict__ mb_mult,
+    const int64_t* __restrict__ mb_rsh,
+    int skip_zero,
+    int8_t* __restrict__ x_hi_mat,
+    int8_t* __restrict__ x_lo_mat,
+    int32_t* __restrict__ acc_hi_mat,
+    int32_t* __restrict__ acc_lo_mat,
+    int32_t* __restrict__ acc4_single,
+    int64_t* __restrict__ ym_scratch,
+    int64_t* __restrict__ out_batch_q16,
+    int64_t* active_rows_sum_out
+) {
+    int64_t act_sum = gemm_dual_int8_tiled_to_q16(
+        x_batch_q16, B, d_in, w_i8, w_mult, w_rsh, d_out, skip_zero,
+        x_hi_mat, x_lo_mat, acc_hi_mat, acc_lo_mat, out_batch_q16
+    );
+    if (active_rows_sum_out) *active_rows_sum_out = act_sum;
+    if (!has_miss || (d_in % 64) != 0) return;
+
+    int groups = d_in / 64;
+    for (int b = 0; b < B; ++b) {
+        const int64_t* xb = x_batch_q16 + (size_t)b * (size_t)d_in;
+        int64_t* out_b    = out_batch_q16 + (size_t)b * (size_t)d_out;
+        int64_t xs64[64];
+        memset(xs64, 0, sizeof(xs64));
+        for (int g = 0; g < groups; ++g) {
+            const int64_t* xg = xb + (size_t)g * 64u;
+            for (int r = 0; r < 64; ++r) xs64[r] += xg[r];
+        }
+        gemv_dual_act_dual_weight_to_q16(
+            xs64, 64, mb_hi, mb_lo, mb_mult, mb_rsh, d_out,
+            x_hi_mat, x_lo_mat, acc4_single, ym_scratch
+        );
+        for (int j = 0; j < d_out; ++j) out_b[j] += ym_scratch[j];
+    }
+}
+
+typedef struct {
+    int64_t* xr_seq;      /* [W * D] */
+    int64_t* xw_seq;      /* [W * D] */
+    int64_t* xk_seq;      /* [W * D] */
+    int64_t* xv_seq;      /* [W * D] */
+    int64_t* xa_seq;      /* [W * D] */
+    int64_t* xg_seq;      /* [W * D] */
+    int64_t* r_seq;       /* [W * C] */
+    int64_t* k_seq;       /* [W * C] */
+    int64_t* vr_seq;      /* [W * C] */
+    int64_t* att_out_seq; /* [W * C] */
+    int64_t* o_seq;       /* [W * D] */
+    int64_t* xo_seq;      /* [W * D] */
+    int64_t* kf_seq;      /* [W * D] */
+    int64_t* fk_tile;     /* [16 * max_dim] */
+    int64_t* act_tile;    /* [16 * max_dim] */
+    int64_t* fv_tile;     /* [16 * D] */
+    int32_t* acc_hi_tile; /* [16 * max_dim] */
+    int32_t* acc_lo_tile; /* [16 * max_dim] */
+    int8_t*  x_hi_tile;   /* [16 * max_dim] */
+    int8_t*  x_lo_tile;   /* [16 * max_dim] */
+} ArkonSeqWindowScratch;
+
+static void free_seq_window_scratch(ArkonSeqWindowScratch* ws) {
+    free_aligned64(ws->xr_seq);
+    free_aligned64(ws->xw_seq);
+    free_aligned64(ws->xk_seq);
+    free_aligned64(ws->xv_seq);
+    free_aligned64(ws->xa_seq);
+    free_aligned64(ws->xg_seq);
+    free_aligned64(ws->r_seq);
+    free_aligned64(ws->k_seq);
+    free_aligned64(ws->vr_seq);
+    free_aligned64(ws->att_out_seq);
+    free_aligned64(ws->o_seq);
+    free_aligned64(ws->xo_seq);
+    free_aligned64(ws->kf_seq);
+    free_aligned64(ws->fk_tile);
+    free_aligned64(ws->act_tile);
+    free_aligned64(ws->fv_tile);
+    free_aligned64(ws->acc_hi_tile);
+    free_aligned64(ws->acc_lo_tile);
+    free_aligned64(ws->x_hi_tile);
+    free_aligned64(ws->x_lo_tile);
+    memset(ws, 0, sizeof(*ws));
+}
+
+static int alloc_seq_window_scratch(ArkonSeqWindowScratch* ws, size_t w_cap, size_t dm, size_t ca, size_t max_dim) {
+    memset(ws, 0, sizeof(*ws));
+    ws->xr_seq      = (int64_t*)alloc_aligned64(w_cap * dm * sizeof(int64_t));
+    ws->xw_seq      = (int64_t*)alloc_aligned64(w_cap * dm * sizeof(int64_t));
+    ws->xk_seq      = (int64_t*)alloc_aligned64(w_cap * dm * sizeof(int64_t));
+    ws->xv_seq      = (int64_t*)alloc_aligned64(w_cap * dm * sizeof(int64_t));
+    ws->xa_seq      = (int64_t*)alloc_aligned64(w_cap * dm * sizeof(int64_t));
+    ws->xg_seq      = (int64_t*)alloc_aligned64(w_cap * dm * sizeof(int64_t));
+    ws->r_seq       = (int64_t*)alloc_aligned64(w_cap * ca * sizeof(int64_t));
+    ws->k_seq       = (int64_t*)alloc_aligned64(w_cap * ca * sizeof(int64_t));
+    ws->vr_seq      = (int64_t*)alloc_aligned64(w_cap * ca * sizeof(int64_t));
+    ws->att_out_seq = (int64_t*)alloc_aligned64(w_cap * ca * sizeof(int64_t));
+    ws->o_seq       = (int64_t*)alloc_aligned64(w_cap * dm * sizeof(int64_t));
+    ws->xo_seq      = (int64_t*)alloc_aligned64(w_cap * dm * sizeof(int64_t));
+    ws->kf_seq      = (int64_t*)alloc_aligned64(w_cap * dm * sizeof(int64_t));
+    ws->fk_tile     = (int64_t*)alloc_aligned64((size_t)ARKON_TILE_TOKENS_MAX * max_dim * sizeof(int64_t));
+    ws->act_tile    = (int64_t*)alloc_aligned64((size_t)ARKON_TILE_TOKENS_MAX * max_dim * sizeof(int64_t));
+    ws->fv_tile     = (int64_t*)alloc_aligned64((size_t)ARKON_TILE_TOKENS_MAX * dm * sizeof(int64_t));
+    ws->acc_hi_tile = (int32_t*)alloc_aligned64((size_t)ARKON_TILE_TOKENS_MAX * max_dim * sizeof(int32_t));
+    ws->acc_lo_tile = (int32_t*)alloc_aligned64((size_t)ARKON_TILE_TOKENS_MAX * max_dim * sizeof(int32_t));
+    ws->x_hi_tile   = (int8_t*)alloc_aligned64((size_t)ARKON_TILE_TOKENS_MAX * max_dim * sizeof(int8_t));
+    ws->x_lo_tile   = (int8_t*)alloc_aligned64((size_t)ARKON_TILE_TOKENS_MAX * max_dim * sizeof(int8_t));
+
+    if (!ws->xr_seq || !ws->xw_seq || !ws->xk_seq || !ws->xv_seq || !ws->xa_seq || !ws->xg_seq ||
+        !ws->r_seq || !ws->k_seq || !ws->vr_seq || !ws->att_out_seq || !ws->o_seq || !ws->xo_seq ||
+        !ws->kf_seq || !ws->fk_tile || !ws->act_tile || !ws->fv_tile || !ws->acc_hi_tile ||
+        !ws->acc_lo_tile || !ws->x_hi_tile || !ws->x_lo_tile) {
+        free_seq_window_scratch(ws);
+        return -1;
+    }
+    return 0;
+}
+
+static int32_t run_layer_window_tiled_q14_18(
+    int32_t layer_slot,
+    int32_t W,
+    const int64_t* x_in_seq,
+    int64_t* vf_seq,
+    int32_t is_first_seq_layer,
+    int64_t* x_out_seq,
+    int32_t skip_mode,
+    ArkonSeqWindowScratch* ws,
+    int64_t* active_ffn_add,
+    int64_t* total_ffn_add
+) {
+    if (layer_slot < 0 || layer_slot >= ARKON_MAX_LAYER_SLOTS) return -1;
+    ArkonQ1418Slot* s = &g_slots[layer_slot];
+    if (!s->initialized) return -2;
+
+    const ArkonQ1418LayerParams* p = &s->p;
+    const int D  = p->d_model;
+    const int C  = p->c_att;
+    const int H  = p->n_head;
+    const int F  = p->ffn_dim;
+    const int Rw = p->lora_rank_w;
+    const int Ra = p->lora_rank_a;
+    const int Rg = p->lora_rank_g;
+    const int Rv = p->lora_rank_v;
+
+    size_t max_dim = (size_t)D;
+    if ((size_t)C > max_dim) max_dim = (size_t)C;
+    if ((size_t)F > max_dim) max_dim = (size_t)F;
+    if (512u > max_dim) max_dim = 512u;
+
+    int64_t* ln_x   = s->scratch_i64 + 0u * max_dim;
+    int64_t* d_sc   = s->scratch_i64 + 1u * max_dim;
+    int64_t* v_vec  = s->scratch_i64 + 11u * max_dim;
+    int64_t* d_q24  = s->scratch_i64 + 12u * max_dim;
+    int64_t* a_vec  = s->scratch_i64 + 13u * max_dim;
+    int64_t* g_vec  = s->scratch_i64 + 14u * max_dim;
+    int64_t* tmp_a  = s->scratch_i64 + 21u * max_dim;
+    int64_t* tmp_b  = s->scratch_i64 + 22u * max_dim;
+    int64_t* ym_tmp = s->scratch_i64 + 23u * max_dim;
+    int32_t* acc4   = s->scratch_i32;
+    int8_t*  x_hi   = s->scratch_i8;
+    int8_t*  x_lo   = s->scratch_i8 + max_dim;
+
+    /* 1. LayerNorm 1 + Time-Shift Token Lerp across t = 0..W-1 */
+    for (int32_t t = 0; t < W; ++t) {
+        const int64_t* x_t = x_in_seq + (size_t)t * (size_t)D;
+        int_layernorm_q16(x_t, D, p->ln1_w_q16, p->ln1_b_q16, ARKON_LN_EPS_1E5_Q32, d_sc, ln_x);
+        int64_t* xr_t = ws->xr_seq + (size_t)t * (size_t)D;
+        int64_t* xw_t = ws->xw_seq + (size_t)t * (size_t)D;
+        int64_t* xk_t = ws->xk_seq + (size_t)t * (size_t)D;
+        int64_t* xv_t = ws->xv_seq + (size_t)t * (size_t)D;
+        int64_t* xa_t = ws->xa_seq + (size_t)t * (size_t)D;
+        int64_t* xg_t = ws->xg_seq + (size_t)t * (size_t)D;
+        for (int i = 0; i < D; ++i) {
+            int64_t lni = ln_x[i];
+            int64_t xxi = s->att_prev_q16[i] - lni;
+            s->att_prev_q16[i] = lni;
+            xr_t[i] = lni + ashr64(xxi * (int64_t)p->x_r_q16[i] + (1LL << 15), 16);
+            xw_t[i] = lni + ashr64(xxi * (int64_t)p->x_w_q16[i] + (1LL << 15), 16);
+            xk_t[i] = lni + ashr64(xxi * (int64_t)p->x_k_q16[i] + (1LL << 15), 16);
+            xv_t[i] = lni + ashr64(xxi * (int64_t)p->x_v_q16[i] + (1LL << 15), 16);
+            xa_t[i] = lni + ashr64(xxi * (int64_t)p->x_a_q16[i] + (1LL << 15), 16);
+            xg_t[i] = lni + ashr64(xxi * (int64_t)p->x_g_q16[i] + (1LL << 15), 16);
+        }
+    }
+
+    /* 2. Tiled Receptance, Key (+ slow_k_mult), Value across sub-tiles of <= 16 tokens */
+    for (int32_t t0 = 0; t0 < W; t0 += ARKON_TILE_TOKENS_MAX) {
+        int B = (W - t0 < ARKON_TILE_TOKENS_MAX) ? (int)(W - t0) : ARKON_TILE_TOKENS_MAX;
+        miss_proj_tiled_q16(
+            ws->xr_seq + (size_t)t0 * (size_t)D, B, D,
+            p->w_r_i8, p->w_r_mult_q24, p->w_r_rshift, C, p->has_miss,
+            p->mb_r_hi_i8, p->mb_r_lo_i8, p->mb_r_mult_q24, p->mb_r_rshift,
+            0, ws->x_hi_tile, ws->x_lo_tile, ws->acc_hi_tile, ws->acc_lo_tile,
+            acc4, ym_tmp, ws->r_seq + (size_t)t0 * (size_t)C, NULL
+        );
+        miss_proj_tiled_q16(
+            ws->xk_seq + (size_t)t0 * (size_t)D, B, D,
+            p->w_k_i8, p->w_k_mult_q24, p->w_k_rshift, C, p->has_miss,
+            p->mb_k_hi_i8, p->mb_k_lo_i8, p->mb_k_mult_q24, p->mb_k_rshift,
+            0, ws->x_hi_tile, ws->x_lo_tile, ws->acc_hi_tile, ws->acc_lo_tile,
+            acc4, ym_tmp, ws->k_seq + (size_t)t0 * (size_t)C, NULL
+        );
+        miss_proj_tiled_q16(
+            ws->xv_seq + (size_t)t0 * (size_t)D, B, D,
+            p->w_v_i8, p->w_v_mult_q24, p->w_v_rshift, C, p->has_miss,
+            p->mb_v_hi_i8, p->mb_v_lo_i8, p->mb_v_mult_q24, p->mb_v_rshift,
+            0, ws->x_hi_tile, ws->x_lo_tile, ws->acc_hi_tile, ws->acc_lo_tile,
+            acc4, ym_tmp, ws->vr_seq + (size_t)t0 * (size_t)C, NULL
+        );
+    }
+    for (int32_t t = 0; t < W; ++t) {
+        int64_t* kt = ws->k_seq + (size_t)t * (size_t)C;
+        for (int j = 0; j < C; ++j) {
+            kt[j] = ashr64(kt[j] * (int64_t)p->slow_k_mult_q16[j] + (1LL << 15), 16);
+        }
+    }
+
+    /* 3 & 4. Per-token low-rank gates + Bit-Exact Q14.18 WKV-7 DPLR recurrence */
+    int32_t kk_raw[64];
+    int64_t kk[64], ks[64], bb[64], y_h[64], y_gn[64], gn_sc[64];
+
+    for (int32_t t = 0; t < W; ++t) {
+        const int64_t* xw_t = ws->xw_seq + (size_t)t * (size_t)D;
+        const int64_t* xv_t = ws->xv_seq + (size_t)t * (size_t)D;
+        const int64_t* xa_t = ws->xa_seq + (size_t)t * (size_t)D;
+        const int64_t* xg_t = ws->xg_seq + (size_t)t * (size_t)D;
+        const int64_t* r_t  = ws->r_seq  + (size_t)t * (size_t)C;
+        const int64_t* k_t  = ws->k_seq  + (size_t)t * (size_t)C;
+        const int64_t* vr_t = ws->vr_seq + (size_t)t * (size_t)C;
+        int64_t* vf_t       = vf_seq     + (size_t)t * (size_t)C;
+        int64_t* att_out_t  = ws->att_out_seq + (size_t)t * (size_t)C;
+
+        if (p->is_l0 || is_first_seq_layer) {
+            for (int j = 0; j < C; ++j) {
+                vf_t[j]  = vr_t[j];
+                v_vec[j] = vr_t[j];
+            }
+        } else {
+            gemv_dual_act_dual_weight_to_q16(xv_t, D, p->v1_hi_i8, p->v1_lo_i8, p->v1_mult_q24, p->v1_rshift, Rv, x_hi, x_lo, acc4, tmp_a);
+            gemv_dual_act_dual_weight_to_q16(tmp_a, Rv, p->v2_hi_i8, p->v2_lo_i8, p->v2_mult_q24, p->v2_rshift, C, x_hi, x_lo, acc4, tmp_b);
+            for (int j = 0; j < C; ++j) {
+                int64_t vg = (int64_t)arkon_sigmoid_q16((int64_t)p->v0_q16[j] + tmp_b[j]);
+                v_vec[j] = vr_t[j] + ashr64((vf_t[j] - vr_t[j]) * vg + (1LL << 15), 16);
+            }
+        }
+
+        gemv_dual_act_dual_weight_to_q16(xw_t, D, p->w1_hi_i8, p->w1_lo_i8, p->w1_mult_q24, p->w1_rshift, Rw, x_hi, x_lo, acc4, tmp_a);
+        for (int r = 0; r < Rw; ++r) tmp_a[r] = (int64_t)arkon_tanh_q16(tmp_a[r]);
+        gemv_dual_act_dual_weight_to_q16(tmp_a, Rw, p->w2_hi_i8, p->w2_lo_i8, p->w2_mult_q24, p->w2_rshift, C, x_hi, x_lo, acc4, tmp_b);
+        for (int j = 0; j < C; ++j) {
+            int64_t wp = (int64_t)p->w0_eff_q16[j] + tmp_b[j];
+            int32_t w_q16 = (int32_t)(-(int64_t)arkon_softplus_q16(-wp) - 32768LL);
+            s->last_w_q16[j] = w_q16;
+            d_q24[j] = arkon_wkv7_decay_from_w_q24(w_q16);
+        }
+
+        gemv_dual_act_dual_weight_to_q16(xa_t, D, p->a1_hi_i8, p->a1_lo_i8, p->a1_mult_q24, p->a1_rshift, Ra, x_hi, x_lo, acc4, tmp_a);
+        gemv_dual_act_dual_weight_to_q16(tmp_a, Ra, p->a2_hi_i8, p->a2_lo_i8, p->a2_mult_q24, p->a2_rshift, C, x_hi, x_lo, acc4, tmp_b);
+        for (int j = 0; j < C; ++j) {
+            int32_t aq = arkon_sigmoid_q16((int64_t)p->a0_eff_q16[j] + tmp_b[j]);
+            s->last_a_q16[j] = aq;
+            a_vec[j] = (int64_t)aq;
+            s->last_k_q16[j] = k_t[j];
+            s->last_v_q16[j] = v_vec[j];
+        }
+        s->has_last_factors = 1;
+
+        gemv_dual_act_dual_weight_to_q16(xg_t, D, p->g1_hi_i8, p->g1_lo_i8, p->g1_mult_q24, p->g1_rshift, Rg, x_hi, x_lo, acc4, tmp_a);
+        for (int r = 0; r < Rg; ++r) tmp_a[r] = (int64_t)arkon_sigmoid_q16(tmp_a[r]);
+        gemv_dual_act_dual_weight_to_q16(tmp_a, Rg, p->g2_hi_i8, p->g2_lo_i8, p->g2_mult_q24, p->g2_rshift, C, x_hi, x_lo, acc4, g_vec);
+
+        for (int h = 0; h < H; ++h) {
+            int off = h * 64;
+            for (int j = 0; j < 64; ++j) {
+                kk_raw[j] = (int32_t)ashr64(k_t[off + j] * (int64_t)p->k_k_q16[off + j] + (1LL << 15), 16);
+            }
+            int_l2_normalize_64(kk_raw, kk);
+
+            for (int j = 0; j < 64; ++j) {
+                int64_t ah_j = a_vec[off + j];
+                int64_t scale_ks = ARKON_Q16_ONE + ashr64((ah_j - ARKON_Q16_ONE) * (int64_t)p->k_a_q16[off + j] + (1LL << 15), 16);
+                ks[j] = ashr64(k_t[off + j] * scale_ks + (1LL << 15), 16);
+                bb[j] = ashr64(kk[j] * ah_j + (1LL << 15), 16);
+            }
+
+            int32_t* __restrict__ s_head = s->wkv_q18 + (size_t)h * 4096u;
+            for (int i = 0; i < 64; ++i) {
+                int32_t* __restrict__ s_row = s_head + (size_t)i * 64u;
+                int64_t dot_kk = 0LL;
+                for (int j = 0; j < 64; ++j) {
+                    dot_kk += (int64_t)s_row[j] * kk[j];
+                }
+                int64_t sa_i = ashr64(-dot_kk + (1LL << 15), 16);
+                int64_t v_i  = v_vec[off + i];
+                int64_t y_raw = 0LL;
+
+                for (int j = 0; j < 64; ++j) {
+                    int64_t t1 = (int64_t)s_row[j] * d_q24[off + j];
+                    int64_t t2 = shl64(sa_i * bb[j], 8);
+                    int64_t t3 = shl64(v_i * ks[j], 10);
+                    int64_t s_nxt = ashr64(t1 + t2 + t3 + (1LL << 23), 24);
+                    if (s_nxt >  2147483647LL) s_nxt =  2147483647LL;
+                    if (s_nxt < -2147483647LL) s_nxt = -2147483647LL;
+                    s_row[j] = (int32_t)s_nxt;
+                    y_raw += s_nxt * r_t[off + j];
+                }
+                y_h[i] = ashr64(y_raw + (1LL << 17), 18);
+            }
+
+            int_layernorm_q16(y_h, 64, p->ln_x_w_q16 + off, p->ln_x_b_q16 + off, ARKON_GN_EPS_64E5_Q32, gn_sc, y_gn);
+
+            int64_t rk_dot = 0LL;
+            for (int j = 0; j < 64; ++j) {
+                int64_t rp = ashr64(r_t[off + j] * ks[j] + (1LL << 15), 16);
+                rk_dot += ashr64(rp * (int64_t)p->r_k_q16[off + j] + (1LL << 15), 16);
+            }
+            for (int j = 0; j < 64; ++j) {
+                int64_t bonus = ashr64(rk_dot * v_vec[off + j] + (1LL << 15), 16);
+                att_out_t[off + j] = ashr64((y_gn[j] + bonus) * g_vec[off + j] + (1LL << 15), 16);
+            }
+        }
+    }
+
+    /* 5. Tiled Output Projection + Residual + LayerNorm 2 + Token-Shift */
+    for (int32_t t0 = 0; t0 < W; t0 += ARKON_TILE_TOKENS_MAX) {
+        int B = (W - t0 < ARKON_TILE_TOKENS_MAX) ? (int)(W - t0) : ARKON_TILE_TOKENS_MAX;
+        miss_proj_tiled_q16(
+            ws->att_out_seq + (size_t)t0 * (size_t)C, B, C,
+            p->w_o_i8, p->w_o_mult_q24, p->w_o_rshift, D, p->has_miss,
+            p->mb_o_hi_i8, p->mb_o_lo_i8, p->mb_o_mult_q24, p->mb_o_rshift,
+            0, ws->x_hi_tile, ws->x_lo_tile, ws->acc_hi_tile, ws->acc_lo_tile,
+            acc4, ym_tmp, ws->o_seq + (size_t)t0 * (size_t)D, NULL
+        );
+    }
+    for (size_t idx = 0; idx < (size_t)W * (size_t)D; ++idx) {
+        ws->xo_seq[idx] = x_in_seq[idx] + ws->o_seq[idx];
+    }
+    for (int32_t t = 0; t < W; ++t) {
+        const int64_t* xo_t = ws->xo_seq + (size_t)t * (size_t)D;
+        int64_t* kf_t       = ws->kf_seq + (size_t)t * (size_t)D;
+        int_layernorm_q16(xo_t, D, p->ln2_w_q16, p->ln2_b_q16, ARKON_LN_EPS_1E5_Q32, d_sc, ln_x);
+        for (int i = 0; i < D; ++i) {
+            int64_t lni = ln_x[i];
+            int64_t diff_f = s->ffn_prev_q16[i] - lni;
+            s->ffn_prev_q16[i] = lni;
+            kf_t[i] = lni + ashr64(diff_f * (int64_t)p->ffn_x_k_q16[i] + (1LL << 15), 16);
+        }
+    }
+
+    /* 6. Tiled ChannelMix `W_fk -> ReLU^2 -> W_fv` Exact Zero-Skip + Optional .arkplug */
+    int do_skip = (skip_mode == ARKON_SKIP_RELU2_EXACT) ? 1 : 0;
+    int64_t win_active = 0LL;
+    for (int32_t t0 = 0; t0 < W; t0 += ARKON_TILE_TOKENS_MAX) {
+        int B = (W - t0 < ARKON_TILE_TOKENS_MAX) ? (int)(W - t0) : ARKON_TILE_TOKENS_MAX;
+        miss_proj_tiled_q16(
+            ws->kf_seq + (size_t)t0 * (size_t)D, B, D,
+            p->w_fk_i8, p->w_fk_mult_q24, p->w_fk_rshift, F, p->has_miss,
+            p->mb_fk_hi_i8, p->mb_fk_lo_i8, p->mb_fk_mult_q24, p->mb_fk_rshift,
+            0, ws->x_hi_tile, ws->x_lo_tile, ws->acc_hi_tile, ws->acc_lo_tile,
+            acc4, ym_tmp, ws->fk_tile, NULL
+        );
+        size_t bf = (size_t)B * (size_t)F;
+        for (size_t idx = 0; idx < bf; ++idx) {
+            ws->act_tile[idx] = relu2_q16_cap250(ws->fk_tile[idx]);
+        }
+        int64_t tile_act = 0LL;
+        miss_proj_tiled_q16(
+            ws->act_tile, B, F,
+            p->w_fv_i8, p->w_fv_mult_q24, p->w_fv_rshift, D, p->has_miss,
+            p->mb_fv_hi_i8, p->mb_fv_lo_i8, p->mb_fv_mult_q24, p->mb_fv_rshift,
+            do_skip, ws->x_hi_tile, ws->x_lo_tile, ws->acc_hi_tile, ws->acc_lo_tile,
+            acc4, ym_tmp, ws->fv_tile, &tile_act
+        );
+        win_active += tile_act;
+
+        for (int b = 0; b < B; ++b) {
+            const int64_t* xo_b  = ws->xo_seq  + (size_t)(t0 + b) * (size_t)D;
+            const int64_t* fv_b  = ws->fv_tile + (size_t)b * (size_t)D;
+            int64_t* x_out_b     = x_out_seq   + (size_t)(t0 + b) * (size_t)D;
+            for (int i = 0; i < D; ++i) x_out_b[i] = xo_b[i] + fv_b[i];
+
+            if (s->plug_rank > 0 && s->plug_pfv_fp16 != NULL && s->plug_gate_q16 != 0 && (F % s->plug_rank) == 0 && s->plug_rank <= 64) {
+                const int PR = s->plug_rank;
+                const int PG = F / PR;
+                const int64_t* act_b = ws->act_tile + (size_t)b * (size_t)F;
+                int64_t ps[64];
+                memset(ps, 0, sizeof(ps));
+                for (int g = 0; g < PG; ++g) {
+                    const int64_t* zg = act_b + (size_t)g * (size_t)PR;
+                    for (int r = 0; r < PR; ++r) ps[r] += zg[r];
+                }
+                int64_t inv_sqrt_pg_q24 = arkon_inv_sqrt_q32_to_q24(shl64((int64_t)PG, 32));
+                for (int r = 0; r < PR; ++r) {
+                    int64_t c_q16 = ashr64(ps[r] * inv_sqrt_pg_q24 + (1LL << 23), 24);
+                    c_q16 = ashr64(c_q16 * (int64_t)s->plug_gate_q16 + (1LL << 15), 16);
+                    if (c_q16 != 0LL) {
+                        const uint16_t* prow = s->plug_pfv_fp16 + (size_t)r * (size_t)D;
+                        for (int j = 0; j < D; ++j) {
+                            int32_t pw_q16 = fp16_bits_to_q16_i32(prow[j]);
+                            x_out_b[j] += ashr64(c_q16 * (int64_t)pw_q16 + (1LL << 15), 16);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    s->step_count += (int64_t)W;
+    *active_ffn_add += win_active;
+    *total_ffn_add  += (int64_t)W * (int64_t)F;
+    return 0;
+}
 
 ARKON_API int32_t arkon_hal_run_sequence_q14_18(
     const int32_t* layer_slots,
@@ -1316,52 +1939,71 @@ ARKON_API int32_t arkon_hal_run_sequence_q14_18(
     int64_t* total_ffn_out
 ) {
     if (!layer_slots || n_layers <= 0 || !x0_q16_seq || t_steps <= 0 || !x_final_out_q16) return -1;
-    int64_t* x_cur = (int64_t*)alloc_aligned64((size_t)d_model * sizeof(int64_t));
-    int64_t* x_nxt = (int64_t*)alloc_aligned64((size_t)d_model * sizeof(int64_t));
-    int64_t* vf_a  = (int64_t*)alloc_aligned64((size_t)c_att * sizeof(int64_t));
-    int64_t* vf_b  = (int64_t*)alloc_aligned64((size_t)c_att * sizeof(int64_t));
-    if (!x_cur || !x_nxt || !vf_a || !vf_b) {
-        free_aligned64(x_cur); free_aligned64(x_nxt); free_aligned64(vf_a); free_aligned64(vf_b);
+
+    size_t max_dim = (size_t)d_model;
+    if ((size_t)c_att > max_dim) max_dim = (size_t)c_att;
+    for (int32_t l = 0; l < n_layers; ++l) {
+        int32_t sl = layer_slots[l];
+        if (sl < 0 || sl >= ARKON_MAX_LAYER_SLOTS || !g_slots[sl].initialized) return -2;
+        if ((size_t)g_slots[sl].p.ffn_dim > max_dim) max_dim = (size_t)g_slots[sl].p.ffn_dim;
+    }
+    if (512u > max_dim) max_dim = 512u;
+
+    size_t w_cap = (t_steps < ARKON_SEQ_WINDOW_MAX) ? (size_t)t_steps : (size_t)ARKON_SEQ_WINDOW_MAX;
+    int64_t* x_ping = (int64_t*)alloc_aligned64(w_cap * (size_t)d_model * sizeof(int64_t));
+    int64_t* x_pong = (int64_t*)alloc_aligned64(w_cap * (size_t)d_model * sizeof(int64_t));
+    int64_t* vf_seq = (int64_t*)alloc_aligned64(w_cap * (size_t)c_att * sizeof(int64_t));
+    ArkonSeqWindowScratch ws;
+    if (!x_ping || !x_pong || !vf_seq || alloc_seq_window_scratch(&ws, w_cap, (size_t)d_model, (size_t)c_att, max_dim) != 0) {
+        free_aligned64(x_ping);
+        free_aligned64(x_pong);
+        free_aligned64(vf_seq);
         return -2;
     }
 
     int64_t sum_active = 0LL;
     int64_t sum_total  = 0LL;
-    ArkonHalQ1418Stats st;
 
-    for (int32_t t = 0; t < t_steps; ++t) {
-        const int32_t* x0_t = x0_q16_seq + (size_t)t * (size_t)d_model;
-        for (int32_t i = 0; i < d_model; ++i) x_cur[i] = (int64_t)x0_t[i];
+    for (int32_t t0 = 0; t0 < t_steps; t0 += ARKON_SEQ_WINDOW_MAX) {
+        int32_t W = (t_steps - t0 < ARKON_SEQ_WINDOW_MAX) ? (t_steps - t0) : ARKON_SEQ_WINDOW_MAX;
+        const int32_t* x0_win = x0_q16_seq + (size_t)t0 * (size_t)d_model;
+        size_t wd = (size_t)W * (size_t)d_model;
+        for (size_t idx = 0; idx < wd; ++idx) {
+            x_ping[idx] = (int64_t)x0_win[idx];
+        }
 
-        const int64_t* vf_in_ptr = NULL;
-        int64_t* vf_cur = vf_a;
-        int64_t* vf_nxt = vf_b;
-
+        int64_t* x_cur = x_ping;
+        int64_t* x_nxt = x_pong;
         for (int32_t l = 0; l < n_layers; ++l) {
-            int32_t rc = arkon_hal_step_q14_18(
-                layer_slots[l], x_cur, vf_in_ptr, x_nxt, vf_nxt, skip_mode, &st
+            int32_t rc = run_layer_window_tiled_q14_18(
+                layer_slots[l], W, x_cur, vf_seq, (l == 0) ? 1 : 0,
+                x_nxt, skip_mode, &ws, &sum_active, &sum_total
             );
             if (rc != 0) {
-                free_aligned64(x_cur); free_aligned64(x_nxt); free_aligned64(vf_a); free_aligned64(vf_b);
+                free_seq_window_scratch(&ws);
+                free_aligned64(x_ping);
+                free_aligned64(x_pong);
+                free_aligned64(vf_seq);
                 return rc;
             }
-            sum_active += (int64_t)st.active_ffn_rows;
-            sum_total  += (int64_t)st.total_ffn_rows;
-
-            int64_t* tmp_x = x_cur; x_cur = x_nxt; x_nxt = tmp_x;
-            vf_in_ptr = vf_nxt;
-            int64_t* tmp_v = vf_cur; vf_cur = vf_nxt; vf_nxt = tmp_v;
+            int64_t* tmp_x = x_cur;
+            x_cur = x_nxt;
+            x_nxt = tmp_x;
         }
-        memcpy(x_final_out_q16 + (size_t)t * (size_t)d_model, x_cur, (size_t)d_model * sizeof(int64_t));
+        memcpy(
+            x_final_out_q16 + (size_t)t0 * (size_t)d_model,
+            x_cur,
+            wd * sizeof(int64_t)
+        );
     }
 
     if (total_active_ffn_out) *total_active_ffn_out = sum_active;
     if (total_ffn_out)        *total_ffn_out        = sum_total;
 
-    free_aligned64(x_cur);
-    free_aligned64(x_nxt);
-    free_aligned64(vf_a);
-    free_aligned64(vf_b);
+    free_seq_window_scratch(&ws);
+    free_aligned64(x_ping);
+    free_aligned64(x_pong);
+    free_aligned64(vf_seq);
     return 0;
 }
 

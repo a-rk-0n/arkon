@@ -1367,7 +1367,8 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
         let up_ms = st.boot_instant.elapsed().as_secs_f64() * 1000.0;
         let n_layers = st.model.as_ref().map(|m| m.layer_params.len()).unwrap_or(0);
         let resp = format!(
-            "{{\"status\":\"ok\",\"daemon\":\"arkond\",\"version\":\"1.0.0\",\"zero_python\":true,\"zero_crates\":true,\"pid\":{},\"uptime_ms\":{:.3},\"requests_served\":{},\"loaded_q14_18_layers\":{},\"arena_mapped_bytes\":{},\"arena_budget_bytes\":{},\"rosa_bytes\":{},\"rosa_scopes\":{}}}",
+            "{{\"status\":\"ok\",\"daemon\":\"arkond\",\"version\":\"{}\",\"zero_python\":true,\"zero_crates\":true,\"pid\":{},\"uptime_ms\":{:.3},\"requests_served\":{},\"loaded_q14_18_layers\":{},\"arena_mapped_bytes\":{},\"arena_budget_bytes\":{},\"rosa_bytes\":{},\"rosa_scopes\":{}}}",
+            env!("CARGO_PKG_VERSION"),
             std::process::id(),
             up_ms,
             st.requests_served,
@@ -1525,6 +1526,73 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
         let c_att = model.layer_params[0].c_att as usize;
         let n_head = model.layer_params[0].n_head as usize;
         let skip_mode = json_extract_i64(body, "skip_mode").unwrap_or(1) as i32;
+        let return_full_x = body.contains("\"return_full_x\":true")
+            || body.contains("\"return_full_x\": true")
+            || json_extract_i64(body, "return_full_x").unwrap_or(0) != 0;
+
+        if let Some(arkt_path) = json_extract_string(body, "arkt_path") {
+            let (t_steps, d_tok, x0_q16) = match load_arkt_tokens_q16(Path::new(&arkt_path)) {
+                Ok(v) => v,
+                Err(e) => {
+                    return (400, "Bad Request", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e)));
+                }
+            };
+            if d_tok != d_m {
+                return (400, "Bad Request", "{\"status\":\"error\",\"error\":\"d_model mismatch\"}".to_string());
+            }
+            let mut x_seq_out = vec![0i64; t_steps * d_m];
+            let mut sum_act: i64 = 0;
+            let mut sum_tot: i64 = 0;
+            let rc = unsafe {
+                arkon_hal_run_sequence_q14_18(
+                    model.layer_slots.as_ptr(),
+                    model.layer_slots.len() as i32,
+                    x0_q16.as_ptr(),
+                    t_steps as i32,
+                    d_m as i32,
+                    c_att as i32,
+                    skip_mode,
+                    x_seq_out.as_mut_ptr(),
+                    &mut sum_act,
+                    &mut sum_tot,
+                )
+            };
+            if rc != 0 {
+                return (500, "Internal Server Error", format!("{{\"status\":\"error\",\"rc\":{}}}", rc));
+            }
+            let last_x = &x_seq_out[(t_steps - 1) * d_m..t_steps * d_m];
+            let last_slot = *model.layer_slots.last().unwrap();
+            let st_bytes = n_head * 64 * 64 * 4;
+            let mut s_buf = Aligned64Buf::new_zeroed(st_bytes);
+            unsafe {
+                let _ = arkon_hal_state_op(ARKON_STATE_OP_EXPORT_Q18, last_slot, s_buf.as_mut_ptr(), st_bytes);
+            }
+            let state_sha = sha256_hex(s_buf.as_slice());
+            let elapsed_us = t0.elapsed().as_secs_f64() * 1_000_000.0;
+            let head_str = last_x.iter().take(8).map(|v| v.to_string()).collect::<Vec<_>>().join(",");
+            let sp_pct = if sum_tot > 0 {
+                100.0 * ((sum_tot - sum_act) as f64) / (sum_tot as f64)
+            } else {
+                0.0
+            };
+            let full_field = if return_full_x {
+                format!(",\"x_out_q16\":[{}]", last_x.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(","))
+            } else {
+                String::new()
+            };
+            let resp = format!(
+                "{{\"status\":\"ok\",\"layers_executed\":{},\"t_steps\":{},\"skip_mode\":{},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"x_out_head8_q16\":[{}]{},\"elapsed_us\":{:.2}}}",
+                model.layer_slots.len(),
+                t_steps,
+                skip_mode,
+                sp_pct,
+                state_sha,
+                head_str,
+                full_field,
+                elapsed_us
+            );
+            return (200, "OK", resp);
+        }
 
         let mut x_cur = vec![0i64; d_m];
         if let Some(vals) = json_extract_i64_array(body, "x_q16") {
@@ -1587,14 +1655,20 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
         } else {
             0.0
         };
+        let full_field = if return_full_x {
+            format!(",\"x_out_q16\":[{}]", x_cur.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(","))
+        } else {
+            String::new()
+        };
 
         let resp = format!(
-            "{{\"status\":\"ok\",\"layers_executed\":{},\"skip_mode\":{},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"x_out_head8_q16\":[{}],\"step_count\":{},\"elapsed_us\":{:.2}}}",
+            "{{\"status\":\"ok\",\"layers_executed\":{},\"skip_mode\":{},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"x_out_head8_q16\":[{}]{},\"step_count\":{},\"elapsed_us\":{:.2}}}",
             model.layer_slots.len(),
             skip_mode,
             sp_pct,
             state_sha,
             head_str,
+            full_field,
             stats.step_count,
             elapsed_us
         );
@@ -1740,14 +1814,15 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     if args.len() <= 1 || args.iter().any(|a| a == "--help" || a == "-h") {
         println!(
-            "arkond v1.0.0 — Standalone Rust + Portable C11 Q14.18 Deterministic RWKV-7 Micro-Daemon\n\
+            "arkond v{} — Standalone Rust + Portable C11 Q14.18 Deterministic RWKV-7 Micro-Daemon\n\
              Usage:\n  \
                arkond --self-test\n  \
                arkond --bench-q14-18 <weights.arkhal> <tokens.bin> [--skip-mode 0|1] [--out-json <p>] [--out-state <p>] [--out-x <p>]\n  \
                arkond --bench-zeroskip <channelmix.arkcm> [--iters N] [--out-json <p>]\n  \
                arkond --bench-mmap <dir> [--swaps 200] [--arena-mib 80] [--out-json <p>]\n  \
                arkond --bench-rosa <corpus.txt> [--queries 200] [--draft-k 16] [--out-json <p>]\n  \
-               arkond --serve <host:port> [--dir <asset_dir>] [--weights <weights.arkhal>] [--max-requests N]"
+               arkond --serve <host:port> [--dir <asset_dir>] [--weights <weights.arkhal>] [--max-requests N]",
+            env!("CARGO_PKG_VERSION")
         );
         return;
     }

@@ -1,6 +1,27 @@
 # Changelog — Arkon (`Ark-On` · `a-rk-on`)
 
-All notable releases, architectural changes, external audit fixes, and reproducible benchmarks are recorded in this file. Commit history and versioned releases are permanently archived on GitHub (`https://github.com/a-rk-on/arkon/releases`) and CERN Zenodo (`10.5281/zenodo.25249567`).
+All notable releases, architectural changes, external audit fixes, and reproducible benchmarks are recorded in this file. Commit history and versioned releases are permanently archived on GitHub (`https://github.com/a-rk-on/arkon/releases`) and CERN Zenodo (`10.5281/zenodo.25266761`).
+
+---
+
+## [1.0.4] — 2026-12-16
+
+### Added (Full 32-Layer `RWKV7-G1n-7.2B` Execution on Zero-Float C11 `arkond` + Public `7.2B .arkhal` + Full `Arkon-Zero` Duel Code, Shards & Weights)
+- **End-to-End 32-Layer `RWKV7-G1n-7.2B` (`7,199,141,888` Params) on Compiled Zero-Float C11 `arkond` (`benchmarks/results/v1_0_4_7b2_arkond_and_duel_repro.json`):**
+  - Upgraded `arkond/src/hal_q14_18.c` (`0` floating-point instructions in `objdump -d`) with **layer-major 64-token windowed execution, 16-token tiled `INT8` `GEMM`, and 128B cache-line-aligned POSIX `pthread` column-striping** (`< 75 MiB` total heap + state RAM), plus low-RAM (`< 2.0 GiB` Host RAM) `mmap` streaming `.pth → .arkhal` export in [`tools/export_rwkv7_to_arkhal.py`](tools/export_rwkv7_to_arkhal.py) and stateful `O(1)` CLI chat in [`tools/run_arkond_chat.py`](tools/run_arkond_chat.py).
+  - Exported and published all **32 layers** of official `BlinkDL/rwkv7-g1` (`rwkv7-g1n-7.2b-20261212-ctx65536.pth`) to Hugging Face ([`rwkv7_g1n_7b2_q1418.arkhal`](https://huggingface.co/a-rk-on/arkon/blob/main/rwkv7_g1n_7b2_q1418.arkhal), `6.6 GiB / 7,086,704,704 B`, `SHA-256: eb1b3c3602f7a9be1c0b746bbbc7202689c51bcd038455d0a7b335097610e144`).
+  - **32-Layer `268,435,456`-Bit Determinism Proof (`T = 33` odd non-power-of-2 length):** **`0` differing state bits** and **`0` differing output bits** across `ARKON_THREADS=1 skip=0` (dense), `ARKON_THREADS=1 skip=1` (`ReLU²` exact zero-skip), and multi-thread `pthread` execution (`SHA-256: 21ad496381789009d8d9bcb9c56e0d807feba48542df01228d94ce2a8d61cbe1`).
+  - **Multi-Domain `5 × 64 = 320`-Token Numerical Parity vs. Exact IEEE `PyTorch FP32` on Full 32-Layer `7.2B`:** Pooled Top-1 agreement = **`310 / 320 (96.88%)`** (`Wilson 95% CI: [94.34, 98.29]`, per-domain `mean ± std = 96.88% ± 1.11%`), Top-5 recall = **`320 / 320 (100.0%)`** (`95% CI: [98.81, 100.0]`), 32-layer hidden cosine = **`0.999216`**, 65,536-vocab logit cosine = **`0.999977`**, mean `KL = 0.002482`, empirical 32-layer FFN `ReLU²` sparsity = **`88.73%`**, **`0 / 167,772,160` (`0.0%`)** `relu2_cap250` hits (`max ReLU² = 97.9686`), **`0 / 131,072`** unit-snap decay channels, and 4 verified side-by-side 32-layer `7.2B` greedy text generations via `arkond --serve`.
+- **Complete Public Reproducibility Package for the From-Scratch `Arkon-Zero` 3-Way Iso-FLOPs Knockout Duel (`160.16` vs `219.85` vs `276.53` PPL):**
+  - Committed standalone training script [`benchmarks/reproduce_arkon_zero_3way_duel.py`](benchmarks/reproduce_arkon_zero_3way_duel.py) and fast checkpoint verifier [`benchmarks/verify_arkon_zero_duel_checkpoint.py`](benchmarks/verify_arkon_zero_duel_checkpoint.py).
+  - Published the trained native duel checkpoint ([`arkon_zero_duel_native_weights.pt`](https://huggingface.co/a-rk-on/arkon/blob/main/arkon_zero_duel_native_weights.pt), `285.06 MiB`, `SHA-256: 6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c`) AND all **5 clean pre-tokenized open-corpus `uint16` shards** (`568,818,656` tokens, `1.06 GiB` in [`duel_shards_v1/`](https://huggingface.co/a-rk-on/arkon/tree/main/duel_shards_v1) with exact upstream Hugging Face provenance and `SHA-256` manifest) so anyone can verify `160.16` PPL in `< 20 s` or re-run the entire 3-way duel from `step = 0` without any external account.
+- **Plain-Mathematics Module Glossary ([`docs/module_map.md`](docs/module_map.md)):** Documented exact coding-theory ($\mathrm{GF}(2^{23}-15)$ syndrome sketches, `CRC32`, rank-1 localization) and linear-algebra definitions for all 60 modules in `python/arkon/`.
+
+### Fixed
+- **`arkond` Version Reporting, Unclamped Step-0 `3.0B` PPL & Live Mirror URLs:**
+  - Replaced hardcoded `"1.0.0"` in `arkond` `/v1/health` and `--help` with `env!("CARGO_PKG_VERSION")` (`1.0.4`).
+  - Replaced the `min(ce, 15.0)` display clamp (`e^15 = 3,269,017.37`) at Step 0 in `arkon_zero_3b_session1_genesis_report.json` with exact unclamped `exp(raw_ce)` (`10.44M–12.32M`) and separated `staged_open_corpus_pool_tokens = 568,818,656` from `tokens_trained_in_session1 = 325,632`.
+  - Replaced `a-rk-on.gitlab.io` (`HTTP 403`) with verified `200 OK` live website mirror `https://a-rk-0n.github.io` (keeping `https://gitlab.com/a-rk-on/arkon` as source mirror) and documented classic Wilson `95% CI` + `Mean PPL = exp(mean(CE_i))` conventions in [`docs/numerics.md`](docs/numerics.md).
 
 ---
 

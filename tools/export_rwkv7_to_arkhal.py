@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 """
-`tools/export_rwkv7_to_arkhal.py` — Standalone Converter from Upstream `BlinkDL/rwkv7-g1`
-PyTorch (`.pth`) Checkpoints to 64-Byte-Aligned `ARKQ1418` (`.arkhal`) Integer Format for `arkond`.
+`tools/export_rwkv7_to_arkhal.py` (`v1.0.4` Low-RAM Streaming Converter)
 
-Upstream Attribution:
-  Converts unmodified open-source RWKV-7 ("Goose") checkpoints created by Bo Peng (BlinkDL)
-  and the RWKV Project (https://huggingface.co/BlinkDL/rwkv7-g1, Apache-2.0) into:
-    1. `<out>.arkhal` (`ARKQ1418` v1): 64-byte-aligned per-channel `INT8` primary matrices +
-       dual-`INT8` low-rank gates + `Q16` LayerNorm/GroupNorm vectors for zero-float C11 `arkond`.
-    2. `<out>.readout.npz` (`allow_pickle=False`): embedding table, `ln0`, `ln_out`, and `head`
-       readout weights for end-to-end token-to-token text generation verification.
+Converts unmodified upstream `BlinkDL/rwkv7-g1` PyTorch (`.pth`) checkpoints (`0.1B` through `7.2B+`,
+created by Bo Peng / BlinkDL & the RWKV Project, Apache-2.0) into 64-byte-aligned `ARKQ1418` (`.arkhal`)
+integer weights + `.readout.npz` sidecar for zero-float C11 `arkond`.
+
+`v1.0.4` Upgrade: Uses `torch.load(..., map_location="cpu", weights_only=True, mmap=True)` and streams
+one layer slab at a time directly to disk (`< 2.0 GiB` peak Host RAM even for `14.4 GB` `RWKV7-G1n-7.2B`!).
 """
 
 from __future__ import annotations
 
 import argparse
+import gc
 import hashlib
 import json
 import pathlib
@@ -39,71 +38,73 @@ def _pad64(raw: bytes) -> bytes:
     return raw if rem == 0 else (raw + b"\x00" * (64 - rem))
 
 
+def serialize_single_layer_slab(lyr: DeterministicFixedPointLayerParams) -> bytes:
+    chunks: List[bytes] = []
+
+    def _push_arr(arr: np.ndarray, dtype_str: str) -> None:
+        a = np.ascontiguousarray(arr, dtype=dtype_str)
+        chunks.append(_pad64(a.tobytes()))
+
+    for vec_i32 in (
+        lyr.ln1_w_q16, lyr.ln1_b_q16, lyr.ln2_w_q16, lyr.ln2_b_q16,
+        lyr.x_r_q16, lyr.x_w_q16, lyr.x_k_q16, lyr.x_v_q16, lyr.x_a_q16, lyr.x_g_q16, lyr.ffn_x_k_q16,
+        lyr.w0_eff_q16, lyr.a0_eff_q16, lyr.slow_k_mult_q16, lyr.k_k_q16, lyr.k_a_q16, lyr.r_k_q16,
+        lyr.ln_x_w_q16, lyr.ln_x_b_q16, lyr.v0_q16,
+    ):
+        _push_arr(vec_i32, "<i4")
+
+    for wi8, wm, wr in (
+        (lyr.w_r_i8, lyr.w_r_mult_q24, lyr.w_r_rshift),
+        (lyr.w_k_i8, lyr.w_k_mult_q24, lyr.w_k_rshift),
+        (lyr.w_v_i8, lyr.w_v_mult_q24, lyr.w_v_rshift),
+        (lyr.w_o_i8, lyr.w_o_mult_q24, lyr.w_o_rshift),
+        (lyr.w_fk_i8, lyr.w_fk_mult_q24, lyr.w_fk_rshift),
+        (lyr.w_fv_i8, lyr.w_fv_mult_q24, lyr.w_fv_rshift),
+    ):
+        _push_arr(wi8, "<i1")
+        _push_arr(wm, "<i8")
+        _push_arr(wr, "<i8")
+
+    for mhi, mlo, mm, mr in (
+        (lyr.mb_r_hi_i8, lyr.mb_r_lo_i8, lyr.mb_r_mult_q24, lyr.mb_r_rshift),
+        (lyr.mb_k_hi_i8, lyr.mb_k_lo_i8, lyr.mb_k_mult_q24, lyr.mb_k_rshift),
+        (lyr.mb_v_hi_i8, lyr.mb_v_lo_i8, lyr.mb_v_mult_q24, lyr.mb_v_rshift),
+        (lyr.mb_o_hi_i8, lyr.mb_o_lo_i8, lyr.mb_o_mult_q24, lyr.mb_o_rshift),
+        (lyr.mb_fk_hi_i8, lyr.mb_fk_lo_i8, lyr.mb_fk_mult_q24, lyr.mb_fk_rshift),
+        (lyr.mb_fv_hi_i8, lyr.mb_fv_lo_i8, lyr.mb_fv_mult_q24, lyr.mb_fv_rshift),
+    ):
+        _push_arr(mhi, "<i1")
+        _push_arr(mlo, "<i1")
+        _push_arr(mm, "<i8")
+        _push_arr(mr, "<i8")
+
+    for lhi, llo, lm, lr in (
+        (lyr.w1_hi_i8, lyr.w1_lo_i8, lyr.w1_mult_q24, lyr.w1_rshift),
+        (lyr.w2_hi_i8, lyr.w2_lo_i8, lyr.w2_mult_q24, lyr.w2_rshift),
+        (lyr.a1_hi_i8, lyr.a1_lo_i8, lyr.a1_mult_q24, lyr.a1_rshift),
+        (lyr.a2_hi_i8, lyr.a2_lo_i8, lyr.a2_mult_q24, lyr.a2_rshift),
+        (lyr.g1_hi_i8, lyr.g1_lo_i8, lyr.g1_mult_q24, lyr.g1_rshift),
+        (lyr.g2_hi_i8, lyr.g2_lo_i8, lyr.g2_mult_q24, lyr.g2_rshift),
+        (lyr.v1_hi_i8, lyr.v1_lo_i8, lyr.v1_mult_q24, lyr.v1_rshift),
+        (lyr.v2_hi_i8, lyr.v2_lo_i8, lyr.v2_mult_q24, lyr.v2_rshift),
+    ):
+        _push_arr(lhi, "<i1")
+        _push_arr(llo, "<i1")
+        _push_arr(lm, "<i8")
+        _push_arr(lr, "<i8")
+
+    return b"".join(chunks)
+
+
 def serialize_arkq1418_bytes(layers: List[DeterministicFixedPointLayerParams]) -> bytes:
-    """Serializes `DeterministicFixedPointLayerParams` into 64B-aligned `ARKQ1418` binary format."""
     n_layers = len(layers)
     table_offset = 64
-    rem0 = (table_offset + n_layers * 64) % 64
-    cur_data_off = (table_offset + n_layers * 64) if rem0 == 0 else (table_offset + n_layers * 64 + (64 - rem0))
+    table_len = ((n_layers * 64 + 63) // 64) * 64
+    cur_data_off = table_offset + table_len
     rec_headers: List[bytes] = []
     slabs: List[bytes] = []
-
     for lyr in layers:
-        chunks: List[bytes] = []
-
-        def _push_arr(arr: np.ndarray, dtype_str: str) -> None:
-            a = np.ascontiguousarray(arr, dtype=dtype_str)
-            chunks.append(_pad64(a.tobytes()))
-
-        for vec_i32 in (
-            lyr.ln1_w_q16, lyr.ln1_b_q16, lyr.ln2_w_q16, lyr.ln2_b_q16,
-            lyr.x_r_q16, lyr.x_w_q16, lyr.x_k_q16, lyr.x_v_q16, lyr.x_a_q16, lyr.x_g_q16, lyr.ffn_x_k_q16,
-            lyr.w0_eff_q16, lyr.a0_eff_q16, lyr.slow_k_mult_q16, lyr.k_k_q16, lyr.k_a_q16, lyr.r_k_q16,
-            lyr.ln_x_w_q16, lyr.ln_x_b_q16, lyr.v0_q16,
-        ):
-            _push_arr(vec_i32, "<i4")
-
-        for wi8, wm, wr in (
-            (lyr.w_r_i8, lyr.w_r_mult_q24, lyr.w_r_rshift),
-            (lyr.w_k_i8, lyr.w_k_mult_q24, lyr.w_k_rshift),
-            (lyr.w_v_i8, lyr.w_v_mult_q24, lyr.w_v_rshift),
-            (lyr.w_o_i8, lyr.w_o_mult_q24, lyr.w_o_rshift),
-            (lyr.w_fk_i8, lyr.w_fk_mult_q24, lyr.w_fk_rshift),
-            (lyr.w_fv_i8, lyr.w_fv_mult_q24, lyr.w_fv_rshift),
-        ):
-            _push_arr(wi8, "<i1")
-            _push_arr(wm, "<i8")
-            _push_arr(wr, "<i8")
-
-        for mhi, mlo, mm, mr in (
-            (lyr.mb_r_hi_i8, lyr.mb_r_lo_i8, lyr.mb_r_mult_q24, lyr.mb_r_rshift),
-            (lyr.mb_k_hi_i8, lyr.mb_k_lo_i8, lyr.mb_k_mult_q24, lyr.mb_k_rshift),
-            (lyr.mb_v_hi_i8, lyr.mb_v_lo_i8, lyr.mb_v_mult_q24, lyr.mb_v_rshift),
-            (lyr.mb_o_hi_i8, lyr.mb_o_lo_i8, lyr.mb_o_mult_q24, lyr.mb_o_rshift),
-            (lyr.mb_fk_hi_i8, lyr.mb_fk_lo_i8, lyr.mb_fk_mult_q24, lyr.mb_fk_rshift),
-            (lyr.mb_fv_hi_i8, lyr.mb_fv_lo_i8, lyr.mb_fv_mult_q24, lyr.mb_fv_rshift),
-        ):
-            _push_arr(mhi, "<i1")
-            _push_arr(mlo, "<i1")
-            _push_arr(mm, "<i8")
-            _push_arr(mr, "<i8")
-
-        for lhi, llo, lm, lr in (
-            (lyr.w1_hi_i8, lyr.w1_lo_i8, lyr.w1_mult_q24, lyr.w1_rshift),
-            (lyr.w2_hi_i8, lyr.w2_lo_i8, lyr.w2_mult_q24, lyr.w2_rshift),
-            (lyr.a1_hi_i8, lyr.a1_lo_i8, lyr.a1_mult_q24, lyr.a1_rshift),
-            (lyr.a2_hi_i8, lyr.a2_lo_i8, lyr.a2_mult_q24, lyr.a2_rshift),
-            (lyr.g1_hi_i8, lyr.g1_lo_i8, lyr.g1_mult_q24, lyr.g1_rshift),
-            (lyr.g2_hi_i8, lyr.g2_lo_i8, lyr.g2_mult_q24, lyr.g2_rshift),
-            (lyr.v1_hi_i8, lyr.v1_lo_i8, lyr.v1_mult_q24, lyr.v1_rshift),
-            (lyr.v2_hi_i8, lyr.v2_lo_i8, lyr.v2_mult_q24, lyr.v2_rshift),
-        ):
-            _push_arr(lhi, "<i1")
-            _push_arr(llo, "<i1")
-            _push_arr(lm, "<i8")
-            _push_arr(lr, "<i8")
-
-        slab = b"".join(chunks)
+        slab = serialize_single_layer_slab(lyr)
         rec = struct.pack(
             "<12iQQ",
             int(lyr.layer_idx), 1 if lyr.is_l0 else 0, int(lyr.d_model), int(lyr.c_att),
@@ -114,10 +115,8 @@ def serialize_arkq1418_bytes(layers: List[DeterministicFixedPointLayerParams]) -
         rec_headers.append(rec)
         slabs.append(slab)
         cur_data_off += len(slab)
-
     table_blob = _pad64(b"".join(rec_headers))
-    total_bytes = 64 + len(table_blob) + sum(len(s) for s in slabs)
-    file_hdr = struct.pack("<8sIIQQ32s", b"ARKQ1418", 1, n_layers, total_bytes, 64, b"\x00" * 32)
+    file_hdr = struct.pack("<8sIIQQ32s", b"ARKQ1418", 1, n_layers, cur_data_off, 64, b"\x00" * 32)
     return file_hdr + table_blob + b"".join(slabs)
 
 
@@ -137,79 +136,122 @@ def _q_int8_per_out_channel(t_weight) -> Tuple[np.ndarray, np.ndarray]:
     return np.ascontiguousarray(qi), np.ascontiguousarray(sc)
 
 
+def _extract_one_raw_layer(sd: dict, li: int, d_model: int, c_att: int, r_v_default: int) -> dict:
+    p = f"blocks.{li}."
+    wr_q, wr_sc = _q_int8_per_out_channel(sd[p + "att.receptance.weight"])
+    wk_q, wk_sc = _q_int8_per_out_channel(sd[p + "att.key.weight"])
+    wv_q, wv_sc = _q_int8_per_out_channel(sd[p + "att.value.weight"])
+    wo_q, wo_sc = _q_int8_per_out_channel(sd[p + "att.output.weight"])
+    wfk_q, wfk_sc = _q_int8_per_out_channel(sd[p + "ffn.key.weight"])
+    wfv_q, wfv_sc = _q_int8_per_out_channel(sd[p + "ffn.value.weight"])
+    v0_arr = sd[p + "att.v0"].detach().float().reshape(-1).cpu().numpy() if (p + "att.v0") in sd else np.zeros((c_att,), np.float32)
+    v1_arr = sd[p + "att.v1"].detach().float().cpu().numpy() if (p + "att.v1") in sd else np.zeros((d_model, r_v_default), np.float32)
+    v2_arr = sd[p + "att.v2"].detach().float().cpu().numpy() if (p + "att.v2") in sd else np.zeros((r_v_default, c_att), np.float32)
+    return {
+        "layer_idx": li,
+        "is_l0": (li == 0),
+        "ln1_w": sd[p + "ln1.weight"].detach().float().cpu().numpy(),
+        "ln1_b": sd[p + "ln1.bias"].detach().float().cpu().numpy(),
+        "ln2_w": sd[p + "ln2.weight"].detach().float().cpu().numpy(),
+        "ln2_b": sd[p + "ln2.bias"].detach().float().cpu().numpy(),
+        "x_r": sd[p + "att.x_r"].detach().float().reshape(-1).cpu().numpy(),
+        "x_w": sd[p + "att.x_w"].detach().float().reshape(-1).cpu().numpy(),
+        "x_k": sd[p + "att.x_k"].detach().float().reshape(-1).cpu().numpy(),
+        "x_v": sd[p + "att.x_v"].detach().float().reshape(-1).cpu().numpy(),
+        "x_a": sd[p + "att.x_a"].detach().float().reshape(-1).cpu().numpy(),
+        "x_g": sd[p + "att.x_g"].detach().float().reshape(-1).cpu().numpy(),
+        "ffn_x_k": sd[p + "ffn.x_k"].detach().float().reshape(-1).cpu().numpy(),
+        "w_r_q": wr_q, "w_r_sc": wr_sc,
+        "w_k_q": wk_q, "w_k_sc": wk_sc,
+        "w_v_q": wv_q, "w_v_sc": wv_sc,
+        "w_o_q": wo_q, "w_o_sc": wo_sc,
+        "w_fk_q": wfk_q, "w_fk_sc": wfk_sc,
+        "w_fv_q": wfv_q, "w_fv_sc": wfv_sc,
+        "w0": sd[p + "att.w0"].detach().float().reshape(-1).cpu().numpy(),
+        "a0": sd[p + "att.a0"].detach().float().reshape(-1).cpu().numpy(),
+        "k_k": sd[p + "att.k_k"].detach().float().reshape(-1).cpu().numpy(),
+        "k_a": sd[p + "att.k_a"].detach().float().reshape(-1).cpu().numpy(),
+        "r_k": sd[p + "att.r_k"].detach().float().reshape(-1).cpu().numpy(),
+        "ln_x_w": sd[p + "att.ln_x.weight"].detach().float().reshape(-1).cpu().numpy(),
+        "ln_x_b": sd[p + "att.ln_x.bias"].detach().float().reshape(-1).cpu().numpy(),
+        "v0": v0_arr,
+        "w1": sd[p + "att.w1"].detach().float().cpu().numpy(),
+        "w2": sd[p + "att.w2"].detach().float().cpu().numpy(),
+        "a1": sd[p + "att.a1"].detach().float().cpu().numpy(),
+        "a2": sd[p + "att.a2"].detach().float().cpu().numpy(),
+        "g1": sd[p + "att.g1"].detach().float().cpu().numpy(),
+        "g2": sd[p + "att.g2"].detach().float().cpu().numpy(),
+        "v1": v1_arr,
+        "v2": v2_arr,
+    }
+
+
 def build_raw_layers_from_state_dict(sd: dict) -> list:
     layer_ids = sorted({int(k.split(".")[1]) for k in sd if k.startswith("blocks.")})
     d_model = int(sd["emb.weight"].shape[1])
     c_att = int(sd["blocks.0.att.receptance.weight"].shape[0])
     r_v_default = int(sd["blocks.1.att.v1"].shape[1]) if "blocks.1.att.v1" in sd else 32
-    raw_layers = []
-    for li in layer_ids:
-        p = f"blocks.{li}."
-        wr_q, wr_sc = _q_int8_per_out_channel(sd[p + "att.receptance.weight"])
-        wk_q, wk_sc = _q_int8_per_out_channel(sd[p + "att.key.weight"])
-        wv_q, wv_sc = _q_int8_per_out_channel(sd[p + "att.value.weight"])
-        wo_q, wo_sc = _q_int8_per_out_channel(sd[p + "att.output.weight"])
-        wfk_q, wfk_sc = _q_int8_per_out_channel(sd[p + "ffn.key.weight"])
-        wfv_q, wfv_sc = _q_int8_per_out_channel(sd[p + "ffn.value.weight"])
-        v0_arr = sd[p + "att.v0"].detach().float().reshape(-1).cpu().numpy() if (p + "att.v0") in sd else np.zeros((c_att,), np.float32)
-        v1_arr = sd[p + "att.v1"].detach().float().cpu().numpy() if (p + "att.v1") in sd else np.zeros((d_model, r_v_default), np.float32)
-        v2_arr = sd[p + "att.v2"].detach().float().cpu().numpy() if (p + "att.v2") in sd else np.zeros((r_v_default, c_att), np.float32)
-        raw_layers.append({
-            "layer_idx": li,
-            "is_l0": (li == 0),
-            "ln1_w": sd[p + "ln1.weight"].detach().float().cpu().numpy(),
-            "ln1_b": sd[p + "ln1.bias"].detach().float().cpu().numpy(),
-            "ln2_w": sd[p + "ln2.weight"].detach().float().cpu().numpy(),
-            "ln2_b": sd[p + "ln2.bias"].detach().float().cpu().numpy(),
-            "x_r": sd[p + "att.x_r"].detach().float().reshape(-1).cpu().numpy(),
-            "x_w": sd[p + "att.x_w"].detach().float().reshape(-1).cpu().numpy(),
-            "x_k": sd[p + "att.x_k"].detach().float().reshape(-1).cpu().numpy(),
-            "x_v": sd[p + "att.x_v"].detach().float().reshape(-1).cpu().numpy(),
-            "x_a": sd[p + "att.x_a"].detach().float().reshape(-1).cpu().numpy(),
-            "x_g": sd[p + "att.x_g"].detach().float().reshape(-1).cpu().numpy(),
-            "ffn_x_k": sd[p + "ffn.x_k"].detach().float().reshape(-1).cpu().numpy(),
-            "w_r_q": wr_q, "w_r_sc": wr_sc,
-            "w_k_q": wk_q, "w_k_sc": wk_sc,
-            "w_v_q": wv_q, "w_v_sc": wv_sc,
-            "w_o_q": wo_q, "w_o_sc": wo_sc,
-            "w_fk_q": wfk_q, "w_fk_sc": wfk_sc,
-            "w_fv_q": wfv_q, "w_fv_sc": wfv_sc,
-            "w0": sd[p + "att.w0"].detach().float().reshape(-1).cpu().numpy(),
-            "a0": sd[p + "att.a0"].detach().float().reshape(-1).cpu().numpy(),
-            "k_k": sd[p + "att.k_k"].detach().float().reshape(-1).cpu().numpy(),
-            "k_a": sd[p + "att.k_a"].detach().float().reshape(-1).cpu().numpy(),
-            "r_k": sd[p + "att.r_k"].detach().float().reshape(-1).cpu().numpy(),
-            "ln_x_w": sd[p + "att.ln_x.weight"].detach().float().reshape(-1).cpu().numpy(),
-            "ln_x_b": sd[p + "att.ln_x.bias"].detach().float().reshape(-1).cpu().numpy(),
-            "v0": v0_arr,
-            "w1": sd[p + "att.w1"].detach().float().cpu().numpy(),
-            "w2": sd[p + "att.w2"].detach().float().cpu().numpy(),
-            "a1": sd[p + "att.a1"].detach().float().cpu().numpy(),
-            "a2": sd[p + "att.a2"].detach().float().cpu().numpy(),
-            "g1": sd[p + "att.g1"].detach().float().cpu().numpy(),
-            "g2": sd[p + "att.g2"].detach().float().cpu().numpy(),
-            "v1": v1_arr,
-            "v2": v2_arr,
-        })
-    return raw_layers
+    return [_extract_one_raw_layer(sd, li, d_model, c_att, r_v_default) for li in layer_ids]
+
+
+def _sha256_file(p: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        while True:
+            b = f.read(16 * 1024 * 1024)
+            if not b:
+                break
+            h.update(b)
+    return h.hexdigest()
 
 
 def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write_readout: bool = True) -> dict:
     import torch
 
-    sd = torch.load(str(pth_path), map_location="cpu", weights_only=True)
+    try:
+        sd = torch.load(str(pth_path), map_location="cpu", weights_only=True, mmap=True)
+    except TypeError:
+        sd = torch.load(str(pth_path), map_location="cpu", weights_only=True)
+
     layer_ids = sorted({int(k.split(".")[1]) for k in sd if k.startswith("blocks.")})
+    n_layers = len(layer_ids)
     d_model = int(sd["emb.weight"].shape[1])
     c_att = int(sd["blocks.0.att.receptance.weight"].shape[0])
     ffn_dim = int(sd["blocks.0.ffn.key.weight"].shape[0])
+    r_v_default = int(sd["blocks.1.att.v1"].shape[1]) if "blocks.1.att.v1" in sd else 32
 
-    raw_layers = build_raw_layers_from_state_dict(sd)
-    hal = ArkonDeterministicFixedPointHAL.from_raw_layer_dicts(raw_layers)
-    blob = serialize_arkq1418_bytes(hal.layers)
+    table_offset = 64
+    table_len = ((n_layers * 64 + 63) // 64) * 64
+    cur_data_off = table_offset + table_len
+    rec_headers: List[bytes] = []
+
     out_arkhal.parent.mkdir(parents=True, exist_ok=True)
-    out_arkhal.write_bytes(blob)
-    sha_ark = hashlib.sha256(blob).hexdigest()
+    with open(out_arkhal, "wb") as fh:
+        fh.write(b"\x00" * cur_data_off)
+        for li in layer_ids:
+            raw_li = _extract_one_raw_layer(sd, li, d_model, c_att, r_v_default)
+            lyr = ArkonDeterministicFixedPointHAL.from_raw_layer_dicts([raw_li]).layers[0]
+            slab = serialize_single_layer_slab(lyr)
+            rec = struct.pack(
+                "<12iQQ",
+                int(lyr.layer_idx), 1 if lyr.is_l0 else 0, int(lyr.d_model), int(lyr.c_att),
+                int(lyr.n_head), int(lyr.ffn_dim), int(lyr.w1_hi_i8.shape[1]), int(lyr.a1_hi_i8.shape[1]),
+                int(lyr.g1_hi_i8.shape[1]), int(lyr.v1_hi_i8.shape[1]), 1 if lyr.has_miss else 0,
+                int(lyr.mb_r_hi_i8.shape[0]), int(cur_data_off), int(len(slab)),
+            )
+            rec_headers.append(rec)
+            fh.write(slab)
+            cur_data_off += len(slab)
+            del raw_li, lyr, slab
+            if (li + 1) % 8 == 0:
+                gc.collect()
+        table_blob = _pad64(b"".join(rec_headers))
+        file_hdr = struct.pack("<8sIIQQ32s", b"ARKQ1418", 1, n_layers, cur_data_off, 64, b"\x00" * 32)
+        fh.seek(0)
+        fh.write(file_hdr + table_blob)
+        fh.flush()
 
+    sha_ark = _sha256_file(out_arkhal)
     readout_path = out_arkhal.with_suffix(".readout.npz")
     if write_readout:
         head_q, head_sc = _q_int8_per_out_channel(sd["head.weight"])
@@ -227,10 +269,10 @@ def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write
     return {
         "source_pth": str(pth_path),
         "out_arkhal": str(out_arkhal),
-        "arkhal_bytes": len(blob),
-        "arkhal_mib": round(len(blob) / (1024 ** 2), 2),
+        "arkhal_bytes": cur_data_off,
+        "arkhal_mib": round(cur_data_off / (1024 ** 2), 2),
         "arkhal_sha256": sha_ark,
-        "n_layers": len(layer_ids),
+        "n_layers": n_layers,
         "d_model": d_model,
         "n_head": c_att // 64,
         "ffn_dim": ffn_dim,
@@ -239,7 +281,7 @@ def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Export BlinkDL/rwkv7-g1 .pth checkpoint to 64B-aligned ARKQ1418 (.arkhal)")
+    ap = argparse.ArgumentParser(description="Low-RAM streaming BlinkDL/rwkv7-g1 .pth -> 64B-aligned ARKQ1418 (.arkhal) exporter")
     ap.add_argument("--pth", required=True, type=pathlib.Path, help="Input RWKV-7 PyTorch .pth checkpoint")
     ap.add_argument("--out", required=True, type=pathlib.Path, help="Output .arkhal path")
     ap.add_argument("--no-readout", action="store_true", help="Skip saving sidecar .readout.npz")
