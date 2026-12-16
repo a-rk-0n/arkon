@@ -1,14 +1,14 @@
 {
-  "title": "Arkon v1.0.2: Open-Source RWKV-7 Local Distribution & Experimental Q14.18 Fixed-Point / Indexing / TPU Systems Toolkit",
+  "title": "Arkon v1.0.3: Open-Source RWKV-7 Local Distribution, Zero-Float Q14.18 Engine (arkond) & Native From-Scratch Arkon-Zero Iso-FLOPs Proof",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.2",
-  "publication_date": "2026-12-15",
+  "version": "1.0.3",
+  "publication_date": "2026-12-16",
   "creators": [
     {
       "name": "Mantush, Mike",
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Arkon v1.0.2: Open-source local distribution of RWKV-7 7.2B (Bo Peng / BlinkDL & RWKV Project, Apache-2.0) and experimental systems toolkit featuring the zero-crate Rust + Portable C11 Q14.18 fixed-point daemon (arkond) verified end-to-end across all 12 layers of RWKV7-G1d-0.1B, ARKQ1418 (.arkhal) weight converter, ROSA-256 byte suffix index, dual Woodbury linear readout solver, JAX Pallas TPU kernels, full HumanEval-164 paired benchmarks vs Qwen2.5-7B-Instruct, and N=30 controlled Passkey NIAH evaluations on Tesla T4."
+  "description": "Arkon v1.0.3: Open-source local distribution of RWKV-7 7.2B (Bo Peng / BlinkDL & RWKV Project, Apache-2.0), portable zero-crate Rust + ISO C11 Q14.18 fixed-point daemon (arkond) verified over 1,024 real tokens on 12-layer RWKV7-G1d-0.1B with 0 FP instructions, uncached cold prefill & symmetric VRAM benchmarks on Tesla T4, full N=30 unprimed post-hoc Passkey NIAH + ROSA-256 multi-query amortization, and controlled from-scratch Arkon-Zero 3-way Iso-FLOPs Knockout Duel (-42.1% held-out PPL vs Vanilla Transformer, -27.2% vs Vanilla RWKV-7, 0 foreign weights)."
 }

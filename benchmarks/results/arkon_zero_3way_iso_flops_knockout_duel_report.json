@@ -1,0 +1,346 @@
+{
+  "status": "OK",
+  "experiment": "3-Way Controlled Iso-FLOPs / Iso-Data From-Scratch Championship (Transformer vs RWKV-7 vs Arkon-Zero)",
+  "motto": "Science(Honesty) = Result",
+  "zero_foreign_weights": true,
+  "iso_data_protocol": {
+    "train_steps": 900,
+    "batch_size": 24,
+    "seq_len": 256,
+    "total_identical_tokens_per_arm": 5529600,
+    "corpora": [
+      "code_py",
+      "en_edu",
+      "math",
+      "ru_wiki"
+    ]
+  },
+  "parameter_budgets": {
+    "vanilla_transformer": {
+      "total": 59253248,
+      "non_embedding_total": 25698816,
+      "non_embedding_active": 25698816
+    },
+    "vanilla_rwkv7": {
+      "total": 57481216,
+      "non_embedding_total": 23926784,
+      "non_embedding_active": 23926784
+    },
+    "arkon_zero": {
+      "total": 74702338,
+      "non_embedding_total": 41147906,
+      "non_embedding_active": 24370690
+    }
+  },
+  "training_trajectories": {
+    "vanilla_transformer": [
+      {
+        "step": 1,
+        "train_ce": 11.183,
+        "tok_per_sec": 1639.8
+      },
+      {
+        "step": 150,
+        "train_ce": 7.1006,
+        "tok_per_sec": 7112.1
+      },
+      {
+        "step": 300,
+        "train_ce": 6.5786,
+        "tok_per_sec": 7225.5
+      },
+      {
+        "step": 450,
+        "train_ce": 5.8457,
+        "tok_per_sec": 7285.6
+      },
+      {
+        "step": 600,
+        "train_ce": 5.8999,
+        "tok_per_sec": 7317.1
+      },
+      {
+        "step": 750,
+        "train_ce": 5.4856,
+        "tok_per_sec": 7334.6
+      },
+      {
+        "step": 900,
+        "train_ce": 5.5851,
+        "tok_per_sec": 7345.1
+      }
+    ],
+    "vanilla_rwkv7": [
+      {
+        "step": 1,
+        "train_ce": 11.2615,
+        "tok_per_sec": 1372.0
+      },
+      {
+        "step": 150,
+        "train_ce": 7.2662,
+        "tok_per_sec": 3766.2
+      },
+      {
+        "step": 300,
+        "train_ce": 6.4567,
+        "tok_per_sec": 3822.7
+      },
+      {
+        "step": 450,
+        "train_ce": 5.6698,
+        "tok_per_sec": 3840.1
+      },
+      {
+        "step": 600,
+        "train_ce": 5.727,
+        "tok_per_sec": 3865.6
+      },
+      {
+        "step": 750,
+        "train_ce": 5.2448,
+        "tok_per_sec": 3887.2
+      },
+      {
+        "step": 900,
+        "train_ce": 5.3856,
+        "tok_per_sec": 3903.8
+      }
+    ],
+    "arkon_zero": [
+      {
+        "step": 1,
+        "train_ce": 11.188,
+        "tok_per_sec": 1671.6
+      },
+      {
+        "step": 150,
+        "train_ce": 6.5281,
+        "tok_per_sec": 2263.2
+      },
+      {
+        "step": 300,
+        "train_ce": 5.9763,
+        "tok_per_sec": 2251.1
+      },
+      {
+        "step": 450,
+        "train_ce": 5.2939,
+        "tok_per_sec": 2249.3
+      },
+      {
+        "step": 600,
+        "train_ce": 5.4282,
+        "tok_per_sec": 2248.7
+      },
+      {
+        "step": 750,
+        "train_ce": 4.947,
+        "tok_per_sec": 2248.3
+      },
+      {
+        "step": 900,
+        "train_ce": 5.0654,
+        "tok_per_sec": 2248.3
+      }
+    ]
+  },
+  "axis1_heldout_multidomain_perplexity": {
+    "vanilla_transformer": {
+      "code_py": {
+        "val_ce": 5.013,
+        "val_ppl": 150.35
+      },
+      "en_edu": {
+        "val_ce": 6.3338,
+        "val_ppl": 563.32
+      },
+      "math": {
+        "val_ce": 6.0097,
+        "val_ppl": 407.37
+      },
+      "ru_wiki": {
+        "val_ce": 5.1327,
+        "val_ppl": 169.47
+      },
+      "mean_val_ce": 5.6223,
+      "mean_val_ppl": 276.53
+    },
+    "vanilla_rwkv7": {
+      "code_py": {
+        "val_ce": 4.8935,
+        "val_ppl": 133.42
+      },
+      "en_edu": {
+        "val_ce": 6.2836,
+        "val_ppl": 535.7
+      },
+      "math": {
+        "val_ce": 5.8572,
+        "val_ppl": 349.75
+      },
+      "ru_wiki": {
+        "val_ce": 4.5375,
+        "val_ppl": 93.45
+      },
+      "mean_val_ce": 5.3929,
+      "mean_val_ppl": 219.85
+    },
+    "arkon_zero": {
+      "code_py": {
+        "val_ce": 4.5027,
+        "val_ppl": 90.26
+      },
+      "en_edu": {
+        "val_ce": 6.0787,
+        "val_ppl": 436.45
+      },
+      "math": {
+        "val_ce": 5.5543,
+        "val_ppl": 258.34
+      },
+      "ru_wiki": {
+        "val_ce": 4.1691,
+        "val_ppl": 64.66
+      },
+      "mean_val_ce": 5.0762,
+      "mean_val_ppl": 160.16
+    },
+    "arkon_zero_rosa_off_ablation": {
+      "code_py": {
+        "val_ce": 4.5621,
+        "val_ppl": 95.79
+      },
+      "en_edu": {
+        "val_ce": 6.0895,
+        "val_ppl": 441.22
+      },
+      "math": {
+        "val_ce": 5.6116,
+        "val_ppl": 273.58
+      },
+      "ru_wiki": {
+        "val_ce": 4.1737,
+        "val_ppl": 64.96
+      },
+      "mean_val_ce": 5.1092,
+      "mean_val_ppl": 165.54
+    }
+  },
+  "axis2_posthoc_unprimed_passkey_n60": {
+    "n_trials": 60,
+    "context_tokens": 2048,
+    "vanilla_transformer": {
+      "exact_matches": 0,
+      "accuracy_pct": 0.0,
+      "wilson_95_ci_pct": [
+        0.0,
+        6.02
+      ]
+    },
+    "vanilla_rwkv7": {
+      "exact_matches": 0,
+      "accuracy_pct": 0.0,
+      "wilson_95_ci_pct": [
+        0.0,
+        6.02
+      ]
+    },
+    "arkon_zero": {
+      "exact_matches": 0,
+      "accuracy_pct": 0.0,
+      "wilson_95_ci_pct": [
+        0.0,
+        6.02
+      ]
+    },
+    "mcnemar_arkon_vs_vanilla_rwkv7_p": 1.0
+  },
+  "axis3_memory_scaling_o1_vs_on": [
+    {
+      "context_tokens": 512,
+      "vanilla_transformer_kv_cache_mib_bf16": 2.0,
+      "vanilla_rwkv7_state_mib_bf16": 0.516,
+      "arkon_zero_arkdb_mib_bf16": 1.094,
+      "arkon_zero_kv_cache_bytes": 0
+    },
+    {
+      "context_tokens": 4096,
+      "vanilla_transformer_kv_cache_mib_bf16": 16.0,
+      "vanilla_rwkv7_state_mib_bf16": 0.516,
+      "arkon_zero_arkdb_mib_bf16": 1.094,
+      "arkon_zero_kv_cache_bytes": 0
+    },
+    {
+      "context_tokens": 16384,
+      "vanilla_transformer_kv_cache_mib_bf16": 64.0,
+      "vanilla_rwkv7_state_mib_bf16": 0.516,
+      "arkon_zero_arkdb_mib_bf16": 1.094,
+      "arkon_zero_kv_cache_bytes": 0
+    },
+    {
+      "context_tokens": 65536,
+      "vanilla_transformer_kv_cache_mib_bf16": 256.0,
+      "vanilla_rwkv7_state_mib_bf16": 0.516,
+      "arkon_zero_arkdb_mib_bf16": 1.094,
+      "arkon_zero_kv_cache_bytes": 0
+    },
+    {
+      "context_tokens": 262144,
+      "vanilla_transformer_kv_cache_mib_bf16": 1024.0,
+      "vanilla_rwkv7_state_mib_bf16": 0.516,
+      "arkon_zero_arkdb_mib_bf16": 1.094,
+      "arkon_zero_kv_cache_bytes": 0
+    }
+  ],
+  "axis4_origin_gate_flood_survival": {
+    "flood_distractor_tokens": 1024,
+    "vanilla_rwkv7_top_layer_core_state_cosine_retention": 0.327,
+    "arkon_zero_origin_gated_core_state_cosine_retention": 0.2339,
+    "retention_gain": -0.093
+  },
+  "axis5_c11_q14_18_1024tok_fidelity_and_cap250": {
+    "c11_hal_objdump_fp_instruction_count": 0,
+    "c11_hal_verified_zero_fp": true,
+    "tokens_evaluated": 1024,
+    "vanilla_rwkv7_ptq_q14_18": {
+      "top1_agree_count": 1021,
+      "top1_total_tokens": 1024,
+      "top1_agree_pct": 99.71,
+      "top1_wilson_95_ci_pct": [
+        99.14,
+        99.9
+      ],
+      "kl_fp32_vs_q14_18": 6e-06,
+      "logit_cosine_similarity": 1.0,
+      "relu2_cap250_exceeded_count": 0,
+      "relu2_cap250_binding_rate_pct": 0.0
+    },
+    "arkon_zero_qat_q14_18": {
+      "top1_agree_count": 1021,
+      "top1_total_tokens": 1024,
+      "top1_agree_pct": 99.71,
+      "top1_wilson_95_ci_pct": [
+        99.14,
+        99.9
+      ],
+      "kl_fp32_vs_q14_18": 0.000202,
+      "logit_cosine_similarity": 0.999994,
+      "relu2_cap250_exceeded_count": 0,
+      "relu2_cap250_binding_rate_pct": 0.0
+    }
+  },
+  "native_artifact": {
+    "filename": "arkon_zero_duel_native_weights.pt",
+    "size_mib": 285.06,
+    "sha256": "6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c"
+  },
+  "elapsed_seconds": 3957.2,
+  "zero_proprietary_dsl_contamination": true,
+  "cloud_execution_audit": {
+    "accelerator": "2x NVIDIA Tesla T4 (CUDA)",
+    "machine_shape": "NvidiaTeslaT4",
+    "zero_local_disk_weights": true,
+    "zero_embedded_secrets": true
+  }
+}

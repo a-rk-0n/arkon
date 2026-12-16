@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproducible state byte accounting & Stage-C2 adapter parameter census (`benchmarks/bench_state_and_params.py`)."""
+"""Reproducible 3-way state byte accounting (`F7`) & Stage-C2 adapter parameter census (`benchmarks/bench_state_and_params.py`)."""
 from __future__ import annotations
 import argparse, hashlib, json, pathlib
 import numpy as np
@@ -9,6 +9,7 @@ def compute_rwkv7_7b2_state_accounting() -> dict:
     wkv = L * H * D * D
     shift = L * 2 * d
     tot = wkv + shift
+    arkond_c11_bytes = wkv * 4 + shift * 8  # int32 state_q18 (32 MiB) + int64 prev_ln{1,2}_q16 (2 MiB)
     return {
         "layers": L, "heads": H, "head_dim": D, "hidden_dim": d,
         "wkv_matrix_elements": wkv,
@@ -16,8 +17,12 @@ def compute_rwkv7_7b2_state_accounting() -> dict:
         "total_elements": tot,
         "fp16_bytes": tot * 2,
         "fp16_mib": round(tot * 2 / (1024 ** 2), 2),
-        "q14_18_int32_bytes": tot * 4,
+        "llama_cpp_fp32_bytes": tot * 4,
+        "llama_cpp_fp32_mib": round(tot * 4 / (1024 ** 2), 2),
+        "q14_18_int32_logical_bytes": tot * 4,
         "q14_18_int32_mib": round(tot * 4 / (1024 ** 2), 2),
+        "arkond_c11_runtime_bytes": arkond_c11_bytes,
+        "arkond_c11_runtime_mib": round(arkond_c11_bytes / (1024 ** 2), 2),
     }
 
 def inspect_npz_params(npz_path: pathlib.Path) -> dict:
@@ -43,7 +48,8 @@ if __name__ == "__main__":
     args = ap.parse_args()
     out = {"state_accounting": compute_rwkv7_7b2_state_accounting()}
     assert out["state_accounting"]["fp16_mib"] == 16.50
-    assert out["state_accounting"]["q14_18_int32_mib"] == 33.00
+    assert out["state_accounting"]["llama_cpp_fp32_mib"] == 33.00
+    assert out["state_accounting"]["arkond_c11_runtime_mib"] == 34.00
     if args.npz and pathlib.Path(args.npz).is_file():
         out["adapter_census"] = inspect_npz_params(pathlib.Path(args.npz))
     print(json.dumps(out, indent=2))

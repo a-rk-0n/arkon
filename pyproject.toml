@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arkond"
-version = "1.0.2"
-description = "Arkon v1.0.2 — ARKQ1418 weight exporter, Q14.18 fixed-point HAL, ROSA-256 suffix index, closed-form Woodbury readout adapters, and TPU Pallas kernels for RWKV-7 (Python 3.10-3.12)."
+version = "1.0.3"
+description = "Arkon v1.0.3 — ARKQ1418 weight exporter, Q14.18 fixed-point HAL, ROSA-256 suffix index, dual Woodbury readout adapters, TPU Pallas kernels, and Arkon-Zero native architecture (Python 3.10-3.12)."
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"

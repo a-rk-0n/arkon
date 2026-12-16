@@ -6,7 +6,7 @@
  */
 /*
  * Wave 11 — Stand 11.5: Portable ISO C11 Deterministic `Arkon-HAL` (`Q14.18` / `INT64` Engine)
- * File: `arkond_native/src/hal_q14_18.c`
+ * File: `arkond/src/hal_q14_18.c`
  *
  * Strict Hardware Determinism Invariants:
  *   1. ZERO floating-point types (`float`/`double`), ZERO floating-point literals, and ZERO `<math.h>`
@@ -199,6 +199,9 @@ static const int64_t ISQRT_INIT48_Q24[48] = {
  * ============================================================================ */
 
 static inline int64_t ashr64(int64_t x, int s) {
+    /* Note: for x < 0, ~x >= 0 in two's-complement int64_t (ISO C11 7.20.1.1), so (~x) >> s
+     * shifts a non-negative signed integer (strictly defined by ISO C11 6.5.7p5, zero impl-defined shift). */
+    _Static_assert(((~((~(-5LL)) >> 1)) == -3LL), "ISO C11 int64_t two's-complement arithmetic shift invariant");
     if (s <= 0) return x;
     if (s >= 63) return (x >= 0) ? 0LL : -1LL;
     return (x >= 0) ? (x >> s) : ~((~x) >> s);

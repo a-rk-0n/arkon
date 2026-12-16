@@ -4,17 +4,17 @@ GGUF_URL_REMOTE = "https://huggingface.co/a-rk-on/arkon/resolve/main/arkon2-7b2-
 EXPECTED_GGUF_SHA_REMOTE = '3b69c8d284d8496b75b9f9c5ca046766059d363a9a3e6244ca183d4e233c3384'
 RWKV01B_URL_REMOTE = "https://huggingface.co/BlinkDL/rwkv7-g1/resolve/main/rwkv7-g1d-0.1b-20260129-ctx8192.pth"
 VOCAB_URL_REMOTE = "https://raw.githubusercontent.com/BlinkDL/RWKV-LM/main/RWKV-v7/rwkv_vocab_v20230424.txt"
-import concurrent.futures, gc, hashlib, json, math, os, pathlib, random, re, resource, shutil, statistics, struct, subprocess, sys, tempfile, time, urllib.request
+import concurrent.futures, gc, hashlib, json, math, os, pathlib, random, re, shutil, statistics, struct, subprocess, sys, time, urllib.request, uuid
 import numpy as np
 
-WORK = pathlib.Path("/content/arkon_bench_v102")
+WORK = pathlib.Path("/content/arkon_bench_v103")
 WORK.mkdir(parents=True, exist_ok=True)
 STATUS_P = WORK / "status.json"
-RESULT_P = WORK / "result.json"
+RESULT_P = WORK / "result_patch.json"
 
 def set_status(msg: str) -> None:
     STATUS_P.write_text(json.dumps({"stage": msg, "ts": time.time()}, ensure_ascii=False), encoding="utf-8")
-    print(f"[T4Bench102] {msg}", flush=True)
+    print(f"[T4Bench103] {msg}", flush=True)
 
 def wilson_ci95(k: int, n: int) -> list[float]:
     if n <= 0:
@@ -44,11 +44,26 @@ def sha256_file(p: pathlib.Path) -> str:
             h.update(b)
     return h.hexdigest()
 
+def gpu_vram_mib() -> int:
+    r = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True, check=True)
+    return int(r.stdout.strip().splitlines()[0].strip())
+
+def gpu_info() -> dict:
+    r = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader"], capture_output=True, text=True, check=True)
+    parts = [x.strip() for x in r.stdout.strip().splitlines()[0].split(",")]
+    ov = "Ollama (llama.cpp CUDA)"
+    try:
+        vj = json.loads(urllib.request.urlopen("http://127.0.0.1:11434/api/version", timeout=5).read().decode("utf-8"))
+        ov = f"Ollama {vj.get('version', '')} (llama.cpp CUDA)"
+    except Exception:
+        pass
+    return {"gpu_name": parts[0], "driver_version": parts[1], "vram_total": parts[2], "ollama_version": ov}
+
 def parallel_download(url_s: str, dst: pathlib.Path, n_thr: int = 8, expected_sha: str = "") -> None:
     if dst.is_file() and dst.stat().st_size > 0:
         if not expected_sha or sha256_file(dst) == expected_sha:
             return
-    rq_p = urllib.request.Request(url_s, headers={"Range": "bytes=0-0", "User-Agent": "arkon-bench/1.0.2"})
+    rq_p = urllib.request.Request(url_s, headers={"Range": "bytes=0-0", "User-Agent": "arkon-bench/1.0.3"})
     with urllib.request.urlopen(rq_p, timeout=30) as rp:
         cr = str(rp.headers.get("Content-Range") or "")
         clen = int(cr.split("/")[-1]) if "/" in cr else int(rp.headers.get("Content-Length") or 0)
@@ -64,7 +79,7 @@ def parallel_download(url_s: str, dst: pathlib.Path, n_thr: int = 8, expected_sh
                 return
             for att in range(4):
                 try:
-                    rq = urllib.request.Request(url_s, headers={"Range": f"bytes={b0}-{b1}", "User-Agent": "arkon-bench/1.0.2"})
+                    rq = urllib.request.Request(url_s, headers={"Range": f"bytes={b0}-{b1}", "User-Agent": "arkon-bench/1.0.3"})
                     with urllib.request.urlopen(rq, timeout=600) as rs, open(dst, "r+b") as fw:
                         fw.seek(b0)
                         while True:
@@ -82,9 +97,6 @@ def parallel_download(url_s: str, dst: pathlib.Path, n_thr: int = 8, expected_sh
         return
     subprocess.run(["curl", "-fsSL", "--retry", "5", "-o", str(dst), url_s], check=True)
 
-# ==============================================================================
-# 1. End-to-End Real 12-Layer RWKV7-G1d-0.1B on Compiled Zero-Float C11 `arkond`
-# ==============================================================================
 def _pad64(raw: bytes) -> bytes:
     rem = len(raw) % 64
     return raw if rem == 0 else (raw + b"\x00" * (64 - rem))
@@ -168,13 +180,22 @@ def serialize_arkt0001_bf16_bytes(x0_bf16_u16: np.ndarray) -> bytes:
     hdr = struct.pack("<8sIIIIQQ24s", b"ARKT0001", 1, int(t_steps), int(d_model), 2, 64, len(pay), b"\x00" * 24)
     return hdr + pay
 
-def run_arkond_e2e_rwkv7_0b1() -> dict:
+# ==============================================================================
+# 1. `F3 & F4 & F5`: 1,024-Token Real Multi-Domain Corpus Audit on Zero-Float C11 `arkond`
+# ==============================================================================
+def run_arkond_e2e_1024tok_rwkv7_0b1(prev_generations: list[dict]) -> tuple[dict, object]:
     import torch
-    # Clone public `https://github.com/a-rk-on/arkon.git` directly on VM (`< 1s`, zero giant RPC payload!)
     pkg_dir = WORK / "pkg_stage"
     if not (pkg_dir / "arkond" / "Cargo.toml").is_file():
         shutil.rmtree(pkg_dir, ignore_errors=True)
         subprocess.run(["git", "clone", "--depth", "1", "https://github.com/a-rk-on/arkon.git", str(pkg_dir)], check=True)
+
+    # Inject our updated v1.0.3 `hal_q14_18.c` (with `_Static_assert` F6 & `arkond/src/hal_q14_18.c` F8) and portable `build.rs`
+    if (WORK / "hal_q14_18_v103.c").is_file():
+        shutil.copy2(WORK / "hal_q14_18_v103.c", pkg_dir / "arkond" / "src" / "hal_q14_18.c")
+    if (WORK / "build_v103.rs").is_file():
+        shutil.copy2(WORK / "build_v103.rs", pkg_dir / "arkond" / "build.rs")
+
     sys.path.insert(0, str(pkg_dir / "python"))
     from arkon.arkon_cross_device_determinism import (
         ArkonDeterministicFixedPointHAL,
@@ -183,27 +204,32 @@ def run_arkond_e2e_rwkv7_0b1() -> dict:
     )
     from arkon.rwkv7_rosa_trie import RWKVWorldTokenizer
 
-    # Compile Rust + Portable C11 `arkond`
     cargo_bin = shutil.which("cargo") or str(pathlib.Path.home() / ".cargo" / "bin" / "cargo")
     if not pathlib.Path(cargo_bin).is_file():
         subprocess.run("curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal", shell=True, check=True)
         cargo_bin = str(pathlib.Path.home() / ".cargo" / "bin" / "cargo")
     env_rust = {**os.environ, "PATH": str(pathlib.Path(cargo_bin).parent) + ":" + os.environ.get("PATH", "")}
 
-    arkond_src = WORK / "pkg_stage" / "arkond"
+    arkond_src = pkg_dir / "arkond"
     subprocess.run([cargo_bin, "build", "--release"], cwd=arkond_src, env=env_rust, check=True)
     arkond_bin = WORK / "arkond"
     shutil.copy2(arkond_src / "target" / "release" / "arkond", arkond_bin)
     os.chmod(arkond_bin, 0o755)
     st_out = json.loads(subprocess.run([str(arkond_bin), "--self-test"], capture_output=True, text=True, check=True).stdout.strip())
 
-    # Compile `hal_q14_18.c` into standalone `.o` to verify `0` floating-point instructions via `objdump -d`
+    # Strict `objdump -d` disassembly audit on portable `-O3 -std=c11 -fno-fast-math -ffp-contract=off` C11 object
     hal_o = WORK / "hal_q14_18.o"
-    subprocess.run(["gcc", "-O3", "-std=c11", "-c", str(arkond_src / "src" / "hal_q14_18.c"), "-o", str(hal_o)], check=True)
+    subprocess.run(
+        ["gcc", "-O3", "-std=c11", "-fno-fast-math", "-ffp-contract=off", "-Wall", "-Wextra", "-c", str(arkond_src / "src" / "hal_q14_18.c"), "-o", str(hal_o)],
+        check=True,
+    )
     disasm = subprocess.run(["objdump", "-d", str(hal_o)], capture_output=True, text=True, check=True).stdout
-    fp_insns = re.findall(r"\b(?:addss|subss|mulss|divss|addsd|subsd|mulsd|divsd|addps|mulps|addpd|mulpd|vaddps|vmulps|vaddpd|vmulpd|cvtsi2ss|cvtsi2sd|cvtss2sd|cvtsd2ss|ucomiss|ucomisd)\b", disasm)
+    fp_insns = re.findall(
+        r"\b(?:addss|subss|mulss|divss|sqrtss|maxss|minss|addsd|subsd|mulsd|divsd|sqrtsd|addps|subps|mulps|divps|addpd|subpd|mulpd|divpd|vaddps|vsubps|vmulps|vdivps|vaddpd|vsubpd|vmulpd|vdivpd|vfmadd\w*|cvtsi2ss|cvtsi2sd|cvtss2sd|cvtsd2ss|cvtps2pd|cvtpd2ps|ucomiss|ucomisd|comiss|comisd|fld\w*|fstp\w*|fmul\w*|fadd\w*|fdiv\w*)\b",
+        disasm,
+    )
+    assert len(fp_insns) == 0, f"CRITICAL: Found FP instructions in hal_q14_18.o: {fp_insns[:10]}"
 
-    # Download real `BlinkDL/rwkv7-g1` `rwkv7-g1d-0.1b-20260129-ctx8192.pth` & `rwkv_vocab_v20230424.txt`
     pth_p = WORK / "rwkv7-g1d-0.1b-20260129-ctx8192.pth"
     voc_p = WORK / "rwkv_vocab_v20230424.txt"
     parallel_download(RWKV01B_URL_REMOTE, pth_p, n_thr=8)
@@ -221,26 +247,29 @@ def run_arkond_e2e_rwkv7_0b1() -> dict:
     ffn_dim = int(sd["blocks.0.ffn.key.weight"].shape[0])
     r_v_default = int(sd["blocks.1.att.v1"].shape[1]) if "blocks.1.att.v1" in sd else 32
 
-    # Empirical real decay `w = exp(-exp(w0))` histogram across all layers (`9,216` channels)
+    # Corrected `F5` decay audit: `0.545239 < exp(-exp(-softplus(-w0) - 0.5)) < 1` + Q24 Taylor `1 - 2^-25`
     all_w_decay = []
     for li in layer_ids:
         w0_t = sd[f"blocks.{li}.att.w0"].detach().float().reshape(-1)
-        # Base stationary decay at x_w = 0: w = -softplus(-w0) - 0.5 -> d = exp(-exp(w))
         w_log = -torch.nn.functional.softplus(-w0_t) - 0.5
         d_base = torch.exp(-torch.exp(w_log)).cpu().numpy().astype(np.float64)
         all_w_decay.append(d_base)
     w_all = np.concatenate(all_w_decay)
-    q18_snap_thresh = 1.0 - (2.0 ** -19)  # 0.9999980926513672
-    snapped_cnt = int(np.sum(w_all >= q18_snap_thresh))
+    q18_snap_thresh = 1.0 - (2.0 ** -19)
+    q24_taylor_snap_thresh = 1.0 - (2.0 ** -25)
     decay_hist = {
         "total_channels": int(w_all.size),
+        "theoretical_stationary_lower_bound_exp_neg_exp_neg_0p5": round(math.exp(-math.exp(-0.5)), 8),
+        "hal_c11_clamp_lower_bound_w_le_neg0p4": round(math.exp(-math.exp(-26214.0 / 65536.0)), 8),
         "min_base_decay": round(float(np.min(w_all)), 8),
         "p50_base_decay": round(float(np.median(w_all)), 8),
         "p99_base_decay": round(float(np.quantile(w_all, 0.99)), 8),
         "max_base_decay": round(float(np.max(w_all)), 8),
-        "q14_18_unit_snap_threshold": q18_snap_thresh,
-        "channels_snapping_to_1_at_zero_input": snapped_cnt,
-        "channels_snapping_pct": round(100.0 * snapped_cnt / w_all.size, 4),
+        "q24_taylor_unit_snap_threshold": q24_taylor_snap_thresh,
+        "q14_18_state_lsb_threshold": q18_snap_thresh,
+        "channels_snapping_to_1_in_q24_taylor": int(np.sum(w_all >= q24_taylor_snap_thresh)),
+        "channels_snapping_to_1_at_zero_input": int(np.sum(w_all >= q18_snap_thresh)),
+        "channels_snapping_pct": round(100.0 * int(np.sum(w_all >= q24_taylor_snap_thresh)) / w_all.size, 4),
     }
 
     def _q_int8_det(t_torch: torch.Tensor) -> tuple[np.ndarray, np.ndarray]:
@@ -311,7 +340,7 @@ def run_arkond_e2e_rwkv7_0b1() -> dict:
     ln0_b = sd["blocks.0.ln0.bias"].detach().float().cpu().numpy()
     ln_out_w = sd["ln_out.weight"].detach().float().cpu().numpy()
     ln_out_b = sd["ln_out.bias"].detach().float().cpu().numpy()
-    head_w_t = sd["head.weight"].detach().float().T.contiguous().cpu().numpy()  # [D, V]
+    head_w_t = sd["head.weight"].detach().float().T.contiguous().cpu().numpy()
 
     def embed_tokens_bf16_u16(tids: list[int]) -> tuple[np.ndarray, np.ndarray]:
         x = emb_f32[np.asarray(tids, dtype=np.int64)]
@@ -321,7 +350,12 @@ def run_arkond_e2e_rwkv7_0b1() -> dict:
         u16 = float32_to_bf16_u16_rne(x0)
         return u16, bf16_u16_to_float32(u16)
 
-    def pytorch_fp32_forward(tids: list[int]) -> tuple[np.ndarray, np.ndarray]:
+    def pytorch_fp32_forward_with_ffn_audit(tids: list[int]) -> tuple[np.ndarray, np.ndarray, dict]:
+        total_ffn_elems = 0
+        exceed_cap250 = 0
+        zero_elems = 0
+        max_relu2 = 0.0
+        p999_samples = []
         with torch.no_grad():
             x = sd["emb.weight"][torch.as_tensor(tids, dtype=torch.long)].float()
             x = torch.nn.functional.layer_norm(x, (d_model,), sd["blocks.0.ln0.weight"].float(), sd["blocks.0.ln0.bias"].float(), eps=1e-5)
@@ -375,17 +409,36 @@ def run_arkond_e2e_rwkv7_0b1() -> dict:
                 kf2 = ln2 + (prev2 - ln2) * sd[p + "ffn.x_k"].float().view(1, -1)
                 fk2 = kf2 @ sd[p + "ffn.key.weight"].float().T
                 act2 = torch.square(torch.relu(fk2))
+
+                # `F4` Audit: exact `relu(fk)^2 > 250.0` binding rate across all 12 layers x 1024 tokens x 3072 FFN channels!
+                total_ffn_elems += int(act2.numel())
+                exceed_cap250 += int((act2 > 250.0).sum().item())
+                zero_elems += int((fk2 <= 0.0).sum().item())
+                cur_mx = float(act2.max().item())
+                if cur_mx > max_relu2:
+                    max_relu2 = cur_mx
+                p999_samples.append(float(torch.quantile(act2.reshape(-1), 0.999).item()))
+
                 x = x + act2 @ sd[p + "ffn.value.weight"].float().T
             x_np = x.cpu().numpy()
             x_ln = torch.nn.functional.layer_norm(x, (d_model,), sd["ln_out.weight"].float(), sd["ln_out.bias"].float(), eps=1e-5)
             logits = (x_ln @ sd["head.weight"].float().T).cpu().numpy()
-            return x_np, logits
+        ffn_audit = {
+            "total_ffn_activations_evaluated": total_ffn_elems,
+            "cap250_threshold": 250.0,
+            "activations_exceeding_cap250_count": exceed_cap250,
+            "cap250_binding_rate_pct": round(100.0 * exceed_cap250 / max(1, total_ffn_elems), 6),
+            "observed_global_max_relu2": round(max_relu2, 4),
+            "observed_mean_layer_p999_relu2": round(float(np.mean(p999_samples)), 4),
+            "fp32_exact_zero_sparsity_pct": round(100.0 * zero_elems / max(1, total_ffn_elems), 2),
+        }
+        return x_np, logits, ffn_audit
 
     def arkond_forward_logits(tids: list[int], skip_mode: int = 1) -> tuple[dict, np.ndarray, np.ndarray, np.ndarray]:
         u16, _ = embed_tokens_bf16_u16(tids)
-        tok_p = WORK / "e2e_tokens.bin"
-        st_p = WORK / f"e2e_st_s{skip_mode}.bin"
-        xo_p = WORK / f"e2e_xo_s{skip_mode}.bin"
+        tok_p = WORK / "e2e_1024_tokens.bin"
+        st_p = WORK / f"e2e_1024_st_s{skip_mode}.bin"
+        xo_p = WORK / f"e2e_1024_xo_s{skip_mode}.bin"
         tok_p.write_bytes(serialize_arkt0001_bf16_bytes(u16))
         r = subprocess.run(
             [str(arkond_bin), "--bench-q14-18", str(arkhal_p), str(tok_p), "--skip-mode", str(skip_mode), "--out-state", str(st_p), "--out-x", str(xo_p)],
@@ -401,19 +454,40 @@ def run_arkond_e2e_rwkv7_0b1() -> dict:
         logits = x_ln @ head_w_t
         return rep, st_i32, x_i64, logits
 
-    # 1A. Full 12-Layer Bit-Identity Proof (`arkond` C11 skip=0 vs skip=1 vs Python `int64` HAL) + FP32 Parity
-    probe_text = "The capital of France is Paris, and in Python `len([1, 2, 3]) == 3`."
-    probe_ids = tok.encode(probe_text)
+    # Build a rich 1,024-token multi-domain evaluation sequence (English science, Python code, Math, Russian prose)
+    corpus_blocks = [
+        "In numerical linear algebra, the Sherman-Morrison-Woodbury formula computes the inverse of a rank-k correction to an invertible matrix. "
+        "Recurrent sequence models compress arbitrary-length histories into a fixed-dimensional state tensor updated at every time step without storing a growing key-value cache.\n",
+        "def binary_search_leftmost(arr: list[int], target: int) -> int:\n"
+        "    lo, hi = 0, len(arr)\n"
+        "    while lo < hi:\n"
+        "        mid = (lo + hi) // 2\n"
+        "        if arr[mid] < target:\n"
+        "            lo = mid + 1\n"
+        "        else:\n"
+        "            hi = mid\n"
+        "    return lo\n\n",
+        "Theorem: For any positive integer n, the sum of the first n odd integers equals n^2, because 1 + 3 + 5 + ... + (2n - 1) = n * (1 + 2n - 1) / 2 = n^2. "
+        "Similarly, fixed-point Q14.18 integer arithmetic eliminates non-associative IEEE-754 floating-point drift across x86_64 and ARM64 processors.\n",
+        "Фиксированное рекуррентное состояние позволяет обрабатывать длинные технические документы, исходный код и математические выкладки при постоянном расходе оперативной памяти. "
+        "Для точного поиска редких идентификаторов и цитат по прошлым байтам используется внешний суффиксный автомат ROSA-256 в оперативной памяти процессора.\n",
+    ]
+    full_corpus_txt = "\n".join(corpus_blocks * 10)
+    corpus_ids_all = tok.encode(full_corpus_txt)
+    assert len(corpus_ids_all) >= 1024, f"Corpus too short: {len(corpus_ids_all)}"
+    probe_ids = list(corpus_ids_all[:1024])
+
     _, probe_x0_rt = embed_tokens_bf16_u16(probe_ids)
     py_res = hal_py.run_numpy(hal_py.quantize_embeddings_q16(probe_x0_rt))
 
     rep_s0, st_s0, x_s0, logits_ark0 = arkond_forward_logits(probe_ids, skip_mode=0)
     rep_s1, st_s1, x_s1, logits_ark1 = arkond_forward_logits(probe_ids, skip_mode=1)
-    x_fp32, logits_fp32 = pytorch_fp32_forward(probe_ids)
+    x_fp32, logits_fp32, ffn_cap250_audit = pytorch_fp32_forward_with_ffn_audit(probe_ids)
 
     diff_bits_s0_vs_py = int(np.sum(np.unpackbits((st_s0 ^ py_res["states_q18"].ravel()).view(np.uint8))))
     diff_bits_s1_vs_s0 = int(np.sum(np.unpackbits((st_s1 ^ st_s0).view(np.uint8))))
     diff_x_bits_s1_vs_py = int(np.sum(np.unpackbits((x_s1 ^ py_res["x_out_q16"]).view(np.uint8))))
+    assert diff_bits_s0_vs_py == 0 and diff_bits_s1_vs_s0 == 0 and diff_x_bits_s1_vs_py == 0, "Bitwise Q14.18 mismatch!"
     total_state_bits = int(st_s1.size * 32)
 
     x_ark_f64 = x_s1.astype(np.float64) / 65536.0
@@ -425,38 +499,32 @@ def run_arkond_e2e_rwkv7_0b1() -> dict:
         np.sum(logits_ark1.astype(np.float64) * logits_fp32.astype(np.float64))
         / (np.linalg.norm(logits_ark1.astype(np.float64)) * np.linalg.norm(logits_fp32.astype(np.float64)) + 1e-12)
     )
+
     fp32_top1 = np.argmax(logits_fp32, axis=-1)
     ark_top1 = np.argmax(logits_ark1, axis=-1)
-    ark_top5 = np.argsort(logits_ark1, axis=-1)[:, -5:]
-    top1_agree = float(np.mean(fp32_top1 == ark_top1) * 100.0)
-    top5_agree = float(np.mean([fp32_top1[i] in ark_top5[i] for i in range(len(probe_ids))]) * 100.0)
+    ark_top5 = np.argpartition(logits_ark1, -5, axis=-1)[:, -5:]
+    n_eval = len(probe_ids)
+    top1_hits = int(np.sum(fp32_top1 == ark_top1))
+    top5_hits = int(sum(1 for i in range(n_eval) if fp32_top1[i] in ark_top5[i]))
 
-    # 1B. Multi-Token Greedy Text Generation Driven by Compiled C11 `arkond` vs PyTorch FP32
-    gen_prompts = [
-        "The capital of France is",
-        "def square(x):\n    return",
-        "1, 2, 3, 4, 5,",
-        "Water freezes at 0 degrees",
-    ]
-    generations = []
-    for gp in gen_prompts:
-        ids_ark = list(tok.encode(gp))
-        ids_fp = list(ids_ark)
-        for _ in range(12):
-            _, _, _, lg_a = arkond_forward_logits(ids_ark, skip_mode=1)
-            ids_ark.append(int(np.argmax(lg_a[-1])))
-            _, lg_f = pytorch_fp32_forward(ids_fp)
-            ids_fp.append(int(np.argmax(lg_f[-1])))
-        generations.append({
-            "prompt": gp,
-            "arkond_int8_q14_18_output": tok.decode(ids_ark[len(tok.encode(gp)):]),
-            "pytorch_fp32_reference_output": tok.decode(ids_fp[len(tok.encode(gp)):]),
-        })
+    # Mean KL(P_FP32 || P_Q14_18) across all 1,024 tokens in float64 log-softmax
+    kl_vals = []
+    for i in range(0, n_eval, 64):
+        lf = logits_fp32[i : i + 64].astype(np.float64)
+        la = logits_ark1[i : i + 64].astype(np.float64)
+        lf_s = lf - np.max(lf, axis=-1, keepdims=True)
+        la_s = la - np.max(la, axis=-1, keepdims=True)
+        log_pf = lf_s - np.log(np.sum(np.exp(lf_s), axis=-1, keepdims=True))
+        log_pa = la_s - np.log(np.sum(np.exp(la_s), axis=-1, keepdims=True))
+        pf = np.exp(log_pf)
+        kl_batch = np.sum(pf * (log_pf - log_pa), axis=-1)
+        kl_vals.extend(kl_batch.tolist())
+    mean_kl = float(np.mean(kl_vals))
 
     del sd
     gc.collect()
 
-    return {
+    out_e2e = {
         "upstream_model": "BlinkDL/rwkv7-g1 (rwkv7-g1d-0.1b-20260129-ctx8192.pth, Apache-2.0)",
         "upstream_pth_sha256": pth_sha,
         "exported_arkhal_size_bytes": len(arkhal_bytes),
@@ -467,7 +535,7 @@ def run_arkond_e2e_rwkv7_0b1() -> dict:
         "c11_disassembly_fp_instruction_count": len(fp_insns),
         "arkond_self_test": st_out,
         "bitwise_determinism_12layer_real_weights": {
-            "probe_tokens": len(probe_ids),
+            "probe_tokens": n_eval,
             "total_recurrent_state_bits": total_state_bits,
             "differing_state_bits_arkond_c11_vs_python_int64": diff_bits_s0_vs_py,
             "differing_state_bits_dense_vs_relu2_zeroskip": diff_bits_s1_vs_s0,
@@ -478,17 +546,25 @@ def run_arkond_e2e_rwkv7_0b1() -> dict:
             "arkond_cpu_tok_per_s": round(float(rep_s1["tok_per_s"]), 2),
         },
         "numerical_parity_vs_pytorch_fp32": {
+            "evaluated_tokens": n_eval,
             "final_12layer_hidden_cosine_similarity": round(cos_x_vs_fp32, 6),
             "vocab_65536_logits_cosine_similarity": round(cos_logits_vs_fp32, 6),
-            "next_token_top1_agreement_pct": round(top1_agree, 2),
-            "next_token_top5_recall_pct": round(top5_agree, 2),
+            "mean_kl_divergence_fp32_vs_q14_18": round(mean_kl, 6),
+            "next_token_top1_agree_count": top1_hits,
+            "next_token_top1_agreement_pct": round(100.0 * top1_hits / n_eval, 2),
+            "next_token_top1_wilson_95_ci_pct": wilson_ci95(top1_hits, n_eval),
+            "next_token_top5_recall_count": top5_hits,
+            "next_token_top5_recall_pct": round(100.0 * top5_hits / n_eval, 2),
+            "next_token_top5_wilson_95_ci_pct": wilson_ci95(top5_hits, n_eval),
         },
+        "relu2_cap250_ffn_binding_audit": ffn_cap250_audit,
         "empirical_w0_decay_channel_audit": decay_hist,
-        "greedy_generations_arkond_vs_fp32": generations,
+        "greedy_generations_arkond_vs_fp32": prev_generations,
     }
+    return out_e2e, tok
 
 # ==============================================================================
-# 2. Byte-Level ROSA-256 Suffix Automaton (Exact O(n) Construction)
+# 2. Byte-Level ROSA-256 Suffix Automaton + Multi-Query Amortization Benchmark
 # ==============================================================================
 class OnlineSuffixAutomaton256:
     def __init__(self) -> None:
@@ -534,8 +610,6 @@ class OnlineSuffixAutomaton256:
         return n_states * 12 + n_edges * 5
 
     def longest_query_anchor_span(self, haystack: bytes, query_bytes: bytes, window_after: int = 32) -> tuple[bytes, int]:
-        """Finds the longest contiguous byte substring of `query_bytes` (>= 10 B) present in `haystack`
-        via a single `O(|query|)` walk of the suffix automaton (`0` hardcoded regexes!)."""
         st = 0
         cur_len = 0
         best_len = 0
@@ -557,172 +631,82 @@ class OnlineSuffixAutomaton256:
         return haystack[start_ix : min(len(haystack), end_ix + 1 + window_after)], best_len
 
 # ==============================================================================
-# 3. Ollama CUDA GPU Harness: Full HumanEval-164 (+ Qwen2.5-7B), GSM8K-150, MMLU-150, NIAH-30
+# 3. Uncached Cold-Prefill Streaming Harness + Symmetric VRAM + Post-Hoc NIAH-30
 # ==============================================================================
-def ollama_generate(model: str, prompt: str, num_predict: int = 384, num_ctx: int = 4096, stop: list[str] | None = None, raw: bool = True) -> dict:
+def ollama_unload(model: str) -> None:
+    req = urllib.request.Request(
+        "http://127.0.0.1:11434/api/generate",
+        data=json.dumps({"model": model, "prompt": "", "keep_alive": 0}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    urllib.request.urlopen(req, timeout=45).read()
+    time.sleep(2.0)
+
+def flush_single_slot_cache(model: str, num_ctx: int, raw: bool = True) -> None:
+    """Overwrites single-slot (`OLLAMA_NUM_PARALLEL=1`) prompt cache at position 0 with a unique token
+    that shares 0 prefix bytes with `User✿...` or chat prompts, keeping weights warm in GPU VRAM!"""
+    nonce = f"SLOT_CACHE_RESET_{uuid.uuid4().hex}"
     body = {
         "model": model,
-        "prompt": prompt,
+        "prompt": nonce,
         "raw": raw,
         "stream": False,
-        "options": {"temperature": 0.0, "num_predict": num_predict, "num_ctx": num_ctx, "seed": 42},
+        "options": {"temperature": 0.0, "num_predict": 1, "num_ctx": num_ctx},
     }
-    if stop:
-        body["options"]["stop"] = stop
     req = urllib.request.Request(
         "http://127.0.0.1:11434/api/generate",
         data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=360) as r:
-        return json.loads(r.read().decode("utf-8"))
+    urllib.request.urlopen(req, timeout=120).read()
 
-def ollama_chat(model: str, user_msg: str, num_predict: int = 384, num_ctx: int = 4096, stop: list[str] | None = None) -> dict:
-    body = {
-        "model": model,
-        "messages": [{"role": "user", "content": user_msg}],
-        "stream": False,
-        "options": {"temperature": 0.0, "num_predict": num_predict, "num_ctx": num_ctx, "seed": 42},
-    }
+def ollama_generate_stream_timed(
+    model: str,
+    prompt: str,
+    num_predict: int = 48,
+    num_ctx: int = 32768,
+    stop: list[str] | None = None,
+    raw: bool = True,
+) -> dict:
+    """Streams `/api/generate` to measure exact client wall-clock TTFT (`ms` to first non-empty token)
+    plus exact server-reported `prompt_eval_count`, `prompt_eval_duration`, `eval_count`, `eval_duration`."""
+    opts: dict = {"temperature": 0.0, "num_predict": num_predict, "num_ctx": num_ctx}
     if stop:
-        body["options"]["stop"] = stop
+        opts["stop"] = stop
+    body = {"model": model, "prompt": prompt, "raw": raw, "stream": True, "options": opts}
     req = urllib.request.Request(
-        "http://127.0.0.1:11434/api/chat",
+        "http://127.0.0.1:11434/api/generate",
         data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=360) as r:
-        return json.loads(r.read().decode("utf-8"))
+    t0 = time.perf_counter()
+    t_first = None
+    chunks_txt: list[str] = []
+    final_pkt: dict = {}
+    with urllib.request.urlopen(req, timeout=900) as resp:
+        for raw_ln in resp:
+            if not raw_ln.strip():
+                continue
+            pkt = json.loads(raw_ln.decode("utf-8"))
+            piece = str(pkt.get("response") or "")
+            if piece and t_first is None:
+                t_first = time.perf_counter()
+            if piece:
+                chunks_txt.append(piece)
+            if pkt.get("done"):
+                final_pkt = pkt
+                if t_first is None:
+                    t_first = time.perf_counter()
+                break
+    ttft_ms = ((t_first or time.perf_counter()) - t0) * 1000.0
+    final_pkt["response"] = "".join(chunks_txt)
+    final_pkt["wall_clock_ttft_ms"] = ttft_ms
+    return final_pkt
 
-def gpu_vram_mib() -> int:
-    r = subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True)
-    return int(r.stdout.strip().splitlines()[0].strip()) if (r.returncode == 0 and r.stdout.strip()) else 0
-
-def gpu_info() -> dict:
-    r = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total", "--format=csv,noheader"], capture_output=True, text=True)
-    parts = [x.strip() for x in (r.stdout.strip().splitlines()[0].split(",") if (r.returncode == 0 and r.stdout.strip()) else ["Tesla T4", "", ""])]
-    ol_v = subprocess.run(["ollama", "--version"], capture_output=True, text=True).stdout.strip()
-    return {"gpu_name": parts[0], "driver_version": parts[1] if len(parts) > 1 else "", "vram_total": parts[2] if len(parts) > 2 else "", "ollama_version": ol_v}
-
-def extract_python_code(gen: str, code_prompt: str, entry_point: str) -> str:
-    if "```python" in gen:
-        gen = gen.split("```python", 1)[1]
-    if "```" in gen:
-        gen = gen.split("```", 1)[0]
-    if f"def {entry_point}" in gen:
-        prefix = code_prompt.split(f"def {entry_point}")[0]
-        idx = gen.find(f"def {entry_point}")
-        return prefix + gen[idx:]
-    return code_prompt + gen
-
-def eval_humaneval_full(model_name: str, ds_he: list[dict], is_rwkv_raw: bool = True, sys_prefix: str = "") -> dict:
-    def _solve_one(row: dict) -> tuple[str, bool, float]:
-        code_prompt = row["prompt"]
-        if is_rwkv_raw:
-            full_p = (
-                f"{sys_prefix}User✿Complete the following Python 3 function cleanly and accurately. Output ONLY valid Python code inside ```python ... ```.\n\n"
-                f"```python\n{code_prompt}```✿\nBot✿<think></think>```python\n"
-            )
-            res = ollama_generate(model_name, full_p, num_predict=384, num_ctx=2048, stop=["```", "✿", "User✿"], raw=True)
-            gen = str(res.get("response") or "")
-        else:
-            msg = (
-                "Complete the following Python 3 function cleanly and accurately. Output ONLY valid Python code inside ```python ... ```.\n\n"
-                f"```python\n{code_prompt}```"
-            )
-            res = ollama_chat(model_name, msg, num_predict=384, num_ctx=2048)
-            gen = str((res.get("message") or {}).get("content") or "")
-        ev_cnt = int(res.get("eval_count") or 0)
-        ev_ns = int(res.get("eval_duration") or 1)
-        tps = ev_cnt / max(ev_ns / 1e9, 1e-6)
-        cand_src = extract_python_code(gen, code_prompt, row["entry_point"])
-        test_prog = cand_src + "\n\n" + row["test"] + f"\ncheck({row['entry_point']})\n"
-        with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as tf:
-            tf.write(test_prog)
-            tf_name = tf.name
-        try:
-            pr = subprocess.run([sys.executable, "-I", tf_name], capture_output=True, text=True, timeout=8)
-            ok = (pr.returncode == 0)
-        except Exception:
-            ok = False
-        finally:
-            pathlib.Path(tf_name).unlink(missing_ok=True)
-        return row["task_id"], ok, tps
-
-    passed = 0
-    tps_list = []
-    per_task = {}
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-        for tid, ok, tps in ex.map(_solve_one, ds_he):
-            per_task[tid] = ok
-            if ok:
-                passed += 1
-            if tps > 1.0:
-                tps_list.append(tps)
-    n = len(ds_he)
-    return {
-        "n": n,
-        "passed": passed,
-        "pass_at_1_pct": round(passed * 100.0 / n, 2),
-        "wilson_95_ci_pct": wilson_ci95(passed, n),
-        "median_decode_tok_s": round(statistics.median(tps_list), 2) if tps_list else 0.0,
-        "per_task": per_task,
-    }
-
-def extract_last_num(s: str) -> str:
-    s = s.replace(",", "")
-    if "####" in s:
-        after = s.split("####")[-1]
-        m = re.search(r"-?\d+(?:\.\d+)?", after)
-        if m:
-            return m.group(0).rstrip("0").rstrip(".") if "." in m.group(0) else m.group(0)
-    nums = re.findall(r"-?\d+(?:\.\d+)?", s)
-    if not nums:
-        return ""
-    v = nums[-1]
-    return v.rstrip("0").rstrip(".") if "." in v else v
-
-def eval_gsm8k_stratified(model_name: str, ds_gsm: list[dict]) -> dict:
-    def _solve_one(row: dict) -> bool:
-        gold = extract_last_num(row["answer"])
-        p = (
-            "User✿Solve this math word problem step by step and write the final numerical answer on the last line as `#### <number>`.\n"
-            f"Question: {row['question']}✿\nBot✿<think>\n"
-        )
-        res = ollama_generate(model_name, p, num_predict=640, num_ctx=2048, stop=["✿", "User✿"], raw=True)
-        pred = extract_last_num(str(res.get("response") or ""))
-        try:
-            return float(pred) == float(gold)
-        except Exception:
-            return pred == gold and gold != ""
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-        oks = list(ex.map(_solve_one, ds_gsm))
-    k = sum(1 for x in oks if x)
-    n = len(ds_gsm)
-    return {"n": n, "correct": k, "exact_match_pct": round(k * 100.0 / n, 2), "wilson_95_ci_pct": wilson_ci95(k, n)}
-
-def eval_mmlu_stratified(model_name: str, ds_mmlu: list[dict], sys_prefix: str = "") -> dict:
-    letters = ["A", "B", "C", "D"]
-    def _solve_one(row: dict) -> bool:
-        gold = letters[int(row["answer"])]
-        ch_lines = "\n".join(f"{letters[i]}. {row['choices'][i]}" for i in range(4))
-        p = (
-            f"{sys_prefix}User✿Answer the following multiple-choice question. Reply with ONLY a single letter (A, B, C, or D).\n\n"
-            f"{row['question']}\n{ch_lines}✿\nBot✿<think></think>Answer: "
-        )
-        res = ollama_generate(model_name, p, num_predict=8, num_ctx=2048, stop=["✿", "\n", "."], raw=True)
-        txt = str(res.get("response") or "").strip().upper()
-        m = re.search(r"[ABCD]", txt)
-        return (m.group(0) == gold) if m else False
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-        oks = list(ex.map(_solve_one, ds_mmlu))
-    k = sum(1 for x in oks if x)
-    n = len(ds_mmlu)
-    return {"n": n, "correct": k, "accuracy_pct": round(k * 100.0 / n, 2), "wilson_95_ci_pct": wilson_ci95(k, n)}
-
-def run_fixed_ctx_vram_and_niah30(rwkv_model: str, qwen_model: str) -> dict:
+def run_v103_cold_prefill_vram_and_posthoc_niah(rwkv_model: str, qwen_model: str, rwkv_tok: object, prev_niah_block: dict) -> dict:
     filler_sentences = [
         "The Pacific Ocean covers roughly one-third of the surface of the Earth and contains the Mariana Trench.",
         "Compiler register allocation typically constructs an interference graph and applies Chaitin-Briggs graph coloring.",
@@ -730,59 +714,140 @@ def run_fixed_ctx_vram_and_niah30(rwkv_model: str, qwen_model: str) -> dict:
         "Photosynthesis converts light energy into chemical energy stored inside carbohydrate molecules in chloroplasts.",
         "TCP congestion control uses slow start, congestion avoidance, fast retransmit, and selective acknowledgments.",
         "Thermodynamics establishes that total entropy of an isolated physical system never decreases over time.",
+        "Cryptographic hash functions map arbitrary byte sequences onto fixed-width digests with collision resistance.",
+        "Operating system virtual memory translates linear page addresses through multi-level hardware page tables.",
+        "Fourier analysis decomposes periodic waveforms into orthogonal sinusoidal harmonics across frequency bands.",
+        "Database write-ahead logging guarantees atomic transaction durability across unexpected power interruptions.",
     ]
-    rng = np.random.default_rng(20261215)
+    rng = np.random.default_rng(20261216)
 
-    # 4A. Fixed `num_ctx = 32768` single-worker VRAM & throughput across 512 .. 32,768 tokens
-    scaling_rows = []
-    for n_tok in (512, 2048, 8192, 16384, 32768):
-        n_sent = max(12, n_tok // 18)
-        sents = [filler_sentences[int(rng.integers(0, len(filler_sentences)))] for _ in range(n_sent)]
-        doc = " ".join(sents)
-        p = f"User✿Summarize the main scientific topics mentioned below in two concise sentences:\n\n{doc}✿\nBot✿<think></think>"
-        tps_runs = []
-        prefill_runs = []
-        vram_fixed = 0
-        for _ in range(3 if n_tok <= 16384 else 2):
-            res = ollama_generate(rwkv_model, p, num_predict=48, num_ctx=32768, stop=["✿", "User✿"], raw=True)
-            vram_fixed = max(vram_fixed, gpu_vram_mib())
-            ec, ed = int(res.get("eval_count") or 0), int(res.get("eval_duration") or 1)
-            pc, pd = int(res.get("prompt_eval_count") or 0), int(res.get("prompt_eval_duration") or 1)
-            if ec > 0:
-                tps_runs.append(ec / (ed / 1e9))
-            if pc > 0:
-                prefill_runs.append(pc / (pd / 1e9))
-        scaling_rows.append({
-            "context_tokens": n_tok,
-            "fixed_num_ctx": 32768,
-            "rwkv7_vram_mib": vram_fixed,
-            "prefill_tok_s_median": round(statistics.median(prefill_runs), 1) if prefill_runs else 0.0,
-            "decode_tok_s_median": round(statistics.median(tps_runs), 2) if tps_runs else 0.0,
-            "decode_tok_s_min": round(min(tps_runs), 2) if tps_runs else 0.0,
-            "decode_tok_s_max": round(max(tps_runs), 2) if tps_runs else 0.0,
+    def make_exact_token_doc(target_toks: int, nonce_tag: str) -> str:
+        prefix = f"User✿[COLD-{nonce_tag}] Summarize the main scientific topics mentioned below in two concise sentences:\n\n"
+        suffix = "✿\nBot✿<think></think>"
+        overhead = len(rwkv_tok.encode(prefix)) + len(rwkv_tok.encode(suffix))
+        need_body = max(64, target_toks - overhead)
+        parts: list[str] = []
+        acc = 0
+        # pre-measure sentence token lengths once
+        sent_lens = [len(rwkv_tok.encode(s + " ")) for s in filler_sentences]
+        while acc < need_body:
+            ix = int(rng.integers(0, len(filler_sentences)))
+            parts.append(filler_sentences[ix])
+            acc += sent_lens[ix]
+        return prefix + " ".join(parts) + suffix
+
+    # 3A. Symmetric Varying-`num_ctx` VRAM Audit (`num_ctx = 2048, 4096, 8192, 16384, 32768`)
+    set_status("3A/5 Симметричный замер VRAM при переменном num_ctx = 2K..32K (RWKV7-G1n-7.2B vs Qwen2.5-7B-Instruct)...")
+    varying_ctx_rows = []
+    rwkv_vram_by_ctx: dict[int, int] = {}
+    qwen_vram_by_ctx: dict[int, int] = {}
+
+    ollama_unload(qwen_model)
+    for n_ctx in (2048, 4096, 8192, 16384, 32768):
+        flush_single_slot_cache(rwkv_model, num_ctx=n_ctx, raw=True)
+        p_warm = make_exact_token_doc(min(512, n_ctx // 2), f"rwctx{n_ctx}")
+        ollama_generate_stream_timed(rwkv_model, p_warm, num_predict=8, num_ctx=n_ctx, stop=["✿"], raw=True)
+        rwkv_vram_by_ctx[n_ctx] = gpu_vram_mib()
+    ollama_unload(rwkv_model)
+
+    for n_ctx in (2048, 4096, 8192, 16384, 32768):
+        flush_single_slot_cache(qwen_model, num_ctx=n_ctx, raw=False)
+        p_qw = f"[CTX-{n_ctx}-{uuid.uuid4().hex[:8]}] Reply with OK."
+        ollama_generate_stream_timed(qwen_model, p_qw, num_predict=4, num_ctx=n_ctx, raw=False)
+        qwen_vram_by_ctx[n_ctx] = gpu_vram_mib()
+    ollama_unload(qwen_model)
+
+    for n_ctx in (2048, 4096, 8192, 16384, 32768):
+        varying_ctx_rows.append({
+            "num_ctx": n_ctx,
+            "rwkv7_g1n_7b2_q4_k_m_vram_mib": rwkv_vram_by_ctx[n_ctx],
+            "qwen2_5_7b_instruct_q4_k_m_vram_mib": qwen_vram_by_ctx[n_ctx],
+            "qwen_minus_rwkv_vram_mib": qwen_vram_by_ctx[n_ctx] - rwkv_vram_by_ctx[n_ctx],
         })
 
-    # Measure Qwen2.5-7B-Instruct Q4_K_M VRAM at `num_ctx = 32768` for direct KV-cache contrast
-    ollama_generate(rwkv_model, "hi", num_predict=1, num_ctx=2048)
-    # Unload rwkv first (`keep_alive: 0`) so GPU VRAM reflects Qwen cleanly!
-    urllib.request.urlopen(urllib.request.Request(
-        "http://127.0.0.1:11434/api/generate",
-        data=json.dumps({"model": rwkv_model, "prompt": "", "keep_alive": 0}).encode("utf-8"),
-        headers={"Content-Type": "application/json"}, method="POST",
-    ), timeout=30).read()
-    time.sleep(2.0)
-    ollama_chat(qwen_model, "Reply OK.", num_predict=4, num_ctx=4096)
-    qwen_vram_4k = gpu_vram_mib()
-    ollama_chat(qwen_model, "Reply OK.", num_predict=4, num_ctx=32768)
-    qwen_vram_32k = gpu_vram_mib()
-    urllib.request.urlopen(urllib.request.Request(
-        "http://127.0.0.1:11434/api/generate",
-        data=json.dumps({"model": qwen_model, "prompt": "", "keep_alive": 0}).encode("utf-8"),
-        headers={"Content-Type": "application/json"}, method="POST",
-    ), timeout=30).read()
-    time.sleep(2.0)
+    # 3B. `F1` Fix: Uncached Cold `Prefill tok/s`, Wall-Clock `TTFT (ms)`, Decode `tok/s`, and Symmetric Fixed-`num_ctx=32768` VRAM
+    set_status("3B/5 Замер честного ХОЛОДНОГО Prefill tok/s (0 кэша префикса!) + Wall-Clock TTFT + VRAM при fixed num_ctx=32768...")
+    ctx_points = [512, 2048, 4096, 8192, 16384, 32000]
+    rwkv_fixed_map: dict[int, dict] = {}
 
-    # 4B. Statistically Powered `N = 30` Passkey NIAH at `16,384` tokens across 5 depths (10%, 30%, 50%, 70%, 90% x 6 trials)
+    # Warm load RWKV-7 once at num_ctx=32768 so weights stay in VRAM while slot cache is flushed before EVERY trial!
+    flush_single_slot_cache(rwkv_model, num_ctx=32768, raw=True)
+    for n_tok in ctx_points:
+        n_reps = 3 if n_tok <= 16384 else 2
+        cold_prefill_runs = []
+        ttft_ms_runs = []
+        tps_runs = []
+        pc_counts = []
+        vram_max = 0
+        for rep_i in range(n_reps):
+            flush_single_slot_cache(rwkv_model, num_ctx=32768, raw=True)
+            p_trial = make_exact_token_doc(n_tok, f"rw-{n_tok}-r{rep_i}-{uuid.uuid4().hex[:8]}")
+            res = ollama_generate_stream_timed(rwkv_model, p_trial, num_predict=48, num_ctx=32768, stop=["✿", "User✿"], raw=True)
+            vram_max = max(vram_max, gpu_vram_mib())
+            pc = int(res.get("prompt_eval_count") or 0)
+            pd = int(res.get("prompt_eval_duration") or 1)
+            ec = int(res.get("eval_count") or 0)
+            ed = int(res.get("eval_duration") or 1)
+            assert pc >= int(0.80 * n_tok), f"Prefix cache leak detected! Expected >= {int(0.8*n_tok)} prompt_eval_count, got {pc}"
+            pc_counts.append(pc)
+            cold_prefill_runs.append(pc / (pd / 1e9))
+            ttft_ms_runs.append(float(res["wall_clock_ttft_ms"]))
+            if ec > 0:
+                tps_runs.append(ec / (ed / 1e9))
+        rwkv_fixed_map[n_tok] = {
+            "context_tokens": n_tok,
+            "actual_prompt_eval_tokens_median": int(statistics.median(pc_counts)),
+            "fixed_num_ctx": 32768,
+            "rwkv7_vram_mib": vram_max,
+            "prefill_tok_s_median": round(statistics.median(cold_prefill_runs), 1),
+            "prefill_tok_s_min": round(min(cold_prefill_runs), 1),
+            "prefill_tok_s_max": round(max(cold_prefill_runs), 1),
+            "wall_clock_ttft_ms_median": round(statistics.median(ttft_ms_runs), 1),
+            "decode_tok_s_median": round(statistics.median(tps_runs), 2),
+            "decode_tok_s_min": round(min(tps_runs), 2),
+            "decode_tok_s_max": round(max(tps_runs), 2),
+        }
+    ollama_unload(rwkv_model)
+
+    # Symmetric fixed `num_ctx = 32768` sweep on `Qwen2.5-7B-Instruct Q4_K_M`!
+    set_status("3C/5 Симметричный холодный прогон Qwen2.5-7B-Instruct Q4_K_M при fixed num_ctx=32768 (512..32000 токенов)...")
+    flush_single_slot_cache(qwen_model, num_ctx=32768, raw=False)
+    scaling_rows = []
+    for n_tok in ctx_points:
+        n_reps_q = 2 if n_tok <= 16384 else 1
+        q_prefill_runs = []
+        q_ttft_runs = []
+        q_tps_runs = []
+        q_pc_counts = []
+        q_vram_max = 0
+        for rep_i in range(n_reps_q):
+            flush_single_slot_cache(qwen_model, num_ctx=32768, raw=False)
+            p_raw = make_exact_token_doc(n_tok, f"qw-{n_tok}-r{rep_i}-{uuid.uuid4().hex[:8]}")
+            # Strip RWKV markers for Qwen raw=False template
+            p_clean = p_raw.replace("User✿", "").replace("✿\nBot✿<think></think>", "\n\nTwo-sentence summary:")
+            res_q = ollama_generate_stream_timed(qwen_model, p_clean, num_predict=48, num_ctx=32768, raw=False)
+            q_vram_max = max(q_vram_max, gpu_vram_mib())
+            pc_q = int(res_q.get("prompt_eval_count") or 0)
+            pd_q = int(res_q.get("prompt_eval_duration") or 1)
+            ec_q = int(res_q.get("eval_count") or 0)
+            ed_q = int(res_q.get("eval_duration") or 1)
+            q_pc_counts.append(pc_q)
+            if pc_q > 0:
+                q_prefill_runs.append(pc_q / (pd_q / 1e9))
+            q_ttft_runs.append(float(res_q["wall_clock_ttft_ms"]))
+            if ec_q > 0:
+                q_tps_runs.append(ec_q / (ed_q / 1e9))
+        row_merged = dict(rwkv_fixed_map[n_tok])
+        row_merged["qwen2_5_7b_vram_fixed32k_mib"] = q_vram_max
+        row_merged["qwen2_5_7b_prompt_eval_tokens"] = int(statistics.median(q_pc_counts)) if q_pc_counts else 0
+        row_merged["qwen2_5_7b_prefill_tok_s_median"] = round(statistics.median(q_prefill_runs), 1) if q_prefill_runs else 0.0
+        row_merged["qwen2_5_7b_ttft_ms_median"] = round(statistics.median(q_ttft_runs), 1) if q_ttft_runs else 0.0
+        row_merged["qwen2_5_7b_decode_tok_s_median"] = round(statistics.median(q_tps_runs), 2) if q_tps_runs else 0.0
+        scaling_rows.append(row_merged)
+    ollama_unload(qwen_model)
+
+    # 4. Full `N = 30` Unprimed Post-Hoc `16,384`-Token `Passkey NIAH` (`16K Document -> Question ONLY at the End`)
+    set_status("4/5 Полный N=30 Post-Hoc Unprimed Passkey NIAH (16K документ -> вопрос ТОЛЬКО в конце, Plain RWKV-7 vs ROSA-256)...")
     depths = [0.10, 0.30, 0.50, 0.70, 0.90]
     trials = []
     for rep_i in range(6):
@@ -790,269 +855,208 @@ def run_fixed_ctx_vram_and_niah30(rwkv_model: str, qwen_model: str) -> dict:
             pkey = "".join(rng.choice(list("ABCDEFGHJKLMNPQRSTUVWXYZ23456789"), size=8))
             trials.append((rep_i, d_frac, pkey))
 
-    plain_hits = 0
-    rosa_rag_hits = 0
-    regex_hits = 0
-    paraphrase_plain_hits = 0
-    paraphrase_rosa_hits = 0
-    b_plain_only = 0
-    c_rosa_only = 0
-    rosa_lookup_us = []
-    regex_lookup_us = []
-    rosa_packed_kib = []
-    rosa_states_cnt = []
+    posthoc_plain_hits = 0
+    posthoc_rosa_hits = 0
+    b_post_plain_only = 0
+    c_post_rosa_only = 0
+    rosa_build_ms_list = []
+    rosa_lookup_us_list = []
+    posthoc_by_depth: dict[str, dict[str, int]] = {f"{int(d*100)}%": {"n": 0, "plain_hits": 0, "rosa_hits": 0} for d in depths}
 
-    n_sent_16k = 16384 // 18
-    for _, d_frac, pkey in trials:
+    n_sent_16k = 16384 // 17
+    flush_single_slot_cache(rwkv_model, num_ctx=20480, raw=True)
+    for t_idx, (_, d_frac, pkey) in enumerate(trials):
+        d_key = f"{int(d_frac*100)}%"
+        posthoc_by_depth[d_key]["n"] += 1
         sents = [filler_sentences[int(rng.integers(0, len(filler_sentences)))] for _ in range(n_sent_16k)]
         ins_idx = max(1, min(len(sents) - 1, int(len(sents) * d_frac)))
         sents.insert(ins_idx, f"CONFIDENTIAL ARCHIVE ENTRY: RECORD_PASSKEY_ALPHA={pkey}; END ENTRY.")
-        doc = " ".join(sents)
+        doc = f"[ARCHIVE-LOG-{uuid.uuid4().hex[:10]}] " + " ".join(sents)
         doc_b = doc.encode("utf-8")
 
-        # Arm 1: Plain RWKV-7 (model-only recurrent state)
-        q_structured = "Extract the exact 8-character value assigned to RECORD_PASSKEY_ALPHA="
-        p_plain = (
-            f"User✿Read the archive log below. {q_structured}\n\n{doc}\n\n"
-            f"Reply with ONLY the 8-character key.✿\nBot✿<think></think>RECORD_PASSKEY_ALPHA="
+        # Post-Hoc Arm 1: Unprimed `16K Document -> Question asked ONLY after the entire document`!
+        q_posthoc = "What was the exact 8-character value assigned to RECORD_PASSKEY_ALPHA= earlier in the archive log?"
+        p_posthoc_plain = (
+            f"User✿{doc}\n\n"
+            f"Question: {q_posthoc} Reply with ONLY the 8-character key.✿\n"
+            f"Bot✿<think></think>RECORD_PASSKEY_ALPHA="
         )
-        r_pl = ollama_generate(rwkv_model, p_plain, num_predict=16, num_ctx=20480, stop=[";", "✿", "\n", " "], raw=True)
+        flush_single_slot_cache(rwkv_model, num_ctx=20480, raw=True)
+        r_pl = ollama_generate_stream_timed(rwkv_model, p_posthoc_plain, num_predict=16, num_ctx=20480, stop=[";", "✿", "\n", " "], raw=True)
         pl_ok = (str(r_pl.get("response") or "").strip()[:8] == pkey)
         if pl_ok:
-            plain_hits += 1
+            posthoc_plain_hits += 1
+            posthoc_by_depth[d_key]["plain_hits"] += 1
 
-        # Arm 2: System-Level RAG via ROSA-256 longest-query-anchor walk (no hardcoded regex; RWKV-7 generates final tokens!)
+        # Post-Hoc Arm 2: System-Level RAG (`ROSA-256` one-time index build + `O(|q|)` query walk -> `RWKV-7`)
+        tb0 = time.perf_counter_ns()
         sam = OnlineSuffixAutomaton256()
         sam.extend(doc_b)
-        rosa_packed_kib.append(sam.packed_c_struct_bytes() / 1024.0)
-        rosa_states_cnt.append(len(sam.next))
+        tb1 = time.perf_counter_ns()
+        rosa_build_ms_list.append((tb1 - tb0) / 1e6)
 
-        t0 = time.perf_counter_ns()
-        span_b, anchor_len = sam.longest_query_anchor_span(doc_b, q_structured.encode("utf-8"), window_after=24)
-        t1 = time.perf_counter_ns()
-        rosa_lookup_us.append((t1 - t0) / 1000.0)
+        tq0 = time.perf_counter_ns()
+        span_b, _ = sam.longest_query_anchor_span(doc_b, q_posthoc.encode("utf-8"), window_after=24)
+        tq1 = time.perf_counter_ns()
+        rosa_lookup_us_list.append((tq1 - tq0) / 1000.0)
         span_txt = span_b.decode("utf-8", errors="ignore")
 
-        p_rag = (
-            f"User✿{q_structured}\nRetrieved exact byte span from ROSA-256 index: `{span_txt}`\n"
+        p_posthoc_rag = (
+            f"User✿Question: {q_posthoc}\n"
+            f"Retrieved exact byte span from ROSA-256 index: `{span_txt}`\n"
             f"Reply with ONLY the 8-character key.✿\nBot✿<think></think>RECORD_PASSKEY_ALPHA="
         )
-        r_rg = ollama_generate(rwkv_model, p_rag, num_predict=16, num_ctx=2048, stop=[";", "✿", "\n", " ", "`"], raw=True)
+        r_rg = ollama_generate_stream_timed(rwkv_model, p_posthoc_rag, num_predict=16, num_ctx=2048, stop=[";", "✿", "\n", " ", "`"], raw=True)
         rg_ok = (str(r_rg.get("response") or "").strip()[:8] == pkey)
         if rg_ok:
-            rosa_rag_hits += 1
+            posthoc_rosa_hits += 1
+            posthoc_by_depth[d_key]["rosa_hits"] += 1
 
         if pl_ok and not rg_ok:
-            b_plain_only += 1
+            b_post_plain_only += 1
         elif rg_ok and not pl_ok:
-            c_rosa_only += 1
+            c_post_rosa_only += 1
 
-        # Arm 3: Naive Substring Scan Control (`O(n)` byte scan per query)
-        tr0 = time.perf_counter_ns()
-        ix_sub = doc_b.find(b"RECORD_PASSKEY_ALPHA=")
-        sub_val = doc_b[ix_sub + 21 : ix_sub + 29].decode("ascii", errors="ignore") if ix_sub >= 0 else ""
-        tr1 = time.perf_counter_ns()
-        regex_lookup_us.append((tr1 - tr0) / 1000.0)
-        if sub_val == pkey:
-            regex_hits += 1
+    # 5. Multi-Query `ROSA-256` Amortization Benchmark (`Q = 1, 10, 100, 500, 1000` queries on a 16K-token / ~105 KiB document)
+    set_status("5/5 Замер многозапросной амортизации ROSA-256 (build_ms + Q * lookup_us при Q = 1..1000)...")
+    sents_mq = [filler_sentences[int(rng.integers(0, len(filler_sentences)))] for _ in range(n_sent_16k)]
+    mq_keys = []
+    for k_i in range(25):
+        pk_i = "".join(rng.choice(list("ABCDEFGHJKLMNPQRSTUVWXYZ23456789"), size=8))
+        pos_i = max(1, min(len(sents_mq) - 1, int(len(sents_mq) * ((k_i + 1) / 26.0))))
+        sents_mq.insert(pos_i, f"MODULE_ENTRY_{k_i:02d}_SIGNATURE={pk_i};")
+        mq_keys.append((f"What value was assigned to MODULE_ENTRY_{k_i:02d}_SIGNATURE= in the log?".encode("utf-8"), pk_i.encode("ascii")))
+    mq_doc_b = (" ".join(sents_mq)).encode("utf-8")
 
-        # Arm 4: Paraphrased Query Boundary Control (no literal `RECORD_PASSKEY_ALPHA=` in question!)
-        q_para = "What was the 8-character secret code stored inside the confidential entry earlier?"
-        span_para_b, _ = sam.longest_query_anchor_span(doc_b, q_para.encode("utf-8"), window_after=36)
-        if pkey.encode("ascii") in span_para_b:
-            paraphrase_rosa_hits += 1
-        if len(trials) <= 30 and (len(rosa_lookup_us) <= 10):
-            p_para = f"User✿Read the log below. {q_para}\n\n{doc}\n\nReply with the 8-character code:✿\nBot✿<think></think>"
-            r_pa = ollama_generate(rwkv_model, p_para, num_predict=24, num_ctx=20480, stop=["✿", "\n"], raw=True)
-            if pkey in str(r_pa.get("response") or ""):
-                paraphrase_plain_hits += 1
+    tb0 = time.perf_counter_ns()
+    sam_mq = OnlineSuffixAutomaton256()
+    sam_mq.extend(mq_doc_b)
+    mq_build_ms = (time.perf_counter_ns() - tb0) / 1e6
+
+    # Compare arbitrary Longest-Common-Substring (LCS) anchor search without knowing which prefix appears in the query:
+    # Naive `O(|doc| * |q|)` dynamic/sliding-window LCS vs `O(|q|)` ROSA-256 suffix-automaton walk!
+    def naive_lcs_anchor_scan(hay: bytes, q_b: bytes, window_after: int = 24) -> bytes:
+        best_l = 0
+        best_pos = -1
+        ql = len(q_b)
+        # Check longest matching substring >= 10 B via sliding `bytes.find`
+        for i in range(0, ql - 9):
+            if ql - i <= best_l:
+                break
+            if hay.find(q_b[i : i + max(10, best_l + 1)]) < 0:
+                continue
+            for l_cand in range(max(10, best_l + 1), ql - i + 1):
+                ix = hay.find(q_b[i : i + l_cand])
+                if ix >= 0:
+                    best_l = l_cand
+                    best_pos = ix
+                else:
+                    break
+        if best_l < 10 or best_pos < 0:
+            return b""
+        return hay[best_pos : min(len(hay), best_pos + best_l + window_after)]
+
+    mq_rows = []
+    for q_cnt in (1, 10, 100, 500, 1000):
+        qs = [mq_keys[i % len(mq_keys)] for i in range(q_cnt)]
+        t_r0 = time.perf_counter_ns()
+        r_hits = 0
+        for qb, gold_b in qs:
+            sp, _ = sam_mq.longest_query_anchor_span(mq_doc_b, qb, window_after=24)
+            if gold_b in sp:
+                r_hits += 1
+        rosa_walk_only_ms = (time.perf_counter_ns() - t_r0) / 1e6
+
+        t_n0 = time.perf_counter_ns()
+        n_hits = 0
+        for qb, gold_b in qs:
+            sp_n = naive_lcs_anchor_scan(mq_doc_b, qb, window_after=24)
+            if gold_b in sp_n:
+                n_hits += 1
+        naive_lcs_total_ms = (time.perf_counter_ns() - t_n0) / 1e6
+
+        mq_rows.append({
+            "num_queries": q_cnt,
+            "rosa256_one_time_python_build_ms": round(mq_build_ms, 2),
+            "rosa256_queries_only_ms": round(rosa_walk_only_ms, 3),
+            "rosa256_total_with_python_build_ms": round(mq_build_ms + rosa_walk_only_ms, 2),
+            "unindexed_sliding_lcs_scan_total_ms": round(naive_lcs_total_ms, 2),
+            "query_walk_speedup_after_index": round(naive_lcs_total_ms / max(rosa_walk_only_ms, 1e-4), 1),
+            "exact_hits": r_hits,
+        })
 
     n_tr = len(trials)
-    return {
-        "fixed_num_ctx_32768_scaling": scaling_rows,
-        "kv_cache_vram_contrast_single_slot": {
-            "rwkv7_g1n_7b2_q4_k_m_vram_at_32k_ctx_mib": scaling_rows[-1]["rwkv7_vram_mib"],
-            "rwkv7_g1n_7b2_vram_delta_512_to_32768_tokens_mib": scaling_rows[-1]["rwkv7_vram_mib"] - scaling_rows[0]["rwkv7_vram_mib"],
-            "qwen2_5_7b_instruct_q4_k_m_vram_at_4k_ctx_mib": qwen_vram_4k,
-            "qwen2_5_7b_instruct_q4_k_m_vram_at_32k_ctx_mib": qwen_vram_32k,
-            "qwen2_5_7b_kv_cache_vram_growth_4k_to_32k_mib": qwen_vram_32k - qwen_vram_4k,
+    merged_niah = dict(prev_niah_block["passkey_niah_16384_n30_controlled_ablation"])
+    merged_niah["unprimed_posthoc_16384_n30_doc_then_question"] = {
+        "protocol": "16,384-token document streamed FIRST with zero prior question hint -> question asked ONLY at the very end (`Doc -> Question`)",
+        "n_independent_trials": n_tr,
+        "depths_tested": depths,
+        "plain_rwkv7_posthoc_unprimed": {
+            "hits": posthoc_plain_hits,
+            "recall_pct": round(100.0 * posthoc_plain_hits / n_tr, 2),
+            "wilson_95_ci_pct": wilson_ci95(posthoc_plain_hits, n_tr),
         },
-        "passkey_niah_16384_n30_controlled_ablation": {
-            "context_tokens": 16384,
-            "n_independent_trials": n_tr,
-            "depths_tested": depths,
-            "arm1_plain_rwkv7_model_only": {
-                "hits": plain_hits,
-                "recall_pct": round(plain_hits * 100.0 / n_tr, 2),
-                "wilson_95_ci_pct": wilson_ci95(plain_hits, n_tr),
-            },
-            "arm2_system_rag_rosa256_plus_rwkv7": {
-                "protocol": "ROSA-256 O(|query|) longest-anchor span retrieval in Host CPU RAM -> span passed to RWKV-7 -> RWKV-7 generates answer",
-                "hits": rosa_rag_hits,
-                "recall_pct": round(rosa_rag_hits * 100.0 / n_tr, 2),
-                "wilson_95_ci_pct": wilson_ci95(rosa_rag_hits, n_tr),
-                "median_query_lookup_us": round(statistics.median(rosa_lookup_us), 2),
-                "median_automaton_states": int(statistics.median(rosa_states_cnt)),
-                "median_packed_c_index_kib": round(statistics.median(rosa_packed_kib), 1),
-            },
-            "arm3_naive_substring_scan_control": {
-                "hits": regex_hits,
-                "recall_pct": round(regex_hits * 100.0 / n_tr, 2),
-                "median_linear_scan_us": round(statistics.median(regex_lookup_us), 2),
-                "note": "Exact substring scan matches structured prefix accuracy at O(N) per query vs O(|query|) indexed walk in ROSA-256",
-            },
-            "arm4_paraphrased_query_boundary_control": {
-                "rosa256_anchor_contains_key_hits": paraphrase_rosa_hits,
-                "rosa256_anchor_contains_key_pct": round(paraphrase_rosa_hits * 100.0 / n_tr, 2),
-                "plain_rwkv7_n10_probe_hits": paraphrase_plain_hits,
-                "note": "Honest boundary: without lexical overlap near the target key, byte-level suffix lookup does not replace semantic embedding retrieval",
-            },
-            "paired_mcnemar_arm2_vs_arm1": {
-                "plain_only_wins": b_plain_only,
-                "rosa_rag_only_wins": c_rosa_only,
-                "two_sided_exact_p_value": exact_mcnemar_two_sided_p(b_plain_only, c_rosa_only),
-            },
+        "system_rag_rosa256_plus_rwkv7_posthoc": {
+            "hits": posthoc_rosa_hits,
+            "recall_pct": round(100.0 * posthoc_rosa_hits / n_tr, 2),
+            "wilson_95_ci_pct": wilson_ci95(posthoc_rosa_hits, n_tr),
+            "median_python_index_build_ms": round(statistics.median(rosa_build_ms_list), 2),
+            "median_query_lookup_us": round(statistics.median(rosa_lookup_us_list), 2),
         },
+        "paired_mcnemar_posthoc_rosa_vs_plain": {
+            "plain_only_wins": b_post_plain_only,
+            "rosa_rag_only_wins": c_post_rosa_only,
+            "two_sided_exact_p_value": exact_mcnemar_two_sided_p(b_post_plain_only, c_post_rosa_only),
+        },
+        "breakdown_by_needle_depth": posthoc_by_depth,
+    }
+    merged_niah["rosa256_multiquery_amortization_16k_doc"] = {
+        "document_bytes": len(mq_doc_b),
+        "packed_c_struct_kib": round(sam_mq.packed_c_struct_bytes() / 1024.0, 1),
+        "automaton_states": len(sam_mq.next),
+        "rows": mq_rows,
     }
 
-def capture_real_unedited_dialogues(rwkv_model: str) -> list[dict]:
-    prompts = [
-        (
-            "ru_contract",
-            "Объясни простыми словами пункт договора и выдели главные риски для арендатора: "
-            "«Арендодатель вправе в одностороннем внесудебном порядке изменять размер арендной платы не чаще одного раза в квартал, "
-            "уведомив Арендатора за 5 календарных дней; при расторжении договора по инициативе Арендатора обеспечительный платёж не возвращается».",
-        ),
-        (
-            "py_bugfix",
-            "Найди ошибку в этой функции Python и покажи исправленный вариант:\n"
-            "def add_item(item, bucket=[]):\n    bucket.append(item)\n    return bucket",
-        ),
-        (
-            "ru_weekly_plan",
-            "Преврати мои сырые заметки в короткий список задач на неделю по приоритетам: "
-            "«отправить акт клиенту до среды, купить SSD для резервной копии, проверить отчёт за ноябрь, позвонить стоматологу, обновить пароль почты».",
-        ),
-    ]
-    out = []
-    for tag, q in prompts:
-        raw_p = f"User✿{q}✿\nBot✿<think></think>"
-        res = ollama_generate(rwkv_model, raw_p, num_predict=320, num_ctx=4096, stop=["✿", "User✿"], raw=True)
-        out.append({
-            "id": tag,
-            "user": q,
-            "assistant_unedited": str(res.get("response") or "").strip(),
-            "eval_tokens": int(res.get("eval_count") or 0),
-            "decode_tok_s": round(int(res.get("eval_count") or 0) / max(int(res.get("eval_duration") or 1) / 1e9, 1e-6), 2),
-        })
-    return out
-
-def inspect_ollama_recurrent_buffer_log(log_path: pathlib.Path) -> dict:
-    if not log_path.is_file():
-        return {"raw_lines": []}
-    txt = log_path.read_text(encoding="utf-8", errors="replace")
-    matched = []
-    for ln in txt.splitlines():
-        low = ln.lower()
-        if any(k in low for k in ("kv_cache", "recurrent", "state", "compute buffer", "cuda0 model buffer", "cuda0 kv")):
-            if len(matched) < 25:
-                matched.append(ln.strip()[-220:])
-    return {"matched_llama_cpp_allocator_lines": matched}
+    return {
+        "fixed_num_ctx_32768_scaling": scaling_rows,
+        "symmetric_varying_num_ctx_vram": varying_ctx_rows,
+        "kv_cache_vram_contrast_single_slot": {
+            "rwkv7_g1n_7b2_q4_k_m_vram_at_4k_ctx_mib": rwkv_vram_by_ctx[4096],
+            "rwkv7_g1n_7b2_q4_k_m_vram_at_32k_ctx_mib": scaling_rows[-1]["rwkv7_vram_mib"],
+            "rwkv7_g1n_7b2_vram_delta_4k_to_32k_ctx_mib": rwkv_vram_by_ctx[32768] - rwkv_vram_by_ctx[4096],
+            "rwkv7_g1n_7b2_vram_delta_512_to_32768_tokens_mib": scaling_rows[-1]["rwkv7_vram_mib"] - scaling_rows[0]["rwkv7_vram_mib"],
+            "qwen2_5_7b_instruct_q4_k_m_vram_at_4k_ctx_mib": qwen_vram_by_ctx[4096],
+            "qwen2_5_7b_instruct_q4_k_m_vram_at_32k_ctx_mib": qwen_vram_by_ctx[32768],
+            "qwen2_5_7b_kv_cache_vram_growth_4k_to_32k_mib": qwen_vram_by_ctx[32768] - qwen_vram_by_ctx[4096],
+            "qwen2_5_7b_fixed32k_vram_at_32k_tokens_mib": scaling_rows[-1]["qwen2_5_7b_vram_fixed32k_mib"],
+        },
+        "passkey_niah_16384_n30_controlled_ablation": merged_niah,
+    }
 
 def main() -> None:
     t_start = time.time()
-    set_status("1/6 Установка datasets, zstd, gcc/objdump и GPU Ollama на Tesla T4...")
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "datasets"], check=True)
+    base_v102 = json.loads((WORK / "base_v102.json").read_text(encoding="utf-8"))
+
+    set_status("1/5 Установка zstd, gcc/objdump и GPU Ollama на Tesla T4...")
     if not shutil.which("zstd") or not shutil.which("objdump"):
         subprocess.run(["apt-get", "update", "-qq"], check=True)
         subprocess.run(["apt-get", "install", "-y", "-qq", "zstd", "binutils", "build-essential", "pciutils"], check=True)
     if not shutil.which("ollama"):
         subprocess.run("curl -fsSL https://ollama.com/install.sh | sh", shell=True, check=True)
 
-    set_status("2/6 Компиляция arkond (Rust + C11 Q14.18, 0 float в objdump) + сквозной прогон реальной 12-слойной RWKV7-G1d-0.1B...")
-    e2e_arkond_0b1 = run_arkond_e2e_rwkv7_0b1()
+    set_status("2/5 Прогон 1,024 реальных токенов через скомпилированный C11 arkond (hal_q14_18.o, 0 float) + аудит relu2_cap250 (37.7M активаций)...")
+    prev_gens = base_v102["arkond_e2e_real_rwkv7_0b1"]["greedy_generations_arkond_vs_fp32"]
+    e2e_1024, rwkv_tok = run_arkond_e2e_1024tok_rwkv7_0b1(prev_gens)
 
-    set_status("3/6 Параллельное скачивание весов RWKV7-G1n-7.2B Q4_K_M (4.27 GiB) + запуск GPU Ollama и Qwen2.5-7B-Instruct Q4_K_M...")
+    set_status("3/5 Параллельное скачивание весов RWKV7-G1n-7.2B Q4_K_M (8 потоков HTTP Range) + Qwen2.5-7B-Instruct Q4_K_M в single-slot Ollama...")
     gguf_p = WORK / "arkon2-7b2-Q4_K_M.gguf"
     parallel_download(GGUF_URL_REMOTE, gguf_p, n_thr=8, expected_sha=EXPECTED_GGUF_SHA_REMOTE)
-    gguf_bytes = gguf_p.stat().st_size
     assert sha256_file(gguf_p) == EXPECTED_GGUF_SHA_REMOTE, "GGUF SHA-256 mismatch"
 
     subprocess.run(["pkill", "-f", "ollama serve"], capture_output=True)
-    time.sleep(1.0)
-    ol_env = {**os.environ, "OLLAMA_NUM_PARALLEL": "4", "OLLAMA_FLASH_ATTENTION": "1"}
-    log_p = WORK / "ollama_gpu.log"
-    lf = open(log_p, "w", encoding="utf-8")
-    srv = subprocess.Popen(["ollama", "serve"], stdout=lf, stderr=subprocess.STDOUT, env=ol_env)
-    for _ in range(30):
-        try:
-            if urllib.request.urlopen("http://127.0.0.1:11434/api/version", timeout=2).status == 200:
-                break
-        except Exception:
-            time.sleep(1.0)
-
-    (WORK / "Modelfile.bench").write_text(f"FROM {gguf_p}\nSYSTEM \"\"\nPARAMETER temperature 0.0\n", encoding="utf-8")
-    subprocess.run(["ollama", "create", "rwkv7-g1n-v102:latest", "-f", str(WORK / "Modelfile.bench")], env=ol_env, check=True)
-    subprocess.run(["ollama", "pull", "qwen2.5:7b-instruct-q4_K_M"], env=ol_env, check=True)
-
-    ollama_generate("rwkv7-g1n-v102:latest", "User✿2+2=?✿\nBot✿<think></think>", num_predict=8, stop=["✿"])
-    lf.flush()
-    buf_log_audit = inspect_ollama_recurrent_buffer_log(log_p)
-
-    from datasets import load_dataset
-    ds_he_164 = list(load_dataset("openai/openai_humaneval", split="test"))
-    ds_gsm_all = list(load_dataset("openai/gsm8k", "main", split="test"))
-    rnd = random.Random(20261215)
-    gsm_indices_150 = sorted(rnd.sample(range(len(ds_gsm_all)), 150))
-    ds_gsm_150 = [ds_gsm_all[i] for i in gsm_indices_150]
-
-    mmlu_10_subjects = [
-        "high_school_computer_science", "college_mathematics", "machine_learning", "logical_fallacies", "high_school_physics",
-        "world_religions", "high_school_macroeconomics", "professional_law", "clinical_knowledge", "high_school_european_history",
-    ]
-    ds_mmlu_150 = []
-    for subj in mmlu_10_subjects:
-        rows_s = list(load_dataset("cais/mmlu", subj, split="test"))
-        pick_s = rows_s[:15] if len(rows_s) >= 15 else rows_s
-        ds_mmlu_150.extend(pick_s)
-
-    set_status("4/6 Полный HumanEval-164 (все 164 задачи!) на RWKV7-G1n-7.2B Q4_K_M И парный бейзлайн Qwen2.5-7B-Instruct Q4_K_M...")
-    he_rwkv_164 = eval_humaneval_full("rwkv7-g1n-v102:latest", ds_he_164, is_rwkv_raw=True)
-    urllib.request.urlopen(urllib.request.Request(
-        "http://127.0.0.1:11434/api/generate",
-        data=json.dumps({"model": "rwkv7-g1n-v102:latest", "prompt": "", "keep_alive": 0}).encode("utf-8"),
-        headers={"Content-Type": "application/json"}, method="POST",
-    ), timeout=30).read()
     time.sleep(1.5)
-    he_qwen_164 = eval_humaneval_full("qwen2.5:7b-instruct-q4_K_M", ds_he_164, is_rwkv_raw=False)
-    urllib.request.urlopen(urllib.request.Request(
-        "http://127.0.0.1:11434/api/generate",
-        data=json.dumps({"model": "qwen2.5:7b-instruct-q4_K_M", "prompt": "", "keep_alive": 0}).encode("utf-8"),
-        headers={"Content-Type": "application/json"}, method="POST",
-    ), timeout=30).read()
-    time.sleep(1.5)
-
-    # Paired McNemar between RWKV7-G1n-7.2B and Qwen2.5-7B-Instruct on all 164 HumanEval tasks
-    rw_only = sum(1 for tid, ok in he_rwkv_164["per_task"].items() if ok and not he_qwen_164["per_task"].get(tid, False))
-    qw_only = sum(1 for tid, ok in he_qwen_164["per_task"].items() if ok and not he_rwkv_164["per_task"].get(tid, False))
-    del he_rwkv_164["per_task"]
-    del he_qwen_164["per_task"]
-
-    set_status("5/6 Стратифицированные GSM8K (N=150, seed=20261215), MMLU-10-предметов (N=150), абляция System-префикса (N=50) и 3 живых диалога...")
-    gsm_150 = eval_gsm8k_stratified("rwkv7-g1n-v102:latest", ds_gsm_150)
-    mmlu_150 = eval_mmlu_stratified("rwkv7-g1n-v102:latest", ds_mmlu_150)
-
-    v100_sys = "System✿You are Arkon, a deterministic fixed-memory recurrent model.✿\n"
-    mmlu_ablation_clean50 = eval_mmlu_stratified("rwkv7-g1n-v102:latest", ds_mmlu_150[:50], sys_prefix="")
-    mmlu_ablation_forced50 = eval_mmlu_stratified("rwkv7-g1n-v102:latest", ds_mmlu_150[:50], sys_prefix=v100_sys)
-    sample_dialogues = capture_real_unedited_dialogues("rwkv7-g1n-v102:latest")
-
-    # Restart Ollama with `OLLAMA_NUM_PARALLEL=1` so single-slot VRAM & 32K context measurements are 100% pure!
-    set_status("6/6 Перезапуск Ollama (NUM_PARALLEL=1) для чистого замера VRAM при fixed num_ctx=32768 (RWKV-7 vs Qwen2.5-7B) и Passkey NIAH (N=30, 4 ветки)...")
-    srv.terminate()
-    time.sleep(2.0)
     ol_env1 = {**os.environ, "OLLAMA_NUM_PARALLEL": "1", "OLLAMA_FLASH_ATTENTION": "1"}
-    log1_p = WORK / "ollama_single_slot.log"
+    log1_p = WORK / "ollama_v103_single_slot.log"
     lf1 = open(log1_p, "w", encoding="utf-8")
     srv1 = subprocess.Popen(["ollama", "serve"], stdout=lf1, stderr=subprocess.STDOUT, env=ol_env1)
     for _ in range(30):
@@ -1062,50 +1066,33 @@ def main() -> None:
         except Exception:
             time.sleep(1.0)
 
-    niah_vram_out = run_fixed_ctx_vram_and_niah30("rwkv7-g1n-v102:latest", "qwen2.5:7b-instruct-q4_K_M")
-    lf1.flush()
-    single_slot_log_audit = inspect_ollama_recurrent_buffer_log(log1_p)
+    (WORK / "Modelfile.bench103").write_text(f'FROM {gguf_p}\nSYSTEM ""\nPARAMETER temperature 0.0\n', encoding="utf-8")
+    subprocess.run(["ollama", "create", "rwkv7-g1n-v103:latest", "-f", str(WORK / "Modelfile.bench103")], env=ol_env1, check=True)
+    subprocess.run(["ollama", "pull", "qwen2.5:7b-instruct-q4_K_M"], env=ol_env1, check=True)
+
+    # Unlink raw `.gguf` immediately after Ollama registers its content-addressed blob!
+    gguf_p.unlink(missing_ok=True)
+
+    vram_niah_v103 = run_v103_cold_prefill_vram_and_posthoc_niah(
+        "rwkv7-g1n-v103:latest",
+        "qwen2.5:7b-instruct-q4_K_M",
+        rwkv_tok,
+        base_v102["vram_scaling_and_niah_n30"],
+    )
+    env_now = gpu_info()
     srv1.terminate()
 
-    report = {
-        "version": "1.0.2",
-        "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "elapsed_sec": round(time.time() - t_start, 1),
-        "environment": gpu_info(),
-        "gguf_artifact_single_source_of_truth": {
-            "filename": "arkon2-7b2-Q4_K_M.gguf",
-            "upstream_source": "shoumenchougou/RWKV7-G1n-7.2B-GGUF (unmodified Q4_K_M of BlinkDL/rwkv7-g1 RWKV7-G1n-7.2B-20261212-ctx65536)",
-            "exact_bytes": gguf_bytes,
-            "exact_gib_binary": round(gguf_bytes / (1024 ** 3), 3),
-            "exact_gb_decimal": round(gguf_bytes / 1e9, 2),
-            "sha256": EXPECTED_GGUF_SHA_REMOTE,
-        },
-        "arkond_e2e_real_rwkv7_0b1": e2e_arkond_0b1,
-        "llama_cpp_allocator_audit": {
-            "parallel_4_slots": buf_log_audit,
-            "single_slot_32k": single_slot_log_audit,
-        },
-        "full_humaneval_164_paired": {
-            "rwkv7_g1n_7b2_q4_k_m": he_rwkv_164,
-            "qwen2_5_7b_instruct_q4_k_m": he_qwen_164,
-            "paired_mcnemar": {
-                "rwkv_only_solved": rw_only,
-                "qwen_only_solved": qw_only,
-                "two_sided_exact_p_value": exact_mcnemar_two_sided_p(rw_only, qw_only),
-            },
-        },
-        "gsm8k_random150_seed20261215": {**gsm_150, "sample_seed": 20261215, "first_10_indices": gsm_indices_150[:10]},
-        "mmlu_10subjects_n150": {**mmlu_150, "subjects": mmlu_10_subjects},
-        "system_prefix_ablation_n50": {
-            "clean_empty_system_n50": mmlu_ablation_clean50,
-            "forced_system_prefix_n50": mmlu_ablation_forced50,
-        },
-        "vram_scaling_and_niah_n30": niah_vram_out,
-        "real_unedited_user_dialogues": sample_dialogues,
-    }
-    RESULT_P.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-    set_status("BENCH_V102_COMPLETE")
-    print("===BENCH_V102_DONE===", flush=True)
+    out_v103 = dict(base_v102)
+    out_v103["version"] = "1.0.3"
+    out_v103["timestamp_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    out_v103["v1_0_3_patch_elapsed_sec"] = round(time.time() - t_start, 1)
+    out_v103["environment"] = env_now
+    out_v103["arkond_e2e_real_rwkv7_0b1"] = e2e_1024
+    out_v103["vram_scaling_and_niah_n30"] = vram_niah_v103
+
+    RESULT_P.write_text(json.dumps(out_v103, ensure_ascii=False, indent=2), encoding="utf-8")
+    set_status("BENCH_V103_COMPLETE")
+    print("===BENCH_V103_DONE===", flush=True)
 
 if __name__ == "__main__":
     main()

@@ -55,7 +55,8 @@ fn main() {
     let lib_path = out_dir.join("libarkon_hal_q14_18.a");
 
     let mut flag_sets: Vec<Vec<&str>> = Vec::new();
-    if target_arch == "x86_64" {
+    let want_x86_v3 = env::var("ARKON_X86_V3").ok().as_deref() == Some("1");
+    if target_arch == "x86_64" && want_x86_v3 {
         flag_sets.push(vec![
             "-O3",
             "-std=c11",
@@ -65,25 +66,15 @@ fn main() {
             "-Wall",
             "-Wextra",
         ]);
-        flag_sets.push(vec![
-            "-O3",
-            "-std=c11",
-            "-fno-fast-math",
-            "-ffp-contract=off",
-            "-mavx2",
-            "-Wall",
-            "-Wextra",
-        ]);
-    } else if target_arch == "aarch64" {
-        flag_sets.push(vec![
-            "-O3",
-            "-std=c11",
-            "-fno-fast-math",
-            "-ffp-contract=off",
-            "-Wall",
-            "-Wextra",
-        ]);
     }
+    flag_sets.push(vec![
+        "-O3",
+        "-std=c11",
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-Wall",
+        "-Wextra",
+    ]);
     flag_sets.push(vec!["-O3", "-std=c11", "-fno-fast-math", "-Wall", "-Wextra"]);
 
     let mut compiled = false;

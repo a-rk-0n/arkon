@@ -1,7 +1,7 @@
 {
   "project": "Arkon (Ark-On / a-rk-on)",
-  "version": "1.0.2",
-  "release_date": "2026-12-15",
+  "version": "1.0.3",
+  "release_date": "2026-12-16",
   "license": "Apache-2.0",
   "zenodo_doi": "10.5281/zenodo.25256777",
   "upstream_foundation": {
@@ -11,6 +11,24 @@
     "checkpoint": "BlinkDL/rwkv7-g1 (RWKV7-G1n-7.2B-20261212-ctx65536)",
     "gguf_quantizer": "shoumenchougou/RWKV7-G1n-7.2B-GGUF (unmodified Q4_K_M)",
     "e2e_integer_demo_checkpoint": "BlinkDL/rwkv7-g1 (rwkv7-g1d-0.1b-20260129-ctx8192.pth)"
+  },
+  "native_from_scratch_research": {
+    "iso_flops_3way_knockout_duel": {
+      "identical_tokens_per_arm": 5529600,
+      "zero_foreign_weights": true,
+      "mean_heldout_ppl_vanilla_transformer": 276.53,
+      "mean_heldout_ppl_vanilla_rwkv7": 219.85,
+      "mean_heldout_ppl_arkon_zero_rosa_off": 165.54,
+      "mean_heldout_ppl_arkon_zero_full": 160.16,
+      "native_duel_weights_sha256": "6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c"
+    },
+    "arkon_zero_3b_flagship_pretraining": {
+      "status": "IN_PROGRESS_CLOUD_PRETRAINING",
+      "total_parameters": 3000608260,
+      "active_non_embedding_parameters": 1087999492,
+      "arkdb_state_bf16_mib": 10.0312,
+      "step0_genesis_sha256": "e31dc876886e49e705b9e37562bc2b8c354198bfc8dbd529097d85000f042917"
+    }
   },
   "artifacts": {
     "gguf_7b2_q4_k_m": {
@@ -31,9 +49,9 @@
     },
     "arkond_linux_x86_64": {
       "filename": "arkond-linux-x86_64",
-      "bytes": 648536,
-      "size_kib": 633.3,
-      "sha256": "8de1f48a4fbed78f49e998462a11394c131657d7eae59d375951ef2e76baa360"
+      "bytes": 594008,
+      "size_kib": 580.1,
+      "sha256": "fbb2e4cec03531cb730f19046f1c0c6cffd62e24de07413f0116747d43f079cc"
     },
     "aux_modules_tar_gz": {
       "filename": "arkon_aux_modules_v1_0_1.tar.gz",

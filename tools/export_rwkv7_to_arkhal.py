@@ -10,11 +10,6 @@ Upstream Attribution:
        dual-`INT8` low-rank gates + `Q16` LayerNorm/GroupNorm vectors for zero-float C11 `arkond`.
     2. `<out>.readout.npz` (`allow_pickle=False`): embedding table, `ln0`, `ln_out`, and `head`
        readout weights for end-to-end token-to-token text generation verification.
-
-Usage:
-  python tools/export_rwkv7_to_arkhal.py \
-      --pth rwkv7-g1d-0.1b-20260129-ctx8192.pth \
-      --out rwkv7_g1d_0b1_q1418.arkhal
 """
 
 from __future__ import annotations
@@ -142,16 +137,11 @@ def _q_int8_per_out_channel(t_weight) -> Tuple[np.ndarray, np.ndarray]:
     return np.ascontiguousarray(qi), np.ascontiguousarray(sc)
 
 
-def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write_readout: bool = True) -> dict:
-    import torch
-
-    sd = torch.load(str(pth_path), map_location="cpu", weights_only=True)
+def build_raw_layers_from_state_dict(sd: dict) -> list:
     layer_ids = sorted({int(k.split(".")[1]) for k in sd if k.startswith("blocks.")})
     d_model = int(sd["emb.weight"].shape[1])
     c_att = int(sd["blocks.0.att.receptance.weight"].shape[0])
-    ffn_dim = int(sd["blocks.0.ffn.key.weight"].shape[0])
     r_v_default = int(sd["blocks.1.att.v1"].shape[1]) if "blocks.1.att.v1" in sd else 32
-
     raw_layers = []
     for li in layer_ids:
         p = f"blocks.{li}."
@@ -201,7 +191,19 @@ def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write
             "v1": v1_arr,
             "v2": v2_arr,
         })
+    return raw_layers
 
+
+def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write_readout: bool = True) -> dict:
+    import torch
+
+    sd = torch.load(str(pth_path), map_location="cpu", weights_only=True)
+    layer_ids = sorted({int(k.split(".")[1]) for k in sd if k.startswith("blocks.")})
+    d_model = int(sd["emb.weight"].shape[1])
+    c_att = int(sd["blocks.0.att.receptance.weight"].shape[0])
+    ffn_dim = int(sd["blocks.0.ffn.key.weight"].shape[0])
+
+    raw_layers = build_raw_layers_from_state_dict(sd)
     hal = ArkonDeterministicFixedPointHAL.from_raw_layer_dicts(raw_layers)
     blob = serialize_arkq1418_bytes(hal.layers)
     out_arkhal.parent.mkdir(parents=True, exist_ok=True)
@@ -222,7 +224,7 @@ def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write
             head_sc=head_sc,
         )
 
-    summary = {
+    return {
         "source_pth": str(pth_path),
         "out_arkhal": str(out_arkhal),
         "arkhal_bytes": len(blob),
@@ -234,7 +236,6 @@ def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write
         "ffn_dim": ffn_dim,
         "readout_npz": str(readout_path) if write_readout else None,
     }
-    return summary
 
 
 def main() -> None:

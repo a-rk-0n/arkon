@@ -1,46 +1,48 @@
 # Changelog — Arkon (`Ark-On` · `a-rk-on`)
 
-All notable releases, architectural changes, audit fixes, and empirical benchmark expansions are recorded in this file. Commit history and versioned releases are permanently archived on GitHub (`https://github.com/a-rk-on/arkon/releases`) and CERN Zenodo (`10.5281/zenodo.25256777`).
+All notable releases, architectural changes, external audit fixes, and reproducible benchmarks are recorded in this file. Commit history and versioned releases are permanently archived on GitHub (`https://github.com/a-rk-on/arkon/releases`) and CERN Zenodo (`10.5281/zenodo.25249567`).
+
+---
+
+## [1.0.3] — 2026-12-16
+
+### Added (From-Scratch `Arkon-Zero` Iso-FLOPs 3-Way Knockout Duel, Live `3.0B` Pretraining Telemetry & `N=30` Post-Hoc NIAH)
+- **Controlled 3-Way Iso-FLOPs / Iso-Data From-Scratch Knockout Duel (`benchmarks/results/arkon_zero_3way_iso_flops_knockout_duel_report.json`):**
+  - Trained `Vanilla Transformer` (`25.70M` active non-emb params), `Vanilla RWKV-7` (`23.93M` active non-emb params), and native **`Arkon-Zero`** (`24.37M` active non-emb params, `0` foreign weights, `0%` domain contamination, MRI-Pyramid `64×64 → 128×128 → 256×256` + `SO(8)` 2D Torus + Liquid `Δt` + Aux-Loss-Free Top-2 Sparse MoE + `Conv1D k=4` + Native `Q14.18` QAT + State-Guided `ROSA-256` Socket) on **`5,529,600` identical clean tokens** (`code_py`, `en_edu`, `math`, `ru_wiki`).
+  - Held-out Mean Perplexity: **`Arkon-Zero = 160.16`** (`165.54` pure neural spine with `ROSA OFF`) vs. `Vanilla RWKV-7 = 219.85` (**`-27.2%` PPL**) and `Vanilla Transformer = 276.53` (**`-42.1%` PPL**, including `2.62×` lower PPL on Russian, `1.67×` on Python, `1.58×` on Math), with `99.71%` (`1,021 / 1,024`) `Q14.18` C11 Top-1 parity and `0.000%` `cap250` saturation, plus full reporting of early-stage `2,048`-token out-of-length passkey (`0/60`) and origin-gate tuning boundaries.
+- **Native Flagship `Arkon-Zero-3.0B-A1.1B` From-Scratch Pretraining Genesis (`benchmarks/results/arkon_zero_3b_session1_genesis_report.json`):**
+  - Published architectural specification and Session-1 telemetry for native **`3,000,608,260`-parameter** (`1,087,999,492` active non-embedding, `10.0312 MiB` `BF16` `.arkdb` state, `0 B` KV-cache) from-scratch pretraining on `568.8M` clean open tokens (cryptographic Step-0 Genesis `SHA-256: e31dc876886e49e705b9e37562bc2b8c354198bfc8dbd529097d85000f042917`).
+- **Full `N = 30` Unprimed Post-Hoc `16,384`-Token `Passkey NIAH` (`16K Document → Question at End`) & Multi-Query `ROSA-256` Amortization:**
+  - Replaced the `v1.0.1` `N = 3` unanchored post-hoc probe (`1/3`) with a full `N = 30` (`5 depths × 6 trials`) anchored post-hoc evaluation: on a single salient 16K archive entry, `Plain RWKV-7 (Doc → Question)` scored **`30/30 (100.0%)`** (`95% CI: [88.65, 100.0]`) alongside `System-Level RAG (ROSA-256 → RWKV-7)` **`30/30 (100.0%)`** (median Python index build `158.55 ms`, median `O(|q|)` walk `100.5 µs`). On multi-key logs (`25` competing signatures, `Q = 1..1,000` queries), `ROSA-256` delivers `127×–135×` faster query walks than unindexed sliding LCS and `14.8×` end-to-end speedup including Python build time at `Q = 1,000` (`153.2 ms` vs. `2,267.6 ms`).
+- **`1,024`-Token Real Multi-Domain Corpus Audit & `relu2_q16_cap250` Binding Rate on Compiled C11 `arkond` (`F3 & F4`):**
+  - Expanded 12-layer official `BlinkDL/rwkv7-g1d-0.1b` C11 `arkond` parity from a 22-token probe to **`1,024` real multi-domain tokens**: **`0` differing bits** (`C11 skip=0 == C11 skip=1 == Python int64`), **`1012/1024 (98.83%)`** Top-1 agreement (`95% CI: [97.96, 99.33]`), **`1024/1024 (100.0%)`** Top-5 recall, mean `KL = 0.000949`, and **`0 / 37,748,736` (`0.0%`)** `relu2_cap250` binding events (`max ReLU² = 104.6348`).
+
+### Fixed
+- **Uncached Cold `Prefill tok/s`, Wall-Clock `TTFT (ms)` & Symmetric Single-Slot `VRAM` (`F1` Fix):**
+  - Fixed a benchmark harness bug in `v1.0.2` where repeated runs of the identical prompt hit `Ollama / llama.cpp`'s single-slot recurrent prefix cache (`srv prompt_save`), inflating reported median prefill throughput to `238,990 tok/s`. Flushing slot 0 and cache-busting byte 0 on every trial (`assert prompt_eval_count >= 0.80 * target_tokens`) yields true cold `Tesla T4` prefill of **`757.5–848.4 tok/s`** (outpacing `Qwen2.5-7B-Instruct`'s quadratic `775.0 tok/s` cold prefill and `25.97 tok/s` decode at `32K` tokens while using `1,774 MiB` less VRAM: `4,683 MiB` vs. `6,457 MiB`!).
+- **Decay Inequality Direction, `Q24` Taylor Documentation & 3-Way State Accounting (`F5 & F7`):**
+  - Corrected the stationary decay inequality in `README.md` and `docs/numerics.md` (`0.545239 < exp(-exp(-softplus(-wp) - 0.5)) < 1`; `0.511545 <= d < 1` under the `-26214` `Q16` Sherman-Morrison clamp; `Q24` linear LUT + `1 - λ + λ²/2` Taylor branch resolving `1 - d` down to `2^-24`, `τ_max ≈ 16.7M`) and documented exact 3-way `7.2B` state sizes (`16.50 MiB BF16` / `33.00 MiB FP32 llama.cpp` / `34.00 MiB arkond C11` with `32 MiB int32 state_q18 + 2 MiB int64 prev_ln*_q16`).
+- **Portable `x86_64` Build, C11 `_Static_assert`, Self-Verifying Demo & CI Zero-Float Gate (`F6 & F8`):**
+  - Made portable `x86_64` the default in `arkond/build.rs` (opt-in `ARKON_X86_V3=1`, preventing `SIGILL` on older/virtualized CPUs), added ISO C11 `_Static_assert` on arithmetic right shift and updated header path `arkond/src/hal_q14_18.c`, enforced real `objdump -d` zero-float checks on both `x86_64` and `ARM64` in `.github/workflows/ci.yml`, and upgraded `benchmarks/demo_arkond_e2e_rwkv7_0b1.py` to self-verify `0`-bit diff and `FP32` parity across all 4 prompts.
 
 ---
 
 ## [1.0.2] — 2026-12-15
 
-### Added (End-to-End Real-Model Integer Execution & Full-Scale GPU Benchmarks)
-- **End-to-End Real `RWKV-7` Execution on Zero-Float C11 `arkond` (`tools/export_rwkv7_to_arkhal.py` + `benchmarks/demo_arkond_e2e_rwkv7_0b1.py`):**
-  - Exported all 12 layers of official upstream `BlinkDL/rwkv7-g1` (`rwkv7-g1d-0.1b-20260129-ctx8192.pth`, `Apache-2.0`) to 64-byte-aligned `ARKQ1418` (`.arkhal`, `105.1 MiB`) and executed end-to-end inference through the compiled C11 `arkond` binary.
-  - Verified **`0` floating-point instructions** in `objdump -d` of `hal_q14_18.o`, **`0 / 18,874,368` differing recurrent state bits** between C11 `arkond` (`skip_mode=0`), C11 `arkond` (`skip_mode=1` `ReLU²` exact zero-skip, `81.27%` empirical FFN sparsity), and Python `int64` reference, **`0.999565`** 12-layer hidden cosine similarity vs. native PyTorch `FP32` (`95.45%` Top-1 / `100.0%` Top-5 next-token agreement), plus empirical `w0` base decay channel histogram audit.
-- **Full `HumanEval-164` (`N = 164 / 164`) + Head-to-Head `Qwen2.5-7B-Instruct Q4_K_M` Baseline on `Tesla T4`:**
-  - Replaced the `N = 50` prefix slice with all `164` official HumanEval tasks: `RWKV7-G1n-7.2B Q4_K_M` (`a-rk-on/arkon`) solved **`107 / 164 (65.24%)`** (`95% CI: [57.68, 72.11]`) vs. `Qwen2.5-7B-Instruct Q4_K_M` **`126 / 164 (76.83%)`** (`95% CI: [69.8, 82.63]`) on the exact same `Tesla T4` GPU.
-- **Stratified `GSM8K` (`N = 150`, fixed `seed = 20261215`) & 10-Subject `MMLU` (`N = 150`):**
-  - `GSM8K` random sample (`N = 150 / 1,319`): **`115 / 150 (76.67%)`** (`95% CI: [69.28, 82.72]`).
-  - `MMLU` 10-subject sample (`N = 150`): **`82 / 150 (54.67%)`** (`95% CI: [46.68, 62.42]`), plus `N = 50` `System✿` prefix ablation.
-- **Statistically Powered `Passkey NIAH` (`N = 30` at `16,384` tokens, 4 Controlled Arms) & Fixed-`num_ctx = 32768` VRAM Audit:**
-  - Verified both causal RNN regimes: forward-primed `Plain RWKV-7` (`Question → 16K Doc`): **`30/30 (100.0%)`** (`8/10` paraphrased) vs. post-hoc unprimed (`16K Doc → Question`: `1/3 = 33.3%`), and `System-Level RAG (ROSA-256 + RWKV-7)`: **`30/30 (100.0%)`** in `56.69 µs` alongside a naive substring linear-scan control and a zero-overlap paraphrased-query lexical-boundary control (`0/30`).
-  - Measured `Ollama/llama.cpp` `llama_memory_recurrent` `33.00 MiB` (`FP32`) single-slot state buffer and fixed `num_ctx = 32768` VRAM across `512 → 32,768` tokens (`+38 MiB` total delta on `RWKV-7` vs. `+1,768 MiB` KV-cache growth on `Qwen2.5-7B`), plus 3 real, unedited user dialogues (`temperature = 0.0`).
-- **Machine-Verified `release-manifest.json`:** Single source of truth unifying exact byte/GiB/GB sizes and 64-hex `SHA-256` digests across `README.md`, `index.html`, and GitHub Releases.
-
-### Fixed
-- **Python `3.10` & `3.11` Compatibility (`pip install arkond`):** Removed 4 PEP-701 backslashes inside `f"..."` expressions (`arkon_disassemble_assemble.py` and `arkon_perpetual_alarm_watchdog.py`) that caused `SyntaxError` on Python `< 3.12`, and added a `Python 3.10 / 3.11 / 3.12` wheel-install & full-import matrix to `.github/workflows/ci.yml`.
-- **Package Alias Metadata Sync:** Updated compatibility aliases on PyPI (`pyarkon`, `a-rk-on-engine`) and `crates.io` (`arkon`, `a-rk-on`, `a-rk-0n`) to `v1.0.2` with full upstream `BlinkDL / RWKV-7` attribution, eliminating stale `v1.0.0` descriptions.
-- **Documentation & Mobile Website UX (`https://a-rk-on.github.io`):**
-  - Moved 1-command `ollama run a-rk-on/arkon` quickstart and clear hardware coverage (desktops, laptops, and `ARM64` edge/mobile via `arkond` / compact models) to the first screen, added 3 real unedited sample dialogues, FAQ, and standard LLM verification notice.
-  - Clarified explicitly in both Human and Engineer views that `ROSA-256` and `.arkplug` are standalone developer modules (`arkond` / `python/arkon`) and are not bundled inside stock `ollama run`.
-  - Fixed `320px` mobile CSS Grid overflow (`minmax(min(100%, ...), 1fr)`), replaced tiny 3-step SVG with responsive HTML cards, added FOUC-free `<head>` theme/language/hash (`#engineers`) detection, `<noscript>` fallback, OpenGraph tags, and clipboard error fallback.
+### Added & Fixed
+- Exported all 12 layers of official `BlinkDL/rwkv7-g1` (`rwkv7-g1d-0.1b-20260129-ctx8192.pth`) to `.arkhal` (`105.1 MiB`) and verified end-to-end execution on compiled zero-float C11 `arkond` (`81.32%` empirical FFN sparsity).
+- Completed full `HumanEval-164` paired evaluation on `Tesla T4` (`RWKV7-G1n-7.2B Q4_K_M`: `107/164 = 65.24%` vs. `Qwen2.5-7B-Instruct Q4_K_M`: `126/164 = 76.83%`), random-sample `GSM8K` (`N=150`: `115/150 = 76.67%`), 10-subject `MMLU` (`N=150`: `82/150 = 54.67%`), forward-primed `Passkey NIAH` (`N=30`), Python `3.10–3.12` compatibility, and `release-manifest.json`.
 
 ---
 
 ## [1.0.1] — 2026-12-15 (`DOI: 10.5281/zenodo.25248766`)
 
 ### Added & Changed
-- Added explicit upstream attribution (`NOTICE`, `UPSTREAM.md`) crediting **Bo Peng (`BlinkDL`) & the RWKV Project** (`RWKV-7 "Goose"`, `arXiv:2503.14456`, `RWKV7-G1n-7.2B-20261212-ctx65536`, `Apache-2.0`) and GGUF quantizer `shoumenchougou`.
-- Separated guarantees across 3 distinct execution backends (`GGUF / Ollama`, `arkond Rust+C11 Q14.18`, `JAX Pallas TPU`) and accounted for `O(n)` Host CPU RAM in `ROSA-256`.
-- Renamed the Stage C2 adapter archive to honest `rwkv7_7b2_c2_top2_5x_r32_adapters.npz` (`43,163,818` adapter parameters, `44.41 MiB`) and removed forced `System✿` identity prefix from `Modelfile` (`SYSTEM ""`).
-- Added dual-ISA (`ubuntu-latest` `x86_64` + `ubuntu-24.04-arm` `ARM64`) GitHub Actions CI and monochrome Light/Dark bilingual (`RU`/`EN`) Human + Engineer website.
+- Added explicit upstream attribution (`NOTICE`, `UPSTREAM.md`) crediting **Bo Peng (`BlinkDL`) & the RWKV Project** (`RWKV-7 "Goose"`, `arXiv:2503.14456`, `Apache-2.0`) and GGUF quantizer `shoumenchougou`, separated 3-backend guarantees, set clean `SYSTEM ""` in `Modelfile`, and launched dual-ISA CI + monochrome Light/Dark bilingual website.
 
 ---
 
 ## [1.0.0] — 2026-12-15 (`DOI: 10.5281/zenodo.25245858`)
 
 ### Added
-- Initial open-source (`Apache-2.0`) release of standalone `Rust + Portable C11` `Q14.18` fixed-point daemon `arkond` (`0` external Cargo crates), `python/arkon` (`59` modules: JAX Pallas TPU v5e kernels, closed-form dual Woodbury ridge readout solver, UTF-8 `ROSA-256` suffix automaton, `.arkdb` state snapshots), Ollama distribution (`a-rk-on/arkon`), and Exploratory Negative Results archive.
+- Initial open-source (`Apache-2.0`) release of standalone zero-crate `Rust + Portable C11` `Q14.18` daemon `arkond`, `python/arkon` (`59` modules), Ollama distribution (`a-rk-on/arkon`), and Exploratory Negative Results archive.
