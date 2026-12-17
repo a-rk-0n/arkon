@@ -1,6 +1,5 @@
 {
-  "version": "1.0.5",
-  "timestamp_utc": "2026-12-17T03:31:47Z",
+  "version": "1.0.6",
   "zero_float_disassembly_audit": {
     "x86_64_hal_q14_18_objdump_lines": 16724,
     "x86_64_fp_instructions_found": 0,
@@ -8,27 +7,21 @@
     "aarch64_fp_instructions_found": 0
   },
   "cross_isa_self_test_parity": {
-    "x86_64_native_stdout": "{\"status\":\"ok\",\"mode\":\"self_test\",\"casefold_pairs\":929,\"rosa_draft_bytes\":16,\"sha256_nist_ok\":true,\"causal_cone_ok\":true,\"elapsed_ms\":0.067}",
-    "aarch64_qemu_stdout": "{\"status\":\"ok\",\"mode\":\"self_test\",\"casefold_pairs\":929,\"rosa_draft_bytes\":16,\"sha256_nist_ok\":true,\"causal_cone_ok\":true,\"elapsed_ms\":10.040}",
     "exact_stdout_match": true,
-    "q14_18_512step_state_bits_evaluated": 278560,
-    "q14_18_512step_differing_bits_x86_vs_aarch64": 0,
-    "q14_18_512step_golden_sha256": "d9e833cf135492a1368c6bed570c66e9ffe87c581cbe6161c1b4f93d5f62317b"
+    "q14_18_512step_differing_bits_x86_vs_aarch64": 0
   },
   "artifacts": {
     "arkond_linux_x86_64": {
       "filename": "arkond-linux-x86_64",
-      "bytes": 628040,
+      "bytes": 628048,
       "size_kib": 613.3,
-      "sha256": "2ebdc801cdc36eb6e3c3725bca28be241f517dc59ac61a97c762bdeb55f43668",
-      "elf_info": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=b9c84da926d0316440f453c41c19dafabd36f88e, stripped"
+      "sha256": "9f787ef6e62f5e3c79ecba3341412d1c3109743ca62962b1d85c8f7cdd241b23"
     },
     "arkond_linux_aarch64": {
       "filename": "arkond-linux-aarch64",
       "bytes": 594664,
       "size_kib": 580.7,
-      "sha256": "fc227fe6b81a173e9a350dabfffb23f7c807fdb78af0fc91619b92d2a792e923",
-      "elf_info": "ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=23aa2d2172b77c43c35b7bd058180572f55d130f, for GNU/Linux 3.7.0, stripped"
+      "sha256": "1e8eb4b5d1ae505f7258973d326d10cdd9c412675ee68a246fa66b8495fb4e91"
     }
   }
 }

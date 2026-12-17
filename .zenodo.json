@@ -1,8 +1,8 @@
 {
-  "title": "Arkon & OMRI (Open LLM MRI) v1.0.5: Dual-ISA Zero-Float C11 arkond (x86_64 & ARM64), Permanent Arkon-Zero Duel Weights Archive, and Two Peer-Reviewed Mechanistic MRI Papers (OMRI & OMRI-KV)",
+  "title": "Arkon & OMRI (Open LLM MRI) v1.0.6: Modular Single-Session 2-in-1 Layer & Live KV-Cache MRI Suite, Zero-Cost RoPE/KIVI Repairs, Conformal Pareto Allocator, Offline HTML/SVG Atlas, and Dual-ISA Zero-Float C11 arkond",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "publication_date": "2026-12-17",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Unified v1.0.5 release of Arkon (Ark-On / a-rk-on) and OMRI (Open LLM MRI): (1) Dual-ISA pre-compiled zero-float Rust + ISO C11 Q14.18 recurrent binaries (arkond-linux-x86_64 and arkond-linux-aarch64, 0 floating-point instructions in objdump -d on both ISAs, 0 differing state bits across x86_64 and ARM64); (2) Permanent CERN Zenodo archival of the 285.06 MiB from-scratch Arkon-Zero 3-Way Iso-FLOPs Knockout Duel checkpoint (SHA-256: 6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c) and validation shard (SHA-256: cdc0fbcfd2384763939fbab7d226c27818166d738c152ee1937886a1938dcb1f); (3) Frozen OMRI (tools/universal_layer_mri.py), OMRI-KV (tools/omri_kv_cache_scanner.py), and Unified 2-in-1 (tools/omri_unified_scanner.py) mechanistic scanners alongside two multi-round Consilium-audited scientific papers (PDF, LaTeX, Markdown & cleanroom JSON datasets): OMRI Levels 1-5 (10 models + 72-run factorization, 9.61/10) and OMRI-KV Levels KV-0..KV-3 (8 models + C0 + 3,840 zero-leakage paired McNemar passkey evaluations, 9.69/10)."
+  "description": "Unified v1.0.6 release of Arkon (Ark-On / a-rk-on) and OMRI (Open LLM MRI): (1) Complete 22-module OMRI v1.0.6 Python suite closing 43/43 11-LLM Consilium code findings (single-load ModelSession across Layer + KV MRI, native nf4_fp16 BitsAndBytesConfig, universal transformers 5.x DynamicCache/StaticCache/SlidingWindow/Hybrid Mamba-2/MLA CacheAdapter & zero-drift VerifiedSnapshot, --emit-kivi-config zero-cost b_K & pair-gamma repairs, --rate-distortion Lagrangian Pareto allocator + --verify-slim-recipe Split-Conformal & Clopper-Pearson verifier, --task-kernel non-ceiling K_task(Delta|q), determinant-exact RWKV-7 DPLR secular test, Diff v2 lobotomy detector, and zero-CDN offline HTML5/SVG Atlas) verified across 5 architectures on Tesla T4 GPU; (2) Dual-ISA zero-float Rust + ISO C11 Q14.18 binaries (arkond-linux-x86_64 & arkond-linux-aarch64); (3) Byte-exact v1.0.5 paper reproduction scripts (tools/repro_v1_0_5/) and two self-deposited CERN Zenodo preprints (10.5281/zenodo.25321036 and 10.5281/zenodo.25321394)."
 }

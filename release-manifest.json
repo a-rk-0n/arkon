@@ -1,6 +1,6 @@
 {
   "project": "Arkon (Ark-On / a-rk-on)",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "release_date": "2026-12-17",
   "license": "Apache-2.0",
   "zenodo_doi": "10.5281/zenodo.25320869",
@@ -53,9 +53,9 @@
     },
     "arkond_linux_x86_64": {
       "filename": "arkond-linux-x86_64",
-      "bytes": 628040,
+      "bytes": 628048,
       "size_kib": 613.3,
-      "sha256": "2ebdc801cdc36eb6e3c3725bca28be241f517dc59ac61a97c762bdeb55f43668"
+      "sha256": "9f787ef6e62f5e3c79ecba3341412d1c3109743ca62962b1d85c8f7cdd241b23"
     },
     "aux_modules_tar_gz": {
       "filename": "arkon_aux_modules_v1_0_1.tar.gz",
@@ -102,7 +102,7 @@
       "filename": "arkond-linux-aarch64",
       "bytes": 594664,
       "size_kib": 580.7,
-      "sha256": "fc227fe6b81a173e9a350dabfffb23f7c807fdb78af0fc91619b92d2a792e923",
+      "sha256": "1e8eb4b5d1ae505f7258973d326d10cdd9c412675ee68a246fa66b8495fb4e91",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/arkond-linux-aarch64"
     },
     "omri_paper1_pdf": {
@@ -154,54 +154,6 @@
     "aarch64_fp_instructions_found": 0,
     "cross_isa_exact_self_test_match": true
   },
-  "omri_open_llm_mri_suite_v1_0_5": {
-    "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
-    "version": "1.0.5",
-    "license": "Apache-2.0",
-    "pypi_packages": [
-      "omri==1.0.5",
-      "open-llm-mri==1.0.5"
-    ],
-    "crates_io_packages": [
-      "omri==1.0.5",
-      "open-llm-mri==1.0.5"
-    ],
-    "repositories": {
-      "github_omri": "https://github.com/a-rk-on/omri",
-      "github_open_llm_mri": "https://github.com/a-rk-on/open-llm-mri",
-      "gitlab_omri": "https://gitlab.com/a-rk-on/omri",
-      "huggingface_omri": "https://huggingface.co/a-rk-on/omri"
-    },
-    "zenodo_omri_software_doi": "10.5281/zenodo.25320885",
-    "frozen_scanners": {
-      "tools/universal_layer_mri.py": "65735ca95d5be4e20a78cc6fafd206ce9446144f5f2d0bd9f9f0cd52c71a4daa",
-      "tools/omri_kv_cache_scanner.py": "a1dc66c90919f6d79be90c6b0a226c122c56f2e15866e7ef41d4125740695736",
-      "tools/omri_unified_scanner.py": "cb74da1b205863b6e395ca4d0a4e62307712dc2e5029a7f7ea5811e0cefab4f4"
-    },
-    "peer_reviewed_canonical_papers": {
-      "paper_1_omri_layer_mri": {
-        "path": "docs/16_Arkon_v1_0_6_Universal_Neural_MRI_Paper.md",
-        "latex": "paper/arkon_v1_0_6_universal_neural_mri.tex",
-        "pdf": "paper/OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf",
-        "zenodo_preprint_doi": "10.5281/zenodo.25321036",
-        "consilium_rounds": 4,
-        "final_mean_score": "9.61 / 10 (Freeze Ready)",
-        "models_audited": 10,
-        "ablation_runs_a0_to_a6": 72
-      },
-      "paper_2_omri_kv_live_cache_tomography": {
-        "path": "docs/18_OMRI_KV_Live_Cache_Tomography_Paper.md",
-        "latex": "paper/omri_kv_live_cache_tomography.tex",
-        "pdf": "paper/OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf",
-        "zenodo_preprint_doi": "10.5281/zenodo.25321394",
-        "consilium_rounds": 4,
-        "final_mean_score": "9.69 / 10 (Freeze Ready)",
-        "models_audited": 8,
-        "zero_leakage_paired_policy_trial_cells": 3840,
-        "zero_leakage_total_passkey_forward_evaluations": 5376
-      }
-    }
-  },
   "credits_and_cost": {
     "ideas_task_formulation_project_direction": {
       "author": "Mike Mantush",
@@ -241,7 +193,7 @@
       "first_message": "2026-11-23 15:39",
       "first_public_release_v1_0_0": "2026-12-15",
       "elapsed_to_v1_0_0": "22 calendar days (~528 hours)",
-      "release_v1_0_5": "2026-12-17 UTC"
+      "release_v1_0_6": "2026-12-17 UTC"
     },
     "hardware_and_cloud": {
       "local_laptop": "TCL B220G (Qualcomm Snapdragon 7c, 8-core Kryo 468 ARM64 [7c series] / 4 GB RAM / 128 GB SSD)",
@@ -249,11 +201,93 @@
     },
     "total_cost_usd": {
       "total": 350,
-      "breakdown": "100% ($350) spent solely on AI Pro and AI Ultra subscriptions purchased to accelerate engineering iteration and release (everything could also be built on free models at slower turnaround)",
+      "breakdown": "100% ($350) spent solely on AI Pro and AI Ultra subscriptions purchased during the final stage of the project to accelerate final engineering polishing and release (everything could also be built on free models at slower turnaround)",
       "dedicated_servers_usd": 0,
       "paid_hosting_or_ads_usd": 0,
       "external_investment_usd": 0,
       "funding_source": "100% self-funded"
+    }
+  },
+  "zenodo_doi_registry": {
+    "arkon_concept_doi": "10.5281/zenodo.25245857",
+    "arkon_v1_0_5_version_doi": "10.5281/zenodo.25320869",
+    "arkon_current_version_doi": "10.5281/zenodo.25320869",
+    "omri_concept_doi": "10.5281/zenodo.25320884",
+    "omri_v1_0_5_version_doi": "10.5281/zenodo.25320885",
+    "omri_current_version_doi": "10.5281/zenodo.25320885",
+    "paper_1_omri_preprint_doi": "10.5281/zenodo.25321036",
+    "paper_2_omri_kv_preprint_doi": "10.5281/zenodo.25321394",
+    "publication_status_disclosure": "Self-deposited scientific preprints on CERN Zenodo (4-round adversarial audit by an 11-LLM Consilium; not peer-reviewed by an academic journal or conference)."
+  },
+  "omri_open_llm_mri_suite_v1_0_6": {
+    "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
+    "version": "1.0.6",
+    "license": "Apache-2.0",
+    "pypi_packages": [
+      "omri==1.0.6",
+      "open-llm-mri==1.0.6"
+    ],
+    "crates_io_packages": [
+      "omri==1.0.6",
+      "open-llm-mri==1.0.6"
+    ],
+    "repositories": {
+      "github_omri": "https://github.com/a-rk-on/omri",
+      "github_open_llm_mri": "https://github.com/a-rk-on/open-llm-mri",
+      "gitlab_omri": "https://gitlab.com/a-rk-on/omri",
+      "huggingface_omri": "https://huggingface.co/a-rk-on/omri"
+    },
+    "zenodo_omri_software_doi": "10.5281/zenodo.25320885",
+    "frozen_scanners": {
+      "tools/universal_layer_mri.py": "65735ca95d5be4e20a78cc6fafd206ce9446144f5f2d0bd9f9f0cd52c71a4daa",
+      "tools/omri_kv_cache_scanner.py": "a1dc66c90919f6d79be90c6b0a226c122c56f2e15866e7ef41d4125740695736",
+      "tools/omri_unified_scanner.py": "cb74da1b205863b6e395ca4d0a4e62307712dc2e5029a7f7ea5811e0cefab4f4"
+    },
+    "zenodo_omri_concept_doi": "10.5281/zenodo.25320884",
+    "pinned_v1_0_5_paper_repro_scanners": {
+      "tools/repro_v1_0_5/universal_layer_mri.py": "65735ca95d5be4e20a78cc6fafd206ce9446144f5f2d0bd9f9f0cd52c71a4daa",
+      "tools/repro_v1_0_5/omri_kv_cache_scanner.py": "a1dc66c90919f6d79be90c6b0a226c122c56f2e15866e7ef41d4125740695736",
+      "tools/repro_v1_0_5/omri_unified_scanner.py": "cb74da1b205863b6e395ca4d0a4e62307712dc2e5029a7f7ea5811e0cefab4f4"
+    },
+    "self_deposited_consilium_audited_preprints": {
+      "paper_1_omri_layer_mri": {
+        "path": "docs/16_Arkon_v1_0_6_Universal_Neural_MRI_Paper.md",
+        "latex": "paper/arkon_v1_0_6_universal_neural_mri.tex",
+        "pdf": "paper/OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf",
+        "zenodo_preprint_doi": "10.5281/zenodo.25321036",
+        "consilium_rounds": 4,
+        "final_mean_score": "9.61 / 10 (Freeze Ready)",
+        "models_audited": 10,
+        "ablation_runs_a0_to_a6": 72,
+        "publication_status": "Self-deposited CERN Zenodo preprint (4-round 11-LLM Consilium audit; not journal/conference peer-reviewed)",
+        "versionless_alias": "docs/OMRI_Paper1_Layer_MRI.md"
+      },
+      "paper_2_omri_kv_live_cache_tomography": {
+        "path": "docs/18_OMRI_KV_Live_Cache_Tomography_Paper.md",
+        "latex": "paper/omri_kv_live_cache_tomography.tex",
+        "pdf": "paper/OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf",
+        "zenodo_preprint_doi": "10.5281/zenodo.25321394",
+        "consilium_rounds": 4,
+        "final_mean_score": "9.69 / 10 (Freeze Ready)",
+        "models_audited": 8,
+        "zero_leakage_paired_policy_trial_cells": 3840,
+        "zero_leakage_total_passkey_forward_evaluations": 5376,
+        "publication_status": "Self-deposited CERN Zenodo preprint (4-round 11-LLM Consilium audit; not journal/conference peer-reviewed)",
+        "versionless_alias": "docs/OMRI_KV_Paper2_Live_Cache_MRI.md"
+      }
+    },
+    "v1_0_6_t4_gpu_verification_summary": {
+      "status": "ALL_V106_T4_VERIFICATIONS_PASSED",
+      "gpu_name": "Tesla T4",
+      "binary_ci_gates_all_passed": true,
+      "verified_capabilities": [
+        "Single-load ModelSession (FP16 + NF4 BitsAndBytesConfig without Stage-2 float16 reset)",
+        "Universal CacheAdapter & VerifiedSnapshot (DynamicCache, StaticCache, SlidingWindow, ModuleList, transformers 5.x Hybrid Mamba-2, DeepSeek MLA)",
+        "Zero-cost deployable RoPE/KIVI repairs (--emit-kivi-config: rank-d b_K table & outlier-companded pair-gamma query fold)",
+        "Lagrangian Rate-Distortion Pareto KV allocator (--rate-distortion) + Split-Conformal & Clopper-Pearson verifier (--verify-slim-recipe)",
+        "Non-ceiling Task-Conditioned Memory Kernel K_task(Delta | q) (--task-kernel, r = +0.9173)",
+        "Determinant-exact RWKV-7 DPLR Secular test (S_t > 1 <=> det A_t < 0, 100.0% eigvals agreement) + Diff v2 + Offline HTML5/SVG Atlas"
+      ]
     }
   }
 }
