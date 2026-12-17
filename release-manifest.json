@@ -3,7 +3,7 @@
   "version": "1.0.5",
   "release_date": "2026-12-17",
   "license": "Apache-2.0",
-  "zenodo_doi": "10.5281/zenodo.25278207",
+  "zenodo_doi": "10.5281/zenodo.25320869",
   "upstream_foundation": {
     "architecture": "RWKV-7 ('Goose', WKV-7 DPLR recurrence)",
     "authors": "Bo Peng (BlinkDL) & the RWKV Project",
@@ -109,12 +109,14 @@
       "filename": "OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf",
       "bytes": 686516,
       "sha256": "5b66d43d3ae1be5fa36cf5087c529031370aecf40dc907e55a9ac8c5b356a679",
+      "zenodo_preprint_doi": "10.5281/zenodo.25321036",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf"
     },
     "omri_kv_paper2_pdf": {
       "filename": "OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf",
       "bytes": 1080845,
       "sha256": "68a71b46501ebdd3b66894b95691eab52612d93a848c25c3213569bda6f5f5f6",
+      "zenodo_preprint_doi": "10.5281/zenodo.25321394",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf"
     }
   },
@@ -170,7 +172,7 @@
       "gitlab_omri": "https://gitlab.com/a-rk-on/omri",
       "huggingface_omri": "https://huggingface.co/a-rk-on/omri"
     },
-    "zenodo_omri_software_doi": null,
+    "zenodo_omri_software_doi": "10.5281/zenodo.25320885",
     "frozen_scanners": {
       "tools/universal_layer_mri.py": "65735ca95d5be4e20a78cc6fafd206ce9446144f5f2d0bd9f9f0cd52c71a4daa",
       "tools/omri_kv_cache_scanner.py": "a1dc66c90919f6d79be90c6b0a226c122c56f2e15866e7ef41d4125740695736",
@@ -181,7 +183,7 @@
         "path": "docs/16_Arkon_v1_0_6_Universal_Neural_MRI_Paper.md",
         "latex": "paper/arkon_v1_0_6_universal_neural_mri.tex",
         "pdf": "paper/OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf",
-        "zenodo_preprint_doi": null,
+        "zenodo_preprint_doi": "10.5281/zenodo.25321036",
         "consilium_rounds": 4,
         "final_mean_score": "9.61 / 10 (Freeze Ready)",
         "models_audited": 10,
@@ -191,7 +193,7 @@
         "path": "docs/18_OMRI_KV_Live_Cache_Tomography_Paper.md",
         "latex": "paper/omri_kv_live_cache_tomography.tex",
         "pdf": "paper/OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf",
-        "zenodo_preprint_doi": null,
+        "zenodo_preprint_doi": "10.5281/zenodo.25321394",
         "consilium_rounds": 4,
         "final_mean_score": "9.69 / 10 (Freeze Ready)",
         "models_audited": 8,

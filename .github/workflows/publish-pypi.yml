@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   pypi-publish:
-    if: github.repository_owner == 'a-rk-on'
+    if: github.repository == 'a-rk-on/arkon'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,8 +20,12 @@ jobs:
           python-version: "3.12"
       - name: Configure package name (arkond) & build wheel/sdist
         run: |
+          rm -rf /tmp/pypi_dist
           python -m pip install --upgrade build
-          sed -i 's/^name = .*/name = "arkond"/' pyproject.toml
-          python -m build
+          python -c "import pathlib, re; p=pathlib.Path('pyproject.toml'); t=p.read_text('utf-8'); t=re.sub(r'^name\s*=.*', 'name = "arkond"', t, count=1, flags=re.M); p.write_text(t, 'utf-8')"
+          python -m build --outdir /tmp/pypi_dist
       - name: Publish to PyPI via Trusted Publisher OIDC
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: /tmp/pypi_dist
+          skip-existing: true
