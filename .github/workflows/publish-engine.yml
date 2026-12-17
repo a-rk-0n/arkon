@@ -20,7 +20,7 @@ jobs:
           python-version: "3.12"
       - name: Configure package name (a-rk-on-engine) & build wheel/sdist
         run: |
-          rm -rf /tmp/pypi_dist
+          rm -rf dist
           python -m pip install --upgrade build
           python - << 'PY'
           import pathlib, re
@@ -30,9 +30,8 @@ jobs:
           t = re.sub(r'^description\s*=.*', 'description = "Compatibility alias for arkond v1.0.5 (Arkon systems toolkit for RWKV-7 by BlinkDL and Arkon-Zero). Prefer: pip install arkond."', t, count=1, flags=re.M)
           p.write_text(t, "utf-8")
           PY
-          python -m build --outdir /tmp/pypi_dist
+          python -m build
       - name: Publish to PyPI via Trusted Publisher OIDC
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: /tmp/pypi_dist
           skip-existing: true
