@@ -237,7 +237,7 @@ ARKON_ADOPTED_MECHANISMS_REGISTRY: Tuple[ArkonMechanismSpec, ...] = (
             "на смартфонах Android и iPhone без перегрева батареи и даже на встраиваемых процессорах RISC-V."
         ),
         level2_engineer_ru=(
-            "Вся логика ОС (.arkdb + zstd, ветки < 1 | 2 >, кириллический DSL AST, радар SEP-2640, CRDT) изолирована в безопасном "
+            "Вся логика система (.arkdb + zstd, ветки < 1 | 2 >, кириллический DSL AST, радар SEP-2640, CRDT) изолирована в безопасном "
             "по памяти Rust-хосте с плоскими 64-byte aligned mmap-весами и общается с железом строго через 4 функции extern 'C': "
             "hal_load_base, hal_bind_adapter, hal_step, hal_state_op."
         ),

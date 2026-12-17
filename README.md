@@ -1,6 +1,11 @@
-# Arkon = `Ark-On` + `a-rk-on` (`v1.0.4`)
+# Arkon = `Ark-On` + `a-rk-on` (`v1.0.5`)
 
-> **`ARKON` — не `AI`, не `SI` и не `AGI`, а честная локальная статистическая рекуррентная система с фиксированной памятью (`Science(Honesty) = Result`).**  
+> **`Мы принимаем критику · Мы любим критику · Мы растём на критике`** (`Science(Honesty) = Result`)  
+> **`We welcome criticism · We love criticism · We grow through criticism`**  
+> **Website (`[ Arkon ]` | `[ OMRI (Open LLM MRI) ]`):** https://a-rk-on.github.io *(mirror: https://a-rk-0n.github.io · OMRI tab: https://a-rk-on.github.io/#omri)*
+
+
+> **`Мы принимаем критику · Мы любим критику · Мы растём на критике` (`Science(Honesty) = Result`) — честная локальная статистическая языковая система фиксированной памяти (`0 B/tok` KV-кэша, без сказок про `AI`, `SI` и `AGI`).**  
 > **`Arkon` (`Ark-On` / `A-RK-ON`) does not mislead users or tell fairy tales about `AI`, `SI`, or `AGI` that do not exist — we call things by their true mathematical names and document how the system works down to the very last bit.**
 
 [![CI (x86_64 + ARM64 · Zero-Float objdump · Python 3.10–3.12)](https://github.com/a-rk-on/arkon/actions/workflows/ci.yml/badge.svg)](https://github.com/a-rk-on/arkon/actions/workflows/ci.yml)
@@ -11,10 +16,10 @@
 
 > **Upstream Foundation (`RWKV-7`) & Native From-Scratch (`Arkon-Zero`) Provenance (`Apache-2.0`):**
 > 1. **Production `7.2B` Ollama Distribution (`RWKV-7` by Bo Peng / `BlinkDL`):** Our `ollama run a-rk-on/arkon` desktop package does **not** claim authorship of `RWKV-7`; it redistributes the unmodified `Q4_K_M` GGUF conversion from [`shoumenchougou/RWKV7-G1n-7.2B-GGUF`](https://huggingface.co/shoumenchougou/RWKV7-G1n-7.2B-GGUF) (`SHA-256: 3b69c8d284d8496b…3384`, `4.27 GiB / 4.58 GB`) of **`RWKV7-G1n-7.2B-20261212-ctx65536`** created by **Bo Peng ([`BlinkDL`](https://github.com/BlinkDL/RWKV-LM)) and the RWKV Project** ([arXiv:2503.14456](https://arxiv.org/abs/2503.14456) · [`BlinkDL/rwkv7-g1`](https://huggingface.co/BlinkDL/rwkv7-g1), `Apache-2.0`). Byte suffix lookup (`ROSA-256`) follows **BlinkDL's RWKV-8 `ROSA`** and Ukkonen / SAM-Decoding literature.
-> 2. **Arkon's Own Systems & Native From-Scratch Architectural Proof (`v1.0.4`):** Arkon contributes the zero-crate `Rust + Portable C11` `Q14.18` integer engine **`arkond`** (`0` FP instructions), `.pth → .arkhal` exporter, `ROSA-256` C/Rust/Python index, dual Woodbury `.arkplug` readout solver, `JAX Pallas TPU` kernels, **and** our controlled from-scratch **`Arkon-Zero` Iso-FLOPs 3-Way Knockout Duel** (`0` foreign weights: **`160.16`** held-out Mean PPL vs. `219.85` Vanilla RWKV-7 **`-27.2%`** and `276.53` Vanilla Transformer **`-42.1%`**) alongside ongoing **`Arkon-Zero-3.0B-A1.1B`** (`3,000,608,260` params) native cloud pretraining. See [`NOTICE`](NOTICE), [`UPSTREAM.md`](UPSTREAM.md), and [`CHANGELOG.md`](CHANGELOG.md).
+> 2. **Arkon's Own Systems & Native From-Scratch Architectural Proof (`v1.0.5`):** Arkon contributes the zero-crate `Rust + Portable C11` `Q14.18` integer engine **`arkond`** (`0` FP instructions), `.pth → .arkhal` exporter, `ROSA-256` C/Rust/Python index, dual Woodbury `.arkplug` readout solver, `JAX Pallas TPU` kernels, **and** our controlled from-scratch **`Arkon-Zero` Iso-FLOPs 3-Way Knockout Duel** (`0` foreign weights: **`160.16`** held-out Mean PPL vs. `219.85` Vanilla RWKV-7 **`-27.2%`** and `276.53` Vanilla Transformer **`-42.1%`**) alongside ongoing **`Arkon-Zero-3.0B-A1.1B`** (`3,000,608,260` params) native cloud pretraining. See [`NOTICE`](NOTICE), [`UPSTREAM.md`](UPSTREAM.md), and [`CHANGELOG.md`](CHANGELOG.md).
 
 - **Official Website (B&W Light/Dark · Human View + `#engineers` Technical Spec):** https://a-rk-on.github.io *(mirror: https://a-rk-0n.github.io · direct engineer link: https://a-rk-on.github.io/#engineers)*
-- **Source, Commit History & Releases (`v1.0.0 → v1.0.1 → v1.0.2 → v1.0.3 → v1.0.4`):** https://github.com/a-rk-on/arkon · [`CHANGELOG.md`](CHANGELOG.md) *(mirror: https://gitlab.com/a-rk-on/arkon)*
+- **Source, Commit History & Releases (`v1.0.0 → v1.0.1 → v1.0.2 → v1.0.3 → v1.0.4 → v1.0.5`):** https://github.com/a-rk-on/arkon · [`CHANGELOG.md`](CHANGELOG.md) *(mirror: https://gitlab.com/a-rk-on/arkon)*
 - **Weights & Adapters:** https://huggingface.co/a-rk-on/arkon · **1-Command Desktop Chat:** `ollama run a-rk-on/arkon`
 - **Zero-Float `Q14.18` Daemon (`Rust + C11`, `0` third-party Cargo crates):** `cargo install arkond` · **Python Toolkit (`3.10–3.12`):** `pip install arkond`
 - **Machine-Readable Manifest:** [`release-manifest.json`](release-manifest.json) · **Zenodo Archive DOI:** [10.5281/zenodo.25278207](https://doi.org/10.5281/zenodo.25278207) *(self-deposited software snapshot, not peer-reviewed)*
@@ -29,7 +34,21 @@
 - **`Ark-On` («Постоянный Ковчег» / Always-On Trainable Ark):** **`Ark`** — автономный **обучаемый** ковчег знаний на вашем собственном компьютере, ноутбуке или смартфоне. **`On`** — включён всегда, даже при отключённом интернете. Никаких утечек личных данных — ваши договоры, базы данных, исходный код, медицинские записи и личные заметки никогда не уходят на чужие серверы. Никаких ежемесячных подписок и банковских карт — всё абсолютно бесплатно. Никаких VPN и блокировок аккаунтов! Никаких серверов за $1 000 000 — работает практически на всём.
 - **`A-RK-ON` (простыми словами):** **`A`** — точная работа с текстом и байтами · **`RK`** — компактное рекуррентное ядро (`RWKV-7`) · **`ON`** — автономная работа и фиксированный размер состояния диалога (`16.50 MiB` при `FP16`).
 
-### 2. Быстрый запуск одной командой и честные требования к железу
+#### 1.3. `OMRI` (`Open LLM MRI`) & `OMRI-KV` (`v1.0.5` Companion Mechanistic Tomography Suite + 2 CERN-Registered Scientific Papers)
+
+In `v1.0.5`, we release **`OMRI` (`Open LLM MRI`, `pip install omri` / `cargo install omri`)** as a standalone vendor-neutral diagnostic suite alongside two multi-round Consilium-audited scientific papers and permanent CERN Zenodo archival of the `285.06 MiB` `Arkon-Zero` Iso-FLOPs Duel weights (`dist/zenodo_duel_archive/`, `SHA-256: 6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c`):
+
+1. **Paper #1 — `OMRI` (`Levels 1–5` Weight, Memory-Horizon & Causal Knockout MRI; `9.61 / 10 Freeze Ready` across 4 blind Consilium rounds):** [`docs/16_Arkon_v1_0_6_Universal_Neural_MRI_Paper.md`](docs/16_Arkon_v1_0_6_Universal_Neural_MRI_Paper.md) · PDF: [`paper/OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf`](paper/OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf) · LaTeX: [`paper/arkon_v1_0_6_universal_neural_mri.tex`](paper/arkon_v1_0_6_universal_neural_mri.tex) · Scanner: [`tools/universal_layer_mri.py`](tools/universal_layer_mri.py) (`SHA-256: 65735ca95d5be4e20a78cc6fafd206ce9446144f5f2d0bd9f9f0cd52c71a4daa`).
+   - Audits **10 open-weight checkpoints across 9 model families** (`Qwen2.5`, `Qwen3`, `Llama-3.2`, `Gemma-2`, `Mistral-7B SWA`, `Phi-4`, `IBM Granite-4 Hybrid`, `DeepSeek-V2-Lite MLA`, `Falcon-Mamba`, `BlinkDL RWKV-7 7.2B`) + **72-run (`12` configs × `6` seeds) `Arkon-Zero` causal factorization** proving `Causal Conv1D(k=4)` accounts for **`81.8%`** (`-0.2318` nats, $p_{\text{Holm}} < 10^{-4}$) of the `A4 → A5` neural gain while exact continuation-state ablation proves `RWKV-7` requires `16.00 MiB` WKV + `0.50 MiB` Token-Shift (`KL = 6.08` nats when Token-Shift is zeroed).
+2. **Paper #2 — `OMRI-KV` (`Levels KV-0..KV-3` Counterfactual Live `past_key_values` Tomography; `9.69 / 10 Freeze Ready` across 4 blind Consilium rounds):** [`docs/18_OMRI_KV_Live_Cache_Tomography_Paper.md`](docs/18_OMRI_KV_Live_Cache_Tomography_Paper.md) · PDF: [`paper/OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf`](paper/OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf) · LaTeX: [`paper/omri_kv_live_cache_tomography.tex`](paper/omri_kv_live_cache_tomography.tex) · Scanners: [`tools/omri_kv_cache_scanner.py`](tools/omri_kv_cache_scanner.py) & [`tools/omri_unified_scanner.py`](tools/omri_unified_scanner.py).
+   - Audits **8 open checkpoints up to `7.24B`** + untrained `C0 Step-0 Random-Init RoPE` + **`3,840` zero-leakage paired `n = 48` passkey evaluations**: proves within-model `Pre-RoPE` inverse rotation cuts standardized `Key` stable rank in half and drops centered `K-SVD(r=16)` `KL` by **`2.17×–5.81×`** below `V-SVD(r=16)`; closes the causal `KL` loop separating additive `k_proj.bias` (`−R_{θ,t} b_K` alone drops `Qwen2.5-3B` per-token `K-INT4` `KL` by **`587.0×`**) from multiplicative `k_norm` $\gamma$ (`Un-RoPE /γ` drops `Qwen3-1.7B` `KL` by **`68.2×`**, forward `γ:=1` by **`502.3×`**); refutes `<bos>`-only sink attribution across `8/8` models + `M1-NoBOS`; and proves `Query-Window SnapKV-132` beats `Pre-Query H2O-132` on `8/8` models ($p_{\text{H8}} \le 1.19\times 10^{-7}$) while `True Streaming KIVI` (`65.53%` net saved) matches `Full KV` ($p_{\text{H8}} = 1.000$).
+
+```bash
+pip install omri==1.0.5
+python -B tools/omri_unified_scanner.py --model Qwen/Qwen2.5-3B --dtype float16 --out unified_mri.json
+```
+
+## 2. Быстрый запуск одной командой и честные требования к железу
 ```bash
 # 1. Установите бесплатный Ollama с https://ollama.com (Windows, macOS, Linux)
 # 2. Выполните одну команду в терминале:
@@ -51,7 +70,7 @@ ollama run a-rk-on/arkon
 | :--- | :--- |
 | **Идея, архитектура видения и руководство** | **Mike Mantush** ([ORCID `0009-0004-8539-6661`](https://orcid.org/0009-0004-8539-6661)) |
 | **Инженерная реализация кода и стендов** | **`Gemini 4 Carbon`** *(в среде Google Antigravity)* + внешний трёхэтапный аудит Консилиума моделей; базовая открытая архитектура и веса `RWKV-7` — **Bo Peng (`BlinkDL`) & RWKV Project** (`Apache-2.0`) |
-| **Хронология проекта (от 1-го сообщения до 1-го релиза)** | Старт: **`23.11.2026` (`15:39`)** → Релиз `v1.0.0`: **`15.12.2026`** · Итог: **`22 календарных дня` (`~528 часов`)** *(обновление `v1.0.4` — `16.12.2026 UTC`)* |
+| **Хронология проекта (от 1-го сообщения до 1-го релиза)** | Старт: **`23.11.2026` (`15:39`)** → Релиз `v1.0.0`: **`15.12.2026`** · Итог: **`22 календарных дня` (`~528 часов`)** *(обновление `v1.0.5` — `2026-12-17 UTC`)* |
 | **На чём это сделано (локально + облако)** | Ноутбук **`TCL B220G`** (`Qualcomm Snapdragon 7c` 8-core Kryo 468 `ARM64` [линейка `7c`] / `4 GB RAM` / `128 GB SSD`, `< 4 GB` свободно на диске `C:`) + облачные среды **`Google Colab`** и **`Kaggle`** (`CPU`, `Tesla T4 GPU`, `TPU v5e`) |
 | **Полная стоимость проекта** | **`$350`** за всё время (**100% суммы ушло на подписки `AI Pro` и `AI Ultra`**; `$0` на аренду серверов, `$0` на хостинг/рекламу, `$0` внешних инвестиций) |
 
@@ -63,14 +82,14 @@ ollama run a-rk-on/arkon
 
 | Capability / Numerical Contract | `GGUF / Ollama` (`llama.cpp`) | `arkond` (`Rust + Portable C11 Q14.18`) | `python/arkon` (`JAX Pallas TPU, PyTorch & NumPy`) |
 | :--- | :--- | :--- | :--- |
-| **Full `7.2B` LLM text generation** | **Supported** (`Q4_K_M .gguf`, `4.27 GiB / 4.58 GB`) | **Supported (`v1.0.4`)** (loads `rwkv7_g1n_7b2_q1418.arkhal` `6.6 GiB` from HF via [`tools/run_arkond_chat.py`](tools/run_arkond_chat.py); does **not** load `.gguf`) | **Experimental** (`TPU v5e-1 / v5e-8` `RWKV-7` & native `Arkon-Zero-3.0B` engines included) |
+| **Full `7.2B` LLM text generation** | **Supported** (`Q4_K_M .gguf`, `4.27 GiB / 4.58 GB`) | **Supported (`v1.0.5`)** (loads `rwkv7_g1n_7b2_q1418.arkhal` `6.6 GiB` from HF via [`tools/run_arkond_chat.py`](tools/run_arkond_chat.py); does **not** load `.gguf`) | **Experimental** (`TPU v5e-1 / v5e-8` `RWKV-7` & native `Arkon-Zero-3.0B` engines included) |
 | **End-to-end real `RWKV-7` checkpoint execution** | **Yes** (`RWKV7-G1n-7.2B Q4_K_M` verified on `Tesla T4`) | **Verified on BOTH full 32-layer `RWKV7-G1n-7.2B`** (`96.88%` Top-1 / `100.0%` Top-5 vs `FP32`, `268.4M` state bits `0`-bit diff) **& 12-layer `0.1B`** (`105.1 MiB` `.arkhal`, `0` FP insns, `98.83%` Top-1 vs PyTorch `FP32`) | **Yes** (NumPy `int64` reference HAL & JAX/PyTorch runners) |
 | **Arithmetic, LUTs & Rounding (`F2, F5, F6`)** | Floating-point (`Q4_K_M → FP16/FP32`) | **Zero-float `int32 Q14.18` state** (`int64` accumulators, `Q24` 256-entry linearly interpolated 50-digit LUTs + `1 - λ + λ²/2` Taylor decay branch, ISO C11 `_Static_assert` on arithmetic shift, portable `x86_64` default) | Floating-point (`BF16 / FP32`) + exact `int64` NumPy simulator |
 | **Cross-ISA Bit-Exact `SHA-256`** | **No** (FP rounding drift across CPU/CUDA/Metal) | **CI Verified + `objdump -d` Gated** (**`Linux x86_64 == Linux ARM64`**, `0` FP opcodes enforced in CI) | **Yes** for NumPy `int64` HAL (`e152f7e001e341a8…`); **No** for XLA `BF16` |
 | **Exact `7.2B` Recurrent State (`8,650,752` scalars, `F7`)** | `16.50 MiB` logical `FP16` (`2 B/elem`); **`33.00 MiB`** allocated in `llama.cpp` (`S f32: 32.00 MiB + R f32: 1.00 MiB`) | **`34.00 MiB`** in C11 `ArkonLayerRuntime` (`32.00 MiB` `int32 state_q18` + `2.00 MiB` `int64 prev_ln{1,2}_q16`; `33.00 MiB` logical 4B/elem) | **`16.50 MiB`** (`BF16` `.arkdb`) / `33.00 MiB` (`FP32` accumulator) |
 | **Dual Woodbury Readout (`.arkplug`) & `ROSA-256`** | Standalone Python sidecar (`benchmarks/`) | **Supported** (`ARKHAL01` 64B `mmap` + UTF-8 `ROSA-256` SAM; binds `127.0.0.1`) | **Supported** (`Python 3.10–3.12` CI verified; see [`docs/woodbury.md`](docs/woodbury.md)) |
 
-### 1.1a. End-to-End 32-Layer Full `RWKV7-G1n-7.2B` (`7,199,932,416` Params) on Compiled Zero-Float C11 `arkond` (`v1.0.4`)
+### 1.1a. End-to-End 32-Layer Full `RWKV7-G1n-7.2B` (`7,199,932,416` Params) on Compiled Zero-Float C11 `arkond` (`v1.0.5`)
 
 In `v1.0.4`, `arkond` (`0` floating-point instructions in `objdump -d hal_q14_18.o`) executes **all 32 layers of official `BlinkDL/rwkv7-g1` `rwkv7-g1n-7.2b-20261212-ctx65536.pth`** (`L=32, D=4096, H=64, D_head=64, FFN=16384`) using layer-major 64-token windowing, 16-token tiled `INT8` `GEMM`, and 128B cache-line-aligned POSIX `pthread` column-striping (`< 75 MiB` active heap + state RAM; pre-exported [`rwkv7_g1n_7b2_q1418.arkhal`](https://huggingface.co/a-rk-on/arkon/blob/main/rwkv7_g1n_7b2_q1418.arkhal) `6.6 GiB`, `SHA-256: eb1b3c3602f7a9be1c0b746bbbc7202689c51bcd038455d0a7b335097610e144`):
 
@@ -154,7 +173,7 @@ To test whether Arkon's own architectural mechanisms outperform both a standard 
 
 $$M_{\text{core}}(n) = M_W + M_S + M_{\text{index}}(n), \qquad M_{\text{device}}(n, B, \text{num\_ctx}) = M_{W,\text{resident}} + B \cdot M_S + M_{\text{workspace}}(\text{num\_ctx}) + M_{\text{runtime}}$$
 
-| Engineering Axis | GQA Transformer (`Llama-3.1-8B` / `Qwen2.5-7B`) | Hybrid `SSM + Attention` (`Jamba` / `Zamba2`) | `RWKV-7 (7.2B)` + `Arkon` Toolkit (`v1.0.4`) |
+| Engineering Axis | GQA Transformer (`Llama-3.1-8B` / `Qwen2.5-7B`) | Hybrid `SSM + Attention` (`Jamba` / `Zamba2`) | `RWKV-7 (7.2B)` + `Arkon` Toolkit (`v1.0.5`) |
 | :--- | :--- | :--- | :--- |
 | **State / KV Payload `4K → 64K` (`BF16`, excl. weights)** | `Llama-3.1-8B` (`128 KiB/tok`): `512 MiB → 8.0 GiB`<br>`Qwen2.5-7B` (`56 KiB/tok`): `224 MiB → 3.5 GiB` | Linear `O(n)` KV growth on retained `Attention` layers + fixed SSM state | **`16.50 MiB → 16.50 MiB`** (`FP16/BF16`, `0 B` KV)<br>`33.00 MiB` (`llama.cpp FP32`) · `34.00 MiB` (`arkond C11`) |
 | **External Exact-Lookup Index `M_index(n)`** | Per-token KV retained within active window (supports post-hoc queries) | Handled by retained `Attention` KV layers | `0 B` without index (`30/30` primed & single-needle anchored post-hoc @ 16K; `1/3` unanchored free-form probe; finite `16.5 MiB` state capacity on multi-key repos); **`0 B` VRAM + `O(n_bytes)` CPU RAM** with `ROSA-256` (`100%` multi-key byte recall, `14.8×` end-to-end speedup @ `Q=1,000`) |
@@ -234,16 +253,16 @@ Environment: `Tesla T4` (Driver `580.82.07`, `Ollama 0.40.22 (llama.cpp CUDA)`),
 
 ---
 
-## 5. Pinned Reproducible Verification Commands & Cryptographic `SHA-256` Manifest (`v1.0.4`)
+## 5. Pinned Reproducible Verification Commands & Cryptographic `SHA-256` Manifest (`v1.0.5`)
 
 ```bash
 # 1. CPU-only (< 10 s, portable x86_64 & ARM64): Rust + C11 Q14.18 daemon & 3-way state / Woodbury checks
-cargo install arkond --version '=1.0.4'
+cargo install arkond --version '=1.0.5'
 arkond --self-test
 
-git clone --branch v1.0.4 --depth 1 https://github.com/a-rk-on/arkon.git
+git clone --branch v1.0.5 --depth 1 https://github.com/a-rk-on/arkon.git
 cd arkon
-python -m pip install "arkond==1.0.4"
+python -m pip install "arkond==1.0.5"
 python benchmarks/run_all.py
 
 # 2. Self-Verifying 12-Layer Real RWKV7-G1d-0.1B Execution on Zero-Float C11 arkond (0-bit diff + FP32 parity)
@@ -262,11 +281,12 @@ python benchmarks/verify_arkon_zero_duel_checkpoint.py --download
 python benchmarks/reproduce_arkon_zero_3way_duel.py
 ```
 
-| Artifact (`v1.0.4` Manifest) | Role & Provenance | Exact Size | Full `SHA-256` (64 hex) |
+| Artifact (`v1.0.5` Manifest) | Role & Provenance | Exact Size | Full `SHA-256` (64 hex) |
 | :--- | :--- | :--- | :--- |
 | **`arkon2-7b2-Q4_K_M.gguf`** | Unmodified upstream `shoumenchougou` `Q4_K_M` GGUF of `BlinkDL/rwkv7-g1` `RWKV7-G1n-7.2B-20261212-ctx65536` (`Apache-2.0`) | `4.27 GiB` (`4.58 GB` / `4,579,576,128 B`) | `3b69c8d284d8496b75b9f9c5ca046766059d363a9a3e6244ca183d4e233c3384` |
 | **`rwkv7_7b2_c2_top2_5x_r32_adapters.npz`** | Experimental `5 × r=32` low-rank FFN adapter branches + Top-2 router (`43,163,818` params, `allow_pickle=False`) | `44.41 MiB` (`46,562,226 B`) | `24dfb61aa373b99073a4b1afc89dd5317cd3fd08916b20ec89ae264e59bdd692` |
-| **`arkond-linux-x86_64`** | Standalone zero-crate portable `Rust + C11 Q14.18` binary (`0` FP instructions in `hal_q14_18.o`, `x86_64 == ARM64` CI verified) | `613.3 KiB` (`628,064 B`) | `e947b2fd93f03c1148c9ceb316174ed210d2cb6abc49ebd8ed5ca5d52815af25` |
+| **`arkond-linux-aarch64`** | Pre-compiled Linux `ARM64 / aarch64` standalone zero-float `Rust + C11 Q14.18` daemon (`0` FP instructions in `aarch64-linux-gnu-objdump -d`, bit-exact parity with `x86_64` `613.3 KiB`) | `580.7 KiB` (`594,664 B`) | `fc227fe6b81a173e9a350dabfffb23f7c807fdb78af0fc91619b92d2a792e923` |
+| **`arkond-linux-x86_64`** | Standalone zero-crate portable `Rust + C11 Q14.18` binary (`0` FP instructions in `hal_q14_18.o`, `x86_64 == ARM64` CI verified) | `613.3 KiB` (`628,040 B`) | `2ebdc801cdc36eb6e3c3725bca28be241f517dc59ac61a97c762bdeb55f43668` |
 | **`arkon_aux_modules_v1_0_1.tar.gz`** | Auxiliary lookup tables: `lexical_stop_filter_v1.bin` (`11.16 KiB`), `vsa16384_index_v1.npz` (`allow_pickle=False`), `arkengtb_core_64k.bin` | `156.7 KiB` (`160,454 B`) | `7910ec46944c5f8dbc0617f7e88523e39e72a60c4a896e2ec6b0b4e063833d6c` |
 | **`rwkv7_g1n_7b2_q1418.arkhal`** | Full 32-layer `RWKV7-G1n-7.2B` (`7,199,141,888` params) `64B`-aligned `ARKQ1418` integer checkpoint for zero-float C11 `arkond` | `6.6 GiB` (`7,086,704,704 B`) | `eb1b3c3602f7a9be1c0b746bbbc7202689c51bcd038455d0a7b335097610e144` |
 | **`rwkv7_g1n_7b2_q1418.readout.npz`** | Embedding, `ln0`, `ln_out`, and `INT8` `head` readout sidecar (`allow_pickle=False`) for `rwkv7_g1n_7b2_q1418.arkhal` | `768.31 MiB` (`805,635,788 B`) | `4725ba9e97326bf9e8820174841aaf8baa6e8807a72abe4217218dd2cbb76556` |

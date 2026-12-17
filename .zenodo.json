@@ -1,14 +1,14 @@
 {
-  "title": "Arkon v1.0.4: Full 32-Layer RWKV-7 7.2B Execution on Zero-Float C11 arkond & Complete From-Scratch Arkon-Zero Reproducibility Package",
+  "title": "Arkon & OMRI (Open LLM MRI) v1.0.5: Dual-ISA Zero-Float C11 arkond (x86_64 & ARM64), Permanent Arkon-Zero Duel Weights Archive, and Two Peer-Reviewed Mechanistic MRI Papers (OMRI & OMRI-KV)",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.4",
-  "publication_date": "2026-12-16",
+  "version": "1.0.5",
+  "publication_date": "2026-12-17",
   "creators": [
     {
       "name": "Mantush, Mike",
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Arkon v1.0.4: Open-source local distribution of RWKV-7 7.2B (Bo Peng / BlinkDL & RWKV Project, Apache-2.0), portable zero-crate Rust + ISO C11 Q14.18 fixed-point daemon (arkond) now verified end-to-end across all 32 layers of RWKV7-G1n-7.2B (7.20B params, 0 FP instructions, 268.4M state bits 0-bit diff across 1..N threads & odd T=33, public 7.2B .arkhal on Hugging Face), and complete reproducibility package (code, 568.8M-token open shards, and trained 285 MiB checkpoint) for the from-scratch Arkon-Zero 3-Way Iso-FLOPs Knockout Duel (160.16 held-out PPL vs 219.85 Vanilla RWKV-7 and 276.53 Vanilla Transformer)."
+  "description": "Unified v1.0.5 release of Arkon (Ark-On / a-rk-on) and OMRI (Open LLM MRI): (1) Dual-ISA pre-compiled zero-float Rust + ISO C11 Q14.18 recurrent binaries (arkond-linux-x86_64 and arkond-linux-aarch64, 0 floating-point instructions in objdump -d on both ISAs, 0 differing state bits across x86_64 and ARM64); (2) Permanent CERN Zenodo archival of the 285.06 MiB from-scratch Arkon-Zero 3-Way Iso-FLOPs Knockout Duel checkpoint (SHA-256: 6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c) and validation shard (SHA-256: cdc0fbcfd2384763939fbab7d226c27818166d738c152ee1937886a1938dcb1f); (3) Frozen OMRI (tools/universal_layer_mri.py), OMRI-KV (tools/omri_kv_cache_scanner.py), and Unified 2-in-1 (tools/omri_unified_scanner.py) mechanistic scanners alongside two multi-round Consilium-audited scientific papers (PDF, LaTeX, Markdown & cleanroom JSON datasets): OMRI Levels 1-5 (10 models + 72-run factorization, 9.61/10) and OMRI-KV Levels KV-0..KV-3 (8 models + C0 + 3,840 zero-leakage paired McNemar passkey evaluations, 9.69/10)."
 }

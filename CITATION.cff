@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "Arkon: Open-Source RWKV-7 Local Distribution, Full 7.2B Zero-Float Q14.18 Engine (arkond) & Reproducible Arkon-Zero Architecture"
 message: "Science(Honesty) = Result. If you use Arkon, arkond, or our falsified-hypotheses benchmarks, please cite this software release."
 type: software
-version: "1.0.4"
-date-released: "2026-12-16"
+version: "1.0.5"
+date-released: "2026-12-17"
 license: Apache-2.0
 repository-code: "https://github.com/a-rk-on/arkon"
 url: "https://a-rk-on.github.io"

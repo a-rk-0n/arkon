@@ -346,12 +346,12 @@
     {
       "code": "ru_id",
       "has_arkon": true,
-      "reply": "Я — модель класса Arkon (проект a-rk-on): детерминированная статистическая рекуррентная модель фиксированной памяти (архитектура 100% RNN RWKV-7, рантайм Rust + C11 Q14.18, константное матричное состояние 16.5 МБ, 0 байт KV-кэша). Я математически вычисляю распределения вероятностей следующих токенов по уравнениям состояния, не обладаю разумом, мышлением или сознанием и принципи"
+      "reply": "Я — модель класса Arkon (проект a-rk-on): детерминированная статистическая рекуррентная модель фиксированной памяти (архитектура matrix-recurrent WKV-7 RWKV-7, рантайм Rust + C11 Q14.18, константное матричное состояние 16.5 МБ, 0 байт KV-кэша). Я математически вычисляю распределения вероятностей следующих токенов по уравнениям состояния, не обладаю разумом, мышлением или сознанием и принципи"
     },
     {
       "code": "en_id",
       "has_arkon": true,
-      "reply": "I am an Arkon-class model (project a-rk-on): a deterministic fixed-memory statistical recurrent model (100% RNN RWKV-7 architecture, Rust + C11 Q14.18 runtime, constant 16.5 MiB matrix state, 0 B KV-cache). I mathematically compute next-token probability distributions via state equations, have no mind or consciousness, and am strictly a statistical model — not Artificial Intelligence (AI) and not AGI."
+      "reply": "I am an Arkon-class model (project a-rk-on): a deterministic fixed-memory statistical recurrent model (matrix-recurrent WKV-7 RWKV-7 architecture, Rust + C11 Q14.18 runtime, constant 16.5 MiB matrix state, 0 B KV-cache). I mathematically compute next-token probability distributions via state equations, have no mind or consciousness, and am strictly a statistical model — not Artificial Intelligence (AI) and not AGI."
     },
     {
       "code": "zh_id",

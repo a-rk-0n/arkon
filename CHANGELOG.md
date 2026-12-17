@@ -1,8 +1,15 @@
 # Changelog — Arkon (`Ark-On` · `a-rk-on`)
 
-All notable releases, architectural changes, external audit fixes, and reproducible benchmarks are recorded in this file. Commit history and versioned releases are permanently archived on GitHub (`https://github.com/a-rk-on/arkon/releases`) and CERN Zenodo (`10.5281/zenodo.25278207`).
+All notable releases, architectural changes, external audit fixes, and reproducible benchmarks are recorded in this file. Commit history and versioned releases are permanently archived on GitHub (`https://github.com/a-rk-on/arkon/releases`) and CERN Zenodo (`10.5281/zenodo.25266761`).
 
 ---
+
+## [1.0.5] — 2026-12-17 UTC (`Unified Arkon v1.0.5 + OMRI / OMRI-KV v1.0.5`)
+
+- **Motto & Two-Section Website (`[ 1. Arkon ]` | `[ 2. OMRI (Open LLM MRI) ]`):** Updated topbar motto to `Мы принимаем критику · Мы любим критику · Мы растём на критике` / `We welcome criticism · We love criticism · We grow through criticism` (`Science(Honesty) = Result`) and split `https://a-rk-on.github.io` into dedicated `[ Arkon ]` and `[ OMRI (Open LLM MRI) ]` product sections (each with Human View + Engineer/Scientist View).
+- **Dual-ISA Zero-Float `arkond` (`arkond-linux-x86_64` + `arkond-linux-aarch64`):** Pre-compiled both `x86_64` and `ARM64` Linux binaries (`0` floating-point instructions verified via `objdump -d` and `aarch64-linux-gnu-objdump -d`, `0` differing `Q14.18` WKV-7 state bits across `x86_64` and `ARM64`).
+- **Permanent CERN Zenodo Archival of `Arkon-Zero` Duel Weights & Typeset Papers:** Archived the exact `285.06 MiB` `Arkon-Zero` 3-Way Iso-FLOPs Duel checkpoint (`dist/zenodo_duel_archive/`, `SHA-256: 6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c`), validation shard (`cdc0fbcf...`), and compiled academic PDFs (`OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf` & `OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf`) directly inside the immutable CERN Zenodo release archive.
+- **`OMRI` (`Open LLM MRI`) & `OMRI-KV` (`v1.0.5`, `pip install omri==1.0.5`, `cargo install omri --version '=1.0.5'`):** Published all three frozen scanners (`tools/universal_layer_mri.py`, `tools/omri_kv_cache_scanner.py`, `tools/omri_unified_scanner.py`) and two CERN-registered multi-round Consilium-audited scientific papers (Markdown, LaTeX & PDF): Paper #1 `OMRI` (`Levels 1–5`, `9.61/10 Freeze Ready`, `docs/16_Arkon_v1_0_6_Universal_Neural_MRI_Paper.md`) and Paper #2 `OMRI-KV` (`Levels KV-0..KV-3`, `9.69/10 Freeze Ready`, `docs/18_OMRI_KV_Live_Cache_Tomography_Paper.md`).
 
 ## [1.0.4] — 2026-12-16
 

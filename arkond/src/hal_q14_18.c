@@ -3,7 +3,7 @@
  *   Implements integer Q14.18 fixed-point WKV-7 DPLR recurrence based on the RWKV-7 ('Goose')
  *   architecture by Bo Peng (BlinkDL) & the RWKV Project (arXiv:2503.14456, Apache-2.0,
  *   https://github.com/BlinkDL/RWKV-LM). Zero float/double types, zero <math.h>.
- *   v1.0.4: Layer-major 64-token windowing + 16-token tiled INT8 GEMM + POSIX pthread column-striping.
+ *   v1.0.5: Verified zero-float dual-ISA compilation & bit-exact parity across x86_64 and ARM64 (aarch64).
  */
 /*
  * Wave 11 — Stand 11.5: Portable ISO C11 Deterministic `Arkon-HAL` (`Q14.18` / `INT64` Engine)

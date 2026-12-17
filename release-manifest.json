@@ -1,7 +1,7 @@
 {
   "project": "Arkon (Ark-On / a-rk-on)",
-  "version": "1.0.4",
-  "release_date": "2026-12-16",
+  "version": "1.0.5",
+  "release_date": "2026-12-17",
   "license": "Apache-2.0",
   "zenodo_doi": "10.5281/zenodo.25278207",
   "upstream_foundation": {
@@ -53,9 +53,9 @@
     },
     "arkond_linux_x86_64": {
       "filename": "arkond-linux-x86_64",
-      "bytes": 628064,
+      "bytes": 628040,
       "size_kib": 613.3,
-      "sha256": "e947b2fd93f03c1148c9ceb316174ed210d2cb6abc49ebd8ed5ca5d52815af25"
+      "sha256": "2ebdc801cdc36eb6e3c3725bca28be241f517dc59ac61a97c762bdeb55f43668"
     },
     "aux_modules_tar_gz": {
       "filename": "arkon_aux_modules_v1_0_1.tar.gz",
@@ -97,6 +97,25 @@
       "bytes": 33894,
       "sha256": "cdc0fbcfd2384763939fbab7d226c27818166d738c152ee1937886a1938dcb1f",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/duel_shards_v1/duel_val_sets_v1.npz"
+    },
+    "arkond_linux_aarch64": {
+      "filename": "arkond-linux-aarch64",
+      "bytes": 594664,
+      "size_kib": 580.7,
+      "sha256": "fc227fe6b81a173e9a350dabfffb23f7c807fdb78af0fc91619b92d2a792e923",
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/arkond-linux-aarch64"
+    },
+    "omri_paper1_pdf": {
+      "filename": "OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf",
+      "bytes": 686516,
+      "sha256": "5b66d43d3ae1be5fa36cf5087c529031370aecf40dc907e55a9ac8c5b356a679",
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf"
+    },
+    "omri_kv_paper2_pdf": {
+      "filename": "OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf",
+      "bytes": 1080845,
+      "sha256": "68a71b46501ebdd3b66894b95691eab52612d93a848c25c3213569bda6f5f5f6",
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf"
     }
   },
   "mirrors": {
@@ -122,5 +141,117 @@
     "pooled_top5_recall_vs_pytorch_fp32_pct": 100.0,
     "mean_kl_fp32_vs_q14_18": 0.002482,
     "fp_instructions_in_hal_q14_18_o": 0
+  },
+  "motto_ru": "Мы принимаем критику · Мы любим критику · Мы растём на критике",
+  "motto_en": "We welcome criticism · We love criticism · We grow through criticism",
+  "principle": "Science(Honesty) = Result",
+  "dual_isa_zero_float_verification": {
+    "x86_64_hal_q14_18_objdump_lines": 16724,
+    "x86_64_fp_instructions_found": 0,
+    "aarch64_hal_q14_18_objdump_lines": 12377,
+    "aarch64_fp_instructions_found": 0,
+    "cross_isa_exact_self_test_match": true
+  },
+  "omri_open_llm_mri_suite_v1_0_5": {
+    "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
+    "version": "1.0.5",
+    "license": "Apache-2.0",
+    "pypi_packages": [
+      "omri==1.0.5",
+      "open-llm-mri==1.0.5"
+    ],
+    "crates_io_packages": [
+      "omri==1.0.5",
+      "open-llm-mri==1.0.5"
+    ],
+    "repositories": {
+      "github_omri": "https://github.com/a-rk-on/omri",
+      "github_open_llm_mri": "https://github.com/a-rk-on/open-llm-mri",
+      "gitlab_omri": "https://gitlab.com/a-rk-on/omri",
+      "huggingface_omri": "https://huggingface.co/a-rk-on/omri"
+    },
+    "zenodo_omri_software_doi": null,
+    "frozen_scanners": {
+      "tools/universal_layer_mri.py": "65735ca95d5be4e20a78cc6fafd206ce9446144f5f2d0bd9f9f0cd52c71a4daa",
+      "tools/omri_kv_cache_scanner.py": "a1dc66c90919f6d79be90c6b0a226c122c56f2e15866e7ef41d4125740695736",
+      "tools/omri_unified_scanner.py": "cb74da1b205863b6e395ca4d0a4e62307712dc2e5029a7f7ea5811e0cefab4f4"
+    },
+    "peer_reviewed_canonical_papers": {
+      "paper_1_omri_layer_mri": {
+        "path": "docs/16_Arkon_v1_0_6_Universal_Neural_MRI_Paper.md",
+        "latex": "paper/arkon_v1_0_6_universal_neural_mri.tex",
+        "pdf": "paper/OMRI_Paper1_Universal_Neural_MRI_v1_0_5.pdf",
+        "zenodo_preprint_doi": null,
+        "consilium_rounds": 4,
+        "final_mean_score": "9.61 / 10 (Freeze Ready)",
+        "models_audited": 10,
+        "ablation_runs_a0_to_a6": 72
+      },
+      "paper_2_omri_kv_live_cache_tomography": {
+        "path": "docs/18_OMRI_KV_Live_Cache_Tomography_Paper.md",
+        "latex": "paper/omri_kv_live_cache_tomography.tex",
+        "pdf": "paper/OMRI_KV_Paper2_Live_Cache_Tomography_v1_0_5.pdf",
+        "zenodo_preprint_doi": null,
+        "consilium_rounds": 4,
+        "final_mean_score": "9.69 / 10 (Freeze Ready)",
+        "models_audited": 8,
+        "zero_leakage_paired_policy_trial_cells": 3840,
+        "zero_leakage_total_passkey_forward_evaluations": 5376
+      }
+    }
+  },
+  "credits_and_cost": {
+    "ideas_task_formulation_project_direction": {
+      "author": "Mike Mantush",
+      "orcid": "0009-0004-8539-6661",
+      "orcid_url": "https://orcid.org/0009-0004-8539-6661"
+    },
+    "engineering_implementation_and_testbeds": {
+      "languages": [
+        "Mojo",
+        "Rust",
+        "C11",
+        "Python",
+        "JAX Pallas"
+      ],
+      "agent": "Gemini 4 Carbon (in Google Antigravity)",
+      "multi_round_external_consilium_models": [
+        "Qwen",
+        "DeepSeek",
+        "Meta AI (Muse Spark 1.3)",
+        "Claude Opus 5.5",
+        "Claude Sonnet 5",
+        "GPT-6.3 Astra",
+        "GPT-OSS-120B",
+        "GPT-5.4-Nano",
+        "Grok 4.7",
+        "Gemini 3.1 Flash-Lite",
+        "IBM Granite 4.0-H-Small"
+      ]
+    },
+    "upstream_hypothesis_testbed_before_native_arkon": {
+      "architecture": "RWKV-7 ('Goose', Apache-2.0)",
+      "author": "Bo Peng (BlinkDL) & the RWKV Project",
+      "url": "https://github.com/BlinkDL/RWKV-LM",
+      "role": "Open base architecture and pretrained weights used for hypothesis testing & local Ollama distribution prior to transitioning to our own from-scratch Arkon-Zero architecture"
+    },
+    "timeline": {
+      "first_message": "2026-11-23 15:39",
+      "first_public_release_v1_0_0": "2026-12-15",
+      "elapsed_to_v1_0_0": "22 calendar days (~528 hours)",
+      "release_v1_0_5": "2026-12-17 UTC"
+    },
+    "hardware_and_cloud": {
+      "local_laptop": "TCL B220G (Qualcomm Snapdragon 7c, 8-core Kryo 468 ARM64 [7c series] / 4 GB RAM / 128 GB SSD)",
+      "free_cloud_environments": "Free Google Colab & Kaggle tiers (CPU, NVIDIA Tesla T4 GPU, Google Cloud TPU v5e)"
+    },
+    "total_cost_usd": {
+      "total": 350,
+      "breakdown": "100% ($350) spent solely on AI Pro and AI Ultra subscriptions purchased to accelerate engineering iteration and release (everything could also be built on free models at slower turnaround)",
+      "dedicated_servers_usd": 0,
+      "paid_hosting_or_ads_usd": 0,
+      "external_investment_usd": 0,
+      "funding_source": "100% self-funded"
+    }
   }
 }

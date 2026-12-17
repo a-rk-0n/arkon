@@ -40,6 +40,37 @@ fn pick_archiver() -> String {
     "ar".to_string()
 }
 
+
+fn pick_compiler_for_target(target_arch: &str, host_arch: &str) -> String {
+    if target_arch == "aarch64" && host_arch != "aarch64" {
+        if let Ok(cc_t) = env::var("CC_aarch64_unknown_linux_gnu") {
+            let t = cc_t.trim();
+            if !t.is_empty() && tool_works(t, "--version") {
+                return t.to_string();
+            }
+        }
+        if tool_works("aarch64-linux-gnu-gcc", "--version") {
+            return "aarch64-linux-gnu-gcc".to_string();
+        }
+    }
+    pick_compiler()
+}
+
+fn pick_archiver_for_target(target_arch: &str, host_arch: &str) -> String {
+    if target_arch == "aarch64" && host_arch != "aarch64" {
+        if let Ok(ar_t) = env::var("AR_aarch64_unknown_linux_gnu") {
+            let t = ar_t.trim();
+            if !t.is_empty() {
+                return t.to_string();
+            }
+        }
+        if tool_works("aarch64-linux-gnu-ar", "--version") {
+            return "aarch64-linux-gnu-ar".to_string();
+        }
+    }
+    pick_archiver()
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=src/hal_q14_18.c");
     println!("cargo:rerun-if-changed=build.rs");
@@ -47,9 +78,11 @@ fn main() {
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
     let target_arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let host_triple = env::var("HOST").unwrap_or_default();
+    let host_arch = host_triple.split('-').next().unwrap_or("");
 
-    let cc = pick_compiler();
-    let ar = pick_archiver();
+    let cc = pick_compiler_for_target(&target_arch, host_arch);
+    let ar = pick_archiver_for_target(&target_arch, host_arch);
     let src_c = PathBuf::from("src").join("hal_q14_18.c");
     let obj_path = out_dir.join("hal_q14_18.o");
     let lib_path = out_dir.join("libarkon_hal_q14_18.a");
