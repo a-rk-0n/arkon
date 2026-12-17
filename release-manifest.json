@@ -53,9 +53,9 @@
     },
     "arkond_linux_x86_64": {
       "filename": "arkond-linux-x86_64",
-      "bytes": 628048,
+      "bytes": 628040,
       "size_kib": 613.3,
-      "sha256": "9f787ef6e62f5e3c79ecba3341412d1c3109743ca62962b1d85c8f7cdd241b23"
+      "sha256": "2ebdc801cdc36eb6e3c3725bca28be241f517dc59ac61a97c762bdeb55f43668"
     },
     "aux_modules_tar_gz": {
       "filename": "arkon_aux_modules_v1_0_1.tar.gz",
@@ -102,7 +102,7 @@
       "filename": "arkond-linux-aarch64",
       "bytes": 594664,
       "size_kib": 580.7,
-      "sha256": "1e8eb4b5d1ae505f7258973d326d10cdd9c412675ee68a246fa66b8495fb4e91",
+      "sha256": "fc227fe6b81a173e9a350dabfffb23f7c807fdb78af0fc91619b92d2a792e923",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/arkond-linux-aarch64"
     },
     "omri_paper1_pdf": {
@@ -201,7 +201,8 @@
     },
     "total_cost_usd": {
       "total": 350,
-      "breakdown": "100% ($350) spent solely on AI Pro and AI Ultra subscriptions purchased during the final stage of the project to accelerate final engineering polishing and release (everything could also be built on free models at slower turnaround)",
+      "breakdown": "100% ($350) spent solely on AI Pro and AI Ultra subscriptions (AI Ultra purchased on 2026-12-13, two days before the initial 2026-12-15 release) during the final stage of the project to accelerate final engineering polishing and release (everything could also be built on free models at slower turnaround)",
+      "ai_ultra_purchase_date": "2026-12-13",
       "dedicated_servers_usd": 0,
       "paid_hosting_or_ads_usd": 0,
       "external_investment_usd": 0,
@@ -239,9 +240,9 @@
     },
     "zenodo_omri_software_doi": "10.5281/zenodo.25320885",
     "frozen_scanners": {
-      "tools/universal_layer_mri.py": "65735ca95d5be4e20a78cc6fafd206ce9446144f5f2d0bd9f9f0cd52c71a4daa",
-      "tools/omri_kv_cache_scanner.py": "a1dc66c90919f6d79be90c6b0a226c122c56f2e15866e7ef41d4125740695736",
-      "tools/omri_unified_scanner.py": "cb74da1b205863b6e395ca4d0a4e62307712dc2e5029a7f7ea5811e0cefab4f4"
+      "tools/universal_layer_mri.py": "638ae2a7121bd1f9b051548a00c91fb548ef016845bf900d18bc89636cb9be5b",
+      "tools/omri_kv_cache_scanner.py": "78ddefac8e8a13495a4a334ec08d3ccb7db685d2b00fb4f4f02570e4d927c4a7",
+      "tools/omri_unified_scanner.py": "9ea82761146030768889a9dad45125f5a056f7bb9ecf7b0d969a1d0c199021bf"
     },
     "zenodo_omri_concept_doi": "10.5281/zenodo.25320884",
     "pinned_v1_0_5_paper_repro_scanners": {
