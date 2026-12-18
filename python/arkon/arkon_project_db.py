@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-`arkon_project_db.py` — Единый однофайловый контейнер состояния Проекта и Вечного Чата `Arkon-OS` (`.arkdb`).
+`arkon_project_db.py` — Единый однофайловый контейнер состояния Проекта и Вечного Чата `Arkon` (`.arkdb`).
 
 Реализует проверенную архитектуру иерархической памяти `Проект -> Чаты -> Дерево веток < 1 | 2 >`:
   1. Никакой свалки тысяч мелких `.arkstate`-файлов: один контейнер `project.arkdb` (SQLite WAL + `zlib` тензорные блобы).
@@ -36,28 +36,42 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 import numpy as np
 
 
+MAX_DECOMPRESSED_STATE_BYTES = 512 * 1024 * 1024  # 512 MiB anti-zip-bomb ceiling
+
+
 def serialize_state_blob(state_dict: Dict[str, np.ndarray], compress_level: int = 3) -> bytes:
-    """Packs a dictionary of NumPy state tensors into a single compressed `.npz`-compatible byte blob."""
+    """Packs a dictionary of numeric NumPy state tensors into a deterministic little-endian compressed `.npz` blob."""
+    clean: Dict[str, np.ndarray] = {}
+    for k in sorted(state_dict.keys()):
+        arr = np.asarray(state_dict[k])
+        if arr.dtype.hasobject or arr.dtype.kind not in ("f", "i", "u", "b"):
+            raise TypeError(f"Forbidden non-numeric/object dtype {arr.dtype} for state key {k!r}")
+        clean[str(k)] = arr.astype(arr.dtype.newbyteorder("<"), copy=False)
     buf = io.BytesIO()
-    np.savez(buf, **{k: np.asarray(v) for k, v in state_dict.items()})
+    np.savez(buf, **clean)
     return zlib.compress(buf.getvalue(), level=compress_level)
 
 
-def deserialize_state_blob(blob: bytes) -> Dict[str, np.ndarray]:
-    """Unpacks a compressed byte blob back into fresh NumPy arrays."""
-    raw = zlib.decompress(blob)
+def deserialize_state_blob(blob: bytes, max_bytes: int = MAX_DECOMPRESSED_STATE_BYTES) -> Dict[str, np.ndarray]:
+    """Safely unpacks a compressed byte blob with streaming size-limit enforcement (`allow_pickle=False`)."""
+    decomp = zlib.decompressobj()
+    raw = decomp.decompress(blob, max_bytes + 1)
+    if len(raw) > max_bytes or decomp.unconsumed_tail:
+        raise ValueError(f"Decompressed state_blob exceeds safety limit ({max_bytes} bytes)")
     with np.load(io.BytesIO(raw), allow_pickle=False) as npz:
         return {k: np.asarray(npz[k]).copy() for k in npz.files}
 
 
 def _pack_i32(tokens: Sequence[int] | np.ndarray) -> bytes:
-    return np.asarray(tokens, dtype=np.int32).tobytes()
+    return np.asarray(tokens, dtype=np.dtype("<i4")).tobytes()
 
 
 def _unpack_i32(raw: bytes) -> np.ndarray:
     if not raw:
         return np.zeros((0,), dtype=np.int32)
-    return np.frombuffer(raw, dtype=np.int32).copy()
+    if len(raw) % 4 != 0:
+        raise ValueError(f"Corrupted int32 token blob length {len(raw)} (not divisible by 4)")
+    return np.frombuffer(raw, dtype=np.dtype("<i4")).astype(np.int32, copy=True)
 
 
 def hash_span_sha16(text: str) -> str:
@@ -185,26 +199,39 @@ def orthogonal_key_subspace_scout_splicing(
     out_f = np.empty_like(wn_f)
     ranks_p, ranks_a = [], []
     for h in range(wn_f.shape[0]):
-        _, sv_p, vt_p = np.linalg.svd(d_rec[h], full_matrices=False)
-        mp = (sv_p > (float(present_sv_rel_thresh) * max(float(sv_p[0]), 1e-6))) if sv_p.size else np.zeros((0,), bool)
-        qp = vt_p[mp]  # `[r_p, k_dim]`
+        d_rec_64 = d_rec[h].astype(np.float64)
+        d_sct_64 = d_sct[h].astype(np.float64)
+        _, sv_p, vt_p = np.linalg.svd(d_rec_64, full_matrices=False)
+        mp = (sv_p > (float(present_sv_rel_thresh) * sv_p[0])) if (sv_p.size and sv_p[0] > 1e-5) else np.zeros((0,), bool)
+        qp = vt_p[mp]  # `[r_p, k_dim]` in float64
         ranks_p.append(int(qp.shape[0]))
-        if qp.shape[0] > 0:
-            ds_orth = d_sct[h] - (d_sct[h] @ qp.T) @ qp
-        else:
-            ds_orth = d_sct[h]
 
-        _, sv_a, vt_a = np.linalg.svd(ds_orth, full_matrices=False)
-        ma = (sv_a > (float(archive_sv_rel_thresh) * max(float(sv_a[0]), 1e-6))) if sv_a.size else np.zeros((0,), bool)
-        qa = vt_a[ma]
-        if qp.shape[0] > 0 and qa.shape[0] > 0:
-            qa = qa - (qa @ qp.T) @ qp
-            norms = np.linalg.norm(qa, axis=-1, keepdims=True)
-            keep = (norms[:, 0] > 1e-4)
-            qa = qa[keep]
-            if qa.shape[0] > 0:
-                q_qr, _ = np.linalg.qr(qa.T, mode="reduced")
-                qa = q_qr.T.astype(np.float32)
+        sct_scale = float(np.linalg.norm(d_sct_64, ord=2)) if d_sct_64.size else 0.0
+        ds_orth = (d_sct_64 - (d_sct_64 @ qp.T) @ qp) if qp.shape[0] > 0 else d_sct_64
+        max_arch_rank = max(0, k_dim - int(qp.shape[0]))
+
+        if sct_scale <= 1e-5 or max_arch_rank == 0:
+            qa = np.zeros((0, k_dim), dtype=np.float32)
+        else:
+            _, sv_a, vt_a = np.linalg.svd(ds_orth, full_matrices=False)
+            # Anchor threshold to pre-projection `sct_scale` so pure FP32/FP64 projection noise never spawns ghost ranks!
+            abs_thr = float(archive_sv_rel_thresh) * max(float(sv_a[0]), sct_scale, 1e-5)
+            ma = sv_a > abs_thr
+            qa64 = vt_a[ma][:max_arch_rank]
+            if qp.shape[0] > 0 and qa64.shape[0] > 0:
+                qa64 = qa64 - (qa64 @ qp.T) @ qp
+                keep = np.linalg.norm(qa64, axis=-1) > 1e-4
+                qa64 = qa64[keep]
+                if qa64.shape[0] > 0:
+                    q_qr, r_qr = np.linalg.qr(qa64.T, mode="reduced")
+                    r_diag = np.abs(np.diag(r_qr)) if r_qr.size else np.zeros((0,), dtype=np.float64)
+                    q_qr = q_qr[:, r_diag > 1e-4]
+                    if q_qr.shape[1] > 0:
+                        q_qr = q_qr - qp.T @ (qp @ q_qr)
+                        q_qr, _ = np.linalg.qr(q_qr, mode="reduced")
+                    qa64 = q_qr.T
+            qa = qa64.astype(np.float32)
+
         ranks_a.append(int(qa.shape[0]))
         if qa.shape[0] > 0:
             out_f[h] = wn_f[h] - (wn_f[h] @ qa.T) @ qa + (ws_f[h] @ qa.T) @ qa
@@ -217,34 +244,59 @@ def orthogonal_key_subspace_scout_splicing(
     }
 
 
+def _crdt_payload_tie_digest(payload: Any, migration_note: str) -> str:
+    try:
+        canon = json.dumps([migration_note, payload], sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=repr)
+    except Exception:
+        canon = f"{migration_note}:{payload!r}"
+    return hashlib.sha256(canon.encode("utf-8")).hexdigest()
+
+
 class CRDTLWWPluginRegistry:
     """
-    Conflict-Free Replicated Data Type (`LWW-Element-Set` biased toward Tombstones on tie `rem_ts >= add_ts`)
-    for retiring outdated `v1` micro-plugins and activating `v2` signature migrations without zombie leaks.
+    Strict ACI Join-Semilattice Conflict-Free Replicated Data Type (`LWW-Element-Set` biased toward Tombstones
+    on tie `rem_ts >= add_ts`, with deterministic `SHA-256` tie-breaking on equal `add_ts` so `A ⊔ B == B ⊔ A`).
     """
 
     def __init__(self) -> None:
-        self._adds: Dict[str, Tuple[int, Any, str]] = {}
+        self._adds: Dict[str, Tuple[int, Any, str, str]] = {}
         self._tombstones: Dict[str, int] = {}
 
     def register(self, plugin_id: str, timestamp: int, payload: Any, migration_note: str = "") -> None:
+        ts = int(timestamp)
+        if ts < 0:
+            raise ValueError(f"CRDT logical timestamp must be >= 0, got {ts}")
+        note = str(migration_note)
+        tie_h = _crdt_payload_tie_digest(payload, note)
         cur = self._adds.get(plugin_id)
-        if cur is None or int(timestamp) >= cur[0]:
-            self._adds[plugin_id] = (int(timestamp), payload, str(migration_note))
+        if cur is None or (ts, tie_h) > (cur[0], cur[3]):
+            self._adds[plugin_id] = (ts, payload, note, tie_h)
 
     def tombstone(self, plugin_id: str, timestamp: int) -> None:
-        self._tombstones[plugin_id] = max(self._tombstones.get(plugin_id, -1), int(timestamp))
+        ts = int(timestamp)
+        if ts < 0:
+            raise ValueError(f"CRDT tombstone timestamp must be >= 0, got {ts}")
+        prev = self._tombstones.get(plugin_id)
+        self._tombstones[plugin_id] = ts if prev is None else max(prev, ts)
 
     def merge(self, other: "CRDTLWWPluginRegistry") -> None:
-        for pid, (ts, pay, note) in other._adds.items():
-            self.register(pid, ts, pay, note)
+        for pid, rec in other._adds.items():
+            self.register(pid, rec[0], rec[1], rec[2])
         for pid, ts in other._tombstones.items():
             self.tombstone(pid, ts)
 
+    def is_active(self, plugin_id: str) -> bool:
+        rec = self._adds.get(plugin_id)
+        if rec is None:
+            return False
+        rem = self._tombstones.get(plugin_id)
+        return rem is None or rem < rec[0]
+
     def active_entries(self) -> List[Tuple[str, Any, str]]:
         out: List[Tuple[str, Any, str]] = []
-        for pid, (add_ts, pay, note) in sorted(self._adds.items(), key=lambda kv: kv[1][0]):
-            if self._tombstones.get(pid, -1) < add_ts:
+        for pid, (add_ts, pay, note, _) in sorted(self._adds.items(), key=lambda kv: (kv[1][0], kv[0])):
+            rem = self._tombstones.get(pid)
+            if rem is None or rem < add_ts:
                 out.append((pid, pay, note))
         return out
 
@@ -253,7 +305,7 @@ class DualChannelPluginRadar:
     """
     Sub-millisecond (`< 0.4 ms/query`) Dual-Channel Micro-Plugin Router (Wave-3 Stage 3.1 `60/60 = 100.0%` Winner):
       1. Deep MRI Multi-Layer Semantic Channel (`L20 + L24 + L28 + ln_out`, or single-layer `L28`/`ln_out` fallback):
-         - `All-But-The-Top` (`ABTT`, `k=3` generic Core syntax PC removal + channel Z-whitening) fit purely on
+         - `All-But-The-Top` (`ABTT`, `k=3` generic background syntax PC removal + channel Z-whitening) fit purely on
            unlabeled generic instructions (`fit_abtt_syntax_whitener`, `0` domain labels!).
          - Inter-plugin contrastive prototype centering (`p_w <- normalize(p_w - alpha * mean(p_w))`).
          - Multi-Prototype Facet Passports (`K >= 1` facets per plugin, `max_{k=1..K} cos(q_l, p_{m,k,l})` averaged across layers).
@@ -277,7 +329,7 @@ class DualChannelPluginRadar:
         import re as _re
 
         self._re = _re
-        self.w_l6 = float(w_sem if w_sem is not None else w_l6)
+        self.w_l6 = float(np.clip(w_sem if w_sem is not None else w_l6, 0.0, 1.0))
         self.null_threshold = float(null_threshold)
         self.l6_center = np.asarray(l6_center, dtype=np.float32) if l6_center is not None else None
         self.abtt_n_pcs = max(int(abtt_n_pcs), 0)
@@ -328,8 +380,13 @@ class DualChannelPluginRadar:
         for li in range(n_l):
             z = (arr[:, li, :] - mu_l[li][None, :]) / std_l[li][None, :]
             if k_use > 0:
-                _, _, vt = np.linalg.svd(z, full_matrices=False)
-                pcs_list.append(vt[:k_use].astype(np.float32))
+                _, _, vt = np.linalg.svd(z.astype(np.float64), full_matrices=False)
+                top_vt = vt[:k_use].copy()
+                for ki in range(top_vt.shape[0]):
+                    im = int(np.argmax(np.abs(top_vt[ki])))
+                    if top_vt[ki, im] < 0.0:
+                        top_vt[ki] = -top_vt[ki]
+                pcs_list.append(top_vt.astype(np.float32))
             else:
                 pcs_list.append(np.zeros((0, d_dim), dtype=np.float32))
         self._abtt_mu = mu_l.astype(np.float32)
@@ -367,6 +424,8 @@ class DualChannelPluginRadar:
         out = np.array(x_ld, dtype=np.float32, copy=True)
         n_l = out.shape[-2]
         if self._abtt_mu is not None and self._abtt_std is not None and self._abtt_pcs is not None:
+            if n_l != self._abtt_mu.shape[0]:
+                raise ValueError(f"Layer count mismatch: got L={n_l}, expected L={self._abtt_mu.shape[0]} from ABTT whitener")
             for li in range(n_l):
                 z = (out[..., li, :] - self._abtt_mu[li]) / self._abtt_std[li]
                 pcs = self._abtt_pcs[li]
@@ -485,7 +544,11 @@ class DualChannelPluginRadar:
         if not val_queries or not self.plugin_ids:
             return self.null_threshold
         sim_mat = np.stack([self.score_all(qt, qe) for _, qt, qe in val_queries], axis=0)
-        golds = [ str(g) for g, _, _ in val_queries ]
+        golds = [str(g) for g, _, _ in val_queries]
+        has_null = any(g == "NULL" for g in golds)
+        has_pos = any(g != "NULL" for g in golds)
+        if not has_null or not has_pos:
+            return self.null_threshold
         lo, hi = float(np.min(sim_mat)) - 0.02, float(np.max(sim_mat)) + 0.02
         best_acc = -1.0
         best_ts: List[float] = [self.null_threshold]
@@ -542,11 +605,18 @@ class ArkonProjectDB:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.keyframe_stride_tokens = max(int(keyframe_stride_tokens), 1)
         self.ancient_thin_multiplier = max(int(ancient_thin_multiplier), 2)
-        self.conn = sqlite3.connect(str(self.db_path))
+        self.conn = sqlite3.connect(str(self.db_path), timeout=10.0)
         self.conn.execute("PRAGMA journal_mode=WAL;")
         self.conn.execute("PRAGMA synchronous=NORMAL;")
+        self.conn.execute("PRAGMA busy_timeout=5000;")
         self.conn.execute("PRAGMA foreign_keys=ON;")
         self._init_schema()
+
+    def __enter__(self) -> "ArkonProjectDB":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
 
     def _init_schema(self) -> None:
         self.conn.executescript(
@@ -646,6 +716,9 @@ class ArkonProjectDB:
         can_arr = np.asarray(canonical_tokens, dtype=np.int32)
         vis_arr = np.asarray(visible_only_tokens if visible_only_tokens is not None else canonical_tokens, dtype=np.int32)
 
+        if self.conn.execute("SELECT 1 FROM chats WHERE chat_id=?", (chat_id,)).fetchone() is None:
+            raise KeyError(f"Chat {chat_id!r} not found")
+
         if parent_node_id is None:
             prev_cum, prev_depth = 0, 0
             sib_cnt = self.conn.execute(
@@ -653,48 +726,56 @@ class ArkonProjectDB:
             ).fetchone()[0]
         else:
             row = self.conn.execute(
-                "SELECT cum_tokens, turn_depth FROM nodes WHERE node_id=?", (parent_node_id,)
+                "SELECT chat_id, cum_tokens, turn_depth, tainted FROM nodes WHERE node_id=?", (parent_node_id,)
             ).fetchone()
             if row is None:
                 raise KeyError(f"Parent node {parent_node_id!r} not found")
-            prev_cum, prev_depth = int(row[0]), int(row[1])
+            if str(row[0]) != str(chat_id):
+                raise ValueError(f"Cross-chat parent {parent_node_id!r} belongs to {row[0]!r}, expected {chat_id!r}")
+            if int(row[3]):
+                raise ValueError(f"Cannot append turn to tainted/revoked parent node {parent_node_id!r}")
+            prev_cum, prev_depth = int(row[1]), int(row[2])
             sib_cnt = self.conn.execute(
                 "SELECT COUNT(*) FROM nodes WHERE chat_id=? AND parent_id=?", (chat_id, parent_node_id)
             ).fetchone()[0]
 
         cum_toks = prev_cum + int(can_arr.size)
         depth = prev_depth + 1
-        src_h = hash_span_sha16(f"{role}:{think_text}:{visible_text}")
+        src_h = hash_span_sha16(json.dumps([role, think_text, visible_text], ensure_ascii=False))
         now = time.time()
-
-        self.conn.execute(
-            """INSERT INTO nodes(
-                node_id, chat_id, parent_id, sibling_idx, turn_depth, role,
-                visible_text, think_text, canonical_tokens, visible_only_tokens,
-                token_count, cum_tokens, source_hash, tainted, created_ts
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)""",
-            (
-                nid, chat_id, parent_node_id, int(sib_cnt) + 1, depth, role,
-                visible_text, think_text, _pack_i32(can_arr), _pack_i32(vis_arr),
-                int(can_arr.size), cum_toks, src_h, now,
-            ),
-        )
-        self.conn.execute("UPDATE chats SET head_node_id=? WHERE chat_id=?", (nid, chat_id))
+        packed_can = _pack_i32(can_arr)
+        packed_vis = _pack_i32(vis_arr)
+        pre_blob = serialize_state_blob(post_turn_state) if post_turn_state is not None else None
 
         saved_kf_id: Optional[str] = None
-        if post_turn_state is not None:
-            last_kf_cum = self._nearest_ancestor_keyframe_cum_tokens(parent_node_id)
-            if force_keyframe or (cum_toks - last_kf_cum) >= self.keyframe_stride_tokens:
-                ord_idx = self.conn.execute("SELECT COUNT(*) FROM keyframes WHERE chat_id=?", (chat_id,)).fetchone()[0] + 1
-                saved_kf_id = f"kf_{nid}"
-                blob = serialize_state_blob(post_turn_state)
-                self.conn.execute(
-                    "INSERT OR REPLACE INTO keyframes(keyframe_id, chat_id, node_id, cum_tokens, ordinal_idx, pinned, state_blob, byte_size, created_ts) VALUES (?,?,?,?,?,?,?,?,?)",
-                    (saved_kf_id, chat_id, nid, cum_toks, int(ord_idx), int(bool(force_keyframe)), blob, len(blob), now),
-                )
-                self._thin_ancient_keyframes(chat_id, nid, cum_toks)
+        with self.conn:
+            self.conn.execute(
+                """INSERT INTO nodes(
+                    node_id, chat_id, parent_id, sibling_idx, turn_depth, role,
+                    visible_text, think_text, canonical_tokens, visible_only_tokens,
+                    token_count, cum_tokens, source_hash, tainted, created_ts
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,0,?)""",
+                (
+                    nid, chat_id, parent_node_id, int(sib_cnt) + 1, depth, role,
+                    visible_text, think_text, packed_can, packed_vis,
+                    int(can_arr.size), cum_toks, src_h, now,
+                ),
+            )
+            self.conn.execute("UPDATE chats SET head_node_id=? WHERE chat_id=?", (nid, chat_id))
 
-        self.conn.commit()
+            if pre_blob is not None:
+                last_kf_cum = self._nearest_ancestor_keyframe_cum_tokens(parent_node_id)
+                if force_keyframe or (cum_toks - last_kf_cum) >= self.keyframe_stride_tokens:
+                    ord_idx = int(
+                        self.conn.execute("SELECT COALESCE(MAX(ordinal_idx), 0) + 1 FROM keyframes WHERE chat_id=?", (chat_id,)).fetchone()[0]
+                    )
+                    saved_kf_id = f"kf_{nid}"
+                    self.conn.execute(
+                        "INSERT OR REPLACE INTO keyframes(keyframe_id, chat_id, node_id, cum_tokens, ordinal_idx, pinned, state_blob, byte_size, created_ts) VALUES (?,?,?,?,?,?,?,?,?)",
+                        (saved_kf_id, chat_id, nid, cum_toks, ord_idx, int(bool(force_keyframe)), pre_blob, len(pre_blob), now),
+                    )
+                    self._thin_ancient_keyframes(chat_id, nid, cum_toks)
+
         return nid, saved_kf_id
 
     def _nearest_ancestor_keyframe_cum_tokens(self, node_id: Optional[str]) -> int:
@@ -708,16 +789,25 @@ class ArkonProjectDB:
         return 0
 
     def _thin_ancient_keyframes(self, chat_id: str, head_node_id: str, head_cum_tokens: int) -> None:
-        """Logarithmic/stride thinning for ancient history (`age > 4 * stride` -> keep only every `M`-th keyframe)."""
+        """Logarithmic/stride thinning strictly along ancestors of `head_node_id` (`age > 4 * stride`)."""
         ancient_cutoff = head_cum_tokens - 4 * self.keyframe_stride_tokens
         if ancient_cutoff <= 0:
             return
+        ancestors: Set[str] = set()
+        cur = self.conn.execute("SELECT parent_id FROM nodes WHERE node_id=?", (head_node_id,)).fetchone()
+        p_id = cur[0] if cur else None
+        while p_id is not None:
+            ancestors.add(str(p_id))
+            r = self.conn.execute("SELECT parent_id FROM nodes WHERE node_id=?", (p_id,)).fetchone()
+            p_id = r[0] if r else None
+        if not ancestors:
+            return
         rows = self.conn.execute(
-            "SELECT keyframe_id, ordinal_idx FROM keyframes WHERE chat_id=? AND pinned=0 AND cum_tokens <= ? AND node_id != ?",
+            "SELECT keyframe_id, node_id, ordinal_idx FROM keyframes WHERE chat_id=? AND pinned=0 AND cum_tokens <= ? AND node_id != ?",
             (chat_id, ancient_cutoff, head_node_id),
         ).fetchall()
-        for kf_id, ord_idx in rows:
-            if int(ord_idx) % self.ancient_thin_multiplier != 0:
+        for kf_id, kf_nid, ord_idx in rows:
+            if kf_nid in ancestors and int(ord_idx) % self.ancient_thin_multiplier != 0:
                 self.conn.execute("DELETE FROM keyframes WHERE keyframe_id=?", (kf_id,))
 
     def get_siblings(self, node_id: str) -> List[Dict[str, Any]]:
@@ -774,12 +864,14 @@ class ArkonProjectDB:
                     anchor_kf_id = str(kf_row[0])
                     anchor_node_id = cur
                     anchor_blob = bytes(kf_row[1])
-                    # Continue walking parents only to collect complete provenance hashes
+                    # Continue walking parents to verify NO ancestor is tainted AND collect complete provenance hashes
                     p_walk = parent_id
                     while p_walk is not None:
-                        pr = self.conn.execute("SELECT parent_id, source_hash FROM nodes WHERE node_id=?", (p_walk,)).fetchone()
+                        pr = self.conn.execute("SELECT parent_id, source_hash, tainted FROM nodes WHERE node_id=?", (p_walk,)).fetchone()
                         if pr is None:
-                            break
+                            raise KeyError(f"Ancestor node {p_walk!r} missing in lineage")
+                        if int(pr[2]):
+                            raise ValueError(f"Cannot fork from node {target_node_id!r}: ancestor {p_walk!r} is tainted/revoked")
                         all_hashes.add(str(pr[1]))
                         p_walk = pr[0]
                     break
@@ -857,13 +949,18 @@ class ArkonProjectDB:
             children = self.conn.execute("SELECT node_id FROM nodes WHERE parent_id=?", (cur,)).fetchall()
             stack.extend(r[0] for r in children)
 
+        root_info = self.conn.execute("SELECT chat_id, parent_id FROM nodes WHERE node_id=?", (bad_root_node_id,)).fetchone()
         taint_set = set(to_taint)
-        for nid in to_taint:
-            self.conn.execute("UPDATE nodes SET tainted=1 WHERE node_id=?", (nid,))
-            self.conn.execute("DELETE FROM keyframes WHERE node_id=?", (nid,))
-
-        revoked_plugins = self._revoke_plugins_matching_nodes(taint_set)
-        self.conn.commit()
+        with self.conn:
+            for nid in to_taint:
+                self.conn.execute("UPDATE nodes SET tainted=1 WHERE node_id=?", (nid,))
+                self.conn.execute("DELETE FROM keyframes WHERE node_id=?", (nid,))
+            if root_info is not None:
+                c_id, p_id = root_info[0], root_info[1]
+                cur_head = self.conn.execute("SELECT head_node_id FROM chats WHERE chat_id=?", (c_id,)).fetchone()
+                if cur_head is not None and cur_head[0] in taint_set:
+                    self.conn.execute("UPDATE chats SET head_node_id=? WHERE chat_id=?", (p_id, c_id))
+            revoked_plugins = self._revoke_plugins_matching_nodes(taint_set)
         return {"tainted_nodes": to_taint, "revoked_plugins": revoked_plugins}
 
     def delete_chat(self, chat_id: str) -> Dict[str, Any]:
@@ -922,7 +1019,8 @@ class ArkonProjectDB:
 class SEP2640CatalogEntry:
     """
     Virtual `SEP-2640` Skill or MCP Tool descriptor for zero-schema-bloat routing:
-      - `sha256_digest` locks the canonical `schema_or_skill_body` (`openai/mcpfs`-inspired tamper guard).
+      - `sha256_digest` locks ALL security-critical metadata (`entry_id`, `kind`, `namespace`, `title`,
+        `facet_cards`, `mutates_state`, `invalidates_namespaces`, and `schema_or_skill_body`).
       - `mutates_state` marks tools whose execution must invalidate cached reads in `namespace` (and `invalidates_namespaces`)
         and emit a causal `CRDT` tombstone.
     """
@@ -938,19 +1036,36 @@ class SEP2640CatalogEntry:
     approx_prompt_tokens: int = 360
     sha256_digest: str = ""
 
+    def compute_canonical_digest(self) -> str:
+        canon = json.dumps(
+            [
+                self.entry_id,
+                self.kind,
+                self.namespace,
+                self.title,
+                list(self.facet_cards),
+                bool(self.mutates_state),
+                sorted(self.invalidates_namespaces),
+                self.schema_or_skill_body,
+            ],
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        return hashlib.sha256(canon.encode("utf-8")).hexdigest()
+
     def __post_init__(self) -> None:
         if not self.sha256_digest:
-            self.sha256_digest = hashlib.sha256(self.schema_or_skill_body.encode("utf-8")).hexdigest()
+            self.sha256_digest = self.compute_canonical_digest()
 
 
 class ArkonVirtualSkillToolCatalog:
     """
-    `Arkon-OS` Wave-4 Virtual `SEP-2640` Skill & MCP Tool Catalog Router:
+    `Arkon` Wave-4 Virtual `SEP-2640` Skill & MCP Tool Catalog Router:
       1. Routes across `100+` tools/skills in `< 1 ms` via `DualChannelPluginRadar` (`L20+L24+L28+ln_out + ABTT + K=4 + ∅`).
       2. When `∅` (`Null Button`) fires, injects `0` tool-schema tokens into the prompt (`100%` schema savings).
-      3. Before lazy-mounting any selected tool/skill schema, verifies `SHA-256` against the signed manifest digest
-         (blocking poisoned or mutated remote MCP definitions).
-      4. Maintains a namespace-epoch read cache with automatic `CRDT` causal invalidation whenever a mutating tool runs.
+      3. Before lazy-mounting any selected tool/skill schema, verifies full-record `SHA-256` against the signed manifest digest
+         (blocking poisoned schemas AND metadata/mutability tampering).
+      4. Maintains a namespace-epoch read cache with automatic `CRDT` causal invalidation across local and merged replicas.
     """
 
     def __init__(
@@ -958,6 +1073,9 @@ class ArkonVirtualSkillToolCatalog:
         radar: Optional[DualChannelPluginRadar] = None,
         crdt_registry: Optional[CRDTLWWPluginRegistry] = None,
     ) -> None:
+        import re as _re
+
+        self._re = _re
         self.radar = radar if radar is not None else DualChannelPluginRadar(w_sem=0.72, abtt_n_pcs=3, contrastive_alpha=0.65)
         self.crdt = crdt_registry if crdt_registry is not None else CRDTLWWPluginRegistry()
         self.entries: Dict[str, SEP2640CatalogEntry] = {}
@@ -970,15 +1088,26 @@ class ArkonVirtualSkillToolCatalog:
 
     def register_entry(self, entry: SEP2640CatalogEntry, deep_embedding: np.ndarray, *, rebuild: bool = True) -> None:
         eid = str(entry.entry_id)
+        computed_digest = entry.compute_canonical_digest()
+        if entry.sha256_digest and entry.sha256_digest != computed_digest:
+            raise ValueError(f"Entry {eid!r} supplied mismatched sha256_digest at registration")
+        entry.sha256_digest = computed_digest
         self.entries[eid] = entry
-        self._manifest_digests[eid] = str(entry.sha256_digest)
+        self._manifest_digests[eid] = computed_digest
         self._ns_epochs.setdefault(entry.namespace, 0)
-        self.crdt.register(eid, self._logical_clock, {"sha256": entry.sha256_digest, "ns": entry.namespace})
+        self.crdt.register(eid, self._logical_clock, {"sha256": computed_digest, "ns": entry.namespace})
         self._logical_clock += 1
         slug = eid.split("/")[-1]
         id_header = f"{eid} {slug} {slug.replace('_', ' ')} {entry.title}"
         enriched_cards = (id_header, *entry.facet_cards)
-        self.radar.add_plugin(eid, enriched_cards, deep_embedding, rebuild=rebuild)
+        if eid in self.radar.plugin_ids:
+            idx_existing = self.radar.plugin_ids.index(eid)
+            self.radar._cards[idx_existing] = " ".join(str(s) for s in enriched_cards)
+            self.radar._raw_proto_embs[idx_existing] = self.radar._coerce_proto_3d(deep_embedding)
+            if rebuild:
+                self.radar._rebuild_index()
+        else:
+            self.radar.add_plugin(eid, enriched_cards, deep_embedding, rebuild=rebuild)
 
     def finalize_index(self) -> None:
         self.radar._rebuild_index()
@@ -1013,11 +1142,27 @@ class ArkonVirtualSkillToolCatalog:
         expected = self._manifest_digests.get(entry_id)
         if ent is None or expected is None:
             return False
-        actual = hashlib.sha256(ent.schema_or_skill_body.encode("utf-8")).hexdigest()
+        actual = ent.compute_canonical_digest()
         ok = (actual == expected)
         if not ok:
             self.blocked_tamper_events += 1
         return ok
+
+    def score_catalog_query(self, query_text: str, query_embedding: np.ndarray) -> np.ndarray:
+        """Scores all registered entries (applying exact word-boundary ID/compound-slug boost & CRDT revocation mask)."""
+        scores = self.radar.score_all(query_text, query_embedding).copy()
+        if scores.size > 0:
+            q_low = query_text.lower()
+            q_words = set(self._re.findall(r"[а-яёa-z0-9_/-]{3,}", q_low))
+            for idx, eid in enumerate(self.radar.plugin_ids):
+                if not self.crdt.is_active(eid):
+                    scores[idx] = -1.0
+                    continue
+                eid_low = eid.lower()
+                slug = eid_low.split("/")[-1]
+                if eid_low in q_words or (len(slug) >= 7 and ("_" in slug or "-" in slug) and slug in q_words):
+                    scores[idx] += 0.45
+        return scores
 
     def route_and_mount(
         self,
@@ -1025,14 +1170,7 @@ class ArkonVirtualSkillToolCatalog:
         query_embedding: np.ndarray,
         top_k: int = 1,
     ) -> Dict[str, Any]:
-        scores = self.radar.score_all(query_text, query_embedding)
-        if scores.size > 0:
-            q_low = query_text.lower()
-            for idx, eid in enumerate(self.radar.plugin_ids):
-                slug = eid.split("/")[-1].lower()
-                if eid.lower() in q_low or (len(slug) >= 7 and slug in q_low):
-                    scores = scores.copy()
-                    scores[idx] += 0.45
+        scores = self.score_catalog_query(query_text, query_embedding)
         routed: List[Tuple[str, float]] = []
         if scores.size > 0:
             order = np.argsort(-scores)
@@ -1058,6 +1196,30 @@ class ArkonVirtualSkillToolCatalog:
             "full_catalog_prompt_tokens": full_tokens,
             "token_savings_ratio": round(1.0 - (float(mounted_tokens) / float(full_tokens)), 6),
         }
+
+    def merge_crdt_replica(self, other_crdt: CRDTLWWPluginRegistry) -> int:
+        """Merges an external CRDT replica and causally invalidates local stale namespace caches."""
+        self.crdt.merge(other_crdt)
+        evicted = 0
+        prefix = "cache::"
+        for key, rem_ts in self.crdt._tombstones.items():
+            if key.startswith(prefix) and "::epoch_" in key:
+                ns, ep_str = key[len(prefix) :].rsplit("::epoch_", 1)
+                if ep_str.isdigit():
+                    min_valid_ep = int(ep_str) + 1
+                    if min_valid_ep > self._ns_epochs.get(ns, 0):
+                        self._ns_epochs[ns] = min_valid_ep
+                        stale = [
+                            ck for ck in self._read_cache
+                            if ck[0] in self.entries and self.entries[ck[0]].namespace == ns and ck[2] < min_valid_ep
+                        ]
+                        for sk in stale:
+                            del self._read_cache[sk]
+                            self.cache_invalidations += 1
+                            evicted += 1
+            if rem_ts >= self._logical_clock:
+                self._logical_clock = rem_ts + 1
+        return evicted
 
     def read_cached_or_fetch(self, entry_id: str, args_key: str, fetcher_fn: Any) -> Tuple[Any, bool]:
         ent = self.entries[entry_id]

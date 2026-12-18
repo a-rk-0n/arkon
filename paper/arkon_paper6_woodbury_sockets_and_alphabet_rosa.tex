@@ -1,0 +1,83 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=18mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,hyperref}
+
+\title{\textbf{Gradient-Free Woodbury Plugin Algebra, Cross-Quantization and Cross-Checkpoint State/Adapter Sockets, \texttt{SEP-2640} \texttt{ABTT} Routing, and BPE-Free $|V|=256$ State-Guided Alphabet-ROSA for Linear Matrix-Recurrent Models (\texttt{Arkon v1.0.10})}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661}) \\ \small Systems Preprint \#6 (\texttt{Arkon v1.0.10}) $\cdot$ \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\date{December 2026 (Self-Deposited CERN Zenodo Preprint; Not Journal/Conference Peer-Reviewed)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present and empirically verify a unified 7-module gradient-free linear-algebraic and byte-automaton systems suite in \texttt{Arkon v1.0.10} across \texttt{Windows-ARM64}, \texttt{Linux-x86\_64}, and \texttt{Tesla T4} on official 32-layer \texttt{RWKV7-G1n-2.9B} and \texttt{RWKV7-G1m-2.9B} checkpoints (clean-room report \texttt{SHA-256: 1394251cbc632a56629b9659...}). All 5 deterministic automaton, bijective UTF-8, and ACI Join-Semilattice CRDT \texttt{SHA-256} digests match bit-for-bit (\texttt{0} differing bits) across \texttt{Windows 11 ARM64} and \texttt{Linux x86\_64}. (1) \texttt{arkon\_woodbury\_crystallizer} combines an exact zero-runtime-overhead non-negative \texttt{ReLU}$^2$ common-mode balancer $T_{\text{DC}} = I_r - \frac{\alpha_{\text{dc}}}{r}\mathbf{1}\mathbf{1}^\top$, Riemannian \texttt{LayerNorm} adjoint-Jacobian tangent pullback on $\{\mathbf{1}, \hat{x}\}^\perp$, and sign-canonicalized \texttt{FP64} truncated-SVD master orthogonalization ($\|P_\perp Q^\top\|_{\max} = 1.27e-07$) to crystallize $r=16$ readout micro-plugins in \textbf{1249.61 ms} (\textbf{19.18$\times$} faster than 20-step \texttt{AdamW}), lowering unseen Split-B specification NLL (\texttt{0} shared 13-grams and 8-grams) from 3.83727 to \textbf{3.23127 nats} (24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0]), Holm $p_{\text{H3}}=3.58e-07$), while pure-matrix Coupled-Schulz + Richardson matches \texttt{FP64} Cholesky within 0.000037. (2) Centered-variance Ledoit--Wolf \texttt{INT4 Q4\_0} compensation across all 192 projections (\texttt{+0 B} runtime overhead) cuts held-out continuation KL vs.\ \texttt{FP16} by \textbf{13.30$\times$} (\texttt{4a}: 0.01286 nats) and \textbf{12.13$\times$} (\texttt{4b}: 0.01409 nats vs.\ 0.17100). (3) \texttt{BilinearLiveStateSocket} (886.4 KiB, 0.7673 ms) translates live \texttt{Edge Q4\_0 $\to$ Cloud FP16} states without history re-reading (KL 0.07392 $\to$ \textbf{0.06013}, $p=0.0227$) and demonstrates a \textbf{1.17$\times$} Clean Cloud Teacher State gain on \texttt{Edge Q4\_0}, while \texttt{UniversalBaseAlignmentSocket} transfers all 24 \texttt{G1n-2.9B} plugins zero-shot onto real \texttt{G1m-2.9B} (\texttt{0.000\%} runtime overhead, 24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0]), $p=1.19e-07$). (4) Unsupervised \texttt{ABTT} ($n_{\text{pcs}}=3$) collapses Layer-28 off-diagonal cosine from 0.9283 to \textbf{0.3657}, raising blind 108-tool \texttt{SEP-2640} routing accuracy ($N=96$, \textbf{-99.36\%} prompt tokens) to \textbf{62/96 (64.58\%, W [54.6, 73.4], CP [54.2, 74.1])}, while \texttt{.arkdb} canonical \texttt{<think>} replay guarantees \texttt{0.000000} state drift across 24/24 forks. (5) $|V|=256$ \texttt{StateGuidedAlphabetROSA} (\texttt{0.00 MiB} GPU VRAM growth) reaches \textbf{48/48 (100.00\%, W [92.6, 100.0], CP [92.6, 100.0])} on $n=48$ BPE-shattering trials vs.\ 0/48 (0.00\%, W [0.0, 7.4], CP [0.0, 7.4]) for $|V|=65{,}536$ \texttt{Token-ROSA} ($p=7.11e-15$), and single-Cholesky B\"ohning-Woodbury ($\eta=2.0$) compresses vocabulary I/O \textbf{51.20$\times$} (1.5000 teacher-forced BPB).
+\end{abstract}
+
+\section{Three-Class Guarantee Taxonomy \& Algebraic Identities}
+Claims are strictly separated into: (I) deterministic algebraic/bitwise invariants (\texttt{5/5} \texttt{ARM64 == x86\_64} \texttt{SHA-256} matches; zero-cost $(Z_{\text{af}} T_{\text{DC}})\widetilde{P} \equiv Z_{\text{af}}(T_{\text{DC}}\widetilde{P})$; exact Riemannian \texttt{LayerNorm} adjoint-Jacobian pullback $g_\perp = P_{\perp\{\mathbf{1},\hat{x}\}}(\gamma \odot g_u)$ with minimum-$\ell_2$-norm Polyak step $\Delta x^* = \sigma \operatorname{clip}_{0.35\sqrt{C}}(\frac{\Delta L}{\max(\|g_\perp\|_2^2, 10^{-4})} g_\perp)$; single-Cholesky B\"ohning bound $\nabla^2_z \ell \preceq \frac{1}{2}I_{256}$; \texttt{0 ULP} \texttt{<think>} canonical replay); (II) zero-leakage \texttt{Split A $\to$ Split B} empirical protocol risk estimates with exact 95\% Wilson and Clopper--Pearson intervals and Holm--Bonferroni corrections ($m=3$ in Table~\ref{tab:woodbury}; $m=4$ in Table~\ref{tab:radar}); and (III) zero-runtime-byte offline folding guarantees and 16 physical ceilings (rank-16 24-spec overload NLL 3.64651, modulo-64 $\ker(P)$ \texttt{Q4\_0} residual 5.45\%--7.68\%, $S_{40}$ head-permutation NLL 3.82056, intra-scope \texttt{POPCNT > 1} precision deferral, and patch-offset $k \ge 6$ BPB 0.3967).
+
+\section{Woodbury Crystallizer, \texttt{INT4 Q4\_0} Compensator \& Cross-Engine Sockets}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Zero-Leakage 6-Arm \texttt{.arkplug} ($r=16$, \texttt{L25..L32}) Crystallization Duel on \texttt{RWKV7-G1n-2.9B} ($n=24$ Specs).}
+\label{tab:woodbury}
+\begin{tabular}{lcccc}
+\toprule
+Experimental Arm & Backprop & Mean Latency & Held-Out Split-B Mean NLL & Paired Sign Test / Holm $p_{\text{H3}}$ \\
+\midrule
+Arm 0: Frozen \texttt{G1n-2.9B} Base & 0 & 0.00 ms & 3.83727 & Arm 2 wins 24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0]), $p_{\text{H3}}=3.58e-07$ \\
+Arm 1: Naive Ridge (No $T_{\text{DC}}$, No Jacobi) & 0 & --- & 3.40877 & Arm 2 wins 24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0]), $p_{\text{H3}}=3.58e-07$ \\
+\textbf{Arm 2: Full Woodbury ($T_{\text{DC}}$ + Jacobi + LN)} & \textbf{0} & \textbf{1249.61 ms} & \textbf{3.23127} & Slice-D $\text{KL} = 0.027107$ nats \\
+\textbf{Arm 3: Coupled-Schulz + Richardson} & \textbf{0} & \textbf{1271.55 ms} & \textbf{3.23125} & Rel.\ diff vs.\ Cholesky: 0.000037 \\
+Arm 4: 1-Step \texttt{L25..L32 AdamW} & 1 & 2116.87 ms & 3.27871 & Arm 2 15/24 (62.50\%, W [42.7, 78.8], CP [40.6, 81.2]), $p_{\text{H3}}=0.3075$ (n.s., 1.69$\times$ slower) \\
+Arm 5: 20-Step \texttt{L25..L32 AdamW} & 20 & 23968.88 ms & 5.53165 & 19.18$\times$ slower; small-sample overfitting \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\caption{\texttt{INT4 Q4\_0} Compensation \& Cross-Quantization / Real Cross-Checkpoint (\texttt{G1n $\to$ G1m}) Sockets ($n=24$).}
+\label{tab:sockets}
+\begin{tabular}{lccc}
+\toprule
+Subsystem \& Policy & Overhead & Primary Held-Out Split-B Metric & Paired Win Rate ($n=24$, Sign Test) \\
+\midrule
+Block 3: Raw \texttt{Q4\_0} $\to$ Woodbury \texttt{4a} / Lyapunov \texttt{4b} & +0 B & KL 0.17100 $\to$ \textbf{0.01286} / \textbf{0.01409} (\textbf{13.30$\times$ / 12.13$\times$}) & 24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0]), $p=1.19e-07$ \\
+Block 4A: \texttt{Edge Q4 $\to$ Cloud FP16} \texttt{StateSocket} ($r=1$) & 886.4 KiB & KL 0.07392 $\to$ \textbf{0.06013} (Cold: 0.18828) & 18/24 (75.00\%, W [55.1, 88.0], CP [53.3, 90.2]), $p=0.0227$ \\
+Block 4A: Clean Cloud \texttt{FP16} State $\to$ \texttt{Edge Q4\_0} & +0 B & KL 0.18399 $\to$ \textbf{0.15664} (\textbf{1.17$\times$}) & 24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0]), $p=1.19e-07$ \\
+Block 4B: Real \texttt{G1n-2.9B $\to$ G1m-2.9B} \texttt{BaseSocket} & +0 B (0\%) & NLL 3.84881 $\to$ \textbf{3.24144} (Raw: 3.23966) & 24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0]), $p=1.19e-07$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{\texttt{SEP-2640} \texttt{ABTT} Routing, \texttt{.arkdb} \texttt{<think>} Forking \& $|V|=256$ Alphabet-ROSA}
+
+\begin{table}[h]
+\centering
+\small
+\caption{108-Tool \texttt{SEP-2640} Blind Routing ($N=96$) \& $|V|=256$ \texttt{StateGuidedAlphabetROSA} ($n=48$ BPE-Shattering).}
+\label{tab:radar}
+\begin{tabular}{lccc}
+\toprule
+Evaluation Benchmark & Baseline Performance & Proposed \texttt{Arkon v1.0.10} Performance & Exact McNemar $p$ \\
+\midrule
+108-Tool Overall ($N=96$) & \texttt{mcpfs}: 50.00\%; Deep No-ABTT: 50.00\% & \textbf{62/96 (64.58\%, W [54.6, 73.4], CP [54.2, 74.1])} & $p_{\text{H4}} \le 0.0004$ \\
+Zero-Keyword Paraphrases ($n=48$) & \texttt{mcpfs}: 0.00\%; Lexical: 0.00\% & \textbf{14/48 (29.17\%, W [18.2, 43.2], CP [16.9, 44.1])} & \textbf{-99.36\%} prompt tokens \\
+Adversarial Trap \texttt{NULL} ($n=24$) & Deep No-ABTT: 83.33\% & \textbf{24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0])} & 24/24 SHA-256 tamper block \\
+\texttt{.arkdb} \texttt{<think>} Fork ($n=24$) & Visible-only: 4.17\% (21.72\% drift) & \textbf{24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0])} (\texttt{0 ULP}) & $p = 2.38e-07$ \\
+40-Scope Shared Prefix ($n=24$) & Recency $\max j$: 0/24 (0.00\%, W [0.0, 13.8], CP [0.0, 14.2]) & \textbf{24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0])} & \texttt{0.00 MiB} GPU VRAM growth \\
+BPE-Shattering Suite ($n=48$) & $|V|=65{,}536$ Token-ROSA: 0/48 (0.00\%, W [0.0, 7.4], CP [0.0, 7.4]) & \textbf{48/48 (100.00\%, W [92.6, 100.0], CP [92.6, 100.0])} & (48, 0), $p = 7.11e-15$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility \& Cost Transparency}
+Built on a budget ARM64 laptop (\texttt{TCL B220G}, Snapdragon 7c, 4 GB RAM) + free-tier Colab/Kaggle compute (1630.15 s clean-room sweep, 0 orphan VMs). Total cumulative project expenditure (`23.11.2026`--`18.12.2026`): \textbf{\$350 total} (100\% on \texttt{AI Pro} and \texttt{AI Ultra} purchased \texttt{13.12.2026}; \$0 servers, \$0 hosting/ads, \$0 external funding). Code \& raw JSON released under Apache-2.0 at \url{https://github.com/a-rk-on/arkon}.
+
+\end{document}

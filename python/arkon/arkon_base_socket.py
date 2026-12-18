@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-`arkon_base_socket.py` — Универсальный Переходник Координат Базы `Arkon-OS` (`UniversalBaseAlignmentSocket`).
+`arkon_base_socket.py` — Универсальный Переходник Координат Базы `Arkon` (`UniversalBaseAlignmentSocket`).
 
 Решает проблему смены поколения базовой модели `RWKV-7` одного калибра (`C = 4096`, например `G1l-7.2B -> G1m-7.2B -> G1n-7.2B`)
 БЕЗ переобучения каждого `24 МБ` микро-плагина проекта и каждого `151 МБ` доменного адаптера:
@@ -28,33 +28,41 @@ import numpy as np
 def fit_identity_anchored_block_map(
     x_target_base: np.ndarray,
     x_source_base: np.ndarray,
-    ridge_lambda: float = 25.0,
+    ridge_ratio: float = 0.10,
     max_offdiag_norm: float = 0.65,
+    diag_clip: Tuple[float, float] = (0.50, 1.75),
+    ridge_lambda: Optional[float] = None,
 ) -> np.ndarray:
     """
     Fits an identity-anchored linear map `T_in in R^{r x r}` such that `x_B @ T_in ≈ x_A`,
     where `x_B` (`[N, r]`) are block-summed inputs on the NEW base `B` and `x_A` (`[N, r]`) on the OLD base `A`:
       T_in = I_r + (X_B^T X_B + λ_eff I_r)^{-1} X_B^T (X_A - X_B)
-    Guarantees `T_in == I_r` when `X_B == X_A` and shrinks safely to `I_r` on unexcited directions.
+    Guarantees `T_in == I_r` when `X_B == X_A`, clips diagonal gains separately from off-diagonal Frobenius norm,
+    and shrinks safely to `I_r` on unexcited directions.
     """
     xb = np.asarray(x_target_base, dtype=np.float64)
     xa = np.asarray(x_source_base, dtype=np.float64)
     if xb.ndim != 2 or xa.shape != xb.shape:
         raise ValueError(f"Expected matching 2D `[N, r]` arrays, got {xb.shape} vs {xa.shape}")
     n_tok, r_dim = xb.shape
-    if n_tok < 2:
+    if n_tok < 2 or r_dim == 0:
         return np.eye(r_dim, dtype=np.float32)
     gram = xb.T @ xb
-    mean_diag = max(float(np.trace(gram)) / max(r_dim, 1), 1e-6)
-    lam = float(ridge_lambda) * (mean_diag / float(max(n_tok, 1))) * float(max(n_tok, 1))
-    lam = max(lam, 1e-4)
+    mean_diag = max(float(np.trace(gram)) / float(r_dim), 1e-6)
+    if ridge_lambda is not None:
+        eff_ratio = (float(ridge_lambda) / float(n_tok)) if float(ridge_lambda) > 1.0 else float(ridge_lambda)
+    else:
+        eff_ratio = float(ridge_ratio)
+    lam = max(eff_ratio * mean_diag, 1e-5)
     rhs = xb.T @ (xa - xb)
     delta = np.linalg.solve(gram + lam * np.eye(r_dim, dtype=np.float64), rhs)
-    frob = float(np.linalg.norm(delta, ord="fro"))
+    diag_t = np.clip(1.0 + np.diag(delta), float(diag_clip[0]), float(diag_clip[1]))
+    off_t = delta - np.diag(np.diag(delta))
+    frob_off = float(np.linalg.norm(off_t, ord="fro"))
     cap = float(max_offdiag_norm) * np.sqrt(float(r_dim))
-    if frob > cap and frob > 1e-8:
-        delta = delta * (cap / frob)
-    return (np.eye(r_dim, dtype=np.float64) + delta).astype(np.float32)
+    if frob_off > cap and frob_off > 1e-8:
+        off_t = off_t * (cap / frob_off)
+    return (np.diag(diag_t) + off_t).astype(np.float32)
 
 
 def fit_identity_anchored_lowrank_output_map(
@@ -64,74 +72,76 @@ def fit_identity_anchored_lowrank_output_map(
     diag_ridge_ratio: float = 0.08,
     rot_ridge_ratio: float = 0.20,
     diag_clip: Tuple[float, float] = (0.60, 1.45),
+    relu_active_only: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Fits an identity-anchored structured coordinate translator `T_out = diag(s) + U_r @ V_r^T` (`[D, D]`)
     mapping OLD-base activation deltas `y_A` (`[N, D]`) into NEW-base coordinates `y_B` (`[N, D]`):
       1. Per-channel diagonal drift: `s_j = clip(1 + <y_{A,j}, y_{B,j} - y_{A,j}> / (||y_{A,j}||^2 + λ_d), lo, hi)`
-      2. Economy-SVD ridge residual (`N << D` or `N ~ D`): `ΔW = (Y_A^T Y_A + λ_r I)^{-1} Y_A^T (Y_B - Y_A diag(s)) ≈ U_r V_r^T`
-    Returns `(s [D], U [D, r_eff], V [D, r_eff])` in `float32`.
+      2. Double Reduced-QR + `N x N` float64 SVD dual ridge (`0` condition-number squaring, exact rank-`r` SVD!)
+    Returns `(s [D], U [D, r_target], V [D, r_target])` in `float32`.
     """
     ya = np.asarray(y_source_base, dtype=np.float32)
     yb = np.asarray(y_target_base, dtype=np.float32)
     if ya.ndim != 2 or yb.shape != ya.shape:
         raise ValueError(f"Expected matching 2D `[N, D]` arrays, got {ya.shape} vs {yb.shape}")
     n_tok, d_dim = ya.shape
-    r_eff = max(0, min(int(rank), n_tok - 1, d_dim))
-    if n_tok < 2:
+    r_target = max(0, min(int(rank), d_dim))
+    r_eff = max(0, min(r_target, n_tok - 1))
+    if n_tok < 2 or d_dim == 0:
         return (
             np.ones((d_dim,), dtype=np.float32),
-            np.zeros((d_dim, r_eff), dtype=np.float32),
-            np.zeros((d_dim, r_eff), dtype=np.float32),
+            np.zeros((d_dim, r_target), dtype=np.float32),
+            np.zeros((d_dim, r_target), dtype=np.float32),
         )
 
-    col_e = np.sum(ya * ya, axis=0, dtype=np.float64)
+    ya_d = np.maximum(ya, 0.0) if relu_active_only else ya
+    yb_d = np.maximum(yb, 0.0) if relu_active_only else yb
+    col_e = np.sum(ya_d * ya_d, axis=0, dtype=np.float64)
     lam_d = max(float(diag_ridge_ratio) * float(np.mean(col_e)), 1e-5)
-    ds = np.sum(ya * (yb - ya), axis=0, dtype=np.float64) / (col_e + lam_d)
+    ds = np.sum(ya_d * (yb_d - ya_d), axis=0, dtype=np.float64) / (col_e + lam_d)
     s = np.clip(1.0 + ds, float(diag_clip[0]), float(diag_clip[1])).astype(np.float32)
 
-    if r_eff == 0:
+    if r_target == 0:
         return (
             s,
             np.zeros((d_dim, 0), dtype=np.float32),
             np.zeros((d_dim, 0), dtype=np.float32),
         )
 
-    err = yb - (ya * s[None, :])  # `[N, D]`
-    # Exact Woodbury Dual-Ridge + `N x N` (`384 x 384`) Symmetric Eigen-SVD (`5000x` faster, 0 large rectangular SVDs!):
-    # `(Y_A^T Y_A + λ_r I_D)^{-1} Y_A^T E == Y_A^T (Y_A Y_A^T + λ_r I_N)^{-1} E`
-    gram_n = (ya @ ya.T).astype(np.float64)  # `[N, N]`
+    ya64 = ya_d.astype(np.float64)
+    err64 = yb_d.astype(np.float64) - (ya64 * s.astype(np.float64)[None, :])
+    gram_n = ya64 @ ya64.T
     mean_sv2 = float(np.trace(gram_n)) / float(max(min(n_tok, d_dim), 1))
     lam_r = max(float(rot_ridge_ratio) * mean_sv2, 1e-5)
-    z_dual = np.linalg.solve(gram_n + lam_r * np.eye(n_tok, dtype=np.float64), err.astype(np.float64)).astype(np.float32)  # `[N, D]`
+    z_dual = np.linalg.solve(gram_n + lam_r * np.eye(n_tok, dtype=np.float64), err64)
 
     if n_tok <= d_dim:
-        q_a, r_a = np.linalg.qr(ya.T, mode="reduced")  # `q_a: [D, N]`, `r_a: [N, N]`
-        m_core = r_a @ z_dual                          # `[N, D]`
-        mm_t = (m_core @ m_core.T).astype(np.float64)  # `[N, N]`
-        eigvals, eigvecs = np.linalg.eigh(mm_t)
-        order = np.argsort(-eigvals)
-        k_take = min(r_eff, order.shape[0])
-        top_idx = order[:k_take]
-        sig_c = np.sqrt(np.maximum(eigvals[top_idx], 0.0)).astype(np.float32)
-        w_k = eigvecs[:, top_idx].astype(np.float32)   # `[N, k_take]`
-        valid = sig_c > 1e-6
-        u_raw = q_a @ w_k                              # `[D, k_take]`
-        mt_w = m_core.T @ w_k                          # `[D, k_take] == V * sig_c`
-        sqrt_s = np.where(valid, np.sqrt(np.maximum(sig_c, 1e-12)), 0.0).astype(np.float32)
-        inv_sqrt_s = np.where(valid, 1.0 / np.maximum(sqrt_s, 1e-6), 0.0).astype(np.float32)
-        u_out = u_raw * sqrt_s[None, :]
-        v_out = mt_w * inv_sqrt_s[None, :]
+        q_a, r_a = np.linalg.qr(ya64.T, mode="reduced")      # `[D, N]`, `[N, N]`
+        m_core = r_a @ z_dual                                 # `[N, D]`
+        q_b, r_b = np.linalg.qr(m_core.T, mode="reduced")    # `[D, N]`, `[N, N]` -> `m_core = r_b.T @ q_b.T`
+        u_n, sig_c, vt_n = np.linalg.svd(r_b.T, full_matrices=False)
+        k_take = min(r_eff, sig_c.shape[0])
+        sq_s = np.sqrt(np.maximum(sig_c[:k_take], 0.0))
+        u_out = (q_a @ u_n[:, :k_take]) * sq_s[None, :]
+        v_out = (q_b @ vt_n[:k_take, :].T) * sq_s[None, :]
     else:
-        dw = ya.T @ z_dual
-        u_c, s_c, vt_c = np.linalg.svd(dw, full_matrices=False)
-        k_take = min(r_eff, s_c.shape[0])
-        sqrt_s = np.sqrt(np.maximum(s_c[:k_take], np.float32(0.0)))
-        u_out = u_c[:, :k_take] * sqrt_s[None, :]
-        v_out = vt_c[:k_take, :].T * sqrt_s[None, :]
-    if k_take < r_eff:
-        u_out = np.pad(u_out, ((0, 0), (0, r_eff - k_take)))
-        v_out = np.pad(v_out, ((0, 0), (0, r_eff - k_take)))
+        dw = ya64.T @ z_dual
+        u_c, sig_c, vt_c = np.linalg.svd(dw, full_matrices=False)
+        k_take = min(r_eff, sig_c.shape[0])
+        sq_s = np.sqrt(np.maximum(sig_c[:k_take], 0.0))
+        u_out = u_c[:, :k_take] * sq_s[None, :]
+        v_out = vt_c[:k_take, :].T * sq_s[None, :]
+
+    for ri in range(k_take):
+        im = int(np.argmax(np.abs(u_out[:, ri])))
+        if u_out[im, ri] < 0.0:
+            u_out[:, ri] = -u_out[:, ri]
+            v_out[:, ri] = -v_out[:, ri]
+
+    if k_take < r_target:
+        u_out = np.pad(u_out, ((0, 0), (0, r_target - k_take)))
+        v_out = np.pad(v_out, ((0, 0), (0, r_target - k_take)))
     return s.astype(np.float32), u_out.astype(np.float32), v_out.astype(np.float32)
 
 
@@ -218,11 +228,14 @@ class UniversalBaseAlignmentSocket:
 
     def fold_readout_plugin(
         self,
-        plugin_dict: Mapping[str, np.ndarray],
+        plugin_dict: Mapping[str, Any],
         alpha: float = 1.0,
-    ) -> Dict[str, np.ndarray]:
-        """Folds `UniversalBaseAlignmentSocket` offline into a `24 MiB` `r=16` project micro-plugin (`po, pfk, pfv`)."""
-        out: Dict[str, np.ndarray] = {}
+    ) -> Dict[str, Any]:
+        """Folds `UniversalBaseAlignmentSocket` offline into a `24 MiB` `r=16` project micro-plugin (`po, pfk, pfv`), preserving metadata/gates."""
+        out: Dict[str, Any] = {
+            k: (np.asarray(v, dtype=np.float32).copy() if isinstance(v, np.ndarray) and np.issubdtype(v.dtype, np.number) else v)
+            for k, v in plugin_dict.items()
+        }
         site_map = (
             ("po", "tin16_att_out", "s_res_att", "u_res_att", "v_res_att"),
             ("pfk", "tin16_kf", "s_fk", None, None),
@@ -251,11 +264,14 @@ class UniversalBaseAlignmentSocket:
 
     def fold_miss_adapter(
         self,
-        adapter_dict: Mapping[str, np.ndarray],
+        adapter_dict: Mapping[str, Any],
         alpha: float = 1.0,
-    ) -> Dict[str, np.ndarray]:
+    ) -> Dict[str, Any]:
         """Folds `UniversalBaseAlignmentSocket` offline into a `151 MiB` `MiSS r=64 + Slow` domain adapter."""
-        out: Dict[str, np.ndarray] = {k: np.asarray(v, dtype=np.float32).copy() for k, v in adapter_dict.items()}
+        out: Dict[str, Any] = {
+            k: (np.asarray(v, dtype=np.float32).copy() if isinstance(v, np.ndarray) and np.issubdtype(v.dtype, np.number) else v)
+            for k, v in adapter_dict.items()
+        }
         miss_map = (
             ("mb_r", "tin64_xr", "s_r", "u_r", "v_r"),
             ("mb_k", "tin64_xk", "s_k", "u_k", "v_k"),
@@ -267,7 +283,7 @@ class UniversalBaseAlignmentSocket:
         for mk, k_in, k_s, k_u, k_v in miss_map:
             if mk not in out:
                 continue
-            src = out[mk]
+            src = np.asarray(out[mk], dtype=np.float32)
             dst = np.zeros_like(src, dtype=np.float32)
             t_in_all = self.tensors.get(k_in)
             s_all = self.tensors.get(k_s)
@@ -285,12 +301,25 @@ class UniversalBaseAlignmentSocket:
             out[mk] = dst
 
         a = float(alpha)
-        if "slow_w" in out and "gamma_w" in self.tensors:
-            gw = 1.0 + a * (np.asarray(self.tensors["gamma_w"], dtype=np.float32) - 1.0)
-            out["slow_w"] = (out["slow_w"] * gw).astype(np.float32)
-        if "slow_a" in out and "gamma_a" in self.tensors:
-            ga = 1.0 + a * (np.asarray(self.tensors["gamma_a"], dtype=np.float32) - 1.0)
-            out["slow_a"] = (out["slow_a"] * ga).astype(np.float32)
+
+        def _apply_slow_gain(arr: np.ndarray, gamma_lh16: np.ndarray) -> np.ndarray:
+            g_eff = 1.0 + a * (np.asarray(gamma_lh16, dtype=np.float32) - 1.0)
+            if arr.shape == g_eff.shape:
+                return (arr * g_eff).astype(np.float32)
+            if arr.ndim == 2 and arr.shape[0] == g_eff.shape[0] and arr.shape[1] == g_eff.shape[1] * 64:
+                g_pad = np.pad(g_eff, ((0, 0), (0, 0), (48, 0)), constant_values=1.0).reshape(arr.shape)
+                return (arr * g_pad).astype(np.float32)
+            return arr
+
+        for wk in ("slow_w", "slow_w0"):
+            if wk in out and "gamma_w" in self.tensors:
+                out[wk] = _apply_slow_gain(np.asarray(out[wk], dtype=np.float32), self.tensors["gamma_w"])
+        for ak in ("slow_a", "slow_a0"):
+            if ak in out and "gamma_a" in self.tensors:
+                out[ak] = _apply_slow_gain(np.asarray(out[ak], dtype=np.float32), self.tensors["gamma_a"])
+        for kk in ("slow_k", "slow_k_scale"):
+            if kk in out and "gamma_k" in self.tensors:
+                out[kk] = _apply_slow_gain(np.asarray(out[kk], dtype=np.float32), self.tensors["gamma_k"])
         return out
 
     def save_npz(self, path: pathlib.Path | str) -> pathlib.Path:
@@ -314,7 +343,7 @@ class UniversalBaseAlignmentSocket:
     @classmethod
     def load_npz(cls, path: pathlib.Path | str) -> "UniversalBaseAlignmentSocket":
         with np.load(str(path), allow_pickle=False) as z:
-            meta = json.loads(bytes(z["__meta_json__"].tolist()).decode("utf-8"))
+            meta = json.loads(z["__meta_json__"].tobytes().decode("utf-8"))
             tensors = {k: np.asarray(z[k], dtype=np.float32) for k in z.files if k != "__meta_json__"}
         return cls(
             source_base=str(meta["source_base"]),

@@ -11,11 +11,11 @@
      `ReLU(fk_live) - ReLU(fk_base)`, и `pfv[l]` с точным алгебраическим подавлением постоянной составляющей
      неотрицательных `ReLU²`-активаций `T_DC = I_r - (α_dc / r) 1 1^T`, спасающим все 15 дифференциальных
      AC-каналов от коллапса под изотропным риджем!), немедленно проецирует каждую матрицу в точное
-     `QR`-ортогональное дополнение мастер-адаптера `Arkon-1 v5` (`Q @ Q^T = I_64`) и обновляет
+     `QR`-ортогональное дополнение мастер-адаптера `Arkon` master (`Q @ Q^T = I_64`) и обновляет
      студенческий поток `x_stu` НА МЕСТЕ перед переходом к слою `l + 1`.
      На `TPU MXU` обращение `(G + λ I)^{-1}` выполняется через `11` квадратичных итераций Ньютона—Шульца
      чистыми матричными умножениями `16 x 16` (`0` обращений к скалярному блоку `potrf`/`gesv`!).
-  2. **Ступень B — Безградиентная доводка выходного DSL-детокенизатора методом Ньютона—Маржи / Фишера
+  2. **Ступень B — Безградиентная доводка выходной проекции детокенизатора методом Ньютона—Маржи / Фишера
      (`Forward-Only Exact Newton-Margin LN-Head Logit Woodbury` на верхних слоях чтения `L_{33-K}..L32`):**
      Использует ТОЛЬКО прямой проход по верхним слоям чтения, точный дефицит логит-маржи Ньютона
      `ΔL_t = ReLU((l_comp - l_y) + M) * (1 - p_y)` с шагом Поляка `Δu* = (ΔL_t / ||g_u||^2) g_u`,
@@ -47,7 +47,7 @@ class WoodburyCrystallizerConfig:
     teacher_kl_weight: float = 0.08
     newton_logit_margin: float = 4.5
     dc_suppression: float = 0.85
-    readout_top_layers: int = 8  # `L25..L32` (Deep Semantic Radar + DSL Detokenizer)
+    readout_top_layers: int = 8  # `L25..L32` (Deep Semantic Readout + Output Head)
     irls_steps: int = 4
     max_du_l2_norm: float = 18.0
 
@@ -98,21 +98,43 @@ def compress_plugin_features_np(x: np.ndarray, rank: int = 16) -> np.ndarray:
     return (np.sum(reshaped, axis=-2, dtype=np.float32) * scale).astype(np.float32)
 
 
-def compute_qr_master_basis_np(master_weight: np.ndarray) -> np.ndarray:
+def compute_qr_master_basis_np(
+    master_weight: np.ndarray,
+    rtol: float = 1e-5,
+    atol: float = 1e-7,
+) -> np.ndarray:
     """
-    Given master `MiSS` weights `[L, R_master, D]` (or `[R_master, D]`), compute row-orthonormal
-    basis `Q` of identical shape satisfying `Q[l] @ Q[l].T = I_{R_master}`.
+    Given master `MiSS` weights `[L, R_master, D]` (or `[R_master, D]`), compute rank-revealing
+    partial-isometry row basis `Q` of identical shape (`Q @ Q.T = diag(1_{r_eff}, 0_{R - r_eff})`)
+    spanning the exact numerical rowspace of `master_weight` (`Q == 0` when `master_weight == 0`).
     """
     arr = np.asarray(master_weight, dtype=np.float32)
+
+    def _svd_row_basis_2d(m2d: np.ndarray) -> np.ndarray:
+        r_dim, d_dim = m2d.shape
+        out_2d = np.zeros((r_dim, d_dim), dtype=np.float32)
+        if r_dim == 0 or d_dim == 0:
+            return out_2d
+        _, s_vals, vt = np.linalg.svd(m2d.astype(np.float64), full_matrices=False)
+        if s_vals.size == 0 or float(s_vals[0]) <= float(atol):
+            return out_2d
+        thresh = max(float(rtol) * float(s_vals[0]), float(atol))
+        keep = (s_vals > thresh).astype(np.float64)[:, None]
+        k_eff = vt.shape[0]
+        # Canonicalize row sign for cross-ISA (ARM64 OpenBLAS vs x86_64 MKL) determinism
+        vt_c = vt.copy()
+        max_idx = np.argmax(np.abs(vt_c), axis=1)
+        signs = np.where(vt_c[np.arange(k_eff), max_idx] < 0.0, -1.0, 1.0)[:, None]
+        out_2d[:k_eff] = (vt_c * signs * keep).astype(np.float32)
+        return out_2d
+
     if arr.ndim == 2:
-        q_cols, _ = np.linalg.qr(arr.T, mode="reduced")
-        return q_cols.T.astype(np.float32)
+        return _svd_row_basis_2d(arr)
     if arr.ndim != 3:
         raise ValueError(f"Expected 2D or 3D master_weight, got shape {arr.shape}")
     out = np.zeros_like(arr, dtype=np.float32)
     for li in range(arr.shape[0]):
-        q_cols, _ = np.linalg.qr(arr[li].T, mode="reduced")
-        out[li] = q_cols.T.astype(np.float32)
+        out[li] = _svd_row_basis_2d(arr[li])
     return out
 
 
@@ -177,8 +199,20 @@ def solve_weighted_woodbury_ridge_np(
         zw = z
         zw_rhs = z
 
+    z0: Optional[np.ndarray] = None
+    w0 = float(extra_zero_weight) if (extra_zero_target_z is not None and extra_zero_weight > 0.0) else 0.0
+    if w0 > 0.0:
+        z0 = np.asarray(extra_zero_target_z, dtype=np.float32)
+        if t_dc is not None:
+            z0 = z0 @ t_dc
+        if z0.shape[0] == 0:
+            z0 = None
+
     if col_standardize:
-        cn = np.sqrt(np.sum(zw * zw, axis=0, keepdims=True) + 1e-6).astype(np.float32)
+        e_col = np.sum(zw * zw, axis=0, keepdims=True)
+        if z0 is not None:
+            e_col = e_col + np.float32(w0) * np.sum(z0 * z0, axis=0, keepdims=True)
+        cn = np.sqrt(e_col + 1e-6).astype(np.float32)
         zw_s = zw / cn
         zw_rhs_s = zw_rhs / cn
     else:
@@ -187,21 +221,16 @@ def solve_weighted_woodbury_ridge_np(
         zw_rhs_s = zw_rhs
 
     gram = (zw_s.T @ zw_s).astype(np.float64)
-    if extra_zero_target_z is not None and extra_zero_weight > 0.0:
-        z0 = np.asarray(extra_zero_target_z, dtype=np.float32)
-        if t_dc is not None:
-            z0 = z0 @ t_dc
-        if z0.shape[0] > 0:
-            z0_s = z0 / cn
-            gram = gram + float(extra_zero_weight) * (z0_s.T @ z0_s).astype(np.float64)
+    if z0 is not None:
+        z0_s = z0 / cn
+        gram = gram + w0 * (z0_s.T @ z0_s).astype(np.float64)
 
-    mean_diag = max(float(np.trace(gram)) / float(max(k_dim, 1)), 1e-6)
+    mean_diag = max(float(np.trace(gram)) / float(max(k_dim, 1)), 0.25 if col_standardize else 1e-6)
     lam = max(float(ridge_ratio) * mean_diag, 1e-6)
     gram_reg = gram + lam * np.eye(k_dim, dtype=np.float64)
 
-    rhs_f32 = zw_rhs_s.T @ dy  # `[K, D]` zero-copy native float32 SGEMM (`dy` never copied!)
-    gram_inv_f32 = np.linalg.solve(gram_reg, np.eye(k_dim, dtype=np.float64)).astype(np.float32)
-    p_raw = (gram_inv_f32 @ rhs_f32) / cn.T
+    rhs_f64 = (zw_rhs_s.T @ dy).astype(np.float64)
+    p_raw = (np.linalg.solve(gram_reg, rhs_f64) / cn.T.astype(np.float64)).astype(np.float32)
     if t_dc is not None:
         p_raw = t_dc @ p_raw
     if q_ortho is not None:
@@ -215,18 +244,30 @@ def solve_mxu_schulz_ridge_np(
     sample_weights: Optional[np.ndarray] = None,
     ridge_ratio: float = 0.12,
     q_ortho: Optional[np.ndarray] = None,
-    n_iters: int = 12,
+    n_iters: Optional[int] = None,
+    dc_balance_nonneg: bool = False,
+    dc_suppression: float = 0.85,
 ) -> np.ndarray:
     """
     Reference NumPy implementation of our pure-MXU Coupled Schulz SPD matrix inverse solver (`0` LAPACK calls!):
         X_0 = (1 / ||G_reg||_1) I_K,  R_0 = I_K - X_0 G_reg
         X_{m+1} = X_m (I_K + R_m),   R_{m+1} = R_m^2
-    Converges quadratically (`R_m = R_0^{2^m}`) to `< 1e-6` exact FP32 precision in `11` steps for `K = 16`
-    and `18` steps for `K <= 512`.
+    Uses automatic condition-number step sizing (`ceil(log2(18 * ||G_reg||_1 / lambda))`, `>= 12` steps)
+    plus `1`-step Richardson linear-system refinement `P <- P + X_inv (RHS - G_reg P)` to eliminate FP32 drift.
     """
     z = np.asarray(z_feat, dtype=np.float32)
     dy = np.asarray(delta_y, dtype=np.float32)
+    if z.ndim != 2 or dy.ndim != 2 or z.shape[0] != dy.shape[0]:
+        raise ValueError(f"Shape mismatch: z_feat={z.shape}, delta_y={dy.shape}")
     n_tok, k_dim = z.shape
+    if n_tok == 0 or k_dim == 0:
+        return np.zeros((k_dim, dy.shape[1]), dtype=np.float32)
+
+    t_dc: Optional[np.ndarray] = None
+    if dc_balance_nonneg:
+        t_dc = make_nonneg_dc_balancer_np(k_dim, dc_suppression=dc_suppression)
+        z = z @ t_dc
+
     if sample_weights is not None:
         w_col = np.maximum(np.asarray(sample_weights, dtype=np.float32).reshape(n_tok, 1), 0.0)
         zw = z * np.sqrt(w_col)
@@ -239,18 +280,31 @@ def solve_mxu_schulz_ridge_np(
     zw_s = zw / cn
     zw_rhs_s = zw_rhs / cn
     gram = zw_s.T @ zw_s
-    md = max(float(np.trace(gram)) / float(max(k_dim, 1)), 1e-5)
+    md = max(float(np.trace(gram)) / float(max(k_dim, 1)), 0.25)
+    lam = max(float(ridge_ratio) * md, 1e-5)
     eye_k = np.eye(k_dim, dtype=np.float32)
-    gram_reg = gram + max(float(ridge_ratio) * md, 1e-5) * eye_k
+    gram_reg = gram + lam * eye_k
 
     g_l1 = max(float(np.max(np.sum(np.abs(gram_reg), axis=-1))), 1e-4)
+    if n_iters is None:
+        kappa_l1 = max(g_l1 / lam, 2.0)
+        steps = max(12, int(math.ceil(math.log2(kappa_l1 * 18.0))))
+    else:
+        steps = int(n_iters)
+
     x_inv = (1.0 / g_l1) * eye_k
     r_mat = eye_k - (x_inv @ gram_reg)
-    for _ in range(int(n_iters)):
+    for _ in range(steps):
         x_inv = x_inv @ (eye_k + r_mat)
         r_mat = r_mat @ r_mat
 
-    p_raw = (x_inv @ (zw_rhs_s.T @ dy)) / cn.T
+    rhs = zw_rhs_s.T @ dy
+    p_s = x_inv @ rhs
+    # 1-step MXU Richardson refinement eliminates FP32 Coupled-Schulz plateau
+    p_s = p_s + x_inv @ (rhs - (gram_reg @ p_s))
+    p_raw = p_s / cn.T
+    if t_dc is not None:
+        p_raw = t_dc @ p_raw
     if q_ortho is not None:
         return project_orthogonal_to_master_np(p_raw, q_ortho)
     return p_raw.astype(np.float32)
@@ -314,11 +368,15 @@ def compute_dimensionless_ln_head_target_np(
     sigma = np.sqrt(var + float(ln_eps))
     x_hat = (xf - mu) / sigma
 
-    gw_safe = np.where(gw >= 0.0, np.maximum(gw, 0.05), np.minimum(gw, -0.05))
-    dx_raw = sigma * (du / gw_safe)
-    dx_centered = dx_raw - np.mean(dx_raw, axis=-1, keepdims=True)
-    proj_xhat = np.mean(dx_centered * x_hat, axis=-1, keepdims=True) * x_hat
-    return (dx_centered - proj_xhat).astype(np.float32)
+    # Project `gamma * du` onto `{1, x_hat}^⊥` FIRST so anisotropic `gamma` never breaks LayerNorm tangent orthogonality
+    gx_raw = gw * du
+    gx_c = gx_raw - np.mean(gx_raw, axis=-1, keepdims=True)
+    gx_perp = gx_c - np.mean(gx_c * x_hat, axis=-1, keepdims=True) * x_hat
+    c_dim = xf.shape[1]
+    cap_c = min(float(max_du_l2_norm), 0.35 * math.sqrt(float(max(c_dim, 1))))
+    p_nrm = np.linalg.norm(gx_perp, axis=-1, keepdims=True)
+    gx_perp = np.where(p_nrm > cap_c, gx_perp * (cap_c / np.maximum(p_nrm, 1e-8)), gx_perp)
+    return (sigma * gx_perp).astype(np.float32)
 
 
 def compute_exact_newton_margin_ln_head_target_np(
@@ -347,7 +405,7 @@ def compute_exact_newton_margin_ln_head_target_np(
          - Automatically drops to `0.0` on already-solved tokens (`p_y >= sigmoid(M)`), preventing overfitting!
       3. Polyak directional scaling: `Δu* = (ΔL / (||g_u||^2 + ε)) * g_u` so `Δu* · g_u == ΔL`!
       4. Fisher-Margin weights `w_fisher`: easy solved tokens drop to `0.05`, concentrating `90%+` of the
-         Woodbury Gram capacity onto unsolved key project identifiers while keeping neutral Core anchors at `anchor_weight`.
+         Woodbury Gram capacity onto unsolved key project identifiers while keeping neutral general-domain anchors at `anchor_weight`.
     """
     xf = np.asarray(x_final, dtype=np.float32)
     gw = np.asarray(ln_w, dtype=np.float32).reshape(1, -1)
@@ -356,31 +414,43 @@ def compute_exact_newton_margin_ln_head_target_np(
     y = np.asarray(target_ids, dtype=np.int32).reshape(-1)
     n_tok = xf.shape[0]
 
-    lg_shift = lg - np.max(lg, axis=-1, keepdims=True)
-    exp_lg = np.exp(np.clip(lg_shift, -60.0, 0.0))
-    sum_exp = np.maximum(np.sum(exp_lg, axis=-1, keepdims=True), 1e-12)
+    row_idx = np.arange(n_tok)
+    lg_max = np.max(lg, axis=-1, keepdims=True)
+    lg_shift = lg - lg_max
+    exp_lg = np.exp(np.clip(lg_shift, -80.0, 0.0))
+    sum_exp = np.maximum(np.sum(exp_lg, axis=-1, keepdims=True), 1e-30)
     ps = exp_lg / sum_exp
-    lse = np.log(sum_exp)[:, 0] + np.max(lg, axis=-1)
-    lg_y = lg[np.arange(n_tok), y]
-    ce_t = lse - lg_y
-    p_y = np.clip(np.exp(-ce_t), 1e-6, 0.999999)
-    lg_comp = lg_y + np.log((1.0 - p_y) / p_y)
+    log_ps = lg_shift - np.log(sum_exp)
+
+    # Exact shift-invariant competing-logit gap `Delta_t = l_comp - l_y` across the full IEEE-754 range
+    lg_rel = lg - lg[row_idx, y][:, None]
+    lg_rel[row_idx, y] = -np.inf
+    comp_max = np.max(lg_rel, axis=-1, keepdims=True)
+    comp_max_safe = np.where(np.isfinite(comp_max), comp_max, -80.0)
+    gap_comp = comp_max_safe[:, 0] + np.log(
+        np.maximum(np.sum(np.exp(np.clip(lg_rel - comp_max_safe, -80.0, 0.0)), axis=-1), 1e-30)
+    )
+    one_minus_py = np.where(
+        gap_comp >= 0.0,
+        1.0 / (1.0 + np.exp(-np.clip(gap_comp, -80.0, 80.0))),
+        np.exp(np.clip(gap_comp, -80.0, 0.0)) / (1.0 + np.exp(np.clip(gap_comp, -80.0, 0.0))),
+    )
 
     tw = float(np.clip(teacher_weight, 0.0, 1.0)) if probs_teacher is not None else 0.0
     e_prob = -ps.copy()
     if probs_teacher is not None and tw > 0.0:
         pt = np.asarray(probs_teacher, dtype=np.float32)
         e_prob += tw * pt
-        e_prob[np.arange(n_tok), y] += (1.0 - tw)
-        kl_t = np.sum(pt * (np.log(np.maximum(pt, 1e-7)) - np.log(np.maximum(ps, 1e-7))), axis=-1)
+        e_prob[row_idx, y] += (1.0 - tw)
+        kl_t = np.sum(pt * (np.log(np.maximum(pt, 1e-12)) - log_ps), axis=-1)
     else:
-        e_prob[np.arange(n_tok), y] += 1.0
+        e_prob[row_idx, y] += 1.0
         kl_t = np.zeros((n_tok,), dtype=np.float32)
 
     is_proj = np.ones((n_tok,), dtype=np.float32) if is_project_mask is None else np.asarray(is_project_mask, dtype=np.float32).reshape(n_tok)
     km = np.ones((n_tok,), dtype=np.float32) if key_mask is None else np.asarray(key_mask, dtype=np.float32).reshape(n_tok)
 
-    newton_ce = np.maximum((lg_comp - lg_y) + float(margin_m), 0.0) * (1.0 - p_y)
+    newton_ce = np.maximum(gap_comp + float(margin_m), 0.0) * one_minus_py
     dlogit_need = np.minimum((1.0 - tw) * newton_ce + tw * kl_t, float(max_dlogit)) * is_proj
 
     mu = np.mean(xf, axis=-1, keepdims=True)
@@ -398,7 +468,8 @@ def compute_exact_newton_margin_ln_head_target_np(
     gperp_sq = np.sum(gx_perp * gx_perp, axis=-1, keepdims=True)
     dx_unit = (dlogit_need[:, None] / np.maximum(gperp_sq, 1e-4)) * gx_perp
     du_norm = np.linalg.norm(dx_unit, axis=-1, keepdims=True)
-    cap = float(max_du_l2_norm)
+    c_dim = xf.shape[1]
+    cap = min(float(max_du_l2_norm), 0.35 * math.sqrt(float(max(c_dim, 1))))
     dx_unit = np.where(du_norm > cap, dx_unit * (cap / np.maximum(du_norm, 1e-8)), dx_unit)
     dx_star = (sigma * dx_unit).astype(np.float32)
 
@@ -524,42 +595,60 @@ def solve_mxu_schulz_ridge_jax(
     sample_weights: Any,
     ridge_ratio: Any = 0.14,
     q_ortho: Optional[Any] = None,
-    n_iters: int = 12,
+    n_iters: Optional[int] = None,
+    dc_balance_nonneg: bool = False,
+    dc_suppression: float = 0.85,
 ) -> Any:
     """
     100% Pure-MXU Coupled Schulz SPD Matrix Inverse Ridge Solver (`0` TPU scalar-core `potrf`/`gesv` stalls!):
+      - Optional `T_DC` balancing for non-negative `ReLU^2` activations (`dc_balance_nonneg=True`),
       - Diagonal Jacobi column standardization (`diag(G) == 1`),
       - Gershgorin / L1 spectral bound `X_0 = (1 / ||G_reg||_1) I_K`,
-      - `n_iters` quadratic Schulz steps (`11` for `K=16`, `18` for `K<=512`) in `HIGHEST` FP32 MXU precision!
+      - Condition-aware `steps` + `1`-step MXU Richardson refinement in `HIGHEST` FP32 MXU precision!
     """
     import jax
     import jax.numpy as jnp
 
     z = z_feat.astype(jnp.float32)
     dy = delta_y.astype(jnp.float32)
+    k_dim = int(z.shape[1])
+    t_dc_j: Optional[Any] = None
+    if dc_balance_nonneg:
+        t_dc_j = jnp.asarray(make_nonneg_dc_balancer_np(k_dim, dc_suppression=dc_suppression), dtype=jnp.float32)
+        z = jnp.matmul(z, t_dc_j, precision=jax.lax.Precision.HIGHEST)
+
     w_col = jnp.maximum(sample_weights.astype(jnp.float32), 0.0).reshape(-1, 1)
     zw = z * jnp.sqrt(w_col)
     zw_rhs = z * w_col
-    k_dim = int(z.shape[1])
 
     cn = jnp.sqrt(jnp.sum(zw * zw, axis=0, keepdims=True) + 1e-6)
     zw_s = zw / cn
     zw_rhs_s = zw_rhs / cn
     gram = jnp.matmul(zw_s.T, zw_s, precision=jax.lax.Precision.HIGHEST)
-    md = jnp.maximum(jnp.trace(gram) / float(max(k_dim, 1)), 1e-5)
+    md = jnp.maximum(jnp.trace(gram) / float(max(k_dim, 1)), 0.25)
     eye_k = jnp.eye(k_dim, dtype=jnp.float32)
-    gram_reg = gram + jnp.maximum(jnp.asarray(ridge_ratio, dtype=jnp.float32) * md, 1e-5) * eye_k
+    lam = jnp.maximum(jnp.asarray(ridge_ratio, dtype=jnp.float32) * md, 1e-5)
+    gram_reg = gram + lam * eye_k
+
+    if n_iters is None:
+        r_hint = float(ridge_ratio) if isinstance(ridge_ratio, (int, float)) else 0.02
+        steps = max(12, int(math.ceil(math.log2((float(max(k_dim, 2)) / max(r_hint, 1e-3)) * 18.0))))
+    else:
+        steps = int(n_iters)
 
     g_l1 = jnp.maximum(jnp.max(jnp.sum(jnp.abs(gram_reg), axis=-1)), 1e-4)
     x_inv = (1.0 / g_l1) * eye_k
     r_mat = eye_k - jnp.matmul(x_inv, gram_reg, precision=jax.lax.Precision.HIGHEST)
-    for _ in range(int(n_iters)):
+    for _ in range(steps):
         x_inv = jnp.matmul(x_inv, eye_k + r_mat, precision=jax.lax.Precision.HIGHEST)
         r_mat = jnp.matmul(r_mat, r_mat, precision=jax.lax.Precision.HIGHEST)
 
     rhs = jnp.matmul(zw_rhs_s.T, dy, precision=jax.lax.Precision.HIGHEST)
     p_s = jnp.matmul(x_inv, rhs, precision=jax.lax.Precision.HIGHEST)
+    p_s = p_s + jnp.matmul(x_inv, rhs - jnp.matmul(gram_reg, p_s, precision=jax.lax.Precision.HIGHEST), precision=jax.lax.Precision.HIGHEST)
     p_raw = p_s / cn.T
+    if t_dc_j is not None:
+        p_raw = jnp.matmul(t_dc_j, p_raw, precision=jax.lax.Precision.HIGHEST)
     if q_ortho is not None:
         return project_orthogonal_to_master_jax(p_raw, q_ortho)
     return p_raw
@@ -571,11 +660,20 @@ def solve_weighted_woodbury_ridge_jax(
     sample_weights: Any,
     ridge_ratio: Any = 0.14,
     q_ortho: Optional[Any] = None,
+    dc_balance_nonneg: bool = False,
+    dc_suppression: float = 0.85,
 ) -> Any:
     """Alias routing directly to our zero-stall MXU Schulz diagonal-standardized ridge solver."""
-    k_dim = int(z_feat.shape[1])
-    n_it = 11 if k_dim <= 32 else 18
-    return solve_mxu_schulz_ridge_jax(z_feat, delta_y, sample_weights, ridge_ratio=ridge_ratio, q_ortho=q_ortho, n_iters=n_it)
+    return solve_mxu_schulz_ridge_jax(
+        z_feat,
+        delta_y,
+        sample_weights,
+        ridge_ratio=ridge_ratio,
+        q_ortho=q_ortho,
+        n_iters=None,
+        dc_balance_nonneg=dc_balance_nonneg,
+        dc_suppression=dc_suppression,
+    )
 
 
 def compute_exact_newton_margin_ln_head_target_jax(
@@ -610,19 +708,18 @@ def compute_exact_newton_margin_ln_head_target_jax(
     xf = x_final.astype(jnp.float32)
     lg = logits_student.astype(jnp.float32)
     sc = w_head_sc.astype(jnp.float32)
-    y = target_ids.astype(jnp.int32)
-    is_p = is_proj_mask.astype(jnp.float32)
-    km = key_mask.astype(jnp.float32)
-    val = valid_mask.astype(jnp.float32)
+    y = target_ids.astype(jnp.int32).reshape(-1)
+    is_p = is_proj_mask.astype(jnp.float32).reshape(-1)
+    km = key_mask.astype(jnp.float32).reshape(-1)
+    val = valid_mask.astype(jnp.float32).reshape(-1)
     tw = jnp.asarray(teacher_weight, dtype=jnp.float32)
 
-    lse = jax.scipy.special.logsumexp(lg, axis=-1)
     lg_y = jnp.take_along_axis(lg, y[:, None], axis=-1)[:, 0]
-    ce_t = lse - lg_y
-    p_y = jnp.clip(jnp.exp(-ce_t), 1e-6, 0.999999)
-    lg_comp = lg_y + jnp.log((1.0 - p_y) / p_y)
+    mask_y = jax.nn.one_hot(y, lg.shape[-1], dtype=jnp.bool_)
+    lg_rel = jnp.where(mask_y, -1e30, lg - lg_y[:, None])
+    gap_comp = jax.scipy.special.logsumexp(lg_rel, axis=-1)
 
-    newton_ce = jax.nn.relu((lg_comp - lg_y) + jnp.asarray(margin_m, dtype=jnp.float32)) * (1.0 - p_y)
+    newton_ce = jax.nn.relu(gap_comp + jnp.asarray(margin_m, dtype=jnp.float32)) * jax.nn.sigmoid(gap_comp)
     dlogit_need = jnp.minimum((1.0 - tw) * newton_ce + tw * kl_per_tok, float(max_dlogit)) * is_p
 
     ps = jax.nn.softmax(lg, axis=-1)
@@ -645,7 +742,9 @@ def compute_exact_newton_margin_ln_head_target_jax(
     gperp_sq = jnp.sum(gx_perp * gx_perp, axis=-1, keepdims=True)
     dx_unit = (dlogit_need[:, None] / jnp.maximum(gperp_sq, 1e-4)) * gx_perp
     du_n = jnp.sqrt(jnp.sum(dx_unit * dx_unit, axis=-1, keepdims=True) + 1e-12)
-    cap = jnp.asarray(max_du_l2_norm, dtype=jnp.float32)
+    c_dim = int(xf.shape[1])
+    cap_val = min(float(max_du_l2_norm), 0.35 * math.sqrt(float(max(c_dim, 1))))
+    cap = jnp.asarray(cap_val, dtype=jnp.float32)
     dx_unit = jnp.where(du_n > cap, dx_unit * (cap / du_n), dx_unit)
     dx_star = sig * dx_unit
 

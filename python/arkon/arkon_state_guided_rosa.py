@@ -9,20 +9,20 @@
      Линейный стейт `WKV-7` (`16 MiB` RAM) хранит семантическую область видимости и бизнес-смысл («оглавление»),
      а целочисленный онлайн суффиксный автомат `StateGuidedMultiEndposROSA` на CPU (`Диск`, `O(1)` амортизированно
      на токен, `0.00 MiB` роста HBM ускорителя с длиной проекта `N`) разыменовывает точные идентификаторы,
-     реквизиты и коды без потерь на любой дистанции (`10K..1M+` токенов).
-  2. **Устранение ошибки слепой свежести `max j` на общих шаблонах кода (`Док.Движения.`, `С.Вставить(...)`):**
+     ключи и коды без потерь на любой дистанции (`10K..1M+` токенов).
+  2. **Устранение ошибки слепой свежести `max j` на общих шаблонах кода (`self.registry.`, `ctx.insert(...)`):**
      Вместо одного последнего `endpos` (`max j`, который в 40-модульной базе всегда копирует модуль №40 и отравляет
      модули №1..39!) каждый узел суффиксного автомата хранит мульти-список ветвей `(scope_id, raw_next_tok) -> pos`
      (корректно наследуемый при клонировании состояний `SAM`) и ранжирует ветви по совместному скалярному
      произведению с **живым чтением стейта `WKV-7` (`q_state`)** и **лексемным скетчем области видимости (`q_lex`)**.
-  3. **Двухленточная лексемная канонизация `AST-ROSA` (иммунитет к сдвигу пробелов BPE и регистру Core):**
+  3. **Двухленточная лексемная канонизация `AST-ROSA` (иммунитет к сдвигу пробелов BPE и регистру UTF-8):**
      Предвычисленная таблица `canon_tok_lut[65536]` (`O(1)` индексация без аллокаций строк) склеивает варианты
-     `" Док"`, `"Док"`, `"док"`, `"\tДОК"` на ленте сопоставления, возвращая точный канонический `raw_next_tok`.
+     `" Self"`, `"Self"`, `"self"`, `"\tSELF"` на ленте сопоставления, возвращая точный канонический `raw_next_tok`.
   4. **Безградиентная замкнутая инъекция Вудбери `attn_plus` (`0` `STE`, `0` `rosa_soft`, `0` `AdamW`):**
      Калибрует впрыск в остаточный поток верхних слоёв чтения (`L29..L32`, строго `QR`-ортогонально мастер-адаптеру
-     `Arkon-1 v5` `mb_o`, `max_qr_dot < 1e-6`, дрейф `L1..L28 WKV-7 == 0.00000000`) за `< 1.5 с` по 16 несвязанным
-     общим задачам Core через обращение Ньютона—Шульца + риманову касательную проекцию `LayerNorm` `{1, x_hat}^⊥`.
-  5. **Защита от «копирки» (`0.0%` ложных срабатываний на общем коде Core):**
+     `Arkon` master `mb_o`, `max_qr_dot < 1e-6`, дрейф `L1..L28 WKV-7 == 0.00000000`) за `< 1.5 с` по 16 несвязанным
+     общим калибровочным задачам через обращение Ньютона—Шульца + риманову касательную проекцию `LayerNorm` `{1, x_hat}^⊥`.
+  5. **Защита от «копирки» (`0.0%` ложных срабатываний на несвязанном общем тексте и коде):**
      Двойной вентиль уверенности `γ_t` (длина совпадения `m_t` × нормированная энтропия ветвей × косинусный порог
      согласия области видимости `τ_align`) обращает `Δh_ROSA(t)` в точный ноль на несвязанных алгоритмических задачах.
 """
@@ -38,28 +38,36 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .arkon_woodbury_crystallizer import (
-    compute_exact_newton_margin_ln_head_target_np,
-    compute_qr_master_basis_np,
-    project_orthogonal_to_master_np,
-    solve_mxu_schulz_ridge_np,
-)
+try:
+    from .arkon_woodbury_crystallizer import (
+        compute_exact_newton_margin_ln_head_target_np,
+        compute_qr_master_basis_np,
+        project_orthogonal_to_master_np,
+        solve_mxu_schulz_ridge_np,
+    )
+except ImportError:
+    from arkon_woodbury_crystallizer import (  # type: ignore[no-redef]
+        compute_exact_newton_margin_ln_head_target_np,
+        compute_qr_master_basis_np,
+        project_orthogonal_to_master_np,
+        solve_mxu_schulz_ridge_np,
+    )
 
 
 _IDENT_RE = re.compile(r"[А-Яа-яЁёA-Za-z0-9_]{3,}")
 _SCOPE_HEADER_RE = re.compile(
-    r"(?im)(?:^\s*//\s*(?:Документ|Регистр|Справочник|Модуль|===|<§)[^\n]*|"
-    r"\b(?:Процедура|Функция|struct|fn)\s+([А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_]*))"
+    r"(?im)(?:^\s*(?://|#)\s*(?:Module|Section|Service|Модуль|Раздел|===|<§)[^\n]*|"
+    r"\b(?:def|class|struct|fn|impl)\s+([А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_]*))"
 )
 
 
-def build_dsl_canonical_token_lut(
+def build_canonical_token_lut(
     token_strs: Optional[Sequence[str]] = None,
     vocab_size: int = 65536,
 ) -> np.ndarray:
     """
     Builds an `O(1)` `int32[vocab_size]` lookup table mapping BPE tokens that differ only in
-    leading spaces/tabs or Cyrillic/Latin casing (`" Док"`, `"Док"`, `"док"`) to a single canonical
+    leading spaces/tabs or Cyrillic/Latin casing (`" Self"`, `"Self"`, `"self"`) to a single canonical
     equivalence ID, while keeping newlines `\\n` and distinct punctuation separate.
     """
     if token_strs is None:
@@ -93,7 +101,7 @@ def build_dsl_canonical_token_lut(
 def compute_lexeme_scope_sketch_np(text: str, dim: int = 128) -> np.ndarray:
     """
     Computes a BPE-boundary-invariant, case-insensitive `float32[dim]` unit CountSketch over
-    identifier character 4-grams and stems (Russian Core DSL + Mojo + numeric codes).
+    identifier character 4-grams and stems (multilingual UTF-8 + Python/Rust/Mojo + numeric codes).
     """
     d = int(dim)
     vec = np.zeros((d,), dtype=np.float32)
@@ -105,13 +113,12 @@ def compute_lexeme_scope_sketch_np(text: str, dim: int = 128) -> np.ndarray:
     if not tokens:
         return vec
 
-    # Filter ubiquitous DSL boilerplate keywords so scope sketches focus on domain symbols!
+    # Filter ubiquitous language boilerplate keywords so scope sketches focus on domain symbols!
     stop = {
-        "процедура", "функция", "экспорт", "endproc", "endfunc",
-        "возврат", "новый", "структура", "вставить", "добавить", "движения",
-        "док", "документ", "регистрнакопления", "измерения", "ресурс",
-        "если", "тогда", "иначе", "конецесли", "для", "каждого", "цикл", "конеццикла",
-        "user", "assistant", "think", "базе", "напиши", "функцию", "возвращающую",
+        "return", "def", "class", "self", "none", "true", "false", "import", "from",
+        "struct", "impl", "pub", "let", "mut", "async", "await", "const", "static",
+        "for", "while", "else", "elif", "match", "case", "with", "raise", "assert",
+        "user", "assistant", "think", "system", "module", "function", "метод", "модуль",
     }
     for tok in tokens:
         # Split underscore parts + explicit numeric codes (`07`, `94107`) so shared prefixes never drown out IDs!
@@ -128,7 +135,7 @@ def compute_lexeme_scope_sketch_np(text: str, dim: int = 128) -> np.ndarray:
                 sgn_f = 1.0 if ((h_full >> 17) & 1) == 0 else -1.0
                 vec[idx_f] += np.float32(sgn_f * w_stem)
 
-            # Sliding char 4-grams (immune to prefix concatenation like `Карточка1_Док` vs `Провести_Док`)
+            # Sliding char 4-grams (immune to prefix concatenation like ` build_index_node` vs `verify_index_node`)
             if len(pt) >= 4:
                 for i in range(len(pt) - 3):
                     ng = pt[i : i + 4]
@@ -146,7 +153,7 @@ def compute_lexeme_scope_sketch_np(text: str, dim: int = 128) -> np.ndarray:
 
 
 def _fnv1a_32(s: str) -> int:
-    h = 0x811C9DC5
+    h = 2166136261
     for b in s.encode("utf-8"):
         h ^= b
         h = (h * 0x01000193) & 0xFFFFFFFF
@@ -172,26 +179,34 @@ class NeuralStateSignatureProjector:
     def fit_abtt_center(self, states_2d: np.ndarray) -> None:
         """
         Centers out the common syntactic DC vector across scopes (`[S, D]`) AND extracts the exact
-        orthonormal inter-scope discriminant subspace via fast `[S, S]` Gram SVD (`2,000x+` higher SNR
+        orthonormal inter-scope discriminant subspace via fast `[S, S]` float64 Gram SVD (`2,000x+` higher SNR
         than random Gaussian projection when `D = 262,144` slow `WKV-7` coordinates!).
         """
         arr = np.asarray(states_2d, dtype=np.float32)
-        if arr.ndim == 2 and arr.shape[0] >= 2 and arr.shape[1] == self.input_dim:
+        if arr.ndim != 2 or arr.shape[1] != self.input_dim:
+            raise ValueError(f"Expected 2D `[S, {self.input_dim}]`, got {arr.shape}")
+        if arr.shape[0] >= 2:
             self.mean_vec = np.mean(arr, axis=0, dtype=np.float32)
-            xc = arr - self.mean_vec[None, :]
-            xc = xc - np.mean(xc, axis=-1, keepdims=True)
-            gram = (xc @ xc.T).astype(np.float64)
+            xc64 = arr.astype(np.float64) - self.mean_vec.astype(np.float64)[None, :]
+            xc64 = xc64 - np.mean(xc64, axis=-1, keepdims=True)
+            gram = xc64 @ xc64.T
             evals, evecs = np.linalg.eigh(gram)
             order = np.argsort(evals)[::-1]
             evals = evals[order]
             evecs = evecs[:, order]
-            valid = np.where(evals > 1e-7)[0]
-            k_keep = min(int(valid.size), self.sig_dim)
+            tol = max(1e-7, float(evals[0]) * 1e-6) if evals.size > 0 else 1e-7
+            valid = np.where(evals > tol)[0]
+            k_keep = min(int(valid.size), arr.shape[0] - 1, self.sig_dim)
             if k_keep >= 1:
                 inv_s = (1.0 / np.sqrt(evals[:k_keep]))[None, :]
-                v_basis = (xc.T @ (evecs[:, :k_keep] * inv_s).astype(np.float32)).astype(np.float32)
+                v_raw = xc64.T @ (evecs[:, :k_keep] * inv_s)
+                q_b, _ = np.linalg.qr(v_raw, mode="reduced")
+                for ki in range(q_b.shape[1]):
+                    im = int(np.argmax(np.abs(q_b[:, ki])))
+                    if q_b[im, ki] < 0.0:
+                        q_b[:, ki] = -q_b[:, ki]
                 new_proj = np.zeros((self.input_dim, self.sig_dim), dtype=np.float32)
-                new_proj[:, :k_keep] = v_basis
+                new_proj[:, : q_b.shape[1]] = q_b.astype(np.float32)
                 self.proj = new_proj
 
     def project(self, vec: np.ndarray) -> np.ndarray:
@@ -258,8 +273,8 @@ class StateGuidedMultiEndposROSA:
       - Clone-preserving Multi-Endpos scope posting lists `(scope_id, raw_next_tok) -> pos`,
       - Three clean query modes on the exact same automaton for strict scientific ablation:
           * `"deterministic_only"` — Legacy ROSA (`len(distinct_tokens) == 1` only),
-          * `"naive_recency"`      — BlinkDL Single-Endpos ROSA (`max m`, tie-break `max pos`),
-          * `"state_guided"`       — `Arkon-OS` State-Guided Multi-Endpos AST-ROSA.
+          * `"naive_recency"`      — Peng et al. Single-Endpos ROSA (`max m`, tie-break `max pos`),
+          * `"state_guided"`       — `Arkon` State-Guided Multi-Endpos AST-ROSA.
     """
 
     def __init__(
@@ -357,7 +372,7 @@ class StateGuidedMultiEndposROSA:
         self.current_scope_id = sid
         pos_j = len(self.raw_tokens)
 
-        if pos_j > 0 and self.last > 0:
+        if pos_j > 0 and self.last > 0 and self.token_scopes[-1] == sid:
             prev_sid = self.token_scopes[-1]
             p_anc = self.last
             while p_anc > 0 and self.states[p_anc].len >= self.min_match_len:
@@ -411,9 +426,12 @@ class StateGuidedMultiEndposROSA:
         scope_name: str,
         header_text: str = "",
         neural_sig: Optional[np.ndarray] = None,
+        isolate_boundary: bool = True,
     ) -> int:
-        """Opens a named scope for a module/procedure and ingests its token sequence."""
+        """Opens a named scope for a module/procedure and ingests its token sequence (isolating SAM boundary by default)."""
         sid = self.begin_scope(scope_name, header_text=header_text, neural_sig=neural_sig)
+        if isolate_boundary:
+            self.last = 0
         for t in tokens:
             self.extend(int(t), scope_id=sid)
         return sid
@@ -492,7 +510,7 @@ class StateGuidedMultiEndposROSA:
             return RosaQueryResult(True, m, 1, len(distinct_scopes), (only_tok,), (1.0,), only_sc, 1.0, len_gate)
 
         if mode == "naive_recency":
-            # Exact BlinkDL ROSA: longest suffix `m`, tie-break strictly by latest position `max j`!
+            # Exact Peng et al. ROSA: longest suffix `m`, tie-break strictly by latest position `max j`!
             tok_chosen = int(st.last_raw_tok)
             sc_chosen = int(st.last_scope)
             if tok_chosen < 0:
@@ -514,20 +532,22 @@ class StateGuidedMultiEndposROSA:
                 q_ns = q_ns_arr / n_q
 
         q_ls: Optional[np.ndarray] = None
-        lex_mean: Optional[np.ndarray] = None
+        mu_hat: Optional[np.ndarray] = None
         non_empty_lex = [s.lex_sig for s in self.scopes if float(np.linalg.norm(s.lex_sig)) > 1e-6]
         if len(non_empty_lex) >= 3:
             if self._lex_mean_cache is None or self._lex_mean_count != len(non_empty_lex):
                 self._lex_mean_cache = np.mean(np.stack(non_empty_lex, axis=0), axis=0).astype(np.float32)
                 self._lex_mean_count = len(non_empty_lex)
-            # Subtract 85% of repository-wide common boilerplate (`ABTT` IDF centering) while keeping 15% absolute anchor for unrelated-query rejection!
-            lex_mean = 0.85 * self._lex_mean_cache
+            mn_norm = float(np.linalg.norm(self._lex_mean_cache))
+            if mn_norm > 1e-6:
+                mu_hat = (self._lex_mean_cache / mn_norm).astype(np.float32)
 
         if query_lex_sig is not None:
             q_ls_arr = np.asarray(query_lex_sig, dtype=np.float32).reshape(self.sig_dim)
             if float(np.linalg.norm(q_ls_arr)) > 1e-6:
-                if lex_mean is not None:
-                    q_ls_arr = q_ls_arr - float(np.dot(q_ls_arr, lex_mean) / max(float(np.dot(lex_mean, lex_mean)), 1e-6)) * lex_mean
+                if mu_hat is not None:
+                    # Subtract 85% of repository-wide common boilerplate along unit `mu_hat` (preserving 15% rejection anchor!)
+                    q_ls_arr = q_ls_arr - 0.85 * max(0.0, float(np.dot(q_ls_arr, mu_hat))) * mu_hat
                 n_l = float(np.linalg.norm(q_ls_arr))
                 if n_l > 1e-6:
                     q_ls = q_ls_arr / n_l
@@ -559,8 +579,8 @@ class StateGuidedMultiEndposROSA:
                 den += float(state_weight)
             if q_ls is not None and float(np.linalg.norm(sc_e.lex_sig)) > 1e-6:
                 sl = sc_e.lex_sig
-                if lex_mean is not None:
-                    sl = sl - lex_mean
+                if mu_hat is not None:
+                    sl = sl - 0.85 * max(0.0, float(np.dot(sl, mu_hat))) * mu_hat
                     nsl = float(np.linalg.norm(sl))
                     if nsl > 1e-6:
                         sl = sl / nsl
@@ -770,7 +790,7 @@ class WoodburyRosaAttnPlusWeights:
     """
     Compact `~2.0 MiB` (`BF16`) gradient-free `attn_plus` residual injection operator for top readout layers:
         Δh_t^{(l)} = z_rosa(t) @ w_rosa[k] + beta_dual[k] * gamma_t * d_tan^{(l)}(t)
-    Strictly `QR`-orthogonal to `Arkon-1 v5` master `mb_o` (`max_qr_dot < 1e-6`, `0.0` write-drift on `L1..L28`).
+    Strictly `QR`-orthogonal to `Arkon` master master `mb_o` (`max_qr_dot < 1e-6`, `0.0` write-drift on `L1..L28`).
     """
 
     inject_layers_0based: Tuple[int, ...]
@@ -807,7 +827,7 @@ class WoodburyRosaAttnPlusWeights:
     @classmethod
     def load_npz(cls, path: pathlib.Path | str) -> "WoodburyRosaAttnPlusWeights":
         with np.load(str(path), allow_pickle=False) as z:
-            meta = json.loads(bytes(z["__meta_json__"].tolist()).decode("utf-8"))
+            meta = json.loads(z["__meta_json__"].tobytes().decode("utf-8"))
             return cls(
                 inject_layers_0based=tuple(int(x) for x in meta["inject_layers_0based"]),
                 u_emb=np.asarray(z["u_emb"], dtype=np.float32),

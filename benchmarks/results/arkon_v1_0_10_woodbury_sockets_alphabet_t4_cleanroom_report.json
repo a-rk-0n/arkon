@@ -1,0 +1,737 @@
+{
+  "suite": "Arkon v1.0.10 Unified Clean-Room Gradient-Free Woodbury Algebra, Cross-Quant/Base Sockets, SEP-2640 ABTT Radar & BPE-Free Alphabet-ROSA Verification (Paper #6)",
+  "version": "1.0.10",
+  "motto": "Science ≈ Result(Criticism) | Honesty, Reproducibility, Openness",
+  "timestamp_utc": "2026-12-18T15:19:13Z",
+  "remote_wall_clock_sec": 1630.15,
+  "g1n_staging_8thread_range_sec": 32.42,
+  "orphan_cloud_runtimes_after_cleanup": 0,
+  "source_module_sha256": {
+    "tools/arkon_woodbury_crystallizer.py": "b9950f4cd71ed4e1b476c7a5deb4ac6aa8e8c83113a1cbc60572bdb6ca48946b",
+    "tools/arkon_int4_adapter_compensator.py": "0061737056c1b13a6d53bd9a2b5b0d16dad6ce4ef8942abef059789ae99ed794",
+    "tools/arkon_state_socket.py": "d718b38d887a33eeb38ec43da14ed51610e0a3c70c8b3eff84f67122a0739fb3",
+    "tools/arkon_base_socket.py": "de37fb291f61d57148ea819cbf9670ce96ecf6d9ad03fa1544c2816b75c9acef",
+    "tools/arkon_project_db.py": "086a874f3d3cf57540da9c0eee9a33edfda030499d29ed93e260a653f94c5d7e",
+    "tools/arkon_alphabet_rosa.py": "42e1181d04372c7fe522e9b7685d8d891d3022b625a607ff7ef4ac18e2ba6a76",
+    "tools/arkon_state_guided_rosa.py": "69cc22825ccbb52c5c02849e8eb29345703a0c740dcd76dc662832adc1725cf3",
+    "tools/arkon_epistemic_decision.py": "7f501915299f84ae2bd58ad4ef06d87096999692f5a47eb7b4059c87292e9030",
+    "tools/arkon_arkmem_layer.py": "6449c8b38e9014cde43569020652882294359f29be7d68b77ae892ae8533ec88"
+  },
+  "environment": {
+    "gpu_device": "Tesla T4",
+    "gpu_total_vram_gib": 14.56,
+    "linux_host": "Linux-x86_64",
+    "python_version": "3.13.18",
+    "torch_version": "2.14.1+cu130",
+    "numpy_version": "2.4.6",
+    "local_arm64_host": "Windows-ARM64",
+    "local_arm64_python": "3.13.17",
+    "local_arm64_numpy": "2.5.4",
+    "seed": 20261218
+  },
+  "block1_cross_isa_determinism": {
+    "all_5_golden_digests_bit_exact_arm64_eq_x86_64": true,
+    "digest_parity_ledger": {
+      "utf8_bijective_casefold_65k_sha256": {
+        "windows_arm64_sha256": "d5dfe0ada4bc8ebcdb66e49d257bf39f97b1a89f22b2567cd1e830cdb0951b81",
+        "linux_x86_64_sha256": "d5dfe0ada4bc8ebcdb66e49d257bf39f97b1a89f22b2567cd1e830cdb0951b81",
+        "exact_match": true
+      },
+      "alphabet_rosa256_multibyte_sam_sha256": {
+        "windows_arm64_sha256": "7bc9a8388579e6ee7e10459a5a92bd1465cf6f1b633e66497500f145f3a93cd7",
+        "linux_x86_64_sha256": "7bc9a8388579e6ee7e10459a5a92bd1465cf6f1b633e66497500f145f3a93cd7",
+        "exact_match": true
+      },
+      "state_guided_multi_endpos_dawg_sha256": {
+        "windows_arm64_sha256": "65398026344ba947a86247f40884dbc5010c8062ce9b5bd5fb69f2fb3f6d31f3",
+        "linux_x86_64_sha256": "65398026344ba947a86247f40884dbc5010c8062ce9b5bd5fb69f2fb3f6d31f3",
+        "exact_match": true
+      },
+      "crdt_aci_semilattice_tie_merge_sha256": {
+        "windows_arm64_sha256": "196962b1f37515005c58e446121f2ac672d2c95a5805e870c540ea47ddd6e5e2",
+        "linux_x86_64_sha256": "196962b1f37515005c58e446121f2ac672d2c95a5805e870c540ea47ddd6e5e2",
+        "exact_match": true
+      },
+      "sep2640_full_manifest_and_arkdb_i32_sha256": {
+        "windows_arm64_sha256": "57cb612cca560ae117408d11abfe91acc4071e2c1b0b7f82510b1f1bba376199",
+        "linux_x86_64_sha256": "57cb612cca560ae117408d11abfe91acc4071e2c1b0b7f82510b1f1bba376199",
+        "exact_match": true
+      }
+    }
+  },
+  "block2_woodbury_crystallizer": {
+    "model": "RWKV7-G1n-2.9B",
+    "n_specs": 24,
+    "plugin_rank": 16,
+    "readout_layers_1based": "L25..L32",
+    "zero_overlap_verification": {
+      "split_a_vs_split_b_13gram_hits": 0,
+      "split_a_vs_split_b_8gram_hits": 0,
+      "split_a_vs_slice_d_8gram_hits": 0
+    },
+    "heldout_split_b_mean_nll": {
+      "arm0_base": 3.83727,
+      "arm1_naive_no_tdc": 3.40877,
+      "arm2_woodbury_chol": 3.23127,
+      "arm3_woodbury_schulz": 3.23125,
+      "arm4_adamw_equal_time": 3.27871,
+      "arm5_adamw_20step": 5.53165
+    },
+    "heldout_split_b_median_nll": {
+      "arm0_base": 3.6151,
+      "arm1_naive_no_tdc": 3.13734,
+      "arm2_woodbury_chol": 2.92003,
+      "arm3_woodbury_schulz": 2.92061,
+      "arm4_adamw_equal_time": 3.01282,
+      "arm5_adamw_20step": 5.25495
+    },
+    "specs_improved_vs_base": {
+      "k": 24,
+      "n": 24,
+      "pct": 100.0,
+      "wilson_95_ci": [
+        86.2,
+        100.0
+      ],
+      "clopper_pearson_95_ci": [
+        85.75,
+        100.0
+      ],
+      "losses": 0,
+      "exact_sign_p": 1.1920928955078144e-07,
+      "holm_p_m3": 3.576278686523443e-07
+    },
+    "tdc_ablation_wins_vs_naive": {
+      "k": 24,
+      "n": 24,
+      "pct": 100.0,
+      "wilson_95_ci": [
+        86.2,
+        100.0
+      ],
+      "clopper_pearson_95_ci": [
+        85.75,
+        100.0
+      ],
+      "losses": 0,
+      "exact_sign_p": 1.1920928955078144e-07,
+      "holm_p_m3": 3.576278686523443e-07
+    },
+    "wins_vs_equal_time_adamw": {
+      "k": 15,
+      "n": 24,
+      "pct": 62.5,
+      "wilson_95_ci": [
+        42.71,
+        78.84
+      ],
+      "clopper_pearson_95_ci": [
+        40.59,
+        81.2
+      ],
+      "losses": 9,
+      "exact_sign_p": 0.3074562549591069,
+      "holm_p_m3": 0.3074562549591069
+    },
+    "crystallization_latency_ms": {
+      "woodbury_cholesky_mean_ms": 1249.61,
+      "woodbury_schulz_mean_ms": 1271.55,
+      "woodbury_solver_only_mean_ms": 73.18,
+      "adamw_lr": 0.0005,
+      "adamw_1step_mean_ms": 2116.87,
+      "adamw_20step_mean_ms": 23968.88,
+      "speedup_vs_adamw_20step_x": 19.18,
+      "cpu_7b2_32layer_solver_only_ms": 1163.844,
+      "serialized_7b2_arkplug_bf16_mib": 24.0
+    },
+    "numerical_invariants": {
+      "qr_orthogonality_max_abs_dot": 1.2665987014770508e-07,
+      "schulz_richardson_vs_fp64_cholesky_mean_rel_diff": 3.7e-05,
+      "schulz_richardson_vs_fp64_cholesky_max_rel_diff": 4.2e-05,
+      "slice_d_general_prose_mean_kl": 0.027107,
+      "slice_d_general_prose_max_kl": 0.05156
+    },
+    "honest_rank16_overload_boundary": {
+      "single_spec_per_plugin_mean_nll": 3.23127,
+      "overloaded_24_specs_in_one_r16_plugin_mean_nll": 3.64651,
+      "frozen_base_mean_nll": 3.83727,
+      "finding": "Packing 24 heterogeneous API specs into a single r=16 linear subspace dilutes per-spec gain due to r=16 subspace interference, motivating per-project .arkplug routing via DualChannelPluginRadar or L3 .arkmem slots."
+    }
+  },
+  "block3_int4_adapter_compensator": {
+    "model": "RWKV7-G1n-2.9B",
+    "quantization_format": "Symmetric INT4 Q4_0 ([-7..+7], group_size=128) across all 32 x 6 = 192 linear projections",
+    "runtime_inference_overhead_bytes": 0,
+    "calibration_tokens_split_a": 1024,
+    "heldout_passages_split_b": 24,
+    "solver_wall_clock_32layers_sec": 68.506,
+    "mean_projection_mse_reduction_4a_pct": 94.55,
+    "mean_projection_mse_reduction_4b_pct": 92.32,
+    "mean_ffn_relu2_subblock_mse_reduction_pct": 87.13,
+    "heldout_continuation_kl_vs_fp16": {
+      "arm1_uncompensated_q4_0_mean": 0.171,
+      "arm1_uncompensated_q4_0_median": 0.1682,
+      "arm2_datafree_isotropic_mean": 0.16528,
+      "arm3_woodbury_4a_zero_base_edit_mean": 0.01286,
+      "arm3_woodbury_4a_zero_base_edit_median": 0.01156,
+      "arm4_lyapunov_scale_and_woodbury_4b_mean": 0.01409,
+      "arm4_lyapunov_scale_and_woodbury_4b_median": 0.01348,
+      "kl_reduction_ratio_4a_x": 13.3,
+      "kl_reduction_ratio_4b_x": 12.13
+    },
+    "top1_agreement_with_fp16_pct": {
+      "arm1_uncompensated_q4_0": 35.96,
+      "arm3_woodbury_4a": 86.51,
+      "arm4_lyapunov_4b": 83.79
+    },
+    "passages_improved_4a_vs_raw": {
+      "k": 24,
+      "n": 24,
+      "pct": 100.0,
+      "wilson_95_ci": [
+        86.2,
+        100.0
+      ],
+      "clopper_pearson_95_ci": [
+        85.75,
+        100.0
+      ],
+      "losses": 0,
+      "exact_sign_p": 1.1920928955078144e-07
+    },
+    "passages_improved_4b_vs_4a": {
+      "k": 8,
+      "n": 24,
+      "pct": 33.33,
+      "wilson_95_ci": [
+        17.97,
+        53.29
+      ],
+      "clopper_pearson_95_ci": [
+        15.63,
+        55.32
+      ],
+      "losses": 16,
+      "exact_sign_p": 0.15158963203430204
+    },
+    "honest_mod64_rank_boundary": {
+      "residual_unexplained_projection_mse_pct": 7.68,
+      "finding": "Because MiSS (r=64) tiles [64, D_out] modulo 64 across D_in/64 input blocks, weight quantization errors with opposing signs across blocks i ≡ j (mod 64) lie in ker(P) and cannot be cancelled at r=64 without editing base weights."
+    }
+  },
+  "block4_state_and_base_sockets": {
+    "subblock_4a_cross_quant_live_state_socket": {
+      "model": "RWKV7-G1n-2.9B (Cloud FP16 <-> Edge Q4_0)",
+      "rank": 1,
+      "calibration_snapshots_m": 16,
+      "heldout_sessions_n": 24,
+      "compact_payload_bytes": 1003520,
+      "compressed_npz_bytes": 907705,
+      "fit_latency_ms": 63662.6,
+      "gpu_apply_all_1280_heads_ms": 0.7673,
+      "wkv_cosine_q4_to_fp16_before": 0.968147,
+      "wkv_cosine_q4_to_fp16_after": 0.983904,
+      "edge_q4_to_cloud_fp16_continuation_kl": {
+        "cold_state_zero_history_mean_kl": 0.18828,
+        "raw_unaligned_q4_state_mean_kl": 0.07392,
+        "socket_translated_q4_state_mean_kl": 0.06013,
+        "wins_socket_vs_raw": {
+          "k": 18,
+          "n": 24,
+          "pct": 75.0,
+          "wilson_95_ci": [
+            55.1,
+            88.0
+          ],
+          "clopper_pearson_95_ci": [
+            53.29,
+            90.23
+          ],
+          "losses": 6,
+          "exact_sign_p": 0.022655844688415597
+        }
+      },
+      "cloud_fp16_to_edge_q4_clean_teacher_state": {
+        "edge_native_q4_accumulated_state_kl_vs_oracle": 0.18399,
+        "clean_cloud_fp16_state_injected_into_q4_kl_vs_oracle": 0.15664,
+        "socket_translated_cloud_state_on_q4_kl_vs_oracle": 0.18116,
+        "clean_cloud_state_beats_native_q4_reading": {
+          "k": 24,
+          "n": 24,
+          "pct": 100.0,
+          "wilson_95_ci": [
+            86.2,
+            100.0
+          ],
+          "clopper_pearson_95_ci": [
+            85.75,
+            100.0
+          ],
+          "losses": 0,
+          "exact_sign_p": 1.1920928955078144e-07
+        }
+      }
+    },
+    "subblock_4b_real_cross_checkpoint_base_socket": {
+      "source_checkpoint": "BlinkDL/rwkv7-g1n-2.9b-20261212-ctx65536",
+      "target_checkpoint": "BlinkDL/rwkv7-g1m-2.9b-20261130-ctx65536",
+      "g1m_staging_8thread_range_sec": 59.57,
+      "unlabeled_calibration_tokens": 768,
+      "seen_plugins_during_socket_fit": 0,
+      "mean_inter_checkpoint_residual_cosine": 0.9981,
+      "socket_serialized_bf16_mib": 5.086,
+      "socket_fit_sec": 23.612,
+      "offline_plugin_fold_mean_ms": 47.015,
+      "runtime_inference_overhead_pct": 0.0,
+      "heldout_split_b_mean_nll_on_target_g1m": {
+        "target_g1m_no_plugin_mean_nll": 3.84881,
+        "raw_unaligned_g1n_plugin_on_g1m_mean_nll": 3.23966,
+        "basesocket_folded_g1n_plugin_on_g1m_mean_nll": 3.24144,
+        "head_permuted_regime2_stress_boundary_mean_nll": 3.82056
+      },
+      "specs_improved_folded_vs_no_plugin_g1m": {
+        "k": 24,
+        "n": 24,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          86.2,
+          100.0
+        ],
+        "clopper_pearson_95_ci": [
+          85.75,
+          100.0
+        ],
+        "losses": 0,
+        "exact_sign_p": 1.1920928955078144e-07
+      },
+      "specs_improved_folded_vs_raw_plug": {
+        "k": 8,
+        "n": 24,
+        "pct": 33.33,
+        "wilson_95_ci": [
+          17.97,
+          53.29
+        ],
+        "clopper_pearson_95_ci": [
+          15.63,
+          55.32
+        ],
+        "losses": 16,
+        "exact_sign_p": 0.15158963203430204
+      },
+      "honest_head_permutation_boundary": {
+        "finding": "Same-lineage checkpoint upgrades (G1m <-> G1n, cosine ~0.95+) preserve head indexing 1:1 and transfer cleanly via diag(s)+U_32 V_32^T; under synthetic full 40-head permutation pi in S_40 (rank ~2500 >> 32),plugin gain collapses as predicted by Regime-II theory."
+      }
+    }
+  },
+  "block5_radar_sep2640_and_arkdb": {
+    "sep2640_108_tool_routing": {
+      "catalog_size": 108,
+      "full_catalog_prompt_tokens": 38880,
+      "mean_mounted_prompt_tokens": 247.5,
+      "prompt_token_savings_pct": 99.363,
+      "mean_query_latency_ms": 1.5574,
+      "l28_offdiag_cosine_before_abtt": 0.9283,
+      "l28_offdiag_cosine_after_abtt": 0.3657,
+      "overall_accuracy_n96": {
+        "arm0_mcpfs": {
+          "k": 48,
+          "n": 96,
+          "pct": 50.0,
+          "wilson_95_ci": [
+            40.19,
+            59.81
+          ],
+          "clopper_pearson_95_ci": [
+            39.62,
+            60.38
+          ]
+        },
+        "arm1_lexical": {
+          "k": 46,
+          "n": 96,
+          "pct": 47.92,
+          "wilson_95_ci": [
+            38.2,
+            57.8
+          ],
+          "clopper_pearson_95_ci": [
+            37.61,
+            58.36
+          ]
+        },
+        "arm2a_l6_noabtt": {
+          "k": 48,
+          "n": 96,
+          "pct": 50.0,
+          "wilson_95_ci": [
+            40.19,
+            59.81
+          ],
+          "clopper_pearson_95_ci": [
+            39.62,
+            60.38
+          ]
+        },
+        "arm2b_deep_noabtt": {
+          "k": 48,
+          "n": 96,
+          "pct": 50.0,
+          "wilson_95_ci": [
+            40.19,
+            59.81
+          ],
+          "clopper_pearson_95_ci": [
+            39.62,
+            60.38
+          ]
+        },
+        "arm3_full_abtt": {
+          "k": 62,
+          "n": 96,
+          "pct": 64.58,
+          "wilson_95_ci": [
+            54.62,
+            73.42
+          ],
+          "clopper_pearson_95_ci": [
+            54.16,
+            74.08
+          ]
+        }
+      },
+      "stratum_semantic_paraphrase_n48": {
+        "arm0_mcpfs": {
+          "k": 0,
+          "n": 48,
+          "pct": 0.0,
+          "wilson_95_ci": [
+            0.0,
+            7.41
+          ],
+          "clopper_pearson_95_ci": [
+            0.0,
+            7.4
+          ]
+        },
+        "arm1_lexical": {
+          "k": 0,
+          "n": 48,
+          "pct": 0.0,
+          "wilson_95_ci": [
+            0.0,
+            7.41
+          ],
+          "clopper_pearson_95_ci": [
+            0.0,
+            7.4
+          ]
+        },
+        "arm2a_l6_noabtt": {
+          "k": 0,
+          "n": 48,
+          "pct": 0.0,
+          "wilson_95_ci": [
+            0.0,
+            7.41
+          ],
+          "clopper_pearson_95_ci": [
+            0.0,
+            7.4
+          ]
+        },
+        "arm2b_deep_noabtt": {
+          "k": 4,
+          "n": 48,
+          "pct": 8.33,
+          "wilson_95_ci": [
+            3.29,
+            19.55
+          ],
+          "clopper_pearson_95_ci": [
+            2.32,
+            19.98
+          ]
+        },
+        "arm3_full_abtt": {
+          "k": 14,
+          "n": 48,
+          "pct": 29.17,
+          "wilson_95_ci": [
+            18.24,
+            43.18
+          ],
+          "clopper_pearson_95_ci": [
+            16.95,
+            44.06
+          ]
+        }
+      },
+      "stratum_adversarial_null_n24": {
+        "arm0_mcpfs": {
+          "k": 24,
+          "n": 24,
+          "pct": 100.0,
+          "wilson_95_ci": [
+            86.2,
+            100.0
+          ],
+          "clopper_pearson_95_ci": [
+            85.75,
+            100.0
+          ]
+        },
+        "arm1_lexical": {
+          "k": 23,
+          "n": 24,
+          "pct": 95.83,
+          "wilson_95_ci": [
+            79.76,
+            99.26
+          ],
+          "clopper_pearson_95_ci": [
+            78.88,
+            99.89
+          ]
+        },
+        "arm2a_l6_noabtt": {
+          "k": 24,
+          "n": 24,
+          "pct": 100.0,
+          "wilson_95_ci": [
+            86.2,
+            100.0
+          ],
+          "clopper_pearson_95_ci": [
+            85.75,
+            100.0
+          ]
+        },
+        "arm2b_deep_noabtt": {
+          "k": 20,
+          "n": 24,
+          "pct": 83.33,
+          "wilson_95_ci": [
+            64.15,
+            93.32
+          ],
+          "clopper_pearson_95_ci": [
+            62.62,
+            95.26
+          ]
+        },
+        "arm3_full_abtt": {
+          "k": 24,
+          "n": 24,
+          "pct": 100.0,
+          "wilson_95_ci": [
+            86.2,
+            100.0
+          ],
+          "clopper_pearson_95_ci": [
+            85.75,
+            100.0
+          ]
+        }
+      },
+      "mcnemar_arm3_vs_baselines": [
+        {
+          "baseline": "arm0_mcpfs",
+          "arm3_wins_b": 14,
+          "baseline_wins_c": 0,
+          "exact_mcnemar_p": 0.00012207031250000005,
+          "holm_p_m4": 0.00036621093750000016
+        },
+        {
+          "baseline": "arm1_lexical",
+          "arm3_wins_b": 16,
+          "baseline_wins_c": 0,
+          "exact_mcnemar_p": 3.0517578125000014e-05,
+          "holm_p_m4": 0.00012207031250000005
+        },
+        {
+          "baseline": "arm2a_l6_noabtt",
+          "arm3_wins_b": 14,
+          "baseline_wins_c": 0,
+          "exact_mcnemar_p": 0.00012207031250000005,
+          "holm_p_m4": 0.00036621093750000016
+        },
+        {
+          "baseline": "arm2b_deep_noabtt",
+          "arm3_wins_b": 14,
+          "baseline_wins_c": 0,
+          "exact_mcnemar_p": 0.00012207031250000005,
+          "holm_p_m4": 0.00036621093750000016
+        }
+      ],
+      "sha256_schema_and_metadata_tamper_blocked": {
+        "k": 24,
+        "n": 24,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          86.2,
+          100.0
+        ],
+        "clopper_pearson_95_ci": [
+          85.75,
+          100.0
+        ]
+      }
+    },
+    "arkdb_think_fork_fidelity_n24": {
+      "include_think_true_bit_exact_top1_and_0ulp": {
+        "k": 24,
+        "n": 24,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          86.2,
+          100.0
+        ],
+        "clopper_pearson_95_ci": [
+          85.75,
+          100.0
+        ]
+      },
+      "include_think_false_visible_only_top1_match": {
+        "k": 1,
+        "n": 24,
+        "pct": 4.17,
+        "wilson_95_ci": [
+          0.74,
+          20.24
+        ],
+        "clopper_pearson_95_ci": [
+          0.11,
+          21.12
+        ]
+      },
+      "include_think_true_max_abs_wkv_diff": 0.0,
+      "include_think_false_mean_rel_wkv_drift": 0.2172,
+      "include_think_false_mean_continuation_kl": 0.1787,
+      "exact_mcnemar_p": 2.3841857910156245e-07
+    }
+  },
+  "block6_alphabet_rosa_and_bohning_io": {
+    "competing_modules_ingested": 40,
+    "alphabet_rosa_host_ram_kib": 898.77,
+    "gpu_vram_growth_with_repo_mib": 0.0,
+    "intact_bpe_40scope_disambiguation_n24": {
+      "single_endpos_recency_max_j": {
+        "k": 0,
+        "n": 24,
+        "pct": 0.0,
+        "wilson_95_ci": [
+          0.0,
+          13.8
+        ],
+        "clopper_pearson_95_ci": [
+          0.0,
+          14.25
+        ]
+      },
+      "token_rosa_65536_state_guided": {
+        "k": 24,
+        "n": 24,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          86.2,
+          100.0
+        ],
+        "clopper_pearson_95_ci": [
+          85.75,
+          100.0
+        ]
+      },
+      "alphabet_rosa_256_state_guided": {
+        "k": 24,
+        "n": 24,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          86.2,
+          100.0
+        ],
+        "clopper_pearson_95_ci": [
+          85.75,
+          100.0
+        ]
+      }
+    },
+    "bpe_boundary_shattering_n48": {
+      "alphabet_rosa_256": {
+        "k": 48,
+        "n": 48,
+        "pct": 100.0,
+        "wilson_95_ci": [
+          92.59,
+          100.0
+        ],
+        "clopper_pearson_95_ci": [
+          92.6,
+          100.0
+        ]
+      },
+      "token_rosa_65536": {
+        "k": 0,
+        "n": 48,
+        "pct": 0.0,
+        "wilson_95_ci": [
+          0.0,
+          7.41
+        ],
+        "clopper_pearson_95_ci": [
+          0.0,
+          7.4
+        ]
+      },
+      "alphabet_wins_b": 48,
+      "token_wins_c": 0,
+      "exact_mcnemar_p": 7.105427357601022e-15
+    },
+    "unrelated_prose_false_copy_n24": {
+      "k": 0,
+      "n": 24,
+      "pct": 0.0,
+      "wilson_95_ci": [
+        0.0,
+        13.8
+      ],
+      "clopper_pearson_95_ci": [
+        0.0,
+        14.25
+      ]
+    },
+    "rfc3629_multibyte_utf8_validity_n24": {
+      "k": 24,
+      "n": 24,
+      "pct": 100.0,
+      "wilson_95_ci": [
+        86.2,
+        100.0
+      ],
+      "clopper_pearson_95_ci": [
+        85.75,
+        100.0
+      ]
+    },
+    "honest_intra_scope_branching_boundary": {
+      "at_ambiguous_branch_point_predicted_len": 0,
+      "at_ambiguous_branch_point_branch_count": 2,
+      "after_1_disambiguating_byte_predicted": "hroughput\n",
+      "finding": "When POPCNT(scope_next_mask) > 1 inside the winning module, Alphabet-ROSA sets gate_confidence=0.0 (100% precision, 0 wrong-field overwrites) and resumes deterministic multi-byte burst after 1 neural disambiguating byte."
+    },
+    "two_speed_bohning_woodbury_io": {
+      "bpe_emb_plus_head_bf16_mib_2b9": 640.0,
+      "alphabet_encoder_plus_head_bf16_mib_2b9": 12.5,
+      "io_memory_compression_2b9_x": 51.2,
+      "bohning_fit_wall_clock_sec": 7.197,
+      "encoder_fit_wall_clock_sec": 1.817,
+      "bohning_train_nll_start_nats": 3.80788,
+      "bohning_train_nll_end_nats": 0.56234,
+      "heldout_split_b_bpb_overall": 1.5,
+      "heldout_split_b_bpb_offset_0_to_3": 1.6958,
+      "heldout_split_b_bpb_offset_ge_6_boundary": 0.3967,
+      "encoder_in_vocab_weighted_cosine": 0.9978,
+      "encoder_unseen_heldout_token_cosine": 0.9907
+    }
+  }
+}

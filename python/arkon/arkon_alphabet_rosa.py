@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-`arkon_alphabet_rosa.py` — Волна №6, Стенд 6.5 (`Arkon-1` Two-Speed Alphabet Contour):
-  **Двухскоростной Алфавитный Контур `Arkon-1` (`|V| = 256` байт/символов + Посимвольный
+`arkon_alphabet_rosa.py` — Волна №6, Стенд 6.5 (`Arkon` Two-Speed Alphabet Contour):
+  **Двухскоростной Алфавитный Контур `Arkon` (`|V| = 256` байт/символов + Посимвольный
   Управляемый Стейтом `Multi-Endpos ROSA` + Однофакторный Ньютон—Вудбери `[D, 256]` без BPE)**.
 
 Четыре математических и инженерных узла контура:
@@ -10,7 +10,7 @@
      (`A..Z -> a..z`, строго `1 -> 1` байт!) к каноническому регистру с сохранением **строгой биекции
      индексов `len(canon_bytes) == len(orig_bytes)`** и проверкой границ ведущих байтов UTF-8
      (`(b & 0xC0) != 0x80`). Полностью устраняет развал границ BPE-токенов от кавычек (`"770..."` vs `=770...`),
-     пробелов, скобок, приставок и падежных окончаний (`Складах_КЗ85` ↔ `Складе_КЗ85`).
+     пробелов, скобок, приставок и падежных окончаний (`Узлах_ГР256` ↔ `Узле_ГР256`).
   2. **Управляемый `16 MiB` стейтом посимвольный `Multi-Endpos` суффиксный автомат (`StateGuidedAlphabetROSA`):**
      Онлайн-автомат Укконена—Блумера над алфавитом `|V| = 256` с распространением топ-`K` областей (`scope_id`)
      при клонировании узлов и гибридной навигацией:
@@ -19,7 +19,7 @@
      Возвращает как точный будущий поток байтов `b_{1..M} ∈ {0..255}^M` (`100%` BPE-free), так и
      префиксно-согласованный мост `AlphabetPrefixTokenTrie` для `Woodbury attn_plus` (`L29..L32`).
   3. **Двухскоростная выходная голова Мура—Пенроуза / Бёнинга—Вудбери (`TwoSpeedAlphabetWoodburyHead`, `~6.0 MiB` вместо `512 MiB` BPE `head.weight` — сжатие в `85×`!):**
-     Медленное 32-слойное ядро `Arkon-1` выдаёт один вектор смысла макро-шага `h_t ∈ R^4096` на целый сегмент
+     Медленное 32-слойное ядро `Arkon` выдаёт один вектор смысла макро-шага `h_t ∈ R^4096` на целый сегмент
      (`~4.1` байта), а быстрый микро-алфавитный контур разворачивает байты `b_{t,0..m-1} ∈ {0..255}` через
      позиционно-слотовую проекцию `Q_h^T h_t ∈ R^{6×512}` + каузальный байтовый 1/2/3-граммный скетч `[1024] -> [4096]`.
      Веса `W_alpha ∈ R^{4096 × 256}` находятся **без `AdamW` и без `backprop`** через однократное обращение Холецкого
@@ -39,7 +39,10 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .arkon_state_guided_rosa import NeuralStateSignatureProjector
+try:
+    from .arkon_state_guided_rosa import NeuralStateSignatureProjector
+except ImportError:
+    from arkon_state_guided_rosa import NeuralStateSignatureProjector  # type: ignore[no-redef]
 
 
 def is_utf8_lead_boundary(buf: bytes | np.ndarray, idx: int) -> bool:
@@ -111,11 +114,36 @@ def count_utf8_codepoints_and_nonws(buf: bytes | bytearray | memoryview) -> Tupl
     return n_cp, n_nonws
 
 
+def _has_ascii_or_ru_lowercase(buf: bytes) -> bool:
+    """Returns `True` iff `buf` contains at least one lowercase ASCII (`a..z`) or Russian Cyrillic (`а..я, ё`) letter."""
+    n = len(buf)
+    for k, b in enumerate(buf):
+        if 0x61 <= b <= 0x7A:
+            return True
+        if k + 1 < n:
+            b1 = buf[k + 1]
+            if (b == 0xD0 and 0xB0 <= b1 <= 0xBF) or (b == 0xD1 and (0x80 <= b1 <= 0x8F or b1 == 0x91)):
+                return True
+    return False
+
+
+def _align_utf8_left_window(buf: bytes, max_len: int) -> bytes:
+    """Slices `buf[-max_len:]` and advances `0..3` bytes past any orphaned UTF-8 continuation bytes (`10xxxxxx`)."""
+    if len(buf) <= max_len:
+        return buf
+    start = len(buf) - max_len
+    steps = 0
+    while start < len(buf) and steps < 3 and (buf[start] & 0xC0) == 0x80:
+        start += 1
+        steps += 1
+    return buf[start:]
+
+
 def harmonize_alphabet_pred_case(ctx_bytes: bytes, pred_bytes: bytes) -> bytes:
     """
     Deterministic `1:1` UTF-8 case harmony at identifier boundaries (`len(out) == len(pred_bytes)`):
     If the active identifier stem (or immediate LHS receiver before `.` / `=` / `"` / `(`) has ZERO
-    uppercase letters and `>= 1` lowercase ASCII/Cyrillic letter (e.g. `док.` or `м_рег="`), folds
+    uppercase letters and `>= 1` lowercase ASCII/Cyrillic letter (e.g. `cfg.` or `m_key="`), folds
     `pred_bytes` via `utf8_casefold_byte_tape`; otherwise preserves exact `CamelCase` from `orig_tape`.
     """
     if not pred_bytes or not ctx_bytes:
@@ -149,7 +177,7 @@ def harmonize_alphabet_pred_case(ctx_bytes: bytes, pred_bytes: bytes) -> bytes:
     if len(word_b) < 2:
         return pred_bytes
     folded_w = utf8_casefold_byte_tape(word_b).tobytes()
-    if word_b == folded_w and any((0x61 <= b <= 0x7A) or (b >= 0x80) for b in word_b):
+    if word_b == folded_w and _has_ascii_or_ru_lowercase(word_b):
         return utf8_casefold_byte_tape(pred_bytes).tobytes()
     return pred_bytes
 
@@ -163,8 +191,8 @@ def compute_alphabet_scope_sketch_np(
     BPE-invariant pure-byte (`|V| = 256`, `0` BPE table!) identifier-stem + 6-byte character-shingle
     CountSketch over the canonical case-folded UTF-8 byte tape:
       - Splits word runs on `_` (`0x5F`) as well as ASCII punctuation/whitespace so compound procedure names
-        (`СобратьАудитДвижений_ТаможеннаяДекларацияВЭД85`) cleanly isolate `таможеннаядекларациявэд85`,
-      - Hashes full alphanumeric/UTF-8 stems (`>= 4` bytes), 8-byte morphological prefixes (`Складах` <-> `Складе`),
+        (`СобратьМетрикиКластера_ЯдроХранилищаГрафов256`) cleanly isolate `ядрохранилищаграфов256`,
+      - Hashes full alphanumeric/UTF-8 stems (`>= 4` bytes), 8-byte morphological prefixes (`Узлах` <-> `Узле`),
         and vectorized 6-byte (`3` Cyrillic characters!) interior shingles.
     """
     if isinstance(raw_bytes, np.ndarray):
@@ -172,7 +200,7 @@ def compute_alphabet_scope_sketch_np(
     else:
         b_raw = bytes(raw_bytes)
     if len(b_raw) > max_bytes:
-        b_raw = b_raw[-max_bytes:]
+        b_raw = _align_utf8_left_window(b_raw, max_bytes)
     canon = utf8_casefold_byte_tape(b_raw)
     m = int(canon.shape[0])
     vec = np.zeros((dim,), dtype=np.float32)
@@ -291,12 +319,12 @@ class AlphabetPrefixTokenTrie:
         """
         Exact-case byte-prefix to subword-token bridge (`|V| = 256` -> `V_subword`):
           1. Strictly preserves exact UTF-8 case (`_exact_children`, falling back to `_fold_children` ONLY
-             when no exact-case token prefix exists) so Russian `CamelCase` boundaries (`'наТаможни'` -> `'на'`,
-             `'Партии'` -> `'П'`) are NEVER corrupted into lowercase tokens (`'ната'`, `'пар'`)!
+             when no UTF-8-codepoint-aligned exact-case token prefix exists) so Russian `CamelCase` boundaries
+             (`'наУзле'` -> `'на'`, `'Потоки'` -> `'П'`) are NEVER corrupted into lowercase tokens!
           2. Exact Automaton Intersection (`BranchMask ∩ TrieChildren`): if `pred_bytes` stopped right at an
              intra-module branching point (`end_branch_mask != 0`) AND a longer BPE token in `_exact_children`
-             crosses one of the active branch bytes (e.g. `'е'` before `'ег'` vs `'ес'`), returns `(-1, 0)` so
-             `WKV-7` freely chooses the branch-crossing subword token without 1-char splitting.
+             crosses one of the active branch bytes, falls back to the longest interior prefix token `< len(b_seq)`
+             (or `(-1, 0)` if none exists) so `WKV-7` freely chooses the branch-crossing subword token.
         """
         b_seq = pred_bytes.tobytes() if isinstance(pred_bytes, np.ndarray) else bytes(pred_bytes)
         if not b_seq:
@@ -305,32 +333,54 @@ class AlphabetPrefixTokenTrie:
         best_tid = -1
         best_len = 0
         best_node = 0
+        safe_interior_tid = -1
+        safe_interior_len = 0
+        raw_byte_fallback_tid = -1
+        raw_byte_fallback_len = 0
         cur = 0
+        n_b = len(b_seq)
         for i, bv in enumerate(b_seq):
             nxt = self._exact_children[cur].get(bv)
             if nxt is None:
                 break
             cur = nxt
             if self._exact_tok[cur] >= 0:
-                best_tid = self._exact_tok[cur]
-                best_len = i + 1
-                best_node = cur
+                cand_len = i + 1
+                if cand_len == n_b or (b_seq[cand_len] & 0xC0) != 0x80:
+                    best_tid = self._exact_tok[cur]
+                    best_len = cand_len
+                    best_node = cur
+                    if cand_len < n_b:
+                        safe_interior_tid = best_tid
+                        safe_interior_len = cand_len
+                elif raw_byte_fallback_tid < 0:
+                    raw_byte_fallback_tid = self._exact_tok[cur]
+                    raw_byte_fallback_len = cand_len
+
+        def _crosses_branch(children_map: Dict[int, int]) -> bool:
+            for ch_b in children_map:
+                cb_fold = (ch_b + 0x20) if (0x41 <= ch_b <= 0x5A) else ch_b
+                if (end_branch_mask & (1 << ch_b)) or (end_branch_mask & (1 << cb_fold)):
+                    return True
+                if ch_b == 0xD0 and (end_branch_mask & ((1 << 0xD0) | (1 << 0xD1))):
+                    return True
+                if ch_b == 0xD1 and (end_branch_mask & (1 << 0xD1)):
+                    return True
+            return False
 
         if best_tid >= 0:
-            if end_branch_mask != 0 and best_len == len(b_seq):
+            if end_branch_mask != 0 and best_len == n_b:
                 ch_map = self._exact_children[best_node]
-                if ch_map:
-                    for ch_b in ch_map:
-                        cb_fold = (ch_b + 0x20) if (0x41 <= ch_b <= 0x5A) else ch_b
-                        if (end_branch_mask & (1 << ch_b)) or (end_branch_mask & (1 << cb_fold)):
-                            return -1, 0
-                        if ch_b in (0xD0, 0xD1) and (end_branch_mask & ((1 << 0xD0) | (1 << 0xD1))):
-                            return -1, 0
+                if ch_map and _crosses_branch(ch_map):
+                    return safe_interior_tid, safe_interior_len
             return best_tid, best_len
 
         fold_seq = utf8_casefold_byte_tape(b_seq)
         best_f_tid = -1
         best_f_len = 0
+        best_f_node = 0
+        safe_f_tid = -1
+        safe_f_len = 0
         cur_f = 0
         for i, bv_f in enumerate(fold_seq.tolist()):
             nxt_f = self._fold_children[cur_f].get(bv_f)
@@ -338,9 +388,21 @@ class AlphabetPrefixTokenTrie:
                 break
             cur_f = nxt_f
             if self._fold_tok[cur_f] >= 0:
-                best_f_tid = self._fold_tok[cur_f]
-                best_f_len = i + 1
-        return best_f_tid, best_f_len
+                cand_len = i + 1
+                if cand_len == n_b or (b_seq[cand_len] & 0xC0) != 0x80:
+                    best_f_tid = self._fold_tok[cur_f]
+                    best_f_len = cand_len
+                    best_f_node = cur_f
+                    if cand_len < n_b:
+                        safe_f_tid = best_f_tid
+                        safe_f_len = cand_len
+        if best_f_tid >= 0:
+            if end_branch_mask != 0 and best_f_len == n_b:
+                ch_f = self._fold_children[best_f_node]
+                if ch_f and _crosses_branch(ch_f):
+                    return safe_f_tid, safe_f_len
+            return best_f_tid, best_f_len
+        return raw_byte_fallback_tid, raw_byte_fallback_len
 
 
 @dataclasses.dataclass
@@ -381,13 +443,13 @@ def extract_slow_wkv_flat_np(wkv_state: np.ndarray, max_dim: int = 4096) -> np.n
     if arr.ndim == 1:
         flat = arr
     elif arr.ndim == 4 and arr.shape[-2] == 64 and arr.shape[-1] == 64:
-        flat = arr[:, :, 48:64, :].reshape(-1)
+        flat = arr[:, :, :, 48:64].reshape(-1)
     elif arr.ndim == 5 and arr.shape[-2] == 64 and arr.shape[-1] == 64:
-        flat = arr[:, 0, :, 48:64, :].reshape(-1)
+        flat = arr[:, 0, :, :, 48:64].reshape(-1)
     elif arr.ndim == 5 and arr.shape[-2] == 64 and arr.shape[-1] == 128:
         l_d, b_d, hp_d, _, _ = arr.shape
         unp = arr.reshape(l_d, b_d, hp_d, 64, 2, 64).transpose(0, 1, 2, 4, 3, 5).reshape(l_d, b_d, hp_d * 2, 64, 64)
-        flat = unp[:, 0, :, 48:64, :].reshape(-1)
+        flat = unp[:, 0, :, :, 48:64].reshape(-1)
     else:
         flat = arr.reshape(-1)
 
@@ -409,8 +471,8 @@ class StateGuidedAlphabetROSA:
       - Builds an exact online Suffix Automaton directly over case-folded UTF-8 bytes `canon_tape[0..N-1]`,
         preserving exact original-case bytes in `orig_tape[0..N-1]` (`1:1` byte index alignment!).
       - Completely immune to BPE token shattering from quotes (`"770..."`), `=`, `(`, prefixes, and
-        Russian morphological case inflections (`Складах_КЗ85` -> `Складе_КЗ85` re-locks on `_` immediately!).
-      - Disambiguates competing module scopes via `Arkon-1`'s `16 MiB` `WKV-7` `48:64` slow-state Gram-SVD
+        Russian morphological case inflections (`Узлах_ГР256` -> `Узле_ГР256` re-locks on `_` immediately!).
+      - Disambiguates competing module scopes via `Arkon`'s `16 MiB` `WKV-7` `48:64` slow-state Gram-SVD
         signature (`NeuralStateSignatureProjector`) + `ABTT`-centered byte-trigram scope sketch.
     """
 
@@ -577,7 +639,7 @@ class StateGuidedAlphabetROSA:
         """
         Projects `flat_vec` onto `self.projector` AND scales by the `R^K / R^D` subspace capture ratio
         so orthogonal out-of-repository states (`||z|| / ||v_c|| ~ sqrt(K/D) << 0.25`) are not artificially
-        amplified `10x` to unit norm (`0.0%` false-trigger 'копирка' on unrelated General-Domain tasks!).
+        amplified `10x` to unit norm (`0.0%` false-trigger 'копирка' on unrelated general-domain tasks!).
         """
         v = np.asarray(flat_vec, dtype=np.float32).reshape(-1)
         if self.projector.mean_vec is not None:
@@ -689,9 +751,9 @@ class StateGuidedAlphabetROSA:
         if not b_ctx or len(self._nodes) <= 1:
             return AlphabetRosaQueryResult(b"", -1, -1, 0, 0, -1, 0, 0.0, 0.0, 0, 0)
 
-        tail_b = b_ctx[-max_window_bytes:] if len(b_ctx) > max_window_bytes else b_ctx
+        tail_b = _align_utf8_left_window(b_ctx, max_window_bytes) if len(b_ctx) > max_window_bytes else b_ctx
         # Never copy trailing inline comments (`; // ...`) or same-line statements immediately after `;`
-        if tail_b[-1] == 0x3B:
+        if not tail_b or tail_b[-1] == 0x3B:
             return AlphabetRosaQueryResult(b"", -1, -1, 0, 0, -1, 0, 0.0, 0.0, 0, 0)
 
         canon_tail = utf8_casefold_byte_tape(tail_b)
@@ -699,23 +761,33 @@ class StateGuidedAlphabetROSA:
         if v <= 0 or l_cur < self.min_match_bytes:
             return AlphabetRosaQueryResult(b"", -1, -1, 0, l_cur, -1, 0, 0.0, 0.0, 0, 0)
 
-        u = v
-        eff_len = min(l_cur, self._nodes[u].length)
+        u_start = v
         tape_len = len(self._orig_tape)
-        cand_map: Dict[int, int] = {}
-        while u > 0 and self._nodes[u].length >= self.min_match_bytes:
-            nd_u = self._nodes[u]
+        cand_map: Dict[int, Tuple[int, int]] = {}  # `sc_id -> (end_pos, node_idx)`
+        u_anc = v
+        hops = 0
+        primary_u = 0
+        eff_len = 0
+        while u_anc > 0 and self._nodes[u_anc].length >= self.min_match_bytes:
+            nd_u = self._nodes[u_anc]
+            added_here = False
             for sc_id, end_pos in nd_u.scope_last_pos.items():
                 sc_lim = self._scope_end_pos.get(sc_id, tape_len)
                 if end_pos + 1 < sc_lim and nd_u.scope_next_mask.get(sc_id, 0) != 0 and sc_id not in cand_map:
-                    cand_map[sc_id] = end_pos
-            if cand_map:
+                    cand_map[sc_id] = (end_pos, u_anc)
+                    added_here = True
+            if added_here and primary_u == 0:
+                primary_u = u_anc
                 eff_len = min(l_cur, nd_u.length)
-                break
-            u = nd_u.link
+            if primary_u > 0:
+                hops += 1
+                if hops >= 3:
+                    break
+            u_anc = nd_u.link
 
         if not cand_map:
             return AlphabetRosaQueryResult(b"", -1, -1, 0, l_cur, -1, 0, 0.0, 0.0, 0, 0)
+        u = primary_u if primary_u > 0 else u_start
 
         matched_slice = tail_b[-eff_len:]
         _, n_nonws = count_utf8_codepoints_and_nonws(matched_slice)
@@ -725,11 +797,11 @@ class StateGuidedAlphabetROSA:
 
         # 1. Live `16 MiB` neural state signature (`48:64` slow channels)
         q_sig: Optional[np.ndarray] = live_state_sig
-        if q_sig is None and live_wkv_state is not None:
+        if q_sig is None and live_wkv_state is not None and bool(self._scope_sigs):
             q_flat = extract_slow_wkv_flat_np(live_wkv_state)
             if q_flat.size == self.projector.input_dim:
                 q_sig = self._project_state_with_subspace_gate(q_flat)
-        has_sig = q_sig is not None and float(np.linalg.norm(q_sig)) > 1e-7
+        has_sig = bool(self._scope_sigs) and q_sig is not None and float(np.linalg.norm(q_sig)) > 1e-7
 
         # 2. Pure-byte (`|V| = 256`) identifier + 6-byte shingle lexical scope sketch (with 1-entry prompt cache)
         has_lex = allow_lexical_sketch and self.lex_weight > 1e-6 and len(b_ctx) >= 4
@@ -763,18 +835,19 @@ class StateGuidedAlphabetROSA:
         best_state_cos = 0.0
         best_lex_cos = 0.0
 
-        for sc_id, end_pos in cand_map.items():
+        for sc_id, (end_pos, sc_node) in cand_map.items():
             st_cos = float(np.dot(q_sig, self._scope_sigs[sc_id])) if (has_sig and sc_id in self._scope_sigs) else 0.0
             lx_cos = float(np.dot(q_lex, self._scope_lex_centered[sc_id])) if (q_lex is not None and sc_id in self._scope_lex_centered) else 0.0
+            len_pen = 0.02 * max(0, eff_len - min(l_cur, self._nodes[sc_node].length))
             if has_sig and q_lex is not None:
                 w_den = max(self.state_weight + self.lex_weight, 1e-6)
-                tot_sc = (self.state_weight * st_cos + self.lex_weight * lx_cos) / w_den
+                tot_sc = (self.state_weight * st_cos + self.lex_weight * lx_cos) / w_den - len_pen
             elif has_sig:
-                tot_sc = st_cos
+                tot_sc = st_cos - len_pen
             elif q_lex is not None:
-                tot_sc = lx_cos
+                tot_sc = lx_cos - len_pen
             else:
-                tot_sc = 1e-6 * float(end_pos)
+                tot_sc = 1e-6 * float(end_pos) - len_pen
 
             if tot_sc > best_score:
                 second_score = best_score
@@ -785,7 +858,7 @@ class StateGuidedAlphabetROSA:
             elif tot_sc > second_score:
                 second_score = tot_sc
 
-        # Anti-"копирка" false-trigger gate on unrelated General-Domain contexts
+        # Anti-"копирка" false-trigger gate on unrelated general-domain contexts
         max_align = max(best_state_cos, best_lex_cos, best_score)
         if (q_sig is not None or q_lex is not None) and max_align < self.scope_align_threshold:
             return AlphabetRosaQueryResult(b"", -1, -1, 0, eff_len, best_sc, len(cand_map), round(best_state_cos, 4), 0.0, 0, 0)
@@ -800,7 +873,8 @@ class StateGuidedAlphabetROSA:
             while u_line > 0 and self._nodes[u_line].length >= self.min_match_bytes and best_sc not in self._nodes[u_line].scope_next_mask:
                 u_line = self._nodes[u_line].link
 
-        u_walk = u
+        u_walk = cand_map[best_sc][1] if best_sc in cand_map else u
+        eff_len = min(l_cur, self._nodes[u_walk].length)
         u_lwalk = u_line if (u_line > 0 and self._nodes[u_line].length >= self.min_match_bytes) else 0
         first_bc = self._nodes[u_walk].scope_next_mask.get(best_sc, 0).bit_count()
         if u_lwalk > 0:
@@ -847,12 +921,39 @@ class StateGuidedAlphabetROSA:
             if u_lwalk > 0:
                 u_lwalk = 0 if cb_nxt == 0x0A else self._nodes[u_lwalk].next.get(cb_nxt, 0)
 
-        # Strip dangling incomplete UTF-8 lead byte at the end of the window (e.g. `0xD0` shared by `'А'..'П'`!)
+        # Strip dangling incomplete 1..4-byte RFC-3629 UTF-8 sequence at the end of `pred_buf`
         dangling_char_branches = 1
-        if len(pred_buf) >= 1 and (pred_buf[-1] & 0xC0) == 0xC0:
-            lead_b = pred_buf.pop()
-            dangling_char_branches = max(2, end_branch_mask.bit_count())
-            end_branch_mask = (1 << lead_b) | end_branch_mask
+        if pred_buf:
+            k_cont = 0
+            while k_cont < len(pred_buf) and k_cont < 3 and (pred_buf[-(k_cont + 1)] & 0xC0) == 0x80:
+                k_cont += 1
+            if k_cont < len(pred_buf):
+                lead_idx = len(pred_buf) - 1 - k_cont
+                lead_b = int(pred_buf[lead_idx])
+                if lead_b >= 0x80:
+                    if 0xC2 <= lead_b <= 0xDF:
+                        req_len = 2
+                    elif 0xE0 <= lead_b <= 0xEF:
+                        req_len = 3
+                    elif 0xF0 <= lead_b <= 0xF4:
+                        req_len = 4
+                    else:
+                        req_len = 99
+                    if (1 + k_cont) < req_len:
+                        del pred_buf[lead_idx:]
+                        dangling_char_branches = max(2, end_branch_mask.bit_count())
+                        end_branch_mask = (1 << lead_b) | end_branch_mask
+            else:
+                c_cont = 0
+                while c_cont < len(tail_b) and c_cont < 3 and (tail_b[-(c_cont + 1)] & 0xC0) == 0x80:
+                    c_cont += 1
+                if c_cont < len(tail_b):
+                    c_lead = int(tail_b[len(tail_b) - 1 - c_cont])
+                    c_req = 2 if (0xC2 <= c_lead <= 0xDF) else (3 if (0xE0 <= c_lead <= 0xEF) else (4 if (0xF0 <= c_lead <= 0xF4) else 1))
+                    if (1 + c_cont + k_cont) < c_req:
+                        pred_buf.clear()
+                        dangling_char_branches = max(2, end_branch_mask.bit_count())
+                        end_branch_mask = (1 << c_lead) | end_branch_mask
         if not pred_buf:
             return AlphabetRosaQueryResult(
                 b"", -1, -1, 0, eff_len, best_sc, len(cand_map), round(best_state_cos, 4), 0.0, dangling_char_branches, end_branch_mask
@@ -990,7 +1091,7 @@ class TwoSpeedAlphabetWoodburyHead:
 
     @classmethod
     def load_npz(cls, path: str | pathlib.Path) -> "TwoSpeedAlphabetWoodburyHead":
-        with np.load(str(path)) as z:
+        with np.load(str(path), allow_pickle=False) as z:
             meta = z["meta"].tolist()
             losses = z["losses"].tolist()
             return cls(
@@ -1037,7 +1138,7 @@ def fit_two_speed_alphabet_woodbury_head_np(
     sketch_dim: int = 512,
     ridge_lambda: float = 2.5,
     newton_steps: int = 12,
-    step_eta: float = 2.2,
+    step_eta: float = 2.0,
 ) -> TwoSpeedAlphabetWoodburyHead:
     """
     Gradient-free (`0` `jax.grad`, `0` `AdamW`) Single-Cholesky Böhning-Woodbury calibration of `TwoSpeedAlphabetWoodburyHead`!
@@ -1094,6 +1195,9 @@ def fit_two_speed_alphabet_woodbury_head_np(
     y_arr = np.asarray(y_list, dtype=np.int32)
     n_bytes = int(y_arr.shape[0])
 
+    if n_bytes == 0:
+        raise ValueError("patch_byte_seqs must contain at least 1 byte")
+
     psi = build_two_speed_byte_features_np(
         macro_h_per_byte=h_exp,
         q_h=q_h,
@@ -1106,23 +1210,32 @@ def fit_two_speed_alphabet_woodbury_head_np(
     )
     d_micro = int(psi.shape[1])
 
-    # Single Cholesky factorization & inverse of `G = Psi^T Psi + lambda * I` (`0` scipy dependency, pure BLAS!)
+    # Single Cholesky factorization & float64 inverse of `G = Psi^T Psi + reg` (`0` scipy dependency, pure BLAS!)
     gram = (psi.T @ psi).astype(np.float64)
     reg = np.full((d_micro,), float(ridge_lambda), dtype=np.float64)
     reg[-1] = 1e-4
     gram[np.arange(d_micro), np.arange(d_micro)] += reg
     l_chol = np.linalg.cholesky(gram)
     l_inv = np.linalg.inv(l_chol)
-    g_inv = (l_inv.T @ l_inv).astype(np.float32)
+    g_inv_f64 = l_inv.T @ l_inv
+    reg_col = reg[:, None]
 
-    # Empirical log-prior initialization + centered one-hot matrix `Y ∈ R^{N_bytes × 256}` (ONLY 40 MiB for N=40,000!)
+    # Centered empirical log-prior initialization + one-hot matrix `Y ∈ R^{N_bytes × 256}` (ONLY 40 MiB for N=40,000!)
     y_onehot = np.zeros((n_bytes, 256), dtype=np.float32)
     y_onehot[np.arange(n_bytes), y_arr] = 1.0
     counts = np.sum(y_onehot, axis=0) + 0.5
     log_prior = np.log(counts / np.sum(counts)).astype(np.float32)
+    log_prior = (log_prior - np.mean(log_prior)).astype(np.float32)
 
     w_cur = np.zeros((d_micro, 256), dtype=np.float32)
     w_cur[-1, :] = log_prior
+
+    eta = float(step_eta)
+    reg_scale = 1.0 / max(2.0 * eta * float(n_bytes), 1e-12)
+
+    def _reg_penalty(w_m: np.ndarray) -> float:
+        wf = w_m.astype(np.float64)
+        return float(np.sum(reg_col * (wf * wf))) * reg_scale
 
     def _ce_and_probs(logits_m: np.ndarray) -> Tuple[float, np.ndarray]:
         z_shift = logits_m - np.max(logits_m, axis=1, keepdims=True)
@@ -1135,31 +1248,37 @@ def fit_two_speed_alphabet_woodbury_head_np(
     logits = psi @ w_cur
     loss_0, probs = _ce_and_probs(logits)
     loss_cur = loss_0
+    obj_cur = loss_cur + _reg_penalty(w_cur)
 
     psi_t = psi.T  # view [D_micro, N_bytes]
     for _ in range(max(1, int(newton_steps))):
-        # Majorized Newton-Softmax pseudo-target: `Z_tgt = Z + eta * (Y - P)`
-        z_tgt = logits + float(step_eta) * (y_onehot - probs)
-        rhs = psi_t @ z_tgt
-        w_cand = g_inv @ rhs
+        # Exact Böhning Hessian-majorized (`H <= 0.5 I` -> `eta = 2.0`) MM step: `Z_tgt = Z + eta * (Y - P)`
+        z_tgt = logits + eta * (y_onehot - probs)
+        rhs64 = (psi_t @ z_tgt).astype(np.float64)
+        w_cand = (g_inv_f64 @ rhs64).astype(np.float32)
         logits_cand = psi @ w_cand
         loss_cand, probs_cand = _ce_and_probs(logits_cand)
-        if loss_cand <= loss_cur + 1e-5:
+        obj_cand = loss_cand + _reg_penalty(w_cand)
+        if obj_cand <= obj_cur + 1e-6:
             w_cur = w_cand
             logits = logits_cand
             loss_cur = loss_cand
             probs = probs_cand
+            obj_cur = obj_cand
         else:
-            z_half = logits + (0.5 * float(step_eta)) * (y_onehot - probs)
-            w_half = g_inv @ (psi_t @ z_half)
+            # Convex weight-space halving preserves the exact same regularized stationary point
+            w_half = (0.5 * w_cur + 0.5 * w_cand).astype(np.float32)
             logits_half = psi @ w_half
             loss_half, probs_half = _ce_and_probs(logits_half)
-            if loss_half < loss_cur:
+            obj_half = loss_half + _reg_penalty(w_half)
+            if obj_half < obj_cur:
                 w_cur = w_half
                 logits = logits_half
                 loss_cur = loss_half
                 probs = probs_half
-            break
+                obj_cur = obj_half
+            else:
+                break
 
     return TwoSpeedAlphabetWoodburyHead(
         q_h=q_h,
@@ -1234,6 +1353,26 @@ class AlphabetBytePatchWoodburyEncoder:
 
     def serialized_bytes_bf16(self) -> int:
         return int(self.w_enc.size * 2)
+
+    def save_npz(self, path: str | pathlib.Path) -> int:
+        p = pathlib.Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(
+            str(p),
+            w_enc_f16=self.w_enc.astype(np.float16),
+            meta=np.asarray([self.dim], dtype=np.int32),
+            metrics=np.asarray([self.cosine_mean], dtype=np.float32),
+        )
+        return int(p.stat().st_size)
+
+    @classmethod
+    def load_npz(cls, path: str | pathlib.Path) -> "AlphabetBytePatchWoodburyEncoder":
+        with np.load(str(path), allow_pickle=False) as z:
+            return cls(
+                w_enc=z["w_enc_f16"].astype(np.float32),
+                dim=int(z["meta"][0]),
+                cosine_mean=float(z["metrics"][0]),
+            )
 
     def encode_patches(self, patch_byte_seqs: Sequence[bytes]) -> np.ndarray:
         xi = featurize_byte_patches_np(patch_byte_seqs, dim=self.dim)
