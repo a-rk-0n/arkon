@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, mojo_wkv7, tpu_pallas_wkv7, ARKMEM01/02, or 
 title: "Arkon (Ark-On / a-rk-on): Open-Source Tri-Engine Linear Matrix-Recurrent Suite, Four-Tier Reversible Memory Ark (ARKMEM01/02 + Live WKV-7 Un-Reader), and Q14.18 Epistemic Gate"
 version: "1.0.8"
 date-released: "2026-12-18"
-doi: "10.5281/zenodo.25363669"
+doi: "10.5281/zenodo.25372851"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
