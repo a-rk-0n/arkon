@@ -109,7 +109,7 @@
       "filename": "Arkon_Paper3_Tri_Engine_Architecture_v1_0_7.pdf",
       "bytes": 761524,
       "sha256": "1202fab9f941c8dfd9f92e0f35e63911cd6779e7de0f48e03d09dcfca0f4901d",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25367892",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper3_Tri_Engine_Architecture_v1_0_7.pdf"
     }
   },
@@ -211,7 +211,8 @@
     "omri_current_version_doi": "10.5281/zenodo.25330409",
     "paper_1_omri_preprint_doi": "10.5281/zenodo.25321036",
     "paper_2_omri_kv_preprint_doi": "10.5281/zenodo.25321394",
-    "publication_status_disclosure": "Self-deposited scientific preprints on CERN Zenodo (4-round adversarial audit by an 11-LLM Consilium; not peer-reviewed by an academic journal or conference)."
+    "publication_status_disclosure": "Self-deposited scientific preprints on CERN Zenodo (4-round adversarial audit by an 11-LLM Consilium; not peer-reviewed by an academic journal or conference).",
+    "paper_3_arkon_tri_engine_preprint_doi": "10.5281/zenodo.25367892"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -290,7 +291,7 @@
       "markdown": "docs/Arkon_Paper3_Tri_Engine_Architecture.md",
       "latex": "paper/arkon_paper3_tri_engine_architecture.tex",
       "pdf": "paper/Arkon_Paper3_Tri_Engine_Architecture_v1_0_7.pdf",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25367892",
       "consilium_audit_verdict": "9.39 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },
@@ -331,5 +332,6 @@
       "hbm_pytree_miss_hotswap_median_ms": 0.00013,
       "benchmark_report": "benchmarks/results/tpu_pallas_v2_v5e1_benchmark_report.json"
     }
-  }
+  },
+  "zenodo_paper3_concept_doi": "10.5281/zenodo.25367891"
 }
