@@ -1,0 +1,221 @@
+{
+  "engine": "arkond v1.0.7 (Rust + Portable ISO C11 Q14.18, 0 External Crates, 0 Float Instructions)",
+  "version": "1.0.7",
+  "timestamp_utc": "2026-12-17T19:57:02Z",
+  "host_environment": {
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "logical_vcpus": 2,
+    "gcc_version": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "aarch64_gcc_version": "aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "zero_float_disassembly_and_binary_audit": {
+    "x86_64_hal_q14_18_objdump_lines": 15432,
+    "x86_64_fp_instructions_found": 0,
+    "x86_64_integer_mul_simd_instructions": 696,
+    "aarch64_hal_q14_18_objdump_lines": 14352,
+    "aarch64_fp_instructions_found": 0,
+    "aarch64_integer_mul_simd_instructions": 485,
+    "rosa256_float_types_found": 0,
+    "x86_64_build_time_s": 20.5,
+    "aarch64_build_time_s": 19.58,
+    "x86_64_ldd": "linux-vdso.so.1 (0x00007fff2d772000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007cc028277000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007cc028064000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007cc028375000)"
+  },
+  "cross_isa_and_multithread_bit_exact_parity": {
+    "self_test_x86_64": {
+      "status": "ok",
+      "mode": "self_test",
+      "casefold_pairs": 929,
+      "rosa_draft_bytes": 16,
+      "sha256_nist_ok": true,
+      "causal_cone_ok": true,
+      "elapsed_ms": 0.074
+    },
+    "self_test_aarch64_qemu": {
+      "status": "ok",
+      "mode": "self_test",
+      "casefold_pairs": 929,
+      "rosa_draft_bytes": 16,
+      "sha256_nist_ok": true,
+      "causal_cone_ok": true,
+      "elapsed_ms": 8.672
+    },
+    "exact_self_test_match": true,
+    "d64_and_d128_evaluated_bits": 4063232,
+    "differing_bits_x86_vs_aarch64": 0,
+    "differing_bits_1_thread_vs_4_threads": 0,
+    "d64_and_d128_golden_sha256": "519d2959092bddeaa8480a0f452958f630a245f45b682ef2cb394a291f6db131",
+    "real_12layer_0b1_x86_vs_aarch64_exact_token_and_state_match": true,
+    "real_12layer_0b1_shared_state_sha256_8tok": "dcc8fd82cb1dfe92c90517cca3b04cf853a884efbeedf81f506639682fbcff79"
+  },
+  "isolated_wkv7_q14_18_kernel_vs_fp64": {
+    "B1_T128_H64_D64": {
+      "shape": [
+        1,
+        128,
+        64,
+        64
+      ],
+      "median_ms_1core_c11_q14_18": 464.383,
+      "iqr_ms": 132.5787,
+      "max_abs_err_y_vs_fp64": 0.00011125994280164475,
+      "mean_abs_err_y_vs_fp64": 1.3606974443480082e-05,
+      "max_abs_err_state_vs_fp64": 3.0919828874820254e-05,
+      "mean_abs_err_state_vs_fp64": 4.147522314820948e-06,
+      "state_sha256_q18": "a0ec49ecbe0cda5f61cb4959d7f8ef19f3d1d8fe517fde555298b7e19319826a"
+    },
+    "B1_T512_H64_D64": {
+      "shape": [
+        1,
+        512,
+        64,
+        64
+      ],
+      "median_ms_1core_c11_q14_18": 1169.293,
+      "iqr_ms": 311.0573,
+      "max_abs_err_y_vs_fp64": 0.00011315887252916212,
+      "mean_abs_err_y_vs_fp64": 1.37913043282779e-05,
+      "max_abs_err_state_vs_fp64": 4.201595305985961e-05,
+      "mean_abs_err_state_vs_fp64": 4.206967704640111e-06,
+      "state_sha256_q18": "392324537019b2499843b272aa9768e420ff2976e10198f3e27ad6bcfa5bc7cc"
+    },
+    "B1_T128_H32_D128": {
+      "shape": [
+        1,
+        128,
+        32,
+        128
+      ],
+      "median_ms_1core_c11_q14_18": 576.3769,
+      "iqr_ms": 16.121,
+      "max_abs_err_y_vs_fp64": 0.00013953466264515768,
+      "mean_abs_err_y_vs_fp64": 1.904423262545937e-05,
+      "max_abs_err_state_vs_fp64": 3.899120234640563e-05,
+      "mean_abs_err_state_vs_fp64": 4.224874288796513e-06,
+      "state_sha256_q18": "b9047568ac0459a7d655d13e0a7aef01cea1ac3a1cd7416969bf0d78b696f87c"
+    },
+    "B1_T512_H32_D128": {
+      "shape": [
+        1,
+        512,
+        32,
+        128
+      ],
+      "median_ms_1core_c11_q14_18": 2297.1727,
+      "iqr_ms": 45.9426,
+      "max_abs_err_y_vs_fp64": 0.00016118735649639504,
+      "mean_abs_err_y_vs_fp64": 1.9325104034394457e-05,
+      "max_abs_err_state_vs_fp64": 3.471390582984735e-05,
+      "mean_abs_err_state_vs_fp64": 4.214688821527429e-06,
+      "state_sha256_q18": "c40e7d31719b4e81518119bbc9966f31da65379dd71961d13eef77a320b7a3b7"
+    }
+  },
+  "persistent_pool_channelmix_2048x8192_bench": {
+    "v105_per_call_pthread_dense_ms": 7.1389,
+    "v105_per_call_pthread_zeroskip_ms": 2.721,
+    "v107_1thread_dense_ms": 6.9663,
+    "v107_persistent_pool_dense_ms": 7.2344,
+    "v107_persistent_pool_zeroskip_ms": 2.9168,
+    "v107_zeroskip_vs_dense_speedup_x": 2.4803,
+    "mean_sparsity_pct": 81.778,
+    "differing_bits_dense_vs_zeroskip_vs_1thread": 0,
+    "sha256_golden": "fe167e87aed72ab89a8a27149f73340cf93d7a763dc2b23c8de325accde0ce1f"
+  },
+  "e2e_01b_3stage_speedup_waterfall": {
+    "builtin_byte_trie_parity_5_of_5": true,
+    "stage_a_v105_http_pthread_spawn_median_tok_per_s": 5.22,
+    "stage_b_v107_http_persistent_pool_median_tok_per_s": 5.12,
+    "stage_c_v107_native_zero_python_prefill_median_tok_per_s": 24.64,
+    "stage_c_v107_native_zero_python_decode_median_tok_per_s": 15.29,
+    "native_v107_vs_v105_http_speedup_x": 2.929,
+    "prompts": {
+      "en_systems": {
+        "prompt_tokens": 50,
+        "builtin_arkond_trie_100pct_match": true,
+        "thread_1_vs_N_exact_state_sha256_match": true,
+        "stage_a_v105_http_pthread_spawn_tok_per_s": 4.49,
+        "stage_b_v107_http_persistent_pool_tok_per_s": 4.8,
+        "stage_c_v107_native_zero_python_prefill_tok_per_s": 24.64,
+        "stage_c_v107_native_zero_python_decode_tok_per_s": 15.38,
+        "stage_c_ttft_ms": 2029.069,
+        "stage_c_load_mmap_ms": 75.889,
+        "stage_c_ffn_sparsity_pct": 80.226,
+        "last_layer_state_q18_sha256": "2bd92a07ca4591819c23196e09ac4810a45a67bf0682e39f255d451133b36965",
+        "generated_preview": "Linear recurrent state-space models maintain O(1) memory during generation because they do not require any additional memory beyond the input and output states themselves. This is"
+      },
+      "ru_science": {
+        "prompt_tokens": 43,
+        "builtin_arkond_trie_100pct_match": true,
+        "thread_1_vs_N_exact_state_sha256_match": true,
+        "stage_a_v105_http_pthread_spawn_tok_per_s": 5.53,
+        "stage_b_v107_http_persistent_pool_tok_per_s": 5.6,
+        "stage_c_v107_native_zero_python_prefill_tok_per_s": 23.97,
+        "stage_c_v107_native_zero_python_decode_tok_per_s": 15.29,
+        "stage_c_ttft_ms": 1794.095,
+        "stage_c_load_mmap_ms": 74.688,
+        "stage_c_ffn_sparsity_pct": 81.584,
+        "last_layer_state_q18_sha256": "26dcd46022946b1968af82b278cfe078213347f4961bc32ca345c003829c4b14",
+        "generated_preview": "### 1. Закон сохранения энергии\nЭнергия (E) является важной частью физической системы, и её сохранение"
+      },
+      "math_algebra": {
+        "prompt_tokens": 32,
+        "builtin_arkond_trie_100pct_match": true,
+        "thread_1_vs_N_exact_state_sha256_match": true,
+        "stage_a_v105_http_pthread_spawn_tok_per_s": 5.91,
+        "stage_b_v107_http_persistent_pool_tok_per_s": 5.78,
+        "stage_c_v107_native_zero_python_prefill_tok_per_s": 25.84,
+        "stage_c_v107_native_zero_python_decode_tok_per_s": 15.46,
+        "stage_c_ttft_ms": 1238.408,
+        "stage_c_load_mmap_ms": 80.146,
+        "stage_c_ffn_sparsity_pct": 80.335,
+        "last_layer_state_q18_sha256": "df0e4315ffc9e5f5454537186db5a4179281e76fb5ce0e7b5cd034f40c7671f9",
+        "generated_preview": "To solve the quadratic equation \\(x^2 - 7x + 12 = 0\\), follow these steps:\n1. **Identify the coefficients**: The"
+      },
+      "python_code": {
+        "prompt_tokens": 45,
+        "builtin_arkond_trie_100pct_match": true,
+        "thread_1_vs_N_exact_state_sha256_match": true,
+        "stage_a_v105_http_pthread_spawn_tok_per_s": 5.22,
+        "stage_b_v107_http_persistent_pool_tok_per_s": 5.12,
+        "stage_c_v107_native_zero_python_prefill_tok_per_s": 25.51,
+        "stage_c_v107_native_zero_python_decode_tok_per_s": 14.89,
+        "stage_c_ttft_ms": 1764.248,
+        "stage_c_load_mmap_ms": 76.148,
+        "stage_c_ffn_sparsity_pct": 80.441,
+        "last_layer_state_q18_sha256": "e4fefe98f511945dea59153db23e0a8125b0ec49f0920d4d06badcab2d825719",
+        "generated_preview": "To find the index of a target value in a sorted list or a list, you can use the binary search algorithm. The binary search works by repeatedly dividing the"
+      },
+      "long_prefill_256": {
+        "prompt_tokens": 202,
+        "builtin_arkond_trie_100pct_match": true,
+        "thread_1_vs_N_exact_state_sha256_match": true,
+        "stage_a_v105_http_pthread_spawn_tok_per_s": 2.67,
+        "stage_b_v107_http_persistent_pool_tok_per_s": 2.52,
+        "stage_c_v107_native_zero_python_prefill_tok_per_s": 23.11,
+        "stage_c_v107_native_zero_python_decode_tok_per_s": 10.5,
+        "stage_c_ttft_ms": 8741.919,
+        "stage_c_load_mmap_ms": 78.161,
+        "stage_c_ffn_sparsity_pct": 78.619,
+        "last_layer_state_q18_sha256": "67c4b78210dbab172e25028a5a1b3f6338cd7efe08a993972f35175cb7de6b88",
+        "generated_preview": "### Architecture Trade-offs Between IEEE-754 Floating-Point Execution on GPUs, Quantized SIMD Execution on Multi-Core CPUs, and Integer"
+      }
+    }
+  },
+  "artifacts": {
+    "arkond_linux_x86_64": {
+      "filename": "arkond-linux-x86_64",
+      "bytes": 651128,
+      "size_kib": 635.87,
+      "sha256": "b27a05125c655fc1ca28e55a195ab40db0d68a8be91ef9ccd73df5ecc5064977",
+      "elf_info": "ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 3.2.0, BuildID[sha1]=9627d0bab1ed3180a336f2f210451cd05f733375, stripped"
+    },
+    "arkond_linux_aarch64": {
+      "filename": "arkond-linux-aarch64",
+      "bytes": 594664,
+      "size_kib": 580.73,
+      "sha256": "beabc6675294a2bac362636090c929871bbd363f6ac8fb84bde87ab01b1aca6e",
+      "elf_info": "ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=f5340d383cd04a3bc713eac481c3ee6e0204cdf6, for GNU/Linux 3.7.0, stripped"
+    }
+  },
+  "report_sha256": "e2bd1214cfdc51d61700cfd21811d0298ee39a909498443b0d32ab5f43931601"
+}

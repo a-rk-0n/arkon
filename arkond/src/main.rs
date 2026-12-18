@@ -225,6 +225,20 @@ extern "C" {
         y_out_q16: *mut i64,
         active_rows_out: *mut i32,
     ) -> i32;
+    fn arkon_hal_readout_logits_q14_18(
+        x_last_q16: *const i64,
+        d_model: i32,
+        vocab_size: i32,
+        ln_out_w_q16: *const i32,
+        ln_out_b_q16: *const i32,
+        head_i8: *const i8,
+        head_mult_q24: *const i64,
+        head_rshift: *const i64,
+        ln_scratch_q16: *mut i64,
+        x_hi_lo_scratch: *mut i8,
+        acc_hi_lo_scratch: *mut i32,
+        logits_out_q16: *mut i64,
+    ) -> i32;
 }
 
 // ============================================================================
@@ -293,7 +307,7 @@ impl MountedQ1418Model {
         let tbl_off = u64::from_le_bytes([
             raw[24], raw[25], raw[26], raw[27], raw[28], raw[29], raw[30], raw[31],
         ]) as usize;
-        if ver != 1 || n_layers == 0 || tbl_off + n_layers * 64 > fsize {
+        if ver != 1 || n_layers == 0 || n_layers > 128 || tbl_off.checked_add(n_layers * 64).map_or(true, |e| e > fsize) {
             return Err(format!("Invalid ARKQ1418 header ver={} n_layers={}", ver, n_layers));
         }
 
@@ -322,7 +336,7 @@ impl MountedQ1418Model {
                 rec[56], rec[57], rec[58], rec[59], rec[60], rec[61], rec[62], rec[63],
             ]) as usize;
 
-            if (data_off % 64) != 0 || data_off + data_nb > fsize {
+            if (data_off % 64) != 0 || data_off.checked_add(data_nb).map_or(true, |e| e > fsize) || d_model <= 0 || d_model > 32768 || c_att <= 0 || c_att > 32768 || n_head <= 0 || n_head > 512 || ffn_dim <= 0 || ffn_dim > 131072 {
                 return Err(format!("Layer {} data slab out of bounds or unaligned", l));
             }
 
@@ -612,7 +626,7 @@ fn load_arkt_tokens_q16(path: &Path) -> Result<(usize, usize, Vec<i32>), String>
     let pay_off = u64::from_le_bytes([
         raw[24], raw[25], raw[26], raw[27], raw[28], raw[29], raw[30], raw[31],
     ]) as usize;
-    let count = t_steps * d_model;
+    let count = t_steps.checked_mul(d_model).ok_or_else(|| "ARKT0001 t_steps*d_model overflow".to_string())?;
 
     if dtype_code == 1 {
         let need = count * 4;
@@ -680,7 +694,7 @@ fn cmd_self_test() -> Result<(), String> {
     if CASEFOLD_TOTAL_BIJECTIVE_PAIRS != 929 {
         return Err("Expected exact 929 bijective casefold pairs".to_string());
     }
-    let sample_multilingual = "Документ.ТаможеннаяДекларацияВЭД85 ҚалдықСклад85 ÄÖÜ ẞ İ Ω K 𝕏_Ledger";
+    let sample_multilingual = "Systems::StateCheckpoint85 ҚалдықЖурнал85 ÄÖÜ ẞ İ Ω K 𝕏_Ledger";
     let folded = casefold_bijective_vec(sample_multilingual.as_bytes());
     if folded.len() != sample_multilingual.len() || !is_valid_utf8_rfc3629(&folded) {
         return Err("929-pair casefold violated 1:1 byte-length bijection or RFC-3629 UTF-8".to_string());
@@ -688,10 +702,10 @@ fn cmd_self_test() -> Result<(), String> {
 
     let mut rosa = AlphabetRosa256::with_capacity(1024);
     rosa.ingest_scope(
-        "ТаможеннаяДекларацияВЭД85",
-        "С.Вставить(\"Регистр\", \"ПартииТаможенногоСклада85\");\n".as_bytes(),
+        "StateLedgerModule85",
+        "ledger::commit_entry(\"journal_idx\", \"VerifiedBatch85_Қалдық\");\n".as_bytes(),
     );
-    let draft = rosa.draft_burst("С.Вставить(\"Регистр\", \"".as_bytes(), 16, None);
+    let draft = rosa.draft_burst("ledger::commit_entry(\"journal_idx\", \"".as_bytes(), 16, None);
     if draft.predicted_bytes.is_empty() || !draft.valid_utf8 {
         return Err("Alphabet-ROSA 256 self-test burst draft failed".to_string());
     }
@@ -791,7 +805,8 @@ fn cmd_bench_q14_18(
         return Err(format!("arkon_hal_run_sequence_q14_18 failed with rc={}", rc));
     }
 
-    let state_elems_per_layer = n_head * 64 * 64;
+    let head_dim = (c_att as usize) / n_head.max(1);
+    let state_elems_per_layer = n_head * head_dim * head_dim;
     let state_bytes_per_layer = state_elems_per_layer * 4;
     let mut all_states_bytes = Vec::with_capacity(n_layers * state_bytes_per_layer);
     let mut per_layer_sha256 = Vec::with_capacity(n_layers);
@@ -1292,6 +1307,7 @@ fn cmd_bench_rosa(
 
 struct DaemonState {
     boot_instant: Instant,
+    sandbox_dir: Option<PathBuf>,
     arena: ArkonMmapArena,
     rosa: AlphabetRosa256,
     episodes_v3: Vec<ArkdbV3Episode>,
@@ -1336,14 +1352,18 @@ fn read_http_request(stream: &mut TcpStream) -> Result<(String, String, String),
         }
     }
 
-    while buf.len() < header_end + content_len {
+    if content_len > 16 * 1024 * 1024 {
+        return Err("HTTP Content-Length exceeded 16 MiB cap".to_string());
+    }
+    let want_total = header_end.checked_add(content_len).ok_or_else(|| "HTTP length overflow".to_string())?;
+    while buf.len() < want_total {
         let n = stream.read(&mut tmp).map_err(|e| format!("body read err: {}", e))?;
         if n == 0 {
             break;
         }
         buf.extend_from_slice(&tmp[..n]);
     }
-    let body_end = (header_end + content_len).min(buf.len());
+    let body_end = want_total.min(buf.len());
     let body = String::from_utf8_lossy(&buf[header_end..body_end]).to_string();
     Ok((method, path, body))
 }
@@ -1358,6 +1378,24 @@ fn write_http_json(stream: &mut TcpStream, code: u16, status_text: &str, json_bo
     let _ = stream.write_all(hdr.as_bytes());
     let _ = stream.write_all(json_body.as_bytes());
     let _ = stream.flush();
+}
+
+
+fn validate_daemon_path(raw_path: &str, sandbox_dir: Option<&Path>) -> Result<PathBuf, String> {
+    let p = Path::new(raw_path);
+    for comp in p.components() {
+        if matches!(comp, std::path::Component::ParentDir) {
+            return Err("Path traversal ('..') is forbidden in HTTP daemon requests".to_string());
+        }
+    }
+    let canon_p = fs::canonicalize(p).map_err(|e| format!("Invalid file path: {}", e))?;
+    if let Some(sb) = sandbox_dir {
+        let canon_sb = fs::canonicalize(sb).map_err(|e| format!("Sandbox canonicalize error: {}", e))?;
+        if !canon_p.starts_with(&canon_sb) {
+            return Err("Path outside configured --dir sandbox".to_string());
+        }
+    }
+    Ok(canon_p)
 }
 
 fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: &str) -> (u16, &'static str, String) {
@@ -1419,7 +1457,11 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
 
     if path == "/v1/mmap_swap" {
         if let Some(reg_path) = json_extract_string(body, "path") {
-            let p = Path::new(&reg_path);
+            let p_buf = match validate_daemon_path(&reg_path, st.sandbox_dir.as_deref()) {
+                Ok(v) => v,
+                Err(e) => return (403, "Forbidden", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e))),
+            };
+            let p = p_buf.as_path();
             let sid = json_extract_string(body, "slot_id").unwrap_or_else(|| {
                 p.file_stem()
                     .and_then(|s| s.to_str())
@@ -1531,7 +1573,11 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
             || json_extract_i64(body, "return_full_x").unwrap_or(0) != 0;
 
         if let Some(arkt_path) = json_extract_string(body, "arkt_path") {
-            let (t_steps, d_tok, x0_q16) = match load_arkt_tokens_q16(Path::new(&arkt_path)) {
+            let safe_arkt = match validate_daemon_path(&arkt_path, st.sandbox_dir.as_deref()) {
+                Ok(v) => v,
+                Err(e) => return (403, "Forbidden", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e))),
+            };
+            let (t_steps, d_tok, x0_q16) = match load_arkt_tokens_q16(&safe_arkt) {
                 Ok(v) => v,
                 Err(e) => {
                     return (400, "Bad Request", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e)));
@@ -1562,7 +1608,7 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
             }
             let last_x = &x_seq_out[(t_steps - 1) * d_m..t_steps * d_m];
             let last_slot = *model.layer_slots.last().unwrap();
-            let st_bytes = n_head * 64 * 64 * 4;
+            let hd_export = c_att / n_head.max(1); let st_bytes = n_head * hd_export * hd_export * 4;
             let mut s_buf = Aligned64Buf::new_zeroed(st_bytes);
             unsafe {
                 let _ = arkon_hal_state_op(ARKON_STATE_OP_EXPORT_Q18, last_slot, s_buf.as_mut_ptr(), st_bytes);
@@ -1637,7 +1683,7 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
         }
 
         let last_slot = *model.layer_slots.last().unwrap();
-        let st_bytes = n_head * 64 * 64 * 4;
+        let hd_export = c_att / n_head.max(1); let st_bytes = n_head * hd_export * hd_export * 4;
         let mut s_buf = Aligned64Buf::new_zeroed(st_bytes);
         unsafe {
             let _ = arkon_hal_state_op(ARKON_STATE_OP_EXPORT_Q18, last_slot, s_buf.as_mut_ptr(), st_bytes);
@@ -1722,6 +1768,7 @@ fn cmd_serve(
 
     let mut state = DaemonState {
         boot_instant,
+        sandbox_dir: asset_dir.map(|p| p.to_path_buf()),
         arena,
         rosa,
         episodes_v3: Vec::new(),
@@ -1751,6 +1798,417 @@ fn cmd_serve(
             Err(_) => continue,
         }
     }
+    Ok(())
+}
+
+
+// ============================================================================
+// 4B. v1.0.7 Pure-Integer `ARKR1418` Readout + Built-In `RWKV World` Byte-Trie
+//     Zero-Python / Zero-Float Native `--generate` Mode
+// ============================================================================
+
+struct ByteTrieTokenizer {
+    next_idx: Vec<i32>,   // [n_nodes * 256], -1 if no transition
+    tok_at: Vec<i32>,     // [n_nodes], 0 if internal node else token_id 1..65535
+    id_to_bytes: Vec<Vec<u8>>,
+}
+
+impl ByteTrieTokenizer {
+    fn from_vocab_blob(raw_vocab: &[u8], vocab_size: usize) -> Result<Self, String> {
+        let mut id_to_bytes = vec![Vec::new(); vocab_size];
+        let mut next_idx: Vec<i32> = vec![-1i32; 256];
+        let mut tok_at: Vec<i32> = vec![0i32; 1];
+
+        let mut cur = 0usize;
+        while cur + 4 <= raw_vocab.len() {
+            let tid = u16::from_le_bytes([raw_vocab[cur], raw_vocab[cur + 1]]) as usize;
+            let blen = u16::from_le_bytes([raw_vocab[cur + 2], raw_vocab[cur + 3]]) as usize;
+            cur += 4;
+            if tid == 0 && blen == 0 {
+                break;
+            }
+            if cur + blen > raw_vocab.len() {
+                return Err("Truncated ARKR1418 embedded vocabulary table".to_string());
+            }
+            let bslice = &raw_vocab[cur..cur + blen];
+            cur += blen;
+            if tid > 0 && tid < vocab_size {
+                id_to_bytes[tid] = bslice.to_vec();
+                let mut node = 0usize;
+                for &b in bslice {
+                    let edge_off = node * 256 + (b as usize);
+                    let nxt = next_idx[edge_off];
+                    if nxt >= 0 {
+                        node = nxt as usize;
+                    } else {
+                        let new_id = tok_at.len();
+                        tok_at.push(0);
+                        next_idx.resize((new_id + 1) * 256, -1i32);
+                        next_idx[edge_off] = new_id as i32;
+                        node = new_id;
+                    }
+                }
+                tok_at[node] = tid as i32;
+            }
+        }
+        Ok(Self { next_idx, tok_at, id_to_bytes })
+    }
+
+    fn encode_greedy(&self, text_bytes: &[u8]) -> Result<Vec<usize>, String> {
+        let mut ids = Vec::with_capacity(text_bytes.len() / 2 + 4);
+        let mut pos = 0usize;
+        while pos < text_bytes.len() {
+            let mut node = 0usize;
+            let mut best_tid: i32 = 0;
+            let mut best_len: usize = 0;
+            let mut step = 0usize;
+            while pos + step < text_bytes.len() {
+                let b = text_bytes[pos + step];
+                let nxt = self.next_idx[node * 256 + (b as usize)];
+                if nxt < 0 {
+                    break;
+                }
+                node = nxt as usize;
+                step += 1;
+                let tid = self.tok_at[node];
+                if tid > 0 {
+                    best_tid = tid;
+                    best_len = step;
+                }
+            }
+            if best_len == 0 {
+                return Err(format!("Byte {:#04x} at offset {} not covered by vocabulary", text_bytes[pos], pos));
+            }
+            ids.push(best_tid as usize);
+            pos += best_len;
+        }
+        Ok(ids)
+    }
+
+    fn decode_bytes(&self, tids: &[usize]) -> Vec<u8> {
+        let mut out = Vec::with_capacity(tids.len() * 4);
+        for &tid in tids {
+            if tid < self.id_to_bytes.len() {
+                out.extend_from_slice(&self.id_to_bytes[tid]);
+            }
+        }
+        out
+    }
+}
+
+struct MountedArkReadout {
+    _mmap: RawFileMmap,
+    pub vocab_size: usize,
+    pub d_model: usize,
+    pub emb_bf16_ptr: *const u16,
+    pub ln_out_w_q16: *const i32,
+    pub ln_out_b_q16: *const i32,
+    pub head_i8: *const i8,
+    pub head_mult_q24: *const i64,
+    pub head_rshift: *const i64,
+    pub tokenizer: Option<ByteTrieTokenizer>,
+}
+
+impl MountedArkReadout {
+    fn open(path: &Path) -> Result<Self, String> {
+        let file = File::open(path).map_err(|e| format!("Failed opening {}: {}", path.display(), e))?;
+        let fsize = file.metadata().map_err(|e| e.to_string())?.len() as usize;
+        if fsize < 64 {
+            return Err("ARKR1418 file smaller than 64 bytes".to_string());
+        }
+        let mmap = RawFileMmap::map_readonly(file, fsize, true)?;
+        let raw = mmap.as_slice();
+        if &raw[0..8] != b"ARKR1418" {
+            return Err("Invalid ARKR1418 magic header".to_string());
+        }
+        let ver = u32::from_le_bytes([raw[8], raw[9], raw[10], raw[11]]);
+        let vocab_size = u32::from_le_bytes([raw[12], raw[13], raw[14], raw[15]]) as usize;
+        let d_model = u32::from_le_bytes([raw[16], raw[17], raw[18], raw[19]]) as usize;
+        let vocab_blob_bytes = u32::from_le_bytes([raw[20], raw[21], raw[22], raw[23]]) as usize;
+        if ver != 1 || vocab_size == 0 || vocab_size > 524_288 || d_model == 0 || d_model > 32_768 {
+            return Err(format!("Invalid ARKR1418 header ver={} V={} D={}", ver, vocab_size, d_model));
+        }
+
+        let mut cur = 64usize;
+        let mut take = |nb: usize| -> Result<*const u8, String> {
+            let end = cur.checked_add(nb).ok_or_else(|| "ARKR1418 offset overflow".to_string())?;
+            if end > fsize {
+                return Err("ARKR1418 payload truncated".to_string());
+            }
+            let p = unsafe { raw.as_ptr().add(cur) };
+            if !is_ptr_aligned64(p as usize) {
+                return Err("Unaligned tensor in ARKR1418".to_string());
+            }
+            cur = align64(end);
+            Ok(p)
+        };
+
+        let vd = vocab_size.checked_mul(d_model).ok_or_else(|| "V*D overflow".to_string())?;
+        let emb_bf16_ptr = take(vd.checked_mul(2).ok_or("V*D*2 overflow")?)? as *const u16;
+        let ln_out_w_q16 = take(d_model * 4)? as *const i32;
+        let ln_out_b_q16 = take(d_model * 4)? as *const i32;
+        let head_i8 = take(vd)? as *const i8;
+        let head_mult_q24 = take(vocab_size * 8)? as *const i64;
+        let head_rshift = take(vocab_size * 8)? as *const i64;
+
+        let tokenizer = if vocab_blob_bytes > 0 {
+            let vptr = take(vocab_blob_bytes)?;
+            let vslice = unsafe { std::slice::from_raw_parts(vptr, vocab_blob_bytes) };
+            Some(ByteTrieTokenizer::from_vocab_blob(vslice, vocab_size)?)
+        } else {
+            None
+        };
+
+        Ok(Self {
+            _mmap: mmap,
+            vocab_size,
+            d_model,
+            emb_bf16_ptr,
+            ln_out_w_q16,
+            ln_out_b_q16,
+            head_i8,
+            head_mult_q24,
+            head_rshift,
+            tokenizer,
+        })
+    }
+
+    fn embed_tokens_q16(&self, tids: &[usize]) -> Result<Vec<i32>, String> {
+        let mut out = vec![0i32; tids.len() * self.d_model];
+        for (ti, &tid) in tids.iter().enumerate() {
+            if tid >= self.vocab_size {
+                return Err(format!("Token id {} >= vocab_size {}", tid, self.vocab_size));
+            }
+            let src = unsafe { self.emb_bf16_ptr.add(tid * self.d_model) };
+            let dst = unsafe { out.as_mut_ptr().add(ti * self.d_model) };
+            unsafe {
+                arkon_hal_bf16_u16_to_q16(src, dst, self.d_model);
+            }
+        }
+        Ok(out)
+    }
+}
+
+fn cmd_generate(
+    weights_path: &Path,
+    readout_path: &Path,
+    prompt_opt: Option<&str>,
+    toks_path_opt: Option<&Path>,
+    max_tokens: usize,
+    skip_mode: i32,
+    rep_pen_q16: i64,
+    out_json: Option<&Path>,
+) -> Result<(), String> {
+    let t_load0 = Instant::now();
+    let model = MountedQ1418Model::open_and_load(weights_path, 0)?;
+    let ro = MountedArkReadout::open(readout_path)?;
+    let load_ms = t_load0.elapsed().as_secs_f64() * 1000.0;
+
+    let n_layers = model.layer_params.len();
+    let d_m = model.layer_params[0].d_model as usize;
+    let c_att = model.layer_params[0].c_att as usize;
+    let n_head = model.layer_params[0].n_head as usize;
+    let head_dim = c_att / n_head.max(1);
+    if ro.d_model != d_m {
+        return Err(format!("Readout d_model={} != weights d_model={}", ro.d_model, d_m));
+    }
+
+    let prompt_ids: Vec<usize> = if let Some(tp) = toks_path_opt {
+        let txt = fs::read_to_string(tp).map_err(|e| format!("Failed reading {}: {}", tp.display(), e))?;
+        txt.split_whitespace()
+            .filter_map(|s| s.parse::<usize>().ok())
+            .collect()
+    } else if let Some(p_str) = prompt_opt {
+        let Some(ref trie) = ro.tokenizer else {
+            return Err("ARKR1418 readout file has no embedded vocabulary; pass --toks <file>".to_string());
+        };
+        trie.encode_greedy(p_str.as_bytes())?
+    } else {
+        return Err("Provide either --prompt \"...\" or --toks <tokens.txt>".to_string());
+    };
+    if prompt_ids.is_empty() {
+        return Err("Prompt produced 0 tokens".to_string());
+    }
+
+    let v_sz = ro.vocab_size;
+    let mut ln_sc = vec![0i64; 2 * d_m];
+    let mut x_hilo = vec![0i8; 2 * d_m];
+    let mut acc_hilo = vec![0i32; 2 * v_sz];
+    let mut logits_q16 = vec![0i64; v_sz];
+
+    let pick_next_token = |x_last: &[i64], recent: &[usize], ln_sc: &mut [i64], x_hilo: &mut [i8], acc_hilo: &mut [i32], logits: &mut [i64]| -> Result<usize, String> {
+        let rc_r = unsafe {
+            arkon_hal_readout_logits_q14_18(
+                x_last.as_ptr(),
+                d_m as i32,
+                v_sz as i32,
+                ro.ln_out_w_q16,
+                ro.ln_out_b_q16,
+                ro.head_i8,
+                ro.head_mult_q24,
+                ro.head_rshift,
+                ln_sc.as_mut_ptr(),
+                x_hilo.as_mut_ptr(),
+                acc_hilo.as_mut_ptr(),
+                logits.as_mut_ptr(),
+            )
+        };
+        if rc_r != 0 {
+            return Err(format!("arkon_hal_readout_logits_q14_18 failed rc={}", rc_r));
+        }
+        if rep_pen_q16 > 0 && !recent.is_empty() {
+            let win_start = recent.len().saturating_sub(64);
+            let win = &recent[win_start..];
+            for (i, &tid) in win.iter().enumerate() {
+                if tid < v_sz && !win[..i].contains(&tid) {
+                    logits[tid] -= rep_pen_q16;
+                }
+            }
+        }
+        let mut best_id = 0usize;
+        let mut best_val = i64::MIN;
+        for (tid, &lv) in logits.iter().enumerate() {
+            if lv > best_val {
+                best_val = lv;
+                best_id = tid;
+            }
+        }
+        Ok(best_id)
+    };
+
+    // 1. Tiled Multi-Layer Prefill
+    let t_pref0 = Instant::now();
+    let x0_pref = ro.embed_tokens_q16(&prompt_ids)?;
+    let mut x_pref_out = vec![0i64; prompt_ids.len() * d_m];
+    let mut act_ffn_pref: i64 = 0;
+    let mut tot_ffn_pref: i64 = 0;
+    let rc_p = unsafe {
+        arkon_hal_run_sequence_q14_18(
+            model.layer_slots.as_ptr(),
+            n_layers as i32,
+            x0_pref.as_ptr(),
+            prompt_ids.len() as i32,
+            d_m as i32,
+            c_att as i32,
+            skip_mode,
+            x_pref_out.as_mut_ptr(),
+            &mut act_ffn_pref,
+            &mut tot_ffn_pref,
+        )
+    };
+    if rc_p != 0 {
+        return Err(format!("Prefill failed rc={}", rc_p));
+    }
+
+    let mut out_ids: Vec<usize> = Vec::with_capacity(max_tokens);
+    let last_pref_x = &x_pref_out[(prompt_ids.len() - 1) * d_m..prompt_ids.len() * d_m];
+    let first_tok = pick_next_token(last_pref_x, &out_ids, &mut ln_sc, &mut x_hilo, &mut acc_hilo, &mut logits_q16)?;
+    let ttft_ms = t_pref0.elapsed().as_secs_f64() * 1000.0;
+
+    if max_tokens > 0 && first_tok != 0 {
+        out_ids.push(first_tok);
+    }
+
+    // 2. Pure-Integer Single-Step Autoregressive Decode (`0` floats, `0` HTTP, `0` Python!)
+    let mut x_cur = vec![0i64; d_m];
+    let mut x_nxt = vec![0i64; d_m];
+    let mut vf_a = vec![0i64; c_att];
+    let mut vf_b = vec![0i64; c_att];
+    let mut stats = ArkonHalQ1418Stats::default();
+    let mut act_ffn_dec: i64 = 0;
+    let mut tot_ffn_dec: i64 = 0;
+
+    let t_dec0 = Instant::now();
+    let mut dec_steps_run = 0usize;
+    while out_ids.len() < max_tokens && !out_ids.is_empty() {
+        let prev_tid = *out_ids.last().unwrap();
+        let x1_i32 = ro.embed_tokens_q16(&[prev_tid])?;
+        for i in 0..d_m {
+            x_cur[i] = x1_i32[i] as i64;
+        }
+        let mut vf_in: *const i64 = std::ptr::null();
+        for (li, &slot_id) in model.layer_slots.iter().enumerate() {
+            let vf_out_ptr = if li % 2 == 0 { vf_a.as_mut_ptr() } else { vf_b.as_mut_ptr() };
+            let rc_s = unsafe {
+                arkon_hal_step_q14_18(
+                    slot_id,
+                    x_cur.as_ptr(),
+                    vf_in,
+                    x_nxt.as_mut_ptr(),
+                    vf_out_ptr,
+                    skip_mode,
+                    &mut stats,
+                )
+            };
+            if rc_s != 0 {
+                return Err(format!("Decode step failed at layer {} rc={}", li, rc_s));
+            }
+            act_ffn_dec += stats.active_ffn_rows as i64;
+            tot_ffn_dec += stats.total_ffn_rows as i64;
+            std::mem::swap(&mut x_cur, &mut x_nxt);
+            vf_in = vf_out_ptr as *const i64;
+        }
+        let nxt_tid = pick_next_token(&x_cur, &out_ids, &mut ln_sc, &mut x_hilo, &mut acc_hilo, &mut logits_q16)?;
+        dec_steps_run += 1;
+        if nxt_tid == 0 {
+            break;
+        }
+        out_ids.push(nxt_tid);
+    }
+    let decode_ms = t_dec0.elapsed().as_secs_f64() * 1000.0;
+
+    // 3. Export SHA-256 of Final Last-Layer Recurrent State (`Q14.18`)
+    let last_slot = *model.layer_slots.last().unwrap();
+    let st_bytes = n_head * head_dim * head_dim * 4;
+    let mut s_buf = Aligned64Buf::new_zeroed(st_bytes);
+    unsafe {
+        let _ = arkon_hal_state_op(ARKON_STATE_OP_EXPORT_Q18, last_slot, s_buf.as_mut_ptr(), st_bytes);
+    }
+    let last_state_sha = sha256_hex(s_buf.as_slice());
+
+    let decoded_utf8 = if let Some(ref trie) = ro.tokenizer {
+        String::from_utf8_lossy(&trie.decode_bytes(&out_ids)).to_string()
+    } else {
+        String::new()
+    };
+
+    let prefill_tps = (prompt_ids.len() as f64) / (ttft_ms / 1000.0).max(1e-9);
+    let decode_tps = if dec_steps_run > 0 {
+        (dec_steps_run as f64) / (decode_ms / 1000.0).max(1e-9)
+    } else {
+        0.0
+    };
+    let tot_act = act_ffn_pref + act_ffn_dec;
+    let tot_all = tot_ffn_pref + tot_ffn_dec;
+    let sp_pct = if tot_all > 0 {
+        100.0 * ((tot_all - tot_act) as f64) / (tot_all as f64)
+    } else {
+        0.0
+    };
+    let ids_str = out_ids.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",");
+
+    let report = format!(
+        "{{\"status\":\"ok\",\"mode\":\"generate\",\"engine\":\"arkond_v1_0_7_native_q14_18\",\"zero_float\":true,\"zero_python\":true,\"n_layers\":{},\"d_model\":{},\"n_head\":{},\"head_dim\":{},\"prompt_tokens\":{},\"generated_tokens\":{},\"load_mmap_ms\":{:.3},\"ttft_ms\":{:.3},\"prefill_tok_per_s\":{:.2},\"decode_ms\":{:.3},\"decode_tok_per_s\":{:.2},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"token_ids\":[{}],\"generated_text\":\"{}\"}}",
+        n_layers,
+        d_m,
+        n_head,
+        head_dim,
+        prompt_ids.len(),
+        out_ids.len(),
+        load_ms,
+        ttft_ms,
+        prefill_tps,
+        decode_ms,
+        decode_tps,
+        sp_pct,
+        last_state_sha,
+        ids_str,
+        json_escape(&decoded_utf8)
+    );
+    if let Some(jp) = out_json {
+        fs::write(jp, &report).map_err(|e| format!("Failed writing {}: {}", jp.display(), e))?;
+    }
+    println!("{}", report);
     Ok(())
 }
 
@@ -1821,6 +2279,7 @@ fn main() {
                arkond --bench-zeroskip <channelmix.arkcm> [--iters N] [--out-json <p>]\n  \
                arkond --bench-mmap <dir> [--swaps 200] [--arena-mib 80] [--out-json <p>]\n  \
                arkond --bench-rosa <corpus.txt> [--queries 200] [--draft-k 16] [--out-json <p>]\n  \
+               arkond --generate <weights.arkhal> --readout <weights.arkro> [--prompt <text> | --toks <p.toks>] [--tokens 32] [--skip-mode 0|1] [--out-json <p>]\n  \
                arkond --serve <host:port> [--dir <asset_dir>] [--weights <weights.arkhal>] [--max-requests N]",
             env!("CARGO_PKG_VERSION")
         );
@@ -1889,6 +2348,31 @@ fn main() {
             Err("Usage: arkond --make-arkplug <out.arkplug>".to_string())
         } else {
             cmd_make_synthetic_arkplug(Path::new(&args[2]), 32, 16, 4096, 16384)
+        }
+    } else if args[1] == "--generate" {
+        if args.len() < 3 {
+            Err("Usage: arkond --generate <weights.arkhal> --readout <weights.arkro> [--prompt <text> | --toks <p.toks>]".to_string())
+        } else {
+            let Some(ro_s) = find_opt(&args, "--readout") else {
+                eprintln!("{{\"status\":\"error\",\"error\":\"missing --readout <weights.arkro>\"}}");
+                std::process::exit(1);
+            };
+            let prompt_s = find_opt(&args, "--prompt");
+            let toks_p = find_opt(&args, "--toks").map(PathBuf::from);
+            let max_t = find_opt(&args, "--tokens").and_then(|s| s.parse::<usize>().ok()).unwrap_or(32);
+            let skip = find_opt(&args, "--skip-mode").and_then(|s| s.parse::<i32>().ok()).unwrap_or(ARKON_SKIP_RELU2_EXACT);
+            let rep_q16 = find_opt(&args, "--rep-pen-q16").and_then(|s| s.parse::<i64>().ok()).unwrap_or(16_384);
+            let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+            cmd_generate(
+                Path::new(&args[2]),
+                Path::new(&ro_s),
+                prompt_s.as_deref(),
+                toks_p.as_deref(),
+                max_t,
+                skip,
+                rep_q16,
+                out_j.as_deref(),
+            )
         }
     } else if args[1] == "--serve" {
         if args.len() < 3 {

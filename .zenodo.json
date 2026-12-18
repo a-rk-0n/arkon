@@ -1,14 +1,14 @@
 {
-  "title": "Arkon & OMRI (Open LLM MRI) v1.0.6: Modular Single-Session 2-in-1 Layer & Live KV-Cache MRI Suite, Zero-Cost RoPE/KIVI Repairs, Conformal Pareto Allocator, Offline HTML/SVG Atlas, and Dual-ISA Zero-Float C11 arkond",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.7: Open-Source Tri-Engine Linear Matrix-Recurrent Execution Suite (Zero-Float C11 Q14.18 arkond, Single-Source Mojo 1.2 GPU/CPU, JAX Mosaic TPU Pallas v2.0) & Unified Systems Paper #3",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.6",
-  "publication_date": "2026-12-17",
+  "version": "1.0.7",
+  "publication_date": "2026-12-18",
   "creators": [
     {
       "name": "Mantush, Mike",
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Unified v1.0.6 release of Arkon (Ark-On / a-rk-on) and OMRI (Open LLM MRI): (1) Complete 22-module OMRI v1.0.6 Python suite closing 43/43 11-LLM Consilium code findings (single-load ModelSession across Layer + KV MRI, native nf4_fp16 BitsAndBytesConfig, universal transformers 5.x DynamicCache/StaticCache/SlidingWindow/Hybrid Mamba-2/MLA CacheAdapter & zero-drift VerifiedSnapshot, --emit-kivi-config zero-cost b_K & pair-gamma repairs, --rate-distortion Lagrangian Pareto allocator + --verify-slim-recipe Split-Conformal & Clopper-Pearson verifier, --task-kernel non-ceiling K_task(Delta|q), determinant-exact RWKV-7 DPLR secular test, Diff v2 lobotomy detector, and zero-CDN offline HTML5/SVG Atlas) verified across 5 architectures on Tesla T4 GPU; (2) Dual-ISA zero-float Rust + ISO C11 Q14.18 binaries (arkond-linux-x86_64 & arkond-linux-aarch64); (3) Byte-exact v1.0.5 paper reproduction scripts (tools/repro_v1_0_5/) and two self-deposited CERN Zenodo preprints (10.5281/zenodo.25321036 and 10.5281/zenodo.25321394)."
+  "description": "Synchronized v1.0.7 release of Arkon (Ark-On / a-rk-on): (1) Engine I \u2014 arkond v1.0.7 (Rust 1.85 + Portable ISO C11 Q14.18, 0 floating-point instructions across x86_64 & ARM64, 0 / 4,063,232 differing state bits across D in {64, 128}, persistent POSIX+Win32 worker pool, and zero-Python arkond --generate reaching 15.29 tok/s = 2.929x over v1.0.5); (2) Engine II \u2014 mojo_wkv7 v2.0.0 (Mojo 1.2.0 + MAX 26.7.0 single-source register+SRAM GPU & native CPU kernels, 1.445x faster than OpenAI Triton 3.8.0 at Arkon-Zero D=128 T=512 on Tesla T4, 2.120 ms live CUDAGraph MiSS hot-swap on 32-layer 2.9B, and 359.98 KiB zero-Python native ELF); (3) Engine III \u2014 tpu_pallas_wkv7 v2.0.0 (JAX Mosaic TPU Pallas VMEM + 128x128 systolic MXU engine across D in {64, 128}, unclamped Liquid-dt decay, Schur doubling MXU inverse, BF16/W8A16/W4A16 quantization, and sub-0.1 ms HBM PyTree hot-swap on Google Cloud TPU v5e); (4) Self-deposited CERN Zenodo Systems Preprint #3 (docs/Arkon_Paper3_Tri_Engine_Architecture.md + PDF + LaTeX + 3 clean-room JSON benchmark reports)."
 }

@@ -1,5 +1,5 @@
 //! `Arkon` (`a-rk-on` / `a-rk-0n`) — Deterministic Fixed-Memory Recurrent Engine (`Q14.18`, constant `16.50 MiB` state, `0 B` KV-cache).
-//! `Science(Honesty) = Result`.
+//! `Science ≈ Result(Criticism) | Honesty, Reproducibility, Openness`.
 
 #[link(name = "arkon_hal_q14_18", kind = "static")]
 extern "C" {}

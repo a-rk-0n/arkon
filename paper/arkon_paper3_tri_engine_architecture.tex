@@ -1,0 +1,66 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{hyperref}
+\geometry{margin=0.85in}
+
+\title{\textbf{Why Three Execution Engines for Linear Matrix-Recurrent Models?}\\
+\large Cross-ISA Zero-Float \texttt{Q14.18} Determinism (\texttt{arkond v1.0.7}), Single-Source Row-Partitioned SIMT/SIMD Kernels (\texttt{Mojo 1.2}), and Systolic \texttt{VMEM/MXU} Execution (\texttt{JAX Mosaic TPU Pallas}) Across $D \in \{64, 128\}$}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661}) \\ Arkon Research (\texttt{https://github.com/a-rk-on/arkon}) \\ \small Motto: \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness} \\ \small Self-Deposited Preprint (CERN Zenodo Concept DOI: \texttt{10.5281/zenodo.25245857}, Release \texttt{v1.0.7})}
+\date{December 17, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Linear diagonal-plus-low-rank (\texttt{DPLR}) matrix-recurrent architectures (\texttt{RWKV-7} with $S_t \in \mathbb{R}^{64 \times 64}$ and \texttt{Arkon-Zero} MRI-Pyramid stages with $S_t \in \mathbb{R}^{128 \times 128}$) achieve $O(1)$ continuation memory (\texttt{0 B/tok} Attention KV-cache), yet expose a hardware compilation trilemma across bare CPUs, SIMT GPUs, and systolic Cloud TPUs. We present the post-audit code architecture, supported-device matrix, and clean-room empirical evaluation of all three engines in \texttt{Arkon v1.0.7}: (1) \textbf{\texttt{arkond v1.0.7}} (\texttt{Rust + ISO C11 Q14.18}, \texttt{0} floating-point opcodes across 15,432 \texttt{x86\_64} and 14,352 \texttt{ARM64} disassembly lines, \texttt{0} differing bits across ISAs and thread counts, achieving \textbf{15.29 tok/s} median zero-Python \texttt{--generate} decode = \textbf{2.93$\times$} over \texttt{v1.0.5}); (2) \textbf{\texttt{mojo\_wkv7 v2.0}} (\texttt{Mojo 1.2.0 + MAX 26.7.0}, outperforming \texttt{OpenAI Triton 3.8.0} by \textbf{1.445$\times$} at $D=128, T=512$ on \texttt{Tesla T4} with 3.2221\,ms vs 4.6559\,ms, $\max|y_{\text{GPU}}-y_{\text{CPU}}|\le 4.77\times 10^{-7}$, \textbf{2.120\,ms} live \texttt{CUDAGraph} \texttt{MiSS} hot-swap on 32-layer \texttt{2.9B}, and \textbf{34.49 tok/s} from a \texttt{359.98 KiB} native CPU ELF); and (3) \textbf{\texttt{tpu\_pallas\_wkv7 v2.0}} (\texttt{JAX Mosaic TPU Pallas}, unclamped \texttt{exp(-exp(w))}, $(8,128)$-aligned $O(T)$ \texttt{VMEM} writes, $\log_2 K$ Block-Recursive Schur Doubling on the $128\times 128$ \texttt{MXU}, native 1-to-1 $[128,128]$ $D=128$ execution at \textbf{8.3933\,ms}, 32-layer \texttt{2.9B} serving at \textbf{109.44 / 177.64 / 144.01 tok/s} in \texttt{BF16/W8A16/W4A16} on 1-chip \texttt{TPU v5e-1}, and \textbf{0.00013\,ms} zero-recompile HBM PyTree hot-swap).
+\end{abstract}
+
+\section{Hardware Trilemma and Supported Device Matrix}
+Each head updates $S_t = S_{t-1}\operatorname{diag}(d_t) + (S_{t-1} a_t)b_t^\top + v_t k_t^\top$ with $d_t = \exp(-\exp(w_t))$ and readout $y_t = S_t r_t$. Table~\ref{tab:devices} summarizes the verified hardware boundaries of the three engines.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Supported Hardware Devices, ISAs, OSes, and Verification Tiers in \texttt{Arkon v1.0.7}.}
+\label{tab:devices}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Target Platform & \texttt{arkond v1.0.7} (C11 Q14.18) & \texttt{mojo\_wkv7 v2.0} (Mojo 1.2) & \texttt{tpu\_pallas\_wkv7 v2.0} \\
+\midrule
+Linux \texttt{x86\_64} / \texttt{ARM64} & \textbf{Verified} (635.87/580.73 KiB, 0 FP) & \textbf{Verified} x86\_64; Supported ARM64 & Functional CPU fallback \\
+macOS Apple Silicon (\texttt{M1..M4}) & Toolchain-Supported (0 crates) & Toolchain-Supported (\texttt{NEON}) & Functional CPU fallback \\
+Native Windows 11 (\texttt{x64/ARM64}) & \textbf{Native Win32 Pool + mmap} & Requires \texttt{WSL2} & Unsupported (Cloud Linux) \\
+NVIDIA / AMD Discrete GPUs & Host CPU co-execution & \textbf{Verified} \texttt{Tesla T4}; Supported \texttt{ROCm} & \texttt{jax\_scan} fallback only \\
+Google Cloud TPU (\texttt{v5e/v6e/v5p}) & Host CPU co-execution & Unsupported & \textbf{Verified} (\texttt{TPU v5 lite}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Cross-Engine Empirical Summary ($D \in \{64, 128\}$) and Negative Results}
+Table~\ref{tab:cross} compares all three engines across identical raw sequential \texttt{DPLR} shapes and 32-layer \texttt{RWKV7-G1n-2.9B} serving metrics. Complete per-prompt tables, \texttt{SHA-256} digests, and all twelve negative results (scalar fixed-point cost and 2-vCPU pool barrier overhead in \texttt{arkond}, Stage~B \texttt{pthread\_create} falsification with $65.9\%\text{--}66.5\%$ Python HTTP/readout wall-time share, missing \texttt{vpmaddubsw}, 4 Modular \texttt{.so} dependencies, and $D=64$ \texttt{Triton} / \texttt{CUDA} latency gaps in \texttt{Mojo 1.2}, \texttt{approx\_ffn\_topk} CPU token drift and CPU/TPU decode slowdown, \texttt{INT4} vs \texttt{INT8} TPU VPU unpacking cost, $6.69\text{--}11.14$\,s cold XLA compilation, and $+25.31$\,ms first-step PJRT warm-up after $0.00013$\,ms host PyTree swap) are archived in full in \texttt{docs/Arkon\_Paper3\_Tri\_Engine\_Architecture.md} and the three companion JSON benchmark reports.
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Cross-Engine Empirical Synthesis Across \texttt{arkond v1.0.7}, \texttt{mojo\_wkv7 v2.0}, and \texttt{tpu\_pallas\_wkv7 v2.0}.}
+\label{tab:cross}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Metric / Benchmark & \texttt{arkond v1.0.7} (CPU) & \texttt{mojo\_wkv7 v2.0} (T4 / Xeon) & \texttt{tpu\_pallas\_wkv7 v2.0} (TPU v5e-1) \\
+\midrule
+Raw DPLR $(1,512,64,64)$ Latency & 1169.29\,ms (1-core) & 2.3661\,ms (T4) & 5.5580\,ms (VMEM) \\
+Raw DPLR $(1,512,32,128)$ Latency & 2297.17\,ms (1-core) & 3.2221\,ms (1.445$\times$ Triton) & 8.3933\,ms (1-to-1 MXU) \\
+Max $|y - y_{\text{FP64}}|$ ($D=128, T=512$) & 1.61e-04 & 4.45e-07 & 2.41e-05 \\
+Cross-ISA Bit Drift (\texttt{x86\_64} vs \texttt{ARM64}) & \textbf{0 bits} (0 FP opcodes) & $\le 4.77\times 10^{-7}$ (GPU$\leftrightarrow$CPU) & IEEE-754 \texttt{FP32/BF16} \\
+\texttt{0.1B} 12-Layer Decode (\texttt{tok/s}, median) & \textbf{15.29} (2.93$\times$ v1.0.5) & \textbf{167.52} (T4) / \textbf{34.49} (CPU) & \textbf{1298.11} (1-chip v5e-1) \\
+\texttt{2.9B} 32-Layer Decode (\texttt{tok/s}) & Verified to 32L \texttt{7.2B} & \textbf{28.36} (T4 FP16) / \textbf{2.49} (CPU Q4 2-thr) & \textbf{109.44 / 177.64 / 144.01} (BF16/INT8/INT4) \\
+\texttt{MiSS (r=64)} 32L Live Hot-Swap & Static \texttt{mmap} (\texttt{ARKQ1418}) & \textbf{2.120\,ms} (VRAM CUDAGraph) & \textbf{0.00013\,ms} ptr (34.451\,ms step 1) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

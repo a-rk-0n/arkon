@@ -3,7 +3,7 @@
  *   Implements integer Q14.18 fixed-point WKV-7 DPLR recurrence based on the RWKV-7 ('Goose')
  *   architecture by Bo Peng (BlinkDL) & the RWKV Project (arXiv:2503.14456, Apache-2.0,
  *   https://github.com/BlinkDL/RWKV-LM). Zero float/double types, zero <math.h>.
- *   v1.0.5: Verified zero-float dual-ISA compilation & bit-exact parity across x86_64 and ARM64 (aarch64).
+ *   v1.0.7: Persistent POSIX/Win32 worker pool, UB-free i128 accumulators, D in {64, 128}, native readout, zero-float dual-ISA compilation & bit-exact parity across x86_64 and ARM64 (aarch64).
  */
 /*
  * Wave 11 — Stand 11.5: Portable ISO C11 Deterministic `Arkon-HAL` (`Q14.18` / `INT64` Engine)
@@ -33,6 +33,10 @@
 #include <string.h>
 
 #if defined(_WIN32)
+  #ifndef WIN32_LEAN_AND_MEAN
+    #define WIN32_LEAN_AND_MEAN
+  #endif
+  #include <windows.h>
   #include <malloc.h>
   #define ARKON_API __declspec(dllexport)
 #else
@@ -199,6 +203,12 @@ static const int64_t ISQRT_INIT48_Q24[48] = {
     19272543LL, 19076877LL, 18887053LL, 18702784LL, 18523806LL, 18349870LL, 18180743LL, 18016208LL,
     17856061LL, 17700110LL, 17548175LL, 17400086LL, 17255685LL, 17114820LL, 16977349LL, 16843139LL,
 };
+_Static_assert(sizeof(EXP_NEG_INT_Q24) / sizeof(EXP_NEG_INT_Q24[0]) == 21, "EXP_NEG_INT_Q24 size == 21");
+_Static_assert(sizeof(EXP_NEG_FRAC256_Q24) / sizeof(EXP_NEG_FRAC256_Q24[0]) == 257, "EXP_NEG_FRAC256_Q24 size == 257 (0..256)");
+_Static_assert(sizeof(INV_ONE_PLUS_256_Q24) / sizeof(INV_ONE_PLUS_256_Q24[0]) == 257, "INV_ONE_PLUS_256_Q24 size == 257 (0..256)");
+_Static_assert(sizeof(LN_ONE_PLUS_256_Q24) / sizeof(LN_ONE_PLUS_256_Q24[0]) == 257, "LN_ONE_PLUS_256_Q24 size == 257 (0..256)");
+_Static_assert(sizeof(ISQRT_INIT48_Q24) / sizeof(ISQRT_INIT48_Q24[0]) == 48, "ISQRT_INIT48_Q24 size == 48");
+
 
 /* ============================================================================
  * 1. Strict UB-Free 64-Bit Arithmetic Shifts, 64B Allocation & Integer Math
@@ -228,6 +238,40 @@ static inline int64_t round_rshift_var(int64_t val, int64_t sh) {
 static inline int64_t iabs64(int64_t x) {
     return (x >= 0) ? x : -x;
 }
+
+/* --- v1.0.7: UB-Free 128-Bit Integer Accumulator Helpers (`0` floats, `0` signed-overflow UB) --- */
+#if defined(__SIZEOF_INT128__)
+  __extension__ typedef __int128 arkon_i128;
+  __extension__ typedef unsigned __int128 arkon_u128;
+
+  static inline int64_t sat_i128_to_i64(arkon_i128 v) {
+      const arkon_i128 hi = (arkon_i128)9223372036854775807LL;
+      const arkon_i128 lo = (arkon_i128)(-9223372036854775807LL);
+      if (v > hi) return 9223372036854775807LL;
+      if (v < lo) return -9223372036854775807LL;
+      return (int64_t)v;
+  }
+
+  static inline arkon_i128 ashr128(arkon_i128 x, int s) {
+      if (s <= 0) return x;
+      if (s >= 126) return (x >= 0) ? (arkon_i128)0 : (arkon_i128)(-1);
+      return (x >= 0) ? (x >> s) : ~((~x) >> s);
+  }
+
+  static inline int64_t round_rshift_i128(arkon_i128 val, int64_t sh) {
+      if (sh >= 120) return 0LL;
+      if (sh <= 0) return sat_i128_to_i64(val);
+      int sh_s = (int)sh;
+      arkon_i128 bias = ((arkon_i128)1) << (sh_s - 1);
+      return sat_i128_to_i64(ashr128(val + bias, sh_s));
+  }
+#else
+  /* Portable 64-bit MSVC fallback using unsigned two's-complement arithmetic */
+  typedef int64_t arkon_i128;
+  static inline int64_t ashr128(int64_t x, int s) { return ashr64(x, s); }
+  static inline int64_t round_rshift_i128(int64_t val, int64_t sh) { return round_rshift_var(val, sh); }
+#endif
+
 
 static void* alloc_aligned64(size_t nbytes) {
     size_t sz = (nbytes + 63u) & ~((size_t)63u);
@@ -305,10 +349,15 @@ ARKON_API void arkon_hal_bf16_u16_to_q16(const uint16_t* in_bf16, int32_t* out_q
 
 ARKON_API int64_t arkon_inv_sqrt_q32_to_q24(int64_t v_in) {
     int64_t v = (v_in >= 1LL) ? v_in : 1LL;
+#if defined(__GNUC__) || defined(__clang__)
+    int64_t msb = (int64_t)(63 - __builtin_clzll((uint64_t)v));
+    if (msb > 59LL) msb = 59LL;
+#else
     int64_t msb = 0LL;
     for (int bit = 1; bit < 60; ++bit) {
         if (v >= shl64(1LL, bit)) msb = (int64_t)bit;
     }
+#endif
     int64_t k = ashr64(msb - 28LL, 1);
     int64_t v_norm;
     if (k >= 0LL) {
@@ -440,12 +489,13 @@ static void int_layernorm_q16(
     }
     int64_t pre_sh = (max_d >= (1LL << 22)) ? 8LL : 0LL;
 
-    int64_t sq_sum = 0LL;
+    arkon_i128 sq_sum128 = (arkon_i128)0;
     for (int i = 0; i < d; ++i) {
         int64_t ds = round_rshift_var(x_q16[i] - mean_x, pre_sh);
         d_sc_scratch[i] = ds;
-        sq_sum += ds * ds;
+        sq_sum128 += (arkon_i128)ds * (arkon_i128)ds;
     }
+    int64_t sq_sum = sat_i128_to_i64(sq_sum128);
 
     int64_t var_sc;
     if (is_pow2) {
@@ -471,28 +521,28 @@ static void int_layernorm_q16(
     }
 }
 
-static void int_l2_normalize_64(const int32_t* __restrict__ x_in, int64_t* __restrict__ out64) {
+static void int_l2_normalize_hd(const int32_t* __restrict__ x_in, int hd, int64_t* __restrict__ out_hd) {
     int64_t max_x = 0LL;
-    for (int j = 0; j < 64; ++j) {
+    for (int j = 0; j < hd; ++j) {
         int64_t ax = iabs64((int64_t)x_in[j]);
         if (ax > max_x) max_x = ax;
     }
     int64_t pre_sh = (max_x >= (1LL << 22)) ? 8LL : 0LL;
-    int64_t x_sc[64];
+    int64_t x_sc[128];
     int64_t n2_q32 = 0LL;
-    for (int j = 0; j < 64; ++j) {
+    for (int j = 0; j < hd; ++j) {
         int64_t xs = round_rshift_var((int64_t)x_in[j], pre_sh);
         x_sc[j] = xs;
         n2_q32 += xs * xs;
     }
     if (n2_q32 == 0LL) {
-        for (int j = 0; j < 64; ++j) out64[j] = 0LL;
+        for (int j = 0; j < hd; ++j) out_hd[j] = 0LL;
         return;
     }
     int64_t inv_n_q24 = arkon_inv_sqrt_q32_to_q24(n2_q32);
-    for (int j = 0; j < 64; ++j) {
+    for (int j = 0; j < hd; ++j) {
         int32_t v32 = (int32_t)ashr64(x_sc[j] * inv_n_q24 + (1LL << 23), 24);
-        out64[j] = (int64_t)v32;
+        out_hd[j] = (int64_t)v32;
     }
 }
 
@@ -546,12 +596,9 @@ static int64_t quantize_act_dual_int8(
     return b;
 }
 
+
 static int resolve_arkon_threads(int d_out) {
-#if defined(_WIN32)
-    (void)d_out;
-    return 1;
-#else
-    if (d_out < 1024) return 1;
+    if (d_out < 512) return 1;
     const char* env_t = getenv("ARKON_THREADS");
     if (env_t && env_t[0] != '\0') {
         long v = strtol(env_t, NULL, 10);
@@ -559,11 +606,16 @@ static int resolve_arkon_threads(int d_out) {
         if (v > (long)ARKON_MAX_THREADS) return ARKON_MAX_THREADS;
         return (int)v;
     }
+#if defined(_WIN32)
+    SYSTEM_INFO si;
+    GetSystemInfo(&si);
+    long ncpu = (long)si.dwNumberOfProcessors;
+#else
     long ncpu = sysconf(_SC_NPROCESSORS_ONLN);
+#endif
     if (ncpu <= 1L) return 1;
     if (ncpu > 8L) ncpu = 8L;
     return (int)ncpu;
-#endif
 }
 
 typedef struct {
@@ -584,15 +636,14 @@ typedef struct {
     int64_t* out_mat_q16;        /* [B * d_out] */
 } ArkonGemmTileWorkerArgs;
 
-static void* gemm_dual_int8_tile_worker(void* raw_arg) {
-    ArkonGemmTileWorkerArgs* a = (ArkonGemmTileWorkerArgs*)raw_arg;
+static void gemm_dual_int8_tile_exec(const ArkonGemmTileWorkerArgs* a) {
     const int B     = a->B;
     const int d_in  = a->d_in;
     const int d_out = a->d_out;
     const int j0    = a->j0;
     const int j1    = a->j1;
     const int len_j = j1 - j0;
-    if (len_j <= 0) return NULL;
+    if (len_j <= 0) return;
 
     for (int b = 0; b < B; ++b) {
         memset(a->acc_hi_mat + (size_t)b * (size_t)d_out + (size_t)j0, 0, (size_t)len_j * sizeof(int32_t));
@@ -624,7 +675,18 @@ static void* gemm_dual_int8_tile_worker(void* raw_arg) {
                 const int32_t xl = act_xl[m];
                 int32_t* __restrict__ ah = a->acc_hi_mat + (size_t)b * (size_t)d_out + (size_t)j0;
                 int32_t* __restrict__ al = a->acc_lo_mat + (size_t)b * (size_t)d_out + (size_t)j0;
-                for (int jj = 0; jj < len_j; ++jj) {
+                int jj = 0;
+                for (; jj + 4 <= len_j; jj += 4) {
+                    int32_t w0 = (int32_t)w_row[jj + 0];
+                    int32_t w1 = (int32_t)w_row[jj + 1];
+                    int32_t w2 = (int32_t)w_row[jj + 2];
+                    int32_t w3 = (int32_t)w_row[jj + 3];
+                    ah[jj + 0] += xh * w0; al[jj + 0] += xl * w0;
+                    ah[jj + 1] += xh * w1; al[jj + 1] += xl * w1;
+                    ah[jj + 2] += xh * w2; al[jj + 2] += xl * w2;
+                    ah[jj + 3] += xh * w3; al[jj + 3] += xl * w3;
+                }
+                for (; jj < len_j; ++jj) {
                     int32_t wv = (int32_t)w_row[jj];
                     ah[jj] += xh * wv;
                     al[jj] += xl * wv;
@@ -639,7 +701,18 @@ static void* gemm_dual_int8_tile_worker(void* raw_arg) {
                 const int32_t xl = (int32_t)a->x_lo_mat[(size_t)b * (size_t)d_in + (size_t)k];
                 int32_t* __restrict__ ah = a->acc_hi_mat + (size_t)b * (size_t)d_out + (size_t)j0;
                 int32_t* __restrict__ al = a->acc_lo_mat + (size_t)b * (size_t)d_out + (size_t)j0;
-                for (int jj = 0; jj < len_j; ++jj) {
+                int jj = 0;
+                for (; jj + 4 <= len_j; jj += 4) {
+                    int32_t w0 = (int32_t)w_row[jj + 0];
+                    int32_t w1 = (int32_t)w_row[jj + 1];
+                    int32_t w2 = (int32_t)w_row[jj + 2];
+                    int32_t w3 = (int32_t)w_row[jj + 3];
+                    ah[jj + 0] += xh * w0; al[jj + 0] += xl * w0;
+                    ah[jj + 1] += xh * w1; al[jj + 1] += xl * w1;
+                    ah[jj + 2] += xh * w2; al[jj + 2] += xl * w2;
+                    ah[jj + 3] += xh * w3; al[jj + 3] += xl * w3;
+                }
+                for (; jj < len_j; ++jj) {
                     int32_t wv = (int32_t)w_row[jj];
                     ah[jj] += xh * wv;
                     al[jj] += xl * wv;
@@ -655,15 +728,203 @@ static void* gemm_dual_int8_tile_worker(void* raw_arg) {
         int64_t* __restrict__ out_row  = a->out_mat_q16 + (size_t)b * (size_t)d_out;
         for (int j = j0; j < j1; ++j) {
             int64_t acc_14b = shl64((int64_t)ah[j], 7) + (int64_t)al[j];
-            int64_t prod    = acc_14b * a->w_mult_q24[j];
-            out_row[j]      = round_rshift_var(prod, base_sh + a->w_rshift[j]);
+            arkon_i128 prod = (arkon_i128)acc_14b * (arkon_i128)a->w_mult_q24[j];
+            out_row[j]      = round_rshift_i128(prod, base_sh + a->w_rshift[j]);
+        }
+    }
+}
+
+/* --- v1.0.7 Persistent Cross-Platform Zero-Float Worker Pool (`POSIX` + `Win32`) --- */
+typedef struct {
+    int worker_slot;    /* 1 .. ARKON_MAX_THREADS - 1 */
+    uint64_t spawn_gen; /* generation captured while holding g_pool.mtx before job G+1 */
+} ArkonWorkerId;
+
+#if defined(_WIN32)
+typedef struct {
+    INIT_ONCE init_once;
+    CRITICAL_SECTION mtx;
+    CONDITION_VARIABLE cv_start;
+    CONDITION_VARIABLE cv_done;
+    HANDLE threads[ARKON_MAX_THREADS];
+    ArkonWorkerId ids[ARKON_MAX_THREADS];
+    int spawned_workers; /* number of live background threads (slots 1..spawned_workers) */
+    uint64_t generation;
+    int active_tasks;
+    int remaining;
+    ArkonGemmTileWorkerArgs tasks[ARKON_MAX_THREADS];
+} ArkonThreadPool;
+
+static ArkonThreadPool g_pool = { INIT_ONCE_STATIC_INIT };
+
+static BOOL CALLBACK arkon_pool_init_win32(PINIT_ONCE once, PVOID param, PVOID* ctx) {
+    (void)once; (void)param; (void)ctx;
+    InitializeCriticalSection(&g_pool.mtx);
+    InitializeConditionVariable(&g_pool.cv_start);
+    InitializeConditionVariable(&g_pool.cv_done);
+    g_pool.spawned_workers = 0;
+    g_pool.generation = 0ULL;
+    g_pool.active_tasks = 0;
+    g_pool.remaining = 0;
+    return TRUE;
+}
+
+static DWORD WINAPI arkon_pool_worker_win32(LPVOID arg) {
+    const ArkonWorkerId* wid = (const ArkonWorkerId*)arg;
+    const int slot = wid->worker_slot;
+    uint64_t seen_gen = wid->spawn_gen;
+    EnterCriticalSection(&g_pool.mtx);
+    for (;;) {
+        while (g_pool.generation == seen_gen) {
+            SleepConditionVariableCS(&g_pool.cv_start, &g_pool.mtx, INFINITE);
+        }
+        seen_gen = g_pool.generation;
+        int has_task = (slot < g_pool.active_tasks);
+        ArkonGemmTileWorkerArgs local_task;
+        if (has_task) local_task = g_pool.tasks[slot];
+        LeaveCriticalSection(&g_pool.mtx);
+
+        if (has_task) {
+            gemm_dual_int8_tile_exec(&local_task);
+            EnterCriticalSection(&g_pool.mtx);
+            g_pool.remaining -= 1;
+            if (g_pool.remaining == 0) {
+                WakeAllConditionVariable(&g_pool.cv_done);
+            }
+        } else {
+            EnterCriticalSection(&g_pool.mtx);
+        }
+    }
+    return 0;
+}
+
+static void arkon_dispatch_gemm_pool(const ArkonGemmTileWorkerArgs* wargs, int spawned) {
+    InitOnceExecuteOnce(&g_pool.init_once, arkon_pool_init_win32, NULL, NULL);
+    EnterCriticalSection(&g_pool.mtx);
+    while (g_pool.spawned_workers < spawned - 1) {
+        int next_slot = g_pool.spawned_workers + 1;
+        g_pool.ids[next_slot].worker_slot = next_slot;
+        g_pool.ids[next_slot].spawn_gen = g_pool.generation;
+        HANDLE h = CreateThread(NULL, 0, arkon_pool_worker_win32, &g_pool.ids[next_slot], 0, NULL);
+        if (!h) break;
+        g_pool.threads[next_slot] = h;
+        g_pool.spawned_workers = next_slot;
+    }
+    int eff_spawned = (g_pool.spawned_workers + 1 < spawned) ? (g_pool.spawned_workers + 1) : spawned;
+    for (int t = 1; t < eff_spawned; ++t) {
+        g_pool.tasks[t] = wargs[t];
+    }
+    g_pool.active_tasks = eff_spawned;
+    g_pool.remaining = eff_spawned - 1;
+    if (eff_spawned > 1) {
+        g_pool.generation += 1ULL;
+        WakeAllConditionVariable(&g_pool.cv_start);
+    }
+    LeaveCriticalSection(&g_pool.mtx);
+
+    gemm_dual_int8_tile_exec(&wargs[0]);
+    for (int t = eff_spawned; t < spawned; ++t) {
+        gemm_dual_int8_tile_exec(&wargs[t]);
+    }
+
+    if (eff_spawned > 1) {
+        EnterCriticalSection(&g_pool.mtx);
+        while (g_pool.remaining > 0) {
+            SleepConditionVariableCS(&g_pool.cv_done, &g_pool.mtx, INFINITE);
+        }
+        LeaveCriticalSection(&g_pool.mtx);
+    }
+}
+#else
+typedef struct {
+    pthread_mutex_t mtx;
+    pthread_cond_t cv_start;
+    pthread_cond_t cv_done;
+    pthread_t threads[ARKON_MAX_THREADS];
+    ArkonWorkerId ids[ARKON_MAX_THREADS];
+    int spawned_workers;
+    uint64_t generation;
+    int active_tasks;
+    int remaining;
+    ArkonGemmTileWorkerArgs tasks[ARKON_MAX_THREADS];
+} ArkonThreadPool;
+
+static ArkonThreadPool g_pool = {
+    PTHREAD_MUTEX_INITIALIZER,
+    PTHREAD_COND_INITIALIZER,
+    PTHREAD_COND_INITIALIZER,
+    {0}, {{0, 0ULL}}, 0, 0ULL, 0, 0, {{0}}
+};
+
+static void* arkon_pool_worker_posix(void* arg) {
+    const ArkonWorkerId* wid = (const ArkonWorkerId*)arg;
+    const int slot = wid->worker_slot;
+    uint64_t seen_gen = wid->spawn_gen;
+    pthread_mutex_lock(&g_pool.mtx);
+    for (;;) {
+        while (g_pool.generation == seen_gen) {
+            pthread_cond_wait(&g_pool.cv_start, &g_pool.mtx);
+        }
+        seen_gen = g_pool.generation;
+        int has_task = (slot < g_pool.active_tasks);
+        ArkonGemmTileWorkerArgs local_task;
+        if (has_task) local_task = g_pool.tasks[slot];
+        pthread_mutex_unlock(&g_pool.mtx);
+
+        if (has_task) {
+            gemm_dual_int8_tile_exec(&local_task);
+            pthread_mutex_lock(&g_pool.mtx);
+            g_pool.remaining -= 1;
+            if (g_pool.remaining == 0) {
+                pthread_cond_signal(&g_pool.cv_done);
+            }
+        } else {
+            pthread_mutex_lock(&g_pool.mtx);
         }
     }
     return NULL;
 }
 
+static void arkon_dispatch_gemm_pool(const ArkonGemmTileWorkerArgs* wargs, int spawned) {
+    pthread_mutex_lock(&g_pool.mtx);
+    while (g_pool.spawned_workers < spawned - 1) {
+        int next_slot = g_pool.spawned_workers + 1;
+        g_pool.ids[next_slot].worker_slot = next_slot;
+        g_pool.ids[next_slot].spawn_gen = g_pool.generation;
+        if (pthread_create(&g_pool.threads[next_slot], NULL, arkon_pool_worker_posix, &g_pool.ids[next_slot]) != 0) {
+            break;
+        }
+        g_pool.spawned_workers = next_slot;
+    }
+    int eff_spawned = (g_pool.spawned_workers + 1 < spawned) ? (g_pool.spawned_workers + 1) : spawned;
+    for (int t = 1; t < eff_spawned; ++t) {
+        g_pool.tasks[t] = wargs[t];
+    }
+    g_pool.active_tasks = eff_spawned;
+    g_pool.remaining = eff_spawned - 1;
+    if (eff_spawned > 1) {
+        g_pool.generation += 1ULL;
+        pthread_cond_broadcast(&g_pool.cv_start);
+    }
+    pthread_mutex_unlock(&g_pool.mtx);
+
+    gemm_dual_int8_tile_exec(&wargs[0]);
+    for (int t = eff_spawned; t < spawned; ++t) {
+        gemm_dual_int8_tile_exec(&wargs[t]);
+    }
+
+    if (eff_spawned > 1) {
+        pthread_mutex_lock(&g_pool.mtx);
+        while (g_pool.remaining > 0) {
+            pthread_cond_wait(&g_pool.cv_done, &g_pool.mtx);
+        }
+        pthread_mutex_unlock(&g_pool.mtx);
+    }
+}
+#endif
+
 static int64_t gemm_dual_int8_tiled_to_q16(
-    const int64_t* __restrict__ x_batch_q16, /* [B * d_in] */
+    const int64_t* __restrict__ x_batch_q16,
     int B,
     int d_in,
     const int8_t* __restrict__ w_i8,
@@ -671,15 +932,14 @@ static int64_t gemm_dual_int8_tiled_to_q16(
     const int64_t* __restrict__ w_rshift,
     int d_out,
     int skip_zero,
-    int8_t* __restrict__ x_hi_mat,           /* [B * d_in] */
-    int8_t* __restrict__ x_lo_mat,           /* [B * d_in] */
-    int32_t* __restrict__ acc_hi_mat,        /* [B * d_out] */
-    int32_t* __restrict__ acc_lo_mat,        /* [B * d_out] */
-    int64_t* __restrict__ out_batch_q16      /* [B * d_out] */
+    int8_t* __restrict__ x_hi_mat,
+    int8_t* __restrict__ x_lo_mat,
+    int32_t* __restrict__ acc_hi_mat,
+    int32_t* __restrict__ acc_lo_mat,
+    int64_t* __restrict__ out_batch_q16
 ) {
     int64_t b_scales[ARKON_TILE_TOKENS_MAX];
     int64_t active_rows_sum = 0LL;
-
     for (int b = 0; b < B; ++b) {
         int8_t* xh_b = x_hi_mat + (size_t)b * (size_t)d_in;
         int8_t* xl_b = x_lo_mat + (size_t)b * (size_t)d_in;
@@ -694,19 +954,14 @@ static int64_t gemm_dual_int8_tiled_to_q16(
             active_rows_sum += (int64_t)d_in;
         }
     }
-
     int n_threads = resolve_arkon_threads(d_out);
-    if ((size_t)B * (size_t)d_in * (size_t)d_out < (size_t)(1u << 20)) {
+    if ((size_t)B * (size_t)d_in * (size_t)d_out < (size_t)(1u << 19)) {
         n_threads = 1;
     }
-
-#if !defined(_WIN32)
     if (n_threads > 1) {
-        /* 16-column alignment guarantees 64B alignment on int32_t and 128B alignment on int64_t (zero false sharing) */
         int chunk_j = ((d_out / n_threads + 15) / 16) * 16;
         if (chunk_j < 64) chunk_j = 64;
         ArkonGemmTileWorkerArgs wargs[ARKON_MAX_THREADS];
-        pthread_t tids[ARKON_MAX_THREADS];
         int spawned = 0;
         int cur_j = 0;
         for (int t = 0; t < n_threads && cur_j < d_out; ++t) {
@@ -730,30 +985,11 @@ static int64_t gemm_dual_int8_tiled_to_q16(
             cur_j = nxt_j;
             spawned += 1;
         }
-        int created_ok = 1;
-        int n_created = 0;
-        for (int t = 1; t < spawned; ++t) {
-            if (pthread_create(&tids[t], NULL, gemm_dual_int8_tile_worker, &wargs[t]) != 0) {
-                created_ok = 0;
-                break;
-            }
-            n_created = t;
+        if (spawned > 1) {
+            arkon_dispatch_gemm_pool(wargs, spawned);
+            return active_rows_sum;
         }
-        gemm_dual_int8_tile_worker(&wargs[0]);
-        for (int t = 1; t <= n_created; ++t) {
-            (void)pthread_join(tids[t], NULL);
-        }
-        if (!created_ok) {
-            for (int t = n_created + 1; t < spawned; ++t) {
-                gemm_dual_int8_tile_worker(&wargs[t]);
-            }
-        }
-        return active_rows_sum;
     }
-#else
-    (void)n_threads;
-#endif
-
     ArkonGemmTileWorkerArgs single_arg;
     single_arg.B           = B;
     single_arg.d_in        = d_in;
@@ -770,7 +1006,7 @@ static int64_t gemm_dual_int8_tiled_to_q16(
     single_arg.acc_hi_mat  = acc_hi_mat;
     single_arg.acc_lo_mat  = acc_lo_mat;
     single_arg.out_mat_q16 = out_batch_q16;
-    gemm_dual_int8_tile_worker(&single_arg);
+    gemm_dual_int8_tile_exec(&single_arg);
     return active_rows_sum;
 }
 
@@ -835,8 +1071,8 @@ static void gemv_dual_act_dual_weight_to_q16(
         int64_t acc_21b = shl64((int64_t)hh[j], 14)
                         + shl64((int64_t)hl[j] + (int64_t)lh[j], 7)
                         + (int64_t)ll[j];
-        int64_t prod = acc_21b * w_mult_q24[j];
-        out_q16[j]   = round_rshift_var(prod, base_sh + w_rshift[j]);
+        arkon_i128 prod = (arkon_i128)acc_21b * (arkon_i128)w_mult_q24[j];
+        out_q16[j]      = round_rshift_i128(prod, base_sh + w_rshift[j]);
     }
 }
 
@@ -976,8 +1212,12 @@ static void free_slot(ArkonQ1418Slot* s) {
  * ============================================================================ */
 ARKON_API int32_t arkon_hal_load_base(int32_t layer_slot, const ArkonQ1418LayerParams* params) {
     if (layer_slot < 0 || layer_slot >= ARKON_MAX_LAYER_SLOTS || !params) return -1;
-    if (params->d_model <= 0 || params->c_att <= 0 || (params->c_att % 64) != 0 || params->ffn_dim <= 0) return -2;
-    if (params->n_head != (params->c_att / 64)) return -3;
+    if (params->d_model <= 0 || params->d_model > 32768 || params->c_att <= 0 || params->c_att > 32768) return -2;
+    if (params->n_head <= 0 || params->n_head > 512 || params->ffn_dim <= 0 || params->ffn_dim > 131072) return -2;
+    if (params->lora_rank_w < 0 || params->lora_rank_w > 2048 || params->lora_rank_a < 0 || params->lora_rank_a > 2048 ||
+        params->lora_rank_g < 0 || params->lora_rank_g > 2048 || params->lora_rank_v < 0 || params->lora_rank_v > 2048) return -2;
+    int32_t hd_chk = params->c_att / params->n_head;
+    if ((hd_chk != 64 && hd_chk != 128) || (params->n_head * hd_chk != params->c_att)) return -3;
     /* Verify strict 64-byte alignment on primary INT8 weight banks */
     if (((uintptr_t)params->w_r_i8 % 64u) != 0u || ((uintptr_t)params->w_fv_i8 % 64u) != 0u) return -4;
 
@@ -985,7 +1225,8 @@ ARKON_API int32_t arkon_hal_load_base(int32_t layer_slot, const ArkonQ1418LayerP
     if (s->initialized) free_slot(s);
 
     s->p = *params;
-    size_t st_elems = (size_t)params->n_head * 64u * 64u;
+    size_t hd_sz = (size_t)hd_chk;
+    size_t st_elems = (size_t)params->n_head * hd_sz * hd_sz;
     size_t dm = (size_t)params->d_model;
     size_t ca = (size_t)params->c_att;
     size_t ff = (size_t)params->ffn_dim;
@@ -1232,55 +1473,56 @@ ARKON_API int32_t arkon_hal_step_q14_18(
     gemv_dual_act_dual_weight_to_q16(tmp_a, Rg, p->g2_hi_i8, p->g2_lo_i8, p->g2_mult_q24, p->g2_rshift, C, x_hi, x_lo, acc4, g_vec);
 
     /* 4. Bit-Exact Q14.18 / INT64 WKV-7 DPLR Update across H x [64_val, 64_key] Heads */
-    int32_t kk_raw[64];
-    int64_t kk[64], ks[64], bb[64], y_h[64], y_gn[64], gn_sc[64];
+    const int HD = C / H;
+    int32_t kk_raw[128];
+    int64_t kk[128], ks[128], bb[128], y_h[128], y_gn[128], gn_sc[128];
 
     for (int h = 0; h < H; ++h) {
-        int off = h * 64;
-        for (int j = 0; j < 64; ++j) {
+        int off = h * HD;
+        for (int j = 0; j < HD; ++j) {
             kk_raw[j] = (int32_t)ashr64(k_vec[off + j] * (int64_t)p->k_k_q16[off + j] + (1LL << 15), 16);
         }
-        int_l2_normalize_64(kk_raw, kk);
+        int_l2_normalize_hd(kk_raw, HD, kk);
 
-        for (int j = 0; j < 64; ++j) {
+        for (int j = 0; j < HD; ++j) {
             int64_t ah_j = a_vec[off + j];
             int64_t scale_ks = ARKON_Q16_ONE + ashr64((ah_j - ARKON_Q16_ONE) * (int64_t)p->k_a_q16[off + j] + (1LL << 15), 16);
             ks[j] = ashr64(k_vec[off + j] * scale_ks + (1LL << 15), 16);
             bb[j] = ashr64(kk[j] * ah_j + (1LL << 15), 16);
         }
 
-        int32_t* __restrict__ s_head = s->wkv_q18 + (size_t)h * 4096u;
-        for (int i = 0; i < 64; ++i) {
-            int32_t* __restrict__ s_row = s_head + (size_t)i * 64u;
-            int64_t dot_kk = 0LL;
-            for (int j = 0; j < 64; ++j) {
-                dot_kk += (int64_t)s_row[j] * kk[j];
+        int32_t* __restrict__ s_head = s->wkv_q18 + (size_t)h * (size_t)HD * (size_t)HD;
+        for (int i = 0; i < HD; ++i) {
+            int32_t* __restrict__ s_row = s_head + (size_t)i * (size_t)HD;
+            arkon_i128 dot_kk = (arkon_i128)0;
+            for (int j = 0; j < HD; ++j) {
+                dot_kk += (arkon_i128)s_row[j] * (arkon_i128)kk[j];
             }
-            int64_t sa_i = ashr64(-dot_kk + (1LL << 15), 16);
+            int64_t sa_i = sat_i128_to_i64(ashr128(-dot_kk + (arkon_i128)(1LL << 15), 16));
             int64_t v_i  = v_vec[off + i];
-            int64_t y_raw = 0LL;
+            arkon_i128 y_raw = (arkon_i128)0;
 
-            for (int j = 0; j < 64; ++j) {
-                int64_t t1 = (int64_t)s_row[j] * d_q24[off + j];
-                int64_t t2 = shl64(sa_i * bb[j], 8);
-                int64_t t3 = shl64(v_i * ks[j], 10);
-                int64_t s_nxt = ashr64(t1 + t2 + t3 + (1LL << 23), 24);
-                if (s_nxt >  2147483647LL) s_nxt =  2147483647LL;
-                if (s_nxt < -2147483647LL) s_nxt = -2147483647LL;
+            for (int j = 0; j < HD; ++j) {
+                arkon_i128 t1 = (arkon_i128)s_row[j] * (arkon_i128)d_q24[off + j];
+                arkon_i128 t2 = ((arkon_i128)sa_i * (arkon_i128)bb[j]) * (arkon_i128)256;
+                arkon_i128 t3 = ((arkon_i128)v_i  * (arkon_i128)ks[j]) * (arkon_i128)1024;
+                arkon_i128 s_nxt128 = ashr128(t1 + t2 + t3 + (arkon_i128)(1LL << 23), 24);
+                int64_t s_nxt = (s_nxt128 > (arkon_i128)2147483647LL) ? 2147483647LL
+                              : ((s_nxt128 < (arkon_i128)(-2147483647LL)) ? -2147483647LL : (int64_t)s_nxt128);
                 s_row[j] = (int32_t)s_nxt;
-                y_raw += s_nxt * r_vec[off + j];
+                y_raw += (arkon_i128)s_nxt * (arkon_i128)r_vec[off + j];
             }
-            y_h[i] = ashr64(y_raw + (1LL << 17), 18);
+            y_h[i] = sat_i128_to_i64(ashr128(y_raw + (arkon_i128)(1LL << 17), 18));
         }
 
-        int_layernorm_q16(y_h, 64, p->ln_x_w_q16 + off, p->ln_x_b_q16 + off, ARKON_GN_EPS_64E5_Q32, gn_sc, y_gn);
+        int_layernorm_q16(y_h, HD, p->ln_x_w_q16 + off, p->ln_x_b_q16 + off, ARKON_GN_EPS_64E5_Q32, gn_sc, y_gn);
 
         int64_t rk_dot = 0LL;
-        for (int j = 0; j < 64; ++j) {
+        for (int j = 0; j < HD; ++j) {
             int64_t rp = ashr64(r_vec[off + j] * ks[j] + (1LL << 15), 16);
             rk_dot += ashr64(rp * (int64_t)p->r_k_q16[off + j] + (1LL << 15), 16);
         }
-        for (int j = 0; j < 64; ++j) {
+        for (int j = 0; j < HD; ++j) {
             int64_t bonus = ashr64(rk_dot * v_vec[off + j] + (1LL << 15), 16);
             att_out[off + j] = ashr64((y_gn[j] + bonus) * g_vec[off + j] + (1LL << 15), 16);
         }
@@ -1362,18 +1604,19 @@ static int32_t sherman_morrison_unread_slot_q18(
 ) {
     const ArkonQ1418LayerParams* p = &s->p;
     const int H = p->n_head;
-    int32_t kk_raw[64];
-    int64_t kk[64], ks[64], bb[64], d_q24[64], inv_d_q24[64], u_tilde_q16[64], z_tilde_q16[64];
+    const int HD = p->c_att / H;
+    int32_t kk_raw[128];
+    int64_t kk[128], ks[128], bb[128], d_q24[128], inv_d_q24[128], u_tilde_q16[128], z_tilde_q16[128];
 
     for (int h = 0; h < H; ++h) {
-        int off = h * 64;
-        for (int j = 0; j < 64; ++j) {
+        int off = h * HD;
+        for (int j = 0; j < HD; ++j) {
             kk_raw[j] = (int32_t)ashr64(k_q16_in[off + j] * (int64_t)p->k_k_q16[off + j] + (1LL << 15), 16);
         }
-        int_l2_normalize_64(kk_raw, kk);
+        int_l2_normalize_hd(kk_raw, HD, kk);
 
         int64_t dot_bu_q24 = 0LL;
-        for (int j = 0; j < 64; ++j) {
+        for (int j = 0; j < HD; ++j) {
             int64_t ah_j = (int64_t)a_q16_in[off + j];
             int64_t scale_ks = ARKON_Q16_ONE + ashr64((ah_j - ARKON_Q16_ONE) * (int64_t)p->k_a_q16[off + j] + (1LL << 15), 16);
             ks[j] = ashr64(k_q16_in[off + j] * scale_ks + (1LL << 15), 16);
@@ -1391,13 +1634,13 @@ static int32_t sherman_morrison_unread_slot_q18(
         if (denom_q24 >= 0LL && denom_q24 < 168LL) denom_q24 = 168LL;
         if (denom_q24 < 0LL && denom_q24 > -168LL) denom_q24 = -168LL;
 
-        int32_t* __restrict__ s_head = s->wkv_q18 + (size_t)h * 4096u;
-        for (int i = 0; i < 64; ++i) {
-            int32_t* __restrict__ s_row = s_head + (size_t)i * 64u;
+        int32_t* __restrict__ s_head = s->wkv_q18 + (size_t)h * (size_t)HD * (size_t)HD;
+        for (int i = 0; i < HD; ++i) {
+            int32_t* __restrict__ s_row = s_head + (size_t)i * (size_t)HD;
             int64_t v_i = v_q16_in[off + i];
-            int64_t s_mid[64];
+            int64_t s_mid[128];
             int64_t su_q34 = 0LL;
-            for (int j = 0; j < 64; ++j) {
+            for (int j = 0; j < HD; ++j) {
                 /* Forward added `((v_i * ks[j]) << 10) >> 24 == (v_i * ks[j]) >> 14` in Q18 */
                 int64_t write_q18 = ashr64(v_i * ks[j] + (1LL << 13), 14);
                 s_mid[j] = (int64_t)s_row[j] - write_q18;
@@ -1406,7 +1649,7 @@ static int32_t sherman_morrison_unread_slot_q18(
             int64_t su_q18 = ashr64(su_q34 + (1LL << 15), 16);
             int64_t coeff_q18 = shl64(su_q18, 24) / denom_q24;
 
-            for (int j = 0; j < 64; ++j) {
+            for (int j = 0; j < HD; ++j) {
                 int64_t diag_inv = ashr64(s_mid[j] * inv_d_q24[j] + (1LL << 23), 24);
                 int64_t rank1_inv = ashr64(coeff_q18 * z_tilde_q16[j] + (1LL << 15), 16);
                 int64_t prev_s = diag_inv + rank1_inv;
@@ -1439,7 +1682,8 @@ ARKON_API int32_t arkon_hal_state_op(
     ArkonQ1418Slot* s = &g_slots[layer_slot];
     if (!s->initialized) return -2;
 
-    size_t st_bytes = (size_t)s->p.n_head * 64u * 64u * sizeof(int32_t);
+    size_t hd_st = (size_t)(s->p.c_att / s->p.n_head);
+    size_t st_bytes = (size_t)s->p.n_head * hd_st * hd_st * sizeof(int32_t);
     size_t dm_bytes = (size_t)s->p.d_model * sizeof(int64_t);
 
     switch (op_code) {
@@ -1731,8 +1975,9 @@ static int32_t run_layer_window_tiled_q14_18(
     }
 
     /* 3 & 4. Per-token low-rank gates + Bit-Exact Q14.18 WKV-7 DPLR recurrence */
-    int32_t kk_raw[64];
-    int64_t kk[64], ks[64], bb[64], y_h[64], y_gn[64], gn_sc[64];
+    const int HD = C / H;
+    int32_t kk_raw[128];
+    int64_t kk[128], ks[128], bb[128], y_h[128], y_gn[128], gn_sc[128];
 
     for (int32_t t = 0; t < W; ++t) {
         const int64_t* xw_t = ws->xw_seq + (size_t)t * (size_t)D;
@@ -1785,51 +2030,51 @@ static int32_t run_layer_window_tiled_q14_18(
         gemv_dual_act_dual_weight_to_q16(tmp_a, Rg, p->g2_hi_i8, p->g2_lo_i8, p->g2_mult_q24, p->g2_rshift, C, x_hi, x_lo, acc4, g_vec);
 
         for (int h = 0; h < H; ++h) {
-            int off = h * 64;
-            for (int j = 0; j < 64; ++j) {
+            int off = h * HD;
+            for (int j = 0; j < HD; ++j) {
                 kk_raw[j] = (int32_t)ashr64(k_t[off + j] * (int64_t)p->k_k_q16[off + j] + (1LL << 15), 16);
             }
-            int_l2_normalize_64(kk_raw, kk);
+            int_l2_normalize_hd(kk_raw, HD, kk);
 
-            for (int j = 0; j < 64; ++j) {
+            for (int j = 0; j < HD; ++j) {
                 int64_t ah_j = a_vec[off + j];
                 int64_t scale_ks = ARKON_Q16_ONE + ashr64((ah_j - ARKON_Q16_ONE) * (int64_t)p->k_a_q16[off + j] + (1LL << 15), 16);
                 ks[j] = ashr64(k_t[off + j] * scale_ks + (1LL << 15), 16);
                 bb[j] = ashr64(kk[j] * ah_j + (1LL << 15), 16);
             }
 
-            int32_t* __restrict__ s_head = s->wkv_q18 + (size_t)h * 4096u;
-            for (int i = 0; i < 64; ++i) {
-                int32_t* __restrict__ s_row = s_head + (size_t)i * 64u;
-                int64_t dot_kk = 0LL;
-                for (int j = 0; j < 64; ++j) {
-                    dot_kk += (int64_t)s_row[j] * kk[j];
+            int32_t* __restrict__ s_head = s->wkv_q18 + (size_t)h * (size_t)HD * (size_t)HD;
+            for (int i = 0; i < HD; ++i) {
+                int32_t* __restrict__ s_row = s_head + (size_t)i * (size_t)HD;
+                arkon_i128 dot_kk = (arkon_i128)0;
+                for (int j = 0; j < HD; ++j) {
+                    dot_kk += (arkon_i128)s_row[j] * (arkon_i128)kk[j];
                 }
-                int64_t sa_i = ashr64(-dot_kk + (1LL << 15), 16);
+                int64_t sa_i = sat_i128_to_i64(ashr128(-dot_kk + (arkon_i128)(1LL << 15), 16));
                 int64_t v_i  = v_vec[off + i];
-                int64_t y_raw = 0LL;
+                arkon_i128 y_raw = (arkon_i128)0;
 
-                for (int j = 0; j < 64; ++j) {
-                    int64_t t1 = (int64_t)s_row[j] * d_q24[off + j];
-                    int64_t t2 = shl64(sa_i * bb[j], 8);
-                    int64_t t3 = shl64(v_i * ks[j], 10);
-                    int64_t s_nxt = ashr64(t1 + t2 + t3 + (1LL << 23), 24);
-                    if (s_nxt >  2147483647LL) s_nxt =  2147483647LL;
-                    if (s_nxt < -2147483647LL) s_nxt = -2147483647LL;
+                for (int j = 0; j < HD; ++j) {
+                    arkon_i128 t1 = (arkon_i128)s_row[j] * (arkon_i128)d_q24[off + j];
+                    arkon_i128 t2 = ((arkon_i128)sa_i * (arkon_i128)bb[j]) * (arkon_i128)256;
+                    arkon_i128 t3 = ((arkon_i128)v_i  * (arkon_i128)ks[j]) * (arkon_i128)1024;
+                    arkon_i128 s_nxt128 = ashr128(t1 + t2 + t3 + (arkon_i128)(1LL << 23), 24);
+                    int64_t s_nxt = (s_nxt128 > (arkon_i128)2147483647LL) ? 2147483647LL
+                                  : ((s_nxt128 < (arkon_i128)(-2147483647LL)) ? -2147483647LL : (int64_t)s_nxt128);
                     s_row[j] = (int32_t)s_nxt;
-                    y_raw += s_nxt * r_t[off + j];
+                    y_raw += (arkon_i128)s_nxt * (arkon_i128)r_t[off + j];
                 }
-                y_h[i] = ashr64(y_raw + (1LL << 17), 18);
+                y_h[i] = sat_i128_to_i64(ashr128(y_raw + (arkon_i128)(1LL << 17), 18));
             }
 
-            int_layernorm_q16(y_h, 64, p->ln_x_w_q16 + off, p->ln_x_b_q16 + off, ARKON_GN_EPS_64E5_Q32, gn_sc, y_gn);
+            int_layernorm_q16(y_h, HD, p->ln_x_w_q16 + off, p->ln_x_b_q16 + off, ARKON_GN_EPS_64E5_Q32, gn_sc, y_gn);
 
             int64_t rk_dot = 0LL;
-            for (int j = 0; j < 64; ++j) {
+            for (int j = 0; j < HD; ++j) {
                 int64_t rp = ashr64(r_t[off + j] * ks[j] + (1LL << 15), 16);
                 rk_dot += ashr64(rp * (int64_t)p->r_k_q16[off + j] + (1LL << 15), 16);
             }
-            for (int j = 0; j < 64; ++j) {
+            for (int j = 0; j < HD; ++j) {
                 int64_t bonus = ashr64(rk_dot * v_vec[off + j] + (1LL << 15), 16);
                 att_out_t[off + j] = ashr64((y_gn[j] + bonus) * g_vec[off + j] + (1LL << 15), 16);
             }
@@ -2035,5 +2280,106 @@ ARKON_API int32_t arkon_hal_channelmix_relu2_q14_18(
         x_hi_scratch, x_lo_scratch, acc_hi_scratch, acc_lo_scratch, y_out_q16
     );
     if (active_rows_out) *active_rows_out = act;
+    return 0;
+}
+
+/* ============================================================================
+ * 6. v1.0.7 Additions:
+ *    - `arkon_hal_wkv7_recurrence_q14_18`: Isolated Pure-Integer `Q14.18` WKV-7
+ *      DPLR Kernel for Cross-Engine `D in {64, 128}` Shootouts (`0` floats!).
+ *    - `arkon_hal_readout_logits_q14_18`: Pure-Integer `ln_out + 65,536-Vocab`
+ *      Persistent-Pool LM Head Projection (`0` floats, `0` Python!).
+ * ============================================================================ */
+ARKON_API int32_t arkon_hal_wkv7_recurrence_q14_18(
+    int32_t b_heads,
+    int32_t t_steps,
+    int32_t head_dim,
+    const int32_t* r_q16,   /* [b_heads * t_steps * head_dim] */
+    const int32_t* w_q16,   /* [b_heads * t_steps * head_dim] */
+    const int32_t* k_q16,   /* [b_heads * t_steps * head_dim] */
+    const int32_t* v_q16,   /* [b_heads * t_steps * head_dim] */
+    const int32_t* aa_q16,  /* [b_heads * t_steps * head_dim] (-kk in Q16) */
+    const int32_t* bb_q16,  /* [b_heads * t_steps * head_dim] (kk * a in Q16) */
+    int32_t* state_q18,     /* [b_heads * head_dim * head_dim] in/out */
+    int64_t* y_out_q16      /* [b_heads * t_steps * head_dim] out */
+) {
+    if (b_heads <= 0 || t_steps <= 0 || (head_dim != 64 && head_dim != 128)) return -1;
+    if (!r_q16 || !w_q16 || !k_q16 || !v_q16 || !aa_q16 || !bb_q16 || !state_q18 || !y_out_q16) return -2;
+
+    const size_t hd = (size_t)head_dim;
+    const size_t hd2 = hd * hd;
+
+    for (int32_t bh = 0; bh < b_heads; ++bh) {
+        int32_t* __restrict__ s_mat = state_q18 + (size_t)bh * hd2;
+        for (int32_t t = 0; t < t_steps; ++t) {
+            const size_t v_off = ((size_t)bh * (size_t)t_steps + (size_t)t) * hd;
+            const int32_t* __restrict__ rt  = r_q16  + v_off;
+            const int32_t* __restrict__ wt  = w_q16  + v_off;
+            const int32_t* __restrict__ kt  = k_q16  + v_off;
+            const int32_t* __restrict__ vt  = v_q16  + v_off;
+            const int32_t* __restrict__ aat = aa_q16 + v_off;
+            const int32_t* __restrict__ bbt = bb_q16 + v_off;
+            int64_t* __restrict__ yt        = y_out_q16 + v_off;
+
+            int64_t d_loc[128];
+            for (size_t j = 0; j < hd; ++j) {
+                d_loc[j] = arkon_wkv7_decay_from_w_q24(wt[j]);
+            }
+
+            for (size_t i = 0; i < hd; ++i) {
+                int32_t* __restrict__ s_row = s_mat + i * hd;
+                arkon_i128 dot_aa = (arkon_i128)0;
+                for (size_t j = 0; j < hd; ++j) {
+                    dot_aa += (arkon_i128)s_row[j] * (arkon_i128)aat[j];
+                }
+                int64_t sa_i = sat_i128_to_i64(ashr128(dot_aa + (arkon_i128)(1LL << 15), 16));
+                int64_t v_i  = (int64_t)vt[i];
+                arkon_i128 y_raw = (arkon_i128)0;
+
+                for (size_t j = 0; j < hd; ++j) {
+                    arkon_i128 t1 = (arkon_i128)s_row[j] * (arkon_i128)d_loc[j];
+                    arkon_i128 t2 = ((arkon_i128)sa_i * (arkon_i128)bbt[j]) * (arkon_i128)256;
+                    arkon_i128 t3 = ((arkon_i128)v_i  * (arkon_i128)kt[j])  * (arkon_i128)1024;
+                    arkon_i128 s_nxt128 = ashr128(t1 + t2 + t3 + (arkon_i128)(1LL << 23), 24);
+                    int64_t s_nxt = (s_nxt128 > (arkon_i128)2147483647LL) ? 2147483647LL
+                                  : ((s_nxt128 < (arkon_i128)(-2147483647LL)) ? -2147483647LL : (int64_t)s_nxt128);
+                    s_row[j] = (int32_t)s_nxt;
+                    y_raw += (arkon_i128)s_nxt * (arkon_i128)rt[j];
+                }
+                yt[i] = sat_i128_to_i64(ashr128(y_raw + (arkon_i128)(1LL << 17), 18));
+            }
+        }
+    }
+    return 0;
+}
+
+ARKON_API int32_t arkon_hal_readout_logits_q14_18(
+    const int64_t* x_last_q16,     /* [d_model] */
+    int32_t d_model,
+    int32_t vocab_size,
+    const int32_t* ln_out_w_q16,   /* [d_model] */
+    const int32_t* ln_out_b_q16,   /* [d_model] */
+    const int8_t* head_i8,         /* 64B-aligned [d_model * vocab_size] */
+    const int64_t* head_mult_q24,  /* [vocab_size] */
+    const int64_t* head_rshift,    /* [vocab_size] */
+    int64_t* ln_scratch_q16,       /* [2 * d_model] */
+    int8_t* x_hi_lo_scratch,       /* [2 * d_model] */
+    int32_t* acc_hi_lo_scratch,    /* [2 * vocab_size] */
+    int64_t* logits_out_q16        /* [vocab_size] */
+) {
+    if (!x_last_q16 || !ln_out_w_q16 || !ln_out_b_q16 || !head_i8 || !head_mult_q24 || !head_rshift || !logits_out_q16) return -1;
+    if (d_model <= 0 || d_model > 32768 || vocab_size <= 0 || vocab_size > 524288) return -2;
+    if (((uintptr_t)head_i8 % 64u) != 0u) return -3;
+
+    int64_t* d_sc = ln_scratch_q16;
+    int64_t* x_ln = ln_scratch_q16 + (size_t)d_model;
+    int_layernorm_q16(x_last_q16, (int)d_model, ln_out_w_q16, ln_out_b_q16, ARKON_LN_EPS_1E5_Q32, d_sc, x_ln);
+
+    (void)gemv_dual_int8_to_q16(
+        x_ln, (int)d_model, head_i8, head_mult_q24, head_rshift, (int)vocab_size, 0,
+        x_hi_lo_scratch, x_hi_lo_scratch + (size_t)d_model,
+        acc_hi_lo_scratch, acc_hi_lo_scratch + (size_t)vocab_size,
+        logits_out_q16
+    );
     return 0;
 }

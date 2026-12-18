@@ -657,17 +657,34 @@ pub fn crc32_ieee(data: &[u8], init: u32) -> u32 {
 
 const SKETCH_DIM: usize = 256;
 
-fn compute_scope_sketch(canon: &[u8]) -> [f32; SKETCH_DIM] {
-    let mut vec = [0.0f32; SKETCH_DIM];
+#[inline]
+const fn isqrt_u128_rosa(n: u128) -> u64 {
+    if n < 2 {
+        return n as u64;
+    }
+    let shift = (128 - n.leading_zeros() + 1) & !1;
+    let mut x: u128 = 1u128 << (shift / 2);
+    loop {
+        let nx = (x + n / x) >> 1;
+        if nx >= x {
+            return x as u64;
+        }
+        x = nx;
+    }
+}
+
+fn compute_scope_sketch(canon: &[u8]) -> [i32; SKETCH_DIM] {
+    let mut raw = [0i64; SKETCH_DIM];
+    let mut out = [0i32; SKETCH_DIM];
     let m = canon.len();
     if m < 3 {
-        return vec;
+        return out;
     }
     let is_w = |b: u8| (b >= b'0' && b <= b'9') || (b >= b'a' && b <= b'z') || b >= 0x80;
-    let mut add_crc = |span: &[u8], w: f32, sh: u32| {
+    let mut add_crc = |span: &[u8], w_q10: i64, sh: u32| {
         let h = crc32_ieee(span, 0);
         let idx = (h as usize) % SKETCH_DIM;
-        vec[idx] += if ((h >> sh) & 1) == 0 { w } else { -w };
+        raw[idx] += if ((h >> sh) & 1) == 0 { w_q10 } else { -w_q10 };
     };
 
     let mut i = 0usize;
@@ -680,9 +697,9 @@ fn compute_scope_sketch(canon: &[u8]) -> [f32; SKETCH_DIM] {
             let lw = i - s;
             if lw >= 4 {
                 let wb = &canon[s..i];
-                add_crc(wb, 1.75, 17);
+                add_crc(wb, 1792, 17); // 1.75 * 1024
                 if lw >= 8 {
-                    add_crc(&wb[..8], 1.10, 19);
+                    add_crc(&wb[..8], 1126, 19); // 1.10 * 1024
                 }
             }
         } else {
@@ -700,22 +717,24 @@ fn compute_scope_sketch(canon: &[u8]) -> [f32; SKETCH_DIM] {
                     .wrapping_add((canon[p + 4] as u64).wrapping_mul(2_246_822_519))
                     .wrapping_add((canon[p + 5] as u64).wrapping_mul(3_266_489_917));
                 let idx = (h6 % (SKETCH_DIM as u64)) as usize;
-                vec[idx] += if ((h6 >> 21) & 1) == 0 { 0.45 } else { -0.45 };
+                raw[idx] += if ((h6 >> 21) & 1) == 0 { 461 } else { -461 }; // 0.45 * 1024
             }
         }
     }
 
-    let mut sq = 0.0f32;
-    for &v in &vec {
-        sq += v * v;
+    let mut sq: u128 = 0;
+    for &v in &raw {
+        let a = v.unsigned_abs() as u128;
+        sq = sq.saturating_add(a * a);
     }
-    if sq > 1e-12 {
-        let inv = 1.0 / sq.sqrt();
-        for v in &mut vec {
-            *v *= inv;
+    if sq > 0 {
+        let norm = isqrt_u128_rosa(sq).max(1) as i128;
+        for d in 0..SKETCH_DIM {
+            let scaled = ((raw[d] as i128) * 65536i128) / norm;
+            out[d] = scaled.clamp(-2_147_483_647, 2_147_483_647) as i32;
         }
     }
-    vec
+    out
 }
 
 // ============================================================================
@@ -797,7 +816,7 @@ pub struct AlphabetRosa256 {
     canon_tape: Vec<u8>,
     scope_names: Vec<String>,
     scope_end_pos: Vec<u32>,
-    scope_sketches: Vec<[f32; SKETCH_DIM]>,
+    scope_sketches: Vec<[i32; SKETCH_DIM]>,
     last_node: u32,
     last_scope: u16,
     pub min_match_bytes: u32,
@@ -1017,6 +1036,9 @@ impl AlphabetRosa256 {
 
     /// Ingests a module's UTF-8 bytes into the `|V| = 256` Byte-SAM with `929`-pair bijective casefold.
     pub fn ingest_scope(&mut self, module_name: &str, raw_bytes: &[u8]) -> u16 {
+        if self.scope_names.len() >= (u16::MAX as usize) - 1 {
+            return u16::MAX - 2;
+        }
         let scope_id = self.scope_names.len() as u16;
         let canon = casefold_bijective_vec(raw_bytes);
         debug_assert_eq!(canon.len(), raw_bytes.len());
@@ -1201,12 +1223,12 @@ impl AlphabetRosa256 {
             }
             let q_sk = compute_scope_sketch(&q_canon);
             let mut best_p = cand_posts[0];
-            let mut best_score = f32::NEG_INFINITY;
+            let mut best_score = i64::MIN;
             for &pst in &cand_posts[..n_cands] {
                 let sc_sk = &self.scope_sketches[pst.scope_id as usize];
-                let mut dot = 0.0f32;
+                let mut dot = 0i64;
                 for d in 0..SKETCH_DIM {
-                    dot += q_sk[d] * sc_sk[d];
+                    dot += (q_sk[d] as i64) * (sc_sk[d] as i64);
                 }
                 if dot > best_score {
                     best_score = dot;

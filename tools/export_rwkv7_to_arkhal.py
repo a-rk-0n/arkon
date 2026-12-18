@@ -205,7 +205,76 @@ def _sha256_file(p: pathlib.Path) -> str:
     return h.hexdigest()
 
 
-def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write_readout: bool = True) -> dict:
+
+
+def serialize_vocab_arkr1418_blob(vocab_txt_path: pathlib.Path | None) -> bytes:
+    if vocab_txt_path is None or not pathlib.Path(vocab_txt_path).is_file():
+        return b""
+    import ast as _ast
+    parts: List[bytes] = []
+    for raw_ln in pathlib.Path(vocab_txt_path).read_text(encoding="utf-8").splitlines():
+        ln = raw_ln.strip()
+        if not ln:
+            continue
+        i0 = ln.find(" ")
+        i1 = ln.rfind(" ")
+        if i0 <= 0 or i1 <= i0:
+            continue
+        tid = int(ln[:i0])
+        lit = ln[i0 + 1 : i1].strip()
+        val = _ast.literal_eval(lit)
+        raw_b = val.encode("utf-8") if isinstance(val, str) else bytes(val)
+        if 0 < tid < 65536 and len(raw_b) < 65536:
+            parts.append(struct.pack("<HH", tid, len(raw_b)) + raw_b)
+    parts.append(struct.pack("<HH", 0, 0))
+    return b"".join(parts)
+
+
+def export_arkr1418_file(sd: dict, out_arkro: pathlib.Path, vocab_txt_path: pathlib.Path | None = None) -> dict:
+    from arkon.arkon_cross_device_determinism import (
+        _encode_scale_mult_rshift,
+        _to_q16_i32,
+        float32_to_bf16_u16_rne,
+    )
+    emb = sd["emb.weight"].detach().float().cpu().numpy()
+    vocab_size, d_model = emb.shape
+    if "blocks.0.ln0.weight" in sd:
+        ln0_w = sd["blocks.0.ln0.weight"].detach().float().cpu().numpy()
+        ln0_b = sd["blocks.0.ln0.bias"].detach().float().cpu().numpy()
+        m = np.mean(emb, axis=-1, keepdims=True)
+        v = np.mean((emb - m) ** 2, axis=-1, keepdims=True)
+        emb = (((emb - m) / np.sqrt(v + np.float32(1e-5))) * ln0_w[None, :] + ln0_b[None, :]).astype(np.float32)
+    emb_u16 = np.ascontiguousarray(float32_to_bf16_u16_rne(emb), dtype="<u2")
+    lno_w_q16 = np.ascontiguousarray(_to_q16_i32(sd["ln_out.weight"].detach().float().cpu().numpy()), dtype="<i4")
+    lno_b_q16 = np.ascontiguousarray(_to_q16_i32(sd["ln_out.bias"].detach().float().cpu().numpy()), dtype="<i4")
+    head_i8, head_sc = _q_int8_per_out_channel(sd["head.weight"])
+    h_mult, h_rsh = _encode_scale_mult_rshift(head_sc)
+    vocab_blob = serialize_vocab_arkr1418_blob(vocab_txt_path)
+
+    hdr = struct.pack("<8sIIII40s", b"ARKR1418", 1, int(vocab_size), int(d_model), int(len(vocab_blob)), b"\x00" * 40)
+    out_arkro.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_arkro, "wb") as fh:
+        fh.write(hdr)
+        for blob in (
+            _pad64(emb_u16.tobytes()),
+            _pad64(lno_w_q16.tobytes()),
+            _pad64(lno_b_q16.tobytes()),
+            _pad64(np.ascontiguousarray(head_i8, dtype="<i1").tobytes()),
+            _pad64(np.ascontiguousarray(h_mult, dtype="<i8").tobytes()),
+            _pad64(np.ascontiguousarray(h_rsh, dtype="<i8").tobytes()),
+        ):
+            fh.write(blob)
+        if vocab_blob:
+            fh.write(_pad64(vocab_blob))
+    return {
+        "out_arkro": str(out_arkro),
+        "arkro_bytes": out_arkro.stat().st_size,
+        "arkro_sha256": _sha256_file(out_arkro),
+        "has_embedded_vocab": bool(vocab_blob),
+    }
+
+
+def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write_readout: bool = True, vocab_txt_path: pathlib.Path | None = None, write_arkro: bool = True) -> dict:
     import torch
 
     try:
@@ -266,8 +335,12 @@ def export_pth_to_arkhal(pth_path: pathlib.Path, out_arkhal: pathlib.Path, write
             head_sc=head_sc,
         )
 
+    arkro_info = None
+    if write_readout and write_arkro:
+        arkro_info = export_arkr1418_file(sd, out_arkhal.with_suffix(".arkro"), vocab_txt_path=vocab_txt_path)
     return {
         "source_pth": str(pth_path),
+        "arkro_info": arkro_info,
         "out_arkhal": str(out_arkhal),
         "arkhal_bytes": cur_data_off,
         "arkhal_mib": round(cur_data_off / (1024 ** 2), 2),
@@ -284,9 +357,10 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Low-RAM streaming BlinkDL/rwkv7-g1 .pth -> 64B-aligned ARKQ1418 (.arkhal) exporter")
     ap.add_argument("--pth", required=True, type=pathlib.Path, help="Input RWKV-7 PyTorch .pth checkpoint")
     ap.add_argument("--out", required=True, type=pathlib.Path, help="Output .arkhal path")
-    ap.add_argument("--no-readout", action="store_true", help="Skip saving sidecar .readout.npz")
+    ap.add_argument("--no-readout", action="store_true", help="Skip saving sidecar .readout.npz / .arkro")
+    ap.add_argument("--vocab", type=pathlib.Path, default=None, help="Optional rwkv_vocab_v20230424.txt to embed into .arkro")
     args = ap.parse_args()
-    rep = export_pth_to_arkhal(args.pth, args.out, write_readout=not args.no_readout)
+    rep = export_pth_to_arkhal(args.pth, args.out, write_readout=not args.no_readout, vocab_txt_path=args.vocab)
     print(json.dumps(rep, indent=2))
 
 

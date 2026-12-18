@@ -1,14 +1,13 @@
 cff-version: 1.2.0
-title: "Arkon: Open-Source RWKV-7 Local Distribution, Full 7.2B Zero-Float Q14.18 Engine (arkond) & Reproducible Arkon-Zero Architecture"
-message: "Science(Honesty) = Result. If you use Arkon, arkond, or our falsified-hypotheses benchmarks, please cite this software release."
-type: software
-version: "1.0.6"
-date-released: "2026-12-17"
+message: "If you use Arkon, arkond, mojo_wkv7, tpu_pallas_wkv7, or Arkon-Zero in research or production, please cite this software and its CERN Zenodo preprints."
+title: "Arkon (Ark-On / a-rk-on): Open-Source Tri-Engine Linear Matrix-Recurrent Execution Suite (Zero-Float C11 Q14.18 arkond, Mojo 1.2 SIMT/SIMD, JAX Mosaic TPU Pallas) & Arkon-Zero"
+version: "1.0.7"
+date-released: "2026-12-18"
+doi: "10.5281/zenodo.25320869"
 license: Apache-2.0
-repository-code: "https://github.com/a-rk-on/arkon"
 url: "https://a-rk-on.github.io"
+repository-code: "https://github.com/a-rk-on/arkon"
 authors:
   - family-names: "Mantush"
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
-doi: "10.5281/zenodo.25320869"

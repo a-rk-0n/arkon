@@ -1,12 +1,11 @@
-# arkond (`Arkon v1.0.0`)
+# `arkond` (`v1.0.7`) — Zero-Float Cross-ISA `Rust + ISO C11 Q14.18` Recurrent Execution Engine
 
-**Standalone Native `Rust + Portable C11 Q14.18` Deterministic Fixed-Memory Recurrent Runtime Daemon (`0` external crates, `0 B` KV-cache).**
+Standalone portable `Rust 1.85 + ISO C11` `Q14.18` fixed-point recurrent daemon (`0` floating-point instructions in `hal_q14_18.c` enforced by CI `objdump -d` across `x86_64` and `ARM64`, 128-bit `arkon_i128` UB-free accumulators, `_Static_assert` 50-digit `Q24` LUT & arithmetic-shift bounds, persistent cross-platform `POSIX + Win32` thread pool, HTTP `--dir` path-traversal & `<= 16 MiB` body guard, pure-integer `CountSketch` `ROSA-256`, dynamic `D in {64, 128}`, and built-in zero-Python `arkond --generate` over `ARKR1418` `.arkro` + `RWKV World` Byte-Trie; `0` external Cargo crates).
 
-> **`Science(Honesty) = Result`** — https://a-rk-on.github.io · https://github.com/a-rk-on/arkon
-
-- **Pre-Compiled Dual-ISA Zero-Float Linux Binaries (`v1.0.6`):** `arkond-linux-x86_64` (`x86_64`) and `arkond-linux-aarch64` (`ARM64`), both verified to contain `0` floating-point instructions via `objdump -d` with `0` differing `Q14.18` state bits across `x86_64` and `ARM64`.
+- **Dual-ISA Zero-Float & Bit-Exact Proof (`v1.0.7`):** `0` FP opcodes across `15,432` `x86_64` and `14,352` `aarch64` disassembly lines; `0 / 4,063,232` differing bits across `x86_64` vs `ARM64` and `1` vs `4` threads across `D = 64` and `Arkon-Zero D = 128`.
+- **Native Zero-Python Generation (`arkond --generate`):** Reaches **`15.29 tok/s`** median decode (`2.929x` over `v1.0.5`, `2.81x` faster than `PyTorch CPU FP32` using `0` floats) and **`24.64 tok/s`** median prefill on 12-layer `RWKV7-G1d-0.1B`, while preserving bit-identical `Q18` state `SHA-256` hashes to `v1.0.5`.
 
 ```bash
-cargo install arkond --version '=1.0.6'
+cargo install arkond --version '=1.0.7'
 arkond --self-test
 ```

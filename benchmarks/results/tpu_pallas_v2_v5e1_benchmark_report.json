@@ -1,0 +1,1979 @@
+{
+  "status": "ALL_TPU_PALLAS_V2_V5E1_BENCHMARKS_PASSED",
+  "timestamp_utc": "2026-12-17T22:51:02Z",
+  "environment": {
+    "tpu_pallas_wkv7_version": "2.0.0",
+    "jax_version": "0.11.2",
+    "libtpu_version": "0.0.50",
+    "torch_loader_version": "2.14.1+cpu",
+    "tpu_device_kind": "TPU v5 lite",
+    "tpu_total_chips_visible": 1,
+    "tpu_hbm_per_chip_gib": 15.748,
+    "tpu_total_pod_hbm_gib": 15.75,
+    "host_cpu": "x86_64",
+    "host_vcpus": 24,
+    "loc": {
+      "tpu_pallas_wkv7/__init__.py": 52,
+      "tpu_pallas_wkv7/wkv7_pallas_kernels.py": 1459,
+      "tpu_pallas_wkv7/rwkv7_tpu_runner.py": 1320,
+      "tpu_pallas_wkv7/README.md": 22
+    },
+    "loc_total": 2853
+  },
+  "block1a_1chip_v5e1_raw_dplr_4shape_shootout": [
+    {
+      "shape_B_T_H_D": [
+        1,
+        128,
+        64,
+        64
+      ],
+      "min_hbm_traffic_mib": 16.0,
+      "backends": {
+        "unfused_jax_python_loop": {
+          "median_ms": 375.9142,
+          "iqr_ms": 12.2069,
+          "p95_ms": 395.4197,
+          "mean_ms": 382.2248,
+          "compile_s": 0.906,
+          "effective_hbm_gb_s": 0.04,
+          "pct_of_v5e1_819gbs_peak": 0.01,
+          "achieved_gflops_s": 0.71,
+          "max_abs_err_y_vs_fp64": 1.2486242874309994e-05,
+          "max_abs_err_state_vs_fp64": 8.631345421727943e-06,
+          "rmse_y_vs_fp64": 1.8764538155735334e-06
+        },
+        "xla_jax_lax_scan": {
+          "median_ms": 2.8133,
+          "iqr_ms": 0.0257,
+          "p95_ms": 2.895,
+          "mean_ms": 2.8251,
+          "compile_s": 0.299,
+          "effective_hbm_gb_s": 5.96,
+          "pct_of_v5e1_819gbs_peak": 0.73,
+          "achieved_gflops_s": 95.42,
+          "max_abs_err_y_vs_fp64": 1.2486242874309994e-05,
+          "max_abs_err_state_vs_fp64": 8.631345421727943e-06,
+          "rmse_y_vs_fp64": 1.8764538155735334e-06
+        },
+        "pallas_vmem_fused_v2": {
+          "median_ms": 1.6051,
+          "iqr_ms": 0.0389,
+          "p95_ms": 1.7015,
+          "mean_ms": 1.6188,
+          "compile_s": 0.519,
+          "effective_hbm_gb_s": 10.45,
+          "pct_of_v5e1_819gbs_peak": 1.28,
+          "achieved_gflops_s": 167.24,
+          "max_abs_err_y_vs_fp64": 1.2367033584759213e-05,
+          "max_abs_err_state_vs_fp64": 8.631345421727943e-06,
+          "rmse_y_vs_fp64": 1.8759232793052071e-06
+        }
+      },
+      "pallas_speedup_vs_xla_scan": 1.75,
+      "pallas_speedup_vs_unfused": 234.2
+    },
+    {
+      "shape_B_T_H_D": [
+        1,
+        512,
+        64,
+        64
+      ],
+      "min_hbm_traffic_mib": 58.0,
+      "backends": {
+        "unfused_jax_python_loop": {
+          "median_ms": 1809.2019,
+          "iqr_ms": 9.6155,
+          "p95_ms": 1814.9877,
+          "mean_ms": 1807.0774,
+          "compile_s": 1.314,
+          "effective_hbm_gb_s": 0.03,
+          "pct_of_v5e1_819gbs_peak": 0.0,
+          "achieved_gflops_s": 0.59,
+          "max_abs_err_y_vs_fp64": 1.4965863192273332e-05,
+          "max_abs_err_state_vs_fp64": 8.444765927873021e-06,
+          "rmse_y_vs_fp64": 1.9106854547822067e-06
+        },
+        "xla_jax_lax_scan": {
+          "median_ms": 10.4259,
+          "iqr_ms": 0.0529,
+          "p95_ms": 10.4988,
+          "mean_ms": 10.4272,
+          "compile_s": 0.256,
+          "effective_hbm_gb_s": 5.83,
+          "pct_of_v5e1_819gbs_peak": 0.71,
+          "achieved_gflops_s": 102.99,
+          "max_abs_err_y_vs_fp64": 1.4965863192273332e-05,
+          "max_abs_err_state_vs_fp64": 8.444765927873021e-06,
+          "rmse_y_vs_fp64": 1.9106854547822067e-06
+        },
+        "pallas_vmem_fused_v2": {
+          "median_ms": 5.558,
+          "iqr_ms": 0.0401,
+          "p95_ms": 5.674,
+          "mean_ms": 5.5701,
+          "compile_s": 0.389,
+          "effective_hbm_gb_s": 10.94,
+          "pct_of_v5e1_819gbs_peak": 1.34,
+          "achieved_gflops_s": 193.19,
+          "max_abs_err_y_vs_fp64": 1.4965863192273332e-05,
+          "max_abs_err_state_vs_fp64": 8.444765927873021e-06,
+          "rmse_y_vs_fp64": 1.91011343086918e-06
+        }
+      },
+      "pallas_speedup_vs_xla_scan": 1.88,
+      "pallas_speedup_vs_unfused": 325.51
+    },
+    {
+      "shape_B_T_H_D": [
+        1,
+        128,
+        32,
+        128
+      ],
+      "min_hbm_traffic_mib": 18.0,
+      "backends": {
+        "unfused_jax_python_loop": {
+          "median_ms": 456.6459,
+          "iqr_ms": 6.8503,
+          "p95_ms": 457.5123,
+          "mean_ms": 452.7209,
+          "compile_s": 0.642,
+          "effective_hbm_gb_s": 0.04,
+          "pct_of_v5e1_819gbs_peak": 0.01,
+          "achieved_gflops_s": 1.18,
+          "max_abs_err_y_vs_fp64": 2.035036508818422e-05,
+          "max_abs_err_state_vs_fp64": 7.900254712089883e-06,
+          "rmse_y_vs_fp64": 2.6994142568073986e-06
+        },
+        "xla_jax_lax_scan": {
+          "median_ms": 2.7845,
+          "iqr_ms": 0.0409,
+          "p95_ms": 2.9171,
+          "mean_ms": 2.7899,
+          "compile_s": 0.088,
+          "effective_hbm_gb_s": 6.78,
+          "pct_of_v5e1_819gbs_peak": 0.83,
+          "achieved_gflops_s": 192.81,
+          "max_abs_err_y_vs_fp64": 2.035036508818422e-05,
+          "max_abs_err_state_vs_fp64": 7.900254712089883e-06,
+          "rmse_y_vs_fp64": 2.6994142568073986e-06
+        },
+        "pallas_vmem_fused_v2": {
+          "median_ms": 2.3882,
+          "iqr_ms": 0.0174,
+          "p95_ms": 2.4226,
+          "mean_ms": 2.3912,
+          "compile_s": 0.451,
+          "effective_hbm_gb_s": 7.9,
+          "pct_of_v5e1_819gbs_peak": 0.96,
+          "achieved_gflops_s": 224.8,
+          "max_abs_err_y_vs_fp64": 2.035036508818422e-05,
+          "max_abs_err_state_vs_fp64": 7.900254712089883e-06,
+          "rmse_y_vs_fp64": 2.698703366246332e-06
+        }
+      },
+      "pallas_speedup_vs_xla_scan": 1.17,
+      "pallas_speedup_vs_unfused": 191.21
+    },
+    {
+      "shape_B_T_H_D": [
+        1,
+        512,
+        32,
+        128
+      ],
+      "min_hbm_traffic_mib": 60.0,
+      "backends": {
+        "unfused_jax_python_loop": {
+          "median_ms": 1837.9848,
+          "iqr_ms": 31.11,
+          "p95_ms": 1857.5945,
+          "mean_ms": 1831.7705,
+          "compile_s": 1.085,
+          "effective_hbm_gb_s": 0.03,
+          "pct_of_v5e1_819gbs_peak": 0.0,
+          "achieved_gflops_s": 1.17,
+          "max_abs_err_y_vs_fp64": 2.438138096927389e-05,
+          "max_abs_err_state_vs_fp64": 8.57010423183091e-06,
+          "rmse_y_vs_fp64": 2.762184795749837e-06
+        },
+        "xla_jax_lax_scan": {
+          "median_ms": 9.7067,
+          "iqr_ms": 0.051,
+          "p95_ms": 9.8524,
+          "mean_ms": 9.7346,
+          "compile_s": 0.092,
+          "effective_hbm_gb_s": 6.48,
+          "pct_of_v5e1_819gbs_peak": 0.79,
+          "achieved_gflops_s": 221.24,
+          "max_abs_err_y_vs_fp64": 2.438138096927389e-05,
+          "max_abs_err_state_vs_fp64": 8.57010423183091e-06,
+          "rmse_y_vs_fp64": 2.762184795749837e-06
+        },
+        "pallas_vmem_fused_v2": {
+          "median_ms": 8.3933,
+          "iqr_ms": 0.0666,
+          "p95_ms": 8.5184,
+          "mean_ms": 8.4174,
+          "compile_s": 0.65,
+          "effective_hbm_gb_s": 7.5,
+          "pct_of_v5e1_819gbs_peak": 0.92,
+          "achieved_gflops_s": 255.86,
+          "max_abs_err_y_vs_fp64": 2.414296239017233e-05,
+          "max_abs_err_state_vs_fp64": 8.57010423183091e-06,
+          "rmse_y_vs_fp64": 2.761066216245481e-06
+        }
+      },
+      "pallas_speedup_vs_xla_scan": 1.16,
+      "pallas_speedup_vs_unfused": 218.98
+    }
+  ],
+  "block1b_1chip_v5e1_full_timemix_and_schur_chunkwise": {
+    "D64_C2560_H40": [
+      {
+        "T": 1,
+        "C": 2560,
+        "H": 40,
+        "D": 64,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 0.403,
+            "iqr_ms": 0.022,
+            "p95_ms": 0.4405,
+            "mean_ms": 0.4084,
+            "compile_s": 0.314,
+            "max_abs_err_vs_fp64": 1.6770626759532448e-06
+          },
+          "pallas_vmem_zero_repack_v2": {
+            "median_ms": 0.3668,
+            "iqr_ms": 0.0151,
+            "p95_ms": 0.3996,
+            "mean_ms": 0.3702,
+            "compile_s": 0.11,
+            "max_abs_err_vs_fp64": 1.325975445054528e-06
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 0.3809,
+            "iqr_ms": 0.021,
+            "p95_ms": 0.4041,
+            "mean_ms": 0.3826,
+            "compile_s": 0.209,
+            "max_abs_err_vs_fp64": 1.325975445054528e-06
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.3865,
+            "iqr_ms": 0.0207,
+            "p95_ms": 0.4476,
+            "mean_ms": 0.3889,
+            "compile_s": 0.226,
+            "max_abs_err_vs_fp64": 1.325975445054528e-06,
+            "max_state_err_vs_fp64": 7.781656730099229e-08
+          }
+        }
+      },
+      {
+        "T": 8,
+        "C": 2560,
+        "H": 40,
+        "D": 64,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 0.4649,
+            "iqr_ms": 0.0209,
+            "p95_ms": 0.5868,
+            "mean_ms": 0.4833,
+            "compile_s": 0.134,
+            "max_abs_err_vs_fp64": 8.719403162160688e-06
+          },
+          "pallas_vmem_zero_repack_v2": {
+            "median_ms": 0.4408,
+            "iqr_ms": 0.0309,
+            "p95_ms": 0.5188,
+            "mean_ms": 0.4485,
+            "compile_s": 0.407,
+            "max_abs_err_vs_fp64": 8.302170648732954e-06
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 0.461,
+            "iqr_ms": 0.0161,
+            "p95_ms": 0.4999,
+            "mean_ms": 0.465,
+            "compile_s": 0.444,
+            "max_abs_err_vs_fp64": 8.302170648732954e-06
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.4723,
+            "iqr_ms": 0.0136,
+            "p95_ms": 0.5794,
+            "mean_ms": 0.4832,
+            "compile_s": 0.444,
+            "max_abs_err_vs_fp64": 8.302170648732954e-06,
+            "max_state_err_vs_fp64": 4.96782191883316e-06
+          }
+        }
+      },
+      {
+        "T": 16,
+        "C": 2560,
+        "H": 40,
+        "D": 64,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 0.6405,
+            "iqr_ms": 0.0327,
+            "p95_ms": 0.7393,
+            "mean_ms": 0.6562,
+            "compile_s": 0.131,
+            "max_abs_err_vs_fp64": 1.2359719301580085e-05
+          },
+          "pallas_vmem_zero_repack_v2": {
+            "median_ms": 0.5815,
+            "iqr_ms": 0.0273,
+            "p95_ms": 0.6211,
+            "mean_ms": 0.5884,
+            "compile_s": 0.77,
+            "max_abs_err_vs_fp64": 1.2359719301580085e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 0.5871,
+            "iqr_ms": 0.0166,
+            "p95_ms": 0.6699,
+            "mean_ms": 0.6021,
+            "compile_s": 0.825,
+            "max_abs_err_vs_fp64": 1.2359719301580085e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.5995,
+            "iqr_ms": 0.013,
+            "p95_ms": 0.6198,
+            "mean_ms": 0.604,
+            "compile_s": 0.874,
+            "max_abs_err_vs_fp64": 1.2359719301580085e-05,
+            "max_state_err_vs_fp64": 6.001934228283545e-06
+          }
+        }
+      },
+      {
+        "T": 32,
+        "C": 2560,
+        "H": 40,
+        "D": 64,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 0.8714,
+            "iqr_ms": 0.0132,
+            "p95_ms": 0.936,
+            "mean_ms": 0.8809,
+            "compile_s": 0.142,
+            "max_abs_err_vs_fp64": 1.4402521534284674e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 0.8659,
+            "iqr_ms": 0.0547,
+            "p95_ms": 0.9322,
+            "mean_ms": 0.8792,
+            "compile_s": 0.515,
+            "max_abs_err_vs_fp64": 1.4432323856672369e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.8489,
+            "iqr_ms": 0.0125,
+            "p95_ms": 0.8658,
+            "mean_ms": 0.8488,
+            "compile_s": 0.477,
+            "max_abs_err_vs_fp64": 1.4432323856672369e-05,
+            "max_state_err_vs_fp64": 7.0376978174024885e-06
+          }
+        }
+      },
+      {
+        "T": 64,
+        "C": 2560,
+        "H": 40,
+        "D": 64,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 1.4094,
+            "iqr_ms": 0.038,
+            "p95_ms": 1.5207,
+            "mean_ms": 1.4201,
+            "compile_s": 0.179,
+            "max_abs_err_vs_fp64": 1.8678628377649664e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 1.3599,
+            "iqr_ms": 0.0308,
+            "p95_ms": 1.4107,
+            "mean_ms": 1.3643,
+            "compile_s": 0.522,
+            "max_abs_err_vs_fp64": 1.8604122571680426e-05
+          },
+          "mxu_schur_chunkwise_k64": {
+            "median_ms": 0.495,
+            "iqr_ms": 0.0175,
+            "p95_ms": 0.5123,
+            "mean_ms": 0.4979,
+            "compile_s": 3.585,
+            "max_abs_err_vs_fp64": 2.0351269456986287e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.4712,
+            "iqr_ms": 0.0223,
+            "p95_ms": 0.4993,
+            "mean_ms": 0.4734,
+            "compile_s": 3.571,
+            "max_abs_err_vs_fp64": 2.0351269456986287e-05,
+            "max_state_err_vs_fp64": 2.0428697486973846e-06
+          }
+        }
+      },
+      {
+        "T": 71,
+        "C": 2560,
+        "H": 40,
+        "D": 64,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 1.6249,
+            "iqr_ms": 0.03,
+            "p95_ms": 1.6559,
+            "mean_ms": 1.6272,
+            "compile_s": 0.129,
+            "max_abs_err_vs_fp64": 1.4953829765795845e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 1.4825,
+            "iqr_ms": 0.0297,
+            "p95_ms": 1.6018,
+            "mean_ms": 1.4902,
+            "compile_s": 0.689,
+            "max_abs_err_vs_fp64": 1.4953829765795845e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.6418,
+            "iqr_ms": 0.0435,
+            "p95_ms": 0.6747,
+            "mean_ms": 0.6428,
+            "compile_s": 4.461,
+            "max_abs_err_vs_fp64": 3.122868040106308e-05,
+            "max_state_err_vs_fp64": 4.160495718330548e-06
+          }
+        }
+      },
+      {
+        "T": 512,
+        "C": 2560,
+        "H": 40,
+        "D": 64,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 8.2004,
+            "iqr_ms": 0.0619,
+            "p95_ms": 8.2558,
+            "mean_ms": 8.2074,
+            "compile_s": 0.132,
+            "max_abs_err_vs_fp64": 2.034375578419123e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 7.7644,
+            "iqr_ms": 0.0243,
+            "p95_ms": 7.8745,
+            "mean_ms": 7.7793,
+            "compile_s": 0.546,
+            "max_abs_err_vs_fp64": 2.0701383652843575e-05
+          },
+          "mxu_schur_chunkwise_k64": {
+            "median_ms": 1.8648,
+            "iqr_ms": 0.0295,
+            "p95_ms": 1.902,
+            "mean_ms": 1.8686,
+            "compile_s": 6.435,
+            "max_abs_err_vs_fp64": 2.1048011849544856e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 1.8525,
+            "iqr_ms": 0.0253,
+            "p95_ms": 1.9258,
+            "mean_ms": 1.8593,
+            "compile_s": 6.264,
+            "max_abs_err_vs_fp64": 2.1048011849544856e-05,
+            "max_state_err_vs_fp64": 2.7649111604688414e-06
+          }
+        }
+      },
+      {
+        "T": 2048,
+        "C": 2560,
+        "H": 40,
+        "D": 64,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 33.2842,
+            "iqr_ms": 0.0706,
+            "p95_ms": 33.4292,
+            "mean_ms": 33.3075,
+            "compile_s": 0.154,
+            "max_abs_err_vs_fp64": 2.9473218809028534e-05
+          },
+          "mxu_schur_chunkwise_k64": {
+            "median_ms": 8.7811,
+            "iqr_ms": 0.0524,
+            "p95_ms": 8.8305,
+            "mean_ms": 8.7824,
+            "compile_s": 11.408,
+            "max_abs_err_vs_fp64": 3.371436401310851e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 8.871,
+            "iqr_ms": 0.0604,
+            "p95_ms": 9.2155,
+            "mean_ms": 8.9163,
+            "compile_s": 10.694,
+            "max_abs_err_vs_fp64": 3.371436401310851e-05,
+            "max_state_err_vs_fp64": 2.892354057482116e-06
+          }
+        }
+      }
+    ],
+    "D128_C2560_H20": [
+      {
+        "T": 1,
+        "C": 2560,
+        "H": 20,
+        "D": 128,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 0.3499,
+            "iqr_ms": 0.0099,
+            "p95_ms": 0.3806,
+            "mean_ms": 0.3531,
+            "compile_s": 0.255,
+            "max_abs_err_vs_fp64": 6.498099149876424e-06
+          },
+          "pallas_vmem_zero_repack_v2": {
+            "median_ms": 0.3303,
+            "iqr_ms": 0.0176,
+            "p95_ms": 0.3622,
+            "mean_ms": 0.3343,
+            "compile_s": 0.114,
+            "max_abs_err_vs_fp64": 9.148074973097664e-07
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 0.3416,
+            "iqr_ms": 0.0105,
+            "p95_ms": 0.3648,
+            "mean_ms": 0.3451,
+            "compile_s": 0.14,
+            "max_abs_err_vs_fp64": 9.148074973097664e-07
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.3342,
+            "iqr_ms": 0.0234,
+            "p95_ms": 0.3565,
+            "mean_ms": 0.3344,
+            "compile_s": 0.139,
+            "max_abs_err_vs_fp64": 9.148074973097664e-07,
+            "max_state_err_vs_fp64": 7.875634755460936e-08
+          }
+        }
+      },
+      {
+        "T": 8,
+        "C": 2560,
+        "H": 20,
+        "D": 128,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 0.4063,
+            "iqr_ms": 0.0114,
+            "p95_ms": 0.4249,
+            "mean_ms": 0.4077,
+            "compile_s": 0.126,
+            "max_abs_err_vs_fp64": 1.2397749336395814e-05
+          },
+          "pallas_vmem_zero_repack_v2": {
+            "median_ms": 0.4802,
+            "iqr_ms": 0.0264,
+            "p95_ms": 0.5309,
+            "mean_ms": 0.4863,
+            "compile_s": 0.513,
+            "max_abs_err_vs_fp64": 1.2621266754303528e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 0.4809,
+            "iqr_ms": 0.0337,
+            "p95_ms": 0.5316,
+            "mean_ms": 0.4898,
+            "compile_s": 0.522,
+            "max_abs_err_vs_fp64": 1.2621266754303528e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.4812,
+            "iqr_ms": 0.0483,
+            "p95_ms": 0.5843,
+            "mean_ms": 0.5022,
+            "compile_s": 0.523,
+            "max_abs_err_vs_fp64": 1.2621266754303528e-05,
+            "max_state_err_vs_fp64": 6.127888423579364e-06
+          }
+        }
+      },
+      {
+        "T": 16,
+        "C": 2560,
+        "H": 20,
+        "D": 128,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 0.5187,
+            "iqr_ms": 0.0163,
+            "p95_ms": 0.5422,
+            "mean_ms": 0.517,
+            "compile_s": 0.122,
+            "max_abs_err_vs_fp64": 1.3053333332901929e-05
+          },
+          "pallas_vmem_zero_repack_v2": {
+            "median_ms": 0.6225,
+            "iqr_ms": 0.0216,
+            "p95_ms": 0.6867,
+            "mean_ms": 0.6271,
+            "compile_s": 1.278,
+            "max_abs_err_vs_fp64": 1.3053333332901929e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 0.6271,
+            "iqr_ms": 0.0235,
+            "p95_ms": 0.6703,
+            "mean_ms": 0.6329,
+            "compile_s": 1.008,
+            "max_abs_err_vs_fp64": 1.3053333332901929e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.6871,
+            "iqr_ms": 0.0902,
+            "p95_ms": 0.7962,
+            "mean_ms": 0.6973,
+            "compile_s": 1.0,
+            "max_abs_err_vs_fp64": 1.3053333332901929e-05,
+            "max_state_err_vs_fp64": 5.840424344372153e-06
+          }
+        }
+      },
+      {
+        "T": 32,
+        "C": 2560,
+        "H": 20,
+        "D": 128,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 0.7708,
+            "iqr_ms": 0.0518,
+            "p95_ms": 0.8138,
+            "mean_ms": 0.7715,
+            "compile_s": 0.146,
+            "max_abs_err_vs_fp64": 1.31241770741225e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 0.9486,
+            "iqr_ms": 0.0316,
+            "p95_ms": 1.0278,
+            "mean_ms": 0.953,
+            "compile_s": 0.553,
+            "max_abs_err_vs_fp64": 1.3049671268153262e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.9396,
+            "iqr_ms": 0.0217,
+            "p95_ms": 0.9999,
+            "mean_ms": 0.9517,
+            "compile_s": 0.57,
+            "max_abs_err_vs_fp64": 1.3049671268153262e-05,
+            "max_state_err_vs_fp64": 5.426832481836286e-06
+          }
+        }
+      },
+      {
+        "T": 64,
+        "C": 2560,
+        "H": 20,
+        "D": 128,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 1.0922,
+            "iqr_ms": 0.0184,
+            "p95_ms": 1.124,
+            "mean_ms": 1.0938,
+            "compile_s": 0.173,
+            "max_abs_err_vs_fp64": 1.758286112270996e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 1.5469,
+            "iqr_ms": 0.0536,
+            "p95_ms": 1.6061,
+            "mean_ms": 1.5423,
+            "compile_s": 0.57,
+            "max_abs_err_vs_fp64": 1.77057957025592e-05
+          },
+          "mxu_schur_chunkwise_k64": {
+            "median_ms": 0.3906,
+            "iqr_ms": 0.0245,
+            "p95_ms": 0.4315,
+            "mean_ms": 0.3949,
+            "compile_s": 1.987,
+            "max_abs_err_vs_fp64": 2.7591859741549207e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.4209,
+            "iqr_ms": 0.0316,
+            "p95_ms": 0.4812,
+            "mean_ms": 0.4319,
+            "compile_s": 2.048,
+            "max_abs_err_vs_fp64": 2.7591859741549207e-05,
+            "max_state_err_vs_fp64": 4.098554741371885e-06
+          }
+        }
+      },
+      {
+        "T": 71,
+        "C": 2560,
+        "H": 20,
+        "D": 128,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 1.2972,
+            "iqr_ms": 0.0507,
+            "p95_ms": 1.4132,
+            "mean_ms": 1.3155,
+            "compile_s": 0.12,
+            "max_abs_err_vs_fp64": 2.2178932345573443e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 1.6984,
+            "iqr_ms": 0.019,
+            "p95_ms": 1.7292,
+            "mean_ms": 1.702,
+            "compile_s": 0.679,
+            "max_abs_err_vs_fp64": 2.2298141635124225e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.6074,
+            "iqr_ms": 0.0653,
+            "p95_ms": 0.7009,
+            "mean_ms": 0.6188,
+            "compile_s": 2.854,
+            "max_abs_err_vs_fp64": 3.6735435076207246e-05,
+            "max_state_err_vs_fp64": 4.9307676893151076e-06
+          }
+        }
+      },
+      {
+        "T": 512,
+        "C": 2560,
+        "H": 20,
+        "D": 128,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 6.3645,
+            "iqr_ms": 0.0256,
+            "p95_ms": 6.4042,
+            "mean_ms": 6.3656,
+            "compile_s": 0.13,
+            "max_abs_err_vs_fp64": 2.0236359818015526e-05
+          },
+          "pallas_vmem_fused_v2": {
+            "median_ms": 9.6919,
+            "iqr_ms": 0.0891,
+            "p95_ms": 9.7482,
+            "mean_ms": 9.679,
+            "compile_s": 0.588,
+            "max_abs_err_vs_fp64": 2.0176755173240135e-05
+          },
+          "mxu_schur_chunkwise_k64": {
+            "median_ms": 0.8965,
+            "iqr_ms": 0.0302,
+            "p95_ms": 0.9244,
+            "mean_ms": 0.8943,
+            "compile_s": 10.865,
+            "max_abs_err_vs_fp64": 2.5565715050968052e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 0.8983,
+            "iqr_ms": 0.0641,
+            "p95_ms": 1.0032,
+            "mean_ms": 0.9248,
+            "compile_s": 10.935,
+            "max_abs_err_vs_fp64": 2.5565715050968052e-05,
+            "max_state_err_vs_fp64": 2.644933686679618e-06
+          }
+        }
+      },
+      {
+        "T": 2048,
+        "C": 2560,
+        "H": 20,
+        "D": 128,
+        "backends_f32": {
+          "xla_jax_scan": {
+            "median_ms": 26.3144,
+            "iqr_ms": 0.1253,
+            "p95_ms": 26.5487,
+            "mean_ms": 26.3575,
+            "compile_s": 0.145,
+            "max_abs_err_vs_fp64": 2.234319833316345e-05
+          },
+          "mxu_schur_chunkwise_k64": {
+            "median_ms": 3.4599,
+            "iqr_ms": 0.0542,
+            "p95_ms": 3.5359,
+            "mean_ms": 3.4668,
+            "compile_s": 9.305,
+            "max_abs_err_vs_fp64": 2.2286089476020177e-05
+          },
+          "unified_auto_dispatcher": {
+            "median_ms": 3.4234,
+            "iqr_ms": 0.026,
+            "p95_ms": 3.4634,
+            "mean_ms": 3.4289,
+            "compile_s": 8.898,
+            "max_abs_err_vs_fp64": 2.2286089476020177e-05,
+            "max_state_err_vs_fp64": 2.8268686074195415e-06
+          }
+        }
+      }
+    ]
+  },
+  "block1c_consilium_p0_mathematical_audits": {
+    "pretrained_01b_w0_max": 3.90625,
+    "canonical_softplus_shift_guaranteed_max_w": -0.5,
+    "canonical_tokens_clamped_by_neg04_pct": 0.0,
+    "liquid_dt_unclamped_vs_neg04_audit": {
+      "pct_tokens_with_w_gt_neg04": 67.82,
+      "v2_unclamped_pallas_d128_max_err_vs_fp64": 1.4660284208267704e-05,
+      "v2_unclamped_pallas_d128_state_err_vs_fp64": 1.4053784890832866e-06,
+      "v2_unclamped_mxu_chunkwise_max_err_vs_fp64": 1.4660284208267704e-05,
+      "v2_unclamped_any_nan_or_inf": false,
+      "legacy_clamp_neg04_bias_vs_exact_unclamped_y": 3.374559211149726,
+      "legacy_clamp_neg04_bias_vs_exact_unclamped_state": 0.3597446202751114
+    },
+    "schur_doubling_inverse_mxu_audit": {
+      "K64": {
+        "schur_doubling_median_ms": 0.1903,
+        "triangular_solve_median_ms": 0.2666,
+        "speedup_vs_triangular_solve": 1.4,
+        "max_residual_I_minus_LM": 6.375048212568039e-08
+      },
+      "K128": {
+        "schur_doubling_median_ms": 0.2601,
+        "triangular_solve_median_ms": 0.6216,
+        "speedup_vs_triangular_solve": 2.39,
+        "max_residual_I_minus_LM": 6.375048212568039e-08
+      }
+    },
+    "odd_head_h5_groupnorm_audit": {
+      "H": 5,
+      "T": 19,
+      "any_nan": false,
+      "max_abs_err_y_vs_fp64": 1.1503845221222386e-05,
+      "max_abs_err_state_vs_fp64": 3.2862867400118567e-06
+    }
+  },
+  "block2a_1chip_v5e1_rwkv7_01b_12layer_bf16": {
+    "staging_8thread_range": {
+      "bytes": 382223725,
+      "elapsed_s": 1.16,
+      "mb_per_s": 328.86,
+      "threads": 8
+    },
+    "compile_pallas_auto_s": 3.823,
+    "compile_xla_scan_s": 2.771,
+    "hbm_stats_gib": {
+      "bytes_in_use_gib": 1.1526,
+      "peak_bytes_in_use_gib": 1.1568,
+      "bytes_limit_gib": 15.748
+    },
+    "seq16_vs_step16_max_logit_diff": 0.25,
+    "prompts": {
+      "en_systems": {
+        "prompt_tokens": 50,
+        "pallas_vmem_auto": {
+          "prompt_tokens": 50,
+          "generated_ids": [
+            40575,
+            60342,
+            39802,
+            46,
+            35673,
+            46587,
+            56572,
+            314,
+            41,
+            50,
+            42,
+            46543,
+            45805,
+            62035,
+            51018,
+            32232,
+            22681,
+            332,
+            47289,
+            45,
+            38501,
+            46,
+            27030,
+            60342,
+            38874,
+            275,
+            102,
+            47,
+            104,
+            583,
+            332,
+            46442
+          ],
+          "generated_text": "Linear recurrent state-space models maintain O(1) memory during generation because they use a single, fixed-size recurrent layer (e.g., a linear",
+          "ttft_ms": 51.133,
+          "decode_ms": 23.881,
+          "decode_tok_per_s": 1298.11
+        },
+        "xla_jax_scan": {
+          "prompt_tokens": 50,
+          "generated_ids": [
+            40575,
+            60342,
+            39802,
+            46,
+            35673,
+            46587,
+            56572,
+            314,
+            41,
+            50,
+            42,
+            46543,
+            45805,
+            62035,
+            51018,
+            32232,
+            22681,
+            332,
+            47289,
+            45,
+            38501,
+            46,
+            27030,
+            60342,
+            38874,
+            275,
+            102,
+            47,
+            104,
+            583,
+            332,
+            46442
+          ],
+          "generated_text": "Linear recurrent state-space models maintain O(1) memory during generation because they use a single, fixed-size recurrent layer (e.g., a linear",
+          "ttft_ms": 53.516,
+          "decode_ms": 24.296,
+          "decode_tok_per_s": 1275.91
+        },
+        "exact_token_match_pallas_vs_scan": true
+      },
+      "ru_science": {
+        "prompt_tokens": 43,
+        "pallas_vmem_auto": {
+          "prompt_tokens": 43,
+          "generated_ids": [
+            5201,
+            284,
+            47,
+            32588,
+            42838,
+            62911,
+            61176,
+            5117,
+            42936,
+            42707,
+            11,
+            520,
+            2776,
+            61197,
+            27953,
+            5383,
+            11,
+            27850,
+            42838,
+            62911,
+            61176,
+            5117,
+            42936,
+            42707,
+            275,
+            2772,
+            2779,
+            2791,
+            42,
+            22898,
+            48200,
+            48011
+          ],
+          "generated_text": "### 1. Закон сохранения энергии\n**Описание:**\nЗакон сохранения энергии (КСЭ) — это зак",
+          "ttft_ms": 44.063,
+          "decode_ms": 23.893,
+          "decode_tok_per_s": 1297.44
+        },
+        "xla_jax_scan": {
+          "prompt_tokens": 43,
+          "generated_ids": [
+            5201,
+            284,
+            47,
+            32588,
+            42838,
+            62911,
+            61176,
+            5117,
+            42936,
+            42707,
+            11,
+            520,
+            2776,
+            61197,
+            27953,
+            5383,
+            11,
+            27850,
+            42838,
+            62911,
+            61176,
+            5117,
+            42936,
+            42707,
+            275,
+            2772,
+            2779,
+            2791,
+            42,
+            22898,
+            48200,
+            48011
+          ],
+          "generated_text": "### 1. Закон сохранения энергии\n**Описание:**\nЗакон сохранения энергии (КСЭ) — это зак",
+          "ttft_ms": 44.751,
+          "decode_ms": 24.232,
+          "decode_tok_per_s": 1279.32
+        },
+        "exact_token_match_pallas_vs_scan": true
+      },
+      "math_algebra": {
+        "prompt_tokens": 32,
+        "pallas_vmem_auto": {
+          "prompt_tokens": 32,
+          "generated_ids": [
+            1500,
+            39740,
+            22590,
+            60307,
+            56143,
+            4380,
+            355,
+            95,
+            51,
+            280,
+            290,
+            121,
+            278,
+            3485,
+            296,
+            283,
+            327,
+            497,
+            4858,
+            21413,
+            22681,
+            22590,
+            60307,
+            51789,
+            59,
+            11,
+            1672,
+            11,
+            121,
+            296,
+            327,
+            25452
+          ],
+          "generated_text": "To solve the quadratic equation \\( x^2 - 7x + 12 = 0 \\), we can use the quadratic formula:\n\\[\nx = \\frac",
+          "ttft_ms": 33.202,
+          "decode_ms": 23.971,
+          "decode_tok_per_s": 1293.23
+        },
+        "xla_jax_scan": {
+          "prompt_tokens": 32,
+          "generated_ids": [
+            1500,
+            39740,
+            22590,
+            60307,
+            56143,
+            4380,
+            355,
+            95,
+            51,
+            280,
+            290,
+            121,
+            278,
+            3485,
+            296,
+            283,
+            327,
+            497,
+            4858,
+            21413,
+            22681,
+            22590,
+            60307,
+            51789,
+            59,
+            11,
+            1672,
+            11,
+            121,
+            296,
+            327,
+            25452
+          ],
+          "generated_text": "To solve the quadratic equation \\( x^2 - 7x + 12 = 0 \\), we can use the quadratic formula:\n\\[\nx = \\frac",
+          "ttft_ms": 33.504,
+          "decode_ms": 24.227,
+          "decode_tok_per_s": 1279.56
+        },
+        "exact_token_match_pallas_vs_scan": true
+      },
+      "python_code": {
+        "prompt_tokens": 45,
+        "pallas_vmem_auto": {
+          "prompt_tokens": 45,
+          "generated_ids": [
+            1500,
+            30858,
+            22590,
+            38763,
+            4706,
+            332,
+            47506,
+            40093,
+            4596,
+            332,
+            47338,
+            31307,
+            4715,
+            332,
+            31307,
+            45,
+            22799,
+            21413,
+            22681,
+            22590,
+            45308,
+            47202,
+            59113,
+            47,
+            20996,
+            45308,
+            47202,
+            40212,
+            4450,
+            62482,
+            56033,
+            22590
+          ],
+          "generated_text": "To find the index of a target value in a sorted list or a list, you can use the binary search algorithm. The binary search works by repeatedly dividing the",
+          "ttft_ms": 46.169,
+          "decode_ms": 23.899,
+          "decode_tok_per_s": 1297.1
+        },
+        "xla_jax_scan": {
+          "prompt_tokens": 45,
+          "generated_ids": [
+            1500,
+            30858,
+            22590,
+            38763,
+            4706,
+            332,
+            47506,
+            40093,
+            4596,
+            332,
+            47338,
+            31307,
+            4715,
+            332,
+            31307,
+            45,
+            22799,
+            21413,
+            22681,
+            22590,
+            45308,
+            47202,
+            59113,
+            47,
+            20996,
+            45308,
+            47202,
+            40212,
+            4450,
+            62482,
+            56033,
+            22590
+          ],
+          "generated_text": "To find the index of a target value in a sorted list or a list, you can use the binary search algorithm. The binary search works by repeatedly dividing the",
+          "ttft_ms": 46.759,
+          "decode_ms": 24.253,
+          "decode_tok_per_s": 1278.19
+        },
+        "exact_token_match_pallas_vs_scan": true
+      },
+      "long_prefill_256": {
+        "prompt_tokens": 202,
+        "pallas_vmem_auto": {
+          "prompt_tokens": 202,
+          "generated_ids": [
+            5201,
+            64167,
+            37484,
+            46,
+            26390,
+            50014,
+            29106,
+            46,
+            695,
+            53,
+            36688,
+            7856,
+            46,
+            33349,
+            58816,
+            4712,
+            19936,
+            116,
+            45,
+            37217,
+            26031,
+            20813,
+            69,
+            58816,
+            4712,
+            37055,
+            46,
+            23529,
+            28583,
+            45,
+            21265,
+            50343
+          ],
+          "generated_text": "### Architecture Trade-offs Between IEEE-754 Floating-Point Execution on GPUs, Quantized SIMD Execution on Multi-Core CPUs, and Integer",
+          "ttft_ms": 15.723,
+          "decode_ms": 23.86,
+          "decode_tok_per_s": 1299.23
+        },
+        "xla_jax_scan": {
+          "prompt_tokens": 202,
+          "generated_ids": [
+            5201,
+            64167,
+            37484,
+            46,
+            26390,
+            50014,
+            29106,
+            46,
+            695,
+            53,
+            36688,
+            7856,
+            46,
+            33349,
+            58816,
+            4712,
+            19936,
+            116,
+            45,
+            37217,
+            26031,
+            20813,
+            69,
+            58816,
+            4712,
+            37055,
+            46,
+            23529,
+            28583,
+            45,
+            21265,
+            50343
+          ],
+          "generated_text": "### Architecture Trade-offs Between IEEE-754 Floating-Point Execution on GPUs, Quantized SIMD Execution on Multi-Core CPUs, and Integer",
+          "ttft_ms": 28.35,
+          "decode_ms": 24.211,
+          "decode_tok_per_s": 1280.38
+        },
+        "exact_token_match_pallas_vs_scan": true
+      }
+    }
+  },
+  "block2b_1chip_v5e1_rwkv7_2b9_32layer_bf16_int8_int4": {
+    "staging_8thread_range": {
+      "bytes": 5896273469,
+      "elapsed_s": 45.54,
+      "mb_per_s": 129.49,
+      "threads": 8
+    },
+    "quant_modes_1chip_v5e1": {
+      "bf16": {
+        "tp_chips": 1,
+        "load_and_quantize_to_hbm_s": 10.014,
+        "xla_32layer_compile_s": 8.115,
+        "hbm_stats_gib": {
+          "bytes_in_use_gib": 5.9072,
+          "peak_bytes_in_use_gib": 5.9103,
+          "bytes_limit_gib": 15.748
+        },
+        "mean_decode_tok_per_s": 109.44,
+        "mean_logit_cosine_vs_bf16": 1.0,
+        "top1_prompt_matches_vs_bf16_of_4": 4,
+        "prompts": {
+          "en_systems": {
+            "prompt_tokens": 50,
+            "generated_ids": [
+              40575,
+              60342,
+              39802,
+              46,
+              35673,
+              46587,
+              56572,
+              314,
+              41,
+              50,
+              42,
+              46543,
+              45805,
+              62035,
+              51018,
+              32232,
+              52571,
+              22590,
+              57195,
+              4596,
+              332,
+              60564,
+              51717,
+              45,
+              57499,
+              31581,
+              22590,
+              51372,
+              46196,
+              39802,
+              21265,
+              46731
+            ],
+            "generated_text": "Linear recurrent state-space models maintain O(1) memory during generation because they process the sequence in a streaming fashion, updating only the current hidden state and output",
+            "ttft_ms": 457.449,
+            "decode_ms": 283.308,
+            "decode_tok_per_s": 109.42,
+            "logit_cosine_vs_bf16": 1.0,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 32
+          },
+          "ru_science": {
+            "prompt_tokens": 43,
+            "generated_ids": [
+              27852,
+              28007,
+              43217,
+              34,
+              32580,
+              27891,
+              27971,
+              2799,
+              48108,
+              54461,
+              2806,
+              48200,
+              48102,
+              43110,
+              47,
+              11,
+              5201,
+              5085,
+              28075,
+              57882,
+              2799,
+              48011,
+              28027,
+              62911,
+              61176,
+              5117,
+              42936,
+              42707,
+              64,
+              11,
+              2791,
+              28075
+            ],
+            "generated_text": "Конечно! Давайте разберем это просто.\n### Что такое закон сохранения энергии?\nЭто",
+            "ttft_ms": 392.266,
+            "decode_ms": 283.293,
+            "decode_tok_per_s": 109.43,
+            "logit_cosine_vs_bf16": 1.0,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 32
+          },
+          "python_code": {
+            "prompt_tokens": 45,
+            "generated_ids": [
+              6884,
+              42114,
+              11,
+              7334,
+              45308,
+              96,
+              42233,
+              41,
+              7046,
+              45,
+              47506,
+              501,
+              28352,
+              5170,
+              28352,
+              48640,
+              45308,
+              47202,
+              4712,
+              332,
+              47338,
+              31307,
+              4811,
+              30858,
+              22590,
+              38763,
+              4706,
+              22590,
+              47506,
+              47,
+              28352,
+              48693
+            ],
+            "generated_text": "```python\ndef binary_search(arr, target):\n    \"\"\"\n    Perform binary search on a sorted list to find the index of the target.\n    Returns",
+            "ttft_ms": 410.2,
+            "decode_ms": 283.282,
+            "decode_tok_per_s": 109.43,
+            "logit_cosine_vs_bf16": 1.0,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 32
+          },
+          "long_prefill_256": {
+            "prompt_tokens": 202,
+            "generated_ids": [
+              6699,
+              64832,
+              39997,
+              46,
+              26390,
+              51035,
+              29106,
+              46,
+              695,
+              53,
+              56250,
+              46,
+              35408,
+              59670,
+              4712,
+              19936,
+              116,
+              45,
+              39409,
+              26031,
+              20813,
+              69,
+              59670,
+              4712,
+              39079,
+              46,
+              25070,
+              28583,
+              45,
+              21265,
+              52033,
+              38501
+            ],
+            "generated_text": "The architectural trade-offs between IEEE-754 floating-point execution on GPUs, quantized SIMD execution on multi-core CPUs, and integer fixed",
+            "ttft_ms": 130.905,
+            "decode_ms": 283.157,
+            "decode_tok_per_s": 109.48,
+            "logit_cosine_vs_bf16": 1.0,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 32
+          }
+        },
+        "miss_r64_hbm_hotswap": {
+          "hbm_pre_shard_alloc_ms": 8402.554,
+          "pytree_switch_median_ms": 0.00013,
+          "pytree_switch_p95_ms": 0.0003,
+          "first_step_after_switch_ms_zero_recompile": 34.451,
+          "adapter_delta_active_max_logit_shift": 14.71875
+        },
+        "state_cartridge_32layer": {
+          "cartridge_size_mib": 20.876,
+          "save_to_disk_ms": 50.101,
+          "restore_to_hbm_median_ms": 47.132
+        }
+      },
+      "int8": {
+        "tp_chips": 1,
+        "load_and_quantize_to_hbm_s": 22.703,
+        "xla_32layer_compile_s": 8.859,
+        "hbm_stats_gib": {
+          "bytes_in_use_gib": 3.4247,
+          "peak_bytes_in_use_gib": 6.0158,
+          "bytes_limit_gib": 15.748
+        },
+        "mean_decode_tok_per_s": 177.64,
+        "mean_logit_cosine_vs_bf16": 0.999908,
+        "top1_prompt_matches_vs_bf16_of_4": 3,
+        "prompts": {
+          "en_systems": {
+            "prompt_tokens": 50,
+            "generated_ids": [
+              40575,
+              60342,
+              39802,
+              46,
+              35673,
+              46587,
+              56572,
+              314,
+              41,
+              50,
+              42,
+              46543,
+              45805,
+              62035,
+              51018,
+              32232,
+              22681,
+              332,
+              38501,
+              46,
+              27030,
+              46196,
+              39802,
+              32227,
+              4600,
+              53239,
+              59933,
+              2030,
+              45,
+              60392,
+              31581,
+              332
+            ],
+            "generated_text": "Linear recurrent state-space models maintain O(1) memory during generation because they use a fixed-size hidden state that is updated iteratively, requiring only a",
+            "ttft_ms": 281.91,
+            "decode_ms": 174.88,
+            "decode_tok_per_s": 177.26,
+            "logit_cosine_vs_bf16": 0.999977,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 16
+          },
+          "ru_science": {
+            "prompt_tokens": 43,
+            "generated_ids": [
+              27852,
+              28007,
+              43217,
+              34,
+              32580,
+              27891,
+              27971,
+              2799,
+              48073,
+              2825,
+              43091,
+              2806,
+              48102,
+              43113,
+              27997,
+              62905,
+              27997,
+              47,
+              11,
+              5201,
+              5085,
+              28075,
+              57882,
+              2799,
+              48011,
+              28027,
+              62911,
+              61176,
+              5117,
+              42936,
+              42707,
+              64
+            ],
+            "generated_text": "Конечно! Давайте объясним простыми словами.\n### Что такое закон сохранения энергии?",
+            "ttft_ms": 241.104,
+            "decode_ms": 174.175,
+            "decode_tok_per_s": 177.98,
+            "logit_cosine_vs_bf16": 0.999959,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 8
+          },
+          "python_code": {
+            "prompt_tokens": 45,
+            "generated_ids": [
+              1500,
+              39740,
+              32234,
+              52569,
+              45,
+              4858,
+              31506,
+              4811,
+              59828,
+              332,
+              45308,
+              47202,
+              59113,
+              32227,
+              63508,
+              38492,
+              22590,
+              38763,
+              4706,
+              332,
+              47506,
+              40093,
+              4596,
+              332,
+              47338,
+              31307,
+              47,
+              44030,
+              47202,
+              40212,
+              4450,
+              62482
+            ],
+            "generated_text": "To solve this problem, we need to implement a binary search algorithm that efficiently finds the index of a target value in a sorted list. Binary search works by repeatedly",
+            "ttft_ms": 252.458,
+            "decode_ms": 174.451,
+            "decode_tok_per_s": 177.7,
+            "logit_cosine_vs_bf16": 0.999763,
+            "top1_match_vs_bf16": false,
+            "greedy_prefix_match_tokens_vs_bf16": 0
+          },
+          "long_prefill_256": {
+            "prompt_tokens": 202,
+            "generated_ids": [
+              6699,
+              64832,
+              39997,
+              46,
+              26390,
+              51035,
+              29106,
+              46,
+              695,
+              53,
+              56250,
+              46,
+              35408,
+              59670,
+              4712,
+              19936,
+              116,
+              45,
+              39409,
+              26031,
+              20813,
+              69,
+              59670,
+              4712,
+              39079,
+              46,
+              25070,
+              28583,
+              45,
+              21265,
+              52033,
+              38501
+            ],
+            "generated_text": "The architectural trade-offs between IEEE-754 floating-point execution on GPUs, quantized SIMD execution on multi-core CPUs, and integer fixed",
+            "ttft_ms": 84.71,
+            "decode_ms": 174.52,
+            "decode_tok_per_s": 177.63,
+            "logit_cosine_vs_bf16": 0.999933,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 32
+          }
+        }
+      },
+      "int4": {
+        "tp_chips": 1,
+        "load_and_quantize_to_hbm_s": 89.488,
+        "xla_32layer_compile_s": 11.136,
+        "hbm_stats_gib": {
+          "bytes_in_use_gib": 2.7015,
+          "peak_bytes_in_use_gib": 6.0158,
+          "bytes_limit_gib": 15.748
+        },
+        "mean_decode_tok_per_s": 144.01,
+        "mean_logit_cosine_vs_bf16": 0.999382,
+        "top1_prompt_matches_vs_bf16_of_4": 4,
+        "prompts": {
+          "en_systems": {
+            "prompt_tokens": 50,
+            "generated_ids": [
+              40575,
+              60342,
+              39802,
+              46,
+              35673,
+              46587,
+              56572,
+              314,
+              41,
+              50,
+              42,
+              46543,
+              45805,
+              62035,
+              51018,
+              32232,
+              22681,
+              332,
+              38501,
+              46,
+              27030,
+              46196,
+              39802,
+              32227,
+              4600,
+              53239,
+              59933,
+              2030,
+              45,
+              51480,
+              7856,
+              31636
+            ],
+            "generated_text": "Linear recurrent state-space models maintain O(1) memory during generation because they use a fixed-size hidden state that is updated iteratively, discarding past",
+            "ttft_ms": 347.526,
+            "decode_ms": 215.507,
+            "decode_tok_per_s": 143.85,
+            "logit_cosine_vs_bf16": 0.999754,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 16
+          },
+          "ru_science": {
+            "prompt_tokens": 43,
+            "generated_ids": [
+              27852,
+              28007,
+              43217,
+              45,
+              32679,
+              2812,
+              48073,
+              2825,
+              2811,
+              61175,
+              48011,
+              42992,
+              62911,
+              61176,
+              5117,
+              42936,
+              42707,
+              5099,
+              48101,
+              42906,
+              32710,
+              32731,
+              43174,
+              27957,
+              2802,
+              47,
+              11,
+              5201,
+              5085,
+              28075,
+              57882,
+              2799
+            ],
+            "generated_text": "Конечно, вот объяснение закона сохранения энергии и пример из механики.\n### Что такое",
+            "ttft_ms": 297.329,
+            "decode_ms": 215.204,
+            "decode_tok_per_s": 144.05,
+            "logit_cosine_vs_bf16": 0.999062,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 3
+          },
+          "python_code": {
+            "prompt_tokens": 45,
+            "generated_ids": [
+              6884,
+              42114,
+              11,
+              7334,
+              45308,
+              96,
+              42233,
+              41,
+              7046,
+              45,
+              47506,
+              501,
+              28352,
+              26118,
+              45,
+              39523,
+              296,
+              283,
+              45,
+              21998,
+              41,
+              7046,
+              42,
+              280,
+              284,
+              28352,
+              36004,
+              31269,
+              3586,
+              39523,
+              59,
+              54807
+            ],
+            "generated_text": "```python\ndef binary_search(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        ",
+            "ttft_ms": 310.968,
+            "decode_ms": 215.22,
+            "decode_tok_per_s": 144.04,
+            "logit_cosine_vs_bf16": 0.999432,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 13
+          },
+          "long_prefill_256": {
+            "prompt_tokens": 202,
+            "generated_ids": [
+              6699,
+              64832,
+              39997,
+              46,
+              26390,
+              51035,
+              29106,
+              46,
+              695,
+              53,
+              56250,
+              46,
+              35408,
+              59670,
+              4712,
+              19936,
+              116,
+              45,
+              39409,
+              26031,
+              20813,
+              69,
+              59670,
+              4712,
+              39079,
+              46,
+              25070,
+              28583,
+              45,
+              21265,
+              52033,
+              38501
+            ],
+            "generated_text": "The architectural trade-offs between IEEE-754 floating-point execution on GPUs, quantized SIMD execution on multi-core CPUs, and integer fixed",
+            "ttft_ms": 110.239,
+            "decode_ms": 215.117,
+            "decode_tok_per_s": 144.11,
+            "logit_cosine_vs_bf16": 0.999282,
+            "top1_match_vs_bf16": true,
+            "greedy_prefix_match_tokens_vs_bf16": 32
+          }
+        }
+      }
+    }
+  },
+  "block2c_1chip_v5e1_approx_ffn_topk_negative_result_ablation": {
+    "bf16": {
+      "exact_dense_decode_tok_per_s": 109.42,
+      "approx_topk2048_decode_tok_per_s": 99.89,
+      "speedup_ratio_approx_over_exact": 0.913,
+      "exact_token_match_32tok": true
+    },
+    "int8": {
+      "exact_dense_decode_tok_per_s": 177.26,
+      "approx_topk2048_decode_tok_per_s": 153.89,
+      "speedup_ratio_approx_over_exact": 0.868,
+      "exact_token_match_32tok": true
+    }
+  },
+  "block2d_1chip_v5e1_iso_2b9_32layer_d64_vs_arkon_zero_d128": {
+    "rwkv7_2b9_d64_h40": {
+      "tp_chips": 1,
+      "preset": "2.9B",
+      "head_size": 64,
+      "num_heads": 40,
+      "alloc_s": 57.871,
+      "xla_compile_s": 8.185,
+      "hbm_stats_gib": {
+        "bytes_in_use_gib": 5.0921,
+        "peak_bytes_in_use_gib": 6.0158,
+        "bytes_limit_gib": 15.748
+      },
+      "short_50tok_ttft_ms": 397.687,
+      "long_208tok_ttft_ms": 115.259,
+      "decode_64tok_per_s": 126.25
+    },
+    "arkon_zero_2b9_d128_h20": {
+      "tp_chips": 1,
+      "preset": "Arkon-Zero-2.9B-D128",
+      "head_size": 128,
+      "num_heads": 20,
+      "alloc_s": 57.712,
+      "xla_compile_s": 6.687,
+      "hbm_stats_gib": {
+        "bytes_in_use_gib": 5.1096,
+        "peak_bytes_in_use_gib": 6.0158,
+        "bytes_limit_gib": 15.748
+      },
+      "short_50tok_ttft_ms": 407.407,
+      "long_208tok_ttft_ms": 114.015,
+      "decode_64tok_per_s": 123.49
+    }
+  },
+  "block3_multichip_v5e8_megatron_tp_scaling": {
+    "available_chips": 1,
+    "rwkv7_2b9_bf16_tp_scaling": [],
+    "rwkv7_7b2_bf16_8chip": null
+  },
+  "elapsed_total_sec": 708.9
+}
