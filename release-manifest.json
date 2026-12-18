@@ -123,7 +123,7 @@
       "filename": "Arkon_Paper5_Sub2GB_Streaming_Adaptation_and_ZeroRAM_Quantization_v1_0_9.pdf",
       "bytes": 713192,
       "sha256": "7cc0c83231623fec00153a84d27f963f61b4eb13a76da27c6f8bf1d7eb27ab07",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25380821",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper5_Sub2GB_Streaming_Adaptation_and_ZeroRAM_Quantization_v1_0_9.pdf"
     }
   },
@@ -232,7 +232,9 @@
     "arkon_v1_0_7_doi": "10.5281/zenodo.25363669",
     "paper_4_arkon_memory_ark_concept_doi": "10.5281/zenodo.25373010",
     "paper_4_arkon_memory_ark_preprint_doi": "10.5281/zenodo.25373011",
-    "arkon_v1_0_8_doi": "10.5281/zenodo.25372851"
+    "arkon_v1_0_8_doi": "10.5281/zenodo.25372851",
+    "paper_5_arkon_stream_quant_concept_doi": "10.5281/zenodo.25380820",
+    "paper_5_arkon_stream_quant_preprint_doi": "10.5281/zenodo.25380821"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -404,8 +406,8 @@
       "markdown": "docs/Arkon_Paper5_Sub2GB_Streaming_Adaptation_and_ZeroRAM_Quantization.md",
       "latex": "paper/arkon_paper5_sub2gb_streaming_and_zeroram_quantization.tex",
       "pdf": "paper/Arkon_Paper5_Sub2GB_Streaming_Adaptation_and_ZeroRAM_Quantization_v1_0_9.pdf",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25380820",
+      "zenodo_preprint_doi": "10.5281/zenodo.25380821",
       "consilium_audit_verdict": "9.45 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },
