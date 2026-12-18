@@ -130,7 +130,7 @@
       "filename": "Arkon_Paper6_GradientFree_Woodbury_Sockets_and_Alphabet_ROSA_v1_0_10.pdf",
       "bytes": 706984,
       "sha256": "fa3864ab9e5695148208684012964f1f907271c527b4a7893939a5cd2eac7276",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25392895",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper6_GradientFree_Woodbury_Sockets_and_Alphabet_ROSA_v1_0_10.pdf"
     }
   },
@@ -243,7 +243,9 @@
     "arkon_v1_0_8_doi": "10.5281/zenodo.25372851",
     "paper_5_arkon_stream_quant_concept_doi": "10.5281/zenodo.25380820",
     "paper_5_arkon_stream_quant_preprint_doi": "10.5281/zenodo.25380821",
-    "arkon_v1_0_9_doi": "10.5281/zenodo.25380558"
+    "arkon_v1_0_9_doi": "10.5281/zenodo.25380558",
+    "paper_6_arkon_woodbury_sockets_alphabet_concept_doi": "10.5281/zenodo.25392894",
+    "paper_6_arkon_woodbury_sockets_alphabet_preprint_doi": "10.5281/zenodo.25392895"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -458,8 +460,8 @@
       "markdown": "docs/Arkon_Paper6_GradientFree_Woodbury_Sockets_and_Alphabet_ROSA.md",
       "latex": "paper/arkon_paper6_woodbury_sockets_and_alphabet_rosa.tex",
       "pdf": "paper/Arkon_Paper6_GradientFree_Woodbury_Sockets_and_Alphabet_ROSA_v1_0_10.pdf",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25392894",
+      "zenodo_preprint_doi": "10.5281/zenodo.25392895",
       "consilium_audit_verdict": "9.90 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },
