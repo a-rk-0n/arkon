@@ -116,7 +116,7 @@
       "filename": "Arkon_Paper4_Addressable_Washable_Epistemic_Memory_v1_0_8.pdf",
       "bytes": 769054,
       "sha256": "2ce407a66bf5a0464e9d0a6ff87927ac2e913cf7517832aed1960a930fd562e1",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25373011",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper4_Addressable_Washable_Epistemic_Memory_v1_0_8.pdf"
     }
   },
@@ -221,7 +221,9 @@
     "paper_2_omri_kv_preprint_doi": "10.5281/zenodo.25321394",
     "publication_status_disclosure": "Self-deposited scientific preprints on CERN Zenodo (4-round adversarial audit by an 11-LLM Consilium; not peer-reviewed by an academic journal or conference).",
     "paper_3_arkon_tri_engine_preprint_doi": "10.5281/zenodo.25367892",
-    "arkon_v1_0_7_doi": "10.5281/zenodo.25363669"
+    "arkon_v1_0_7_doi": "10.5281/zenodo.25363669",
+    "paper_4_arkon_memory_ark_concept_doi": "10.5281/zenodo.25373010",
+    "paper_4_arkon_memory_ark_preprint_doi": "10.5281/zenodo.25373011"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -347,8 +349,8 @@
       "markdown": "docs/Arkon_Paper4_Addressable_Washable_Epistemic_Memory.md",
       "latex": "paper/arkon_paper4_addressable_washable_epistemic_memory.tex",
       "pdf": "paper/Arkon_Paper4_Addressable_Washable_Epistemic_Memory_v1_0_8.pdf",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25373010",
+      "zenodo_preprint_doi": "10.5281/zenodo.25373011",
       "consilium_audit_verdict": "9.90 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },
