@@ -801,3 +801,59 @@ __all__.extend([
     "unread_middle_light_subspace_np",
     "unread_tail_sherman_morrison_np",
 ])
+
+# --- Arkon v1.0.9: Sub-2 GiB Layer-Streaming Trainer & Zero-RAM 2-Bit Quantization Suite ---
+from .arkon_lookatmyquant_kit import (
+    ARKEMB_MAGIC,
+    StackedMoEExpertStreamer,
+    ZeroRamPositionalEmbeddingStore,
+    build_trellis_lut_2bit,
+    compute_focused_contest_token_weights,
+    decode_with_zero_draft_rosa_speculative,
+    deterministic_rht_signs,
+    integer_fwht_inplace_i64,
+    quantize_rht_trellis_2bit_with_qad_spine,
+    rosa_suffix_draft_tokens,
+    solve_worst_class_exact_byte_knapsack,
+    verify_sovereign_spine_bakein,
+)
+
+__all__.extend([
+    "ARKEMB_MAGIC",
+    "StackedMoEExpertStreamer",
+    "ZeroRamPositionalEmbeddingStore",
+    "build_trellis_lut_2bit",
+    "compute_focused_contest_token_weights",
+    "decode_with_zero_draft_rosa_speculative",
+    "deterministic_rht_signs",
+    "integer_fwht_inplace_i64",
+    "quantize_rht_trellis_2bit_with_qad_spine",
+    "rosa_suffix_draft_tokens",
+    "solve_worst_class_exact_byte_knapsack",
+    "verify_sovereign_spine_bakein",
+])
+
+try:
+    from .arkon_stream_2gb_trainer import (
+        ResidentLowRankAdapter,
+        SharedEmbHeadPingPong,
+        TwoBufferStreamingLinearStack,
+        auto_select_resident_layers,
+        chunked_cross_entropy_128,
+        evaluate_ship_gate_v2,
+        fit_nullspace_woodbury_1pass_dual,
+        max_13gram_token_overlap,
+    )
+
+    __all__.extend([
+        "ResidentLowRankAdapter",
+        "SharedEmbHeadPingPong",
+        "TwoBufferStreamingLinearStack",
+        "auto_select_resident_layers",
+        "chunked_cross_entropy_128",
+        "evaluate_ship_gate_v2",
+        "fit_nullspace_woodbury_1pass_dual",
+        "max_13gram_token_overlap",
+    ])
+except ImportError:
+    pass

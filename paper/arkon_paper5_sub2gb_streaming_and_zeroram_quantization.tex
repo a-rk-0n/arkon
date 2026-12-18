@@ -1,0 +1,97 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=18mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,hyperref}
+
+\title{\textbf{Sub-2 GiB Local Layer-Streaming Adaptation and Zero-RAM Ultra-Low-Bit Quantization for 7.2B Linear Matrix-Recurrent Models: One-Pass Null-Space Woodbury Updates, Cross-ISA Integer Hadamard Trellises, and Speculative Suffix Verification (\texttt{Arkon v1.0.9})}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661}) \\ \small Systems Preprint \#5 (\texttt{Arkon v1.0.9}) $\cdot$ \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\date{December 2026 (Self-Deposited CERN Zenodo Preprint; Not Journal/Conference Peer-Reviewed)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present and empirically verify \texttt{Arkon-Stream} and \texttt{LookAtMyQuant-Arkon} in \texttt{Arkon v1.0.9} across \texttt{Windows-ARM64}, \texttt{Linux-x86\_64}, and \texttt{Tesla T4} on real 32-layer \texttt{RWKV7-G1n-7.2B} (7,199,932,416 parameters) and \texttt{RWKV7-G1n-2.9B} (2,948,065,280 parameters; pinned clean-room report \texttt{SHA-256: 8175885e05649afe35b1fdab...}). All 5 deterministic integer \texttt{SHA-256} digests (\texttt{FWHT-64}, \texttt{FWHT-128}, 50-digit \texttt{Decimal} \texttt{Row-Trellis 2.0 bpw} LUT, \texttt{ARKEMB01 pread}, and \texttt{Q14.18} stateful \texttt{ROSA-256} speculative decoding) match bit-for-bit (\texttt{0} differing bits, \texttt{0 LSB} speculative state drift) between \texttt{Windows 11 ARM64} and \texttt{Linux x86\_64}. Under a hardware-enforced \texttt{2.00 GiB} CUDA driver cap, full-resident \texttt{FP16} \texttt{7.2B} (13.41 GiB) triggers \texttt{CUDA OOM} at layer 2/32, whereas \texttt{Arkon-Stream Arm 1} (\texttt{2} rotating layer buffers + shared \texttt{Emb/Head} ping-pong + \texttt{128}-token analytical cross-entropy capping logit VRAM at 32.00 MiB) executes all 32 layers of \texttt{RWKV7-G1n-7.2B} in \textbf{1.460 GiB} active peak VRAM with exact gradient parity verified on a 12-layer stack ($\max|\Delta\mathcal{L}| = 0.00e+00$, $\max|\Delta\nabla_{\text{LoRA}}| = 0.00e+00$). Under a \texttt{3.50 GiB} cap (\texttt{Arm 0} OOM at layer 6/32), \texttt{Arm 2} pins 2 central layers (2.802 GiB active peak) and adapts \texttt{7.2B} across $n=24$ disjoint specifications (\texttt{0} shared 13-grams) in a single forward PCIe sweep (\textbf{2.96$\times$} less PCIe than equal-pinned 3-pass; \textbf{3.15$\times$} vs.\ unpinned 3-pass), improving 24/24 (100.00\%, W [86.2, 100.0], CP [85.8, 100.0]) held-out specifications ($p=1.19e-07$) with OOD \texttt{Slice D} $\text{KL} = 0.002218$ nats. On live \texttt{RWKV7-G1n-2.9B} (\texttt{Split A $\to$ Split B}), integer \texttt{RHT + Row-Trellis 2.0 bpw + +0 B qad\_spine} lowers held-out 2-bit output MSE by \textbf{2.07$\times$}, 32-layer empirical minimax \texttt{W4/W2} scheduling lowers held-out worst-domain KL by \textbf{2.16$\times$} vs.\ First-16 (\textbf{2.96718} nats), \texttt{ARKEMB01} eliminates 640 MiB of user-space embedding RAM at \texttt{0 LSB} error, \texttt{ROSA-256} cuts structured-prompt forward calls \textbf{4.00$\times$} (vs.\ 1.000$\times$ free-prose negative control), and \texttt{Sovereign} 0.00556\% spine bake-in reaches 20/24 (83.33\%, W [64.2, 93.3], CP [62.6, 95.3]) unseen self-ID accuracy (\texttt{0} FFN/Emb \texttt{SHA-256} violations across all 97/97 tensors).
+\end{abstract}
+
+\section{Guarantee Taxonomy \& Open-Source Lineage}
+All claims are partitioned into: (I) deterministic integer/algebraic invariants from \texttt{Q14.18/ARKEMB01/FWHT} downward (\texttt{5/5} \texttt{ARM64 == x86\_64} \texttt{SHA-256} matches, \texttt{0 LSB} \texttt{Q14.18} speculative equivalence, exact \texttt{128}-token analytical cross-entropy gradient, and 2-buffer streaming gradient parity); (II) zero-leakage \texttt{Split A $\to$ Split B} empirical protocol risk estimates with exact 95\% Wilson and Clopper--Pearson intervals ($m=1$ pre-specified paired McNemar test in Node 6; $m=1$ pre-specified paired two-sided sign test across $n=24$ specifications in Block 3B); and (III) hardware CUDA driver-cap (\texttt{set\_per\_process\_memory\_fraction}) and user-space vs.\ OS VFS page-cache measurement boundaries. Layer-streaming mechanics adapt and extend \texttt{MakazhanAlpamys/Soup} (Apache-2.0); Hadamard/trellis/focused-contest primitives adapt and extend \texttt{ShinMegamiBoson/lookatmyquant} (MIT) on \texttt{BlinkDL/RWKV-LM} (Apache-2.0) checkpoints.
+
+\section{Zero-Leakage 2.0--3.0 bpw Quantization \& Zero-RAM Primitives (\texttt{RWKV7-G1n-2.9B})}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Layer (Split-A Outlier Crest) & Held-Out Arm 0 (2b RTN) & Held-Out Arm 1 (RHT+Trellis 2b) & Held-Out Arm 2 (+ \texttt{qad\_spine} +0 B) \\
+\midrule
+Layer 4 (17.74$\times$) & 3.20e-07 & 9.00e-08 (3.70$\times$) & \textbf{8.00e-08} (\textbf{4.08$\times$}) \\
+Layer 12 (34.21$\times$) & 8.75e-06 & 4.41e-06 (1.98$\times$) & \textbf{4.20e-06} (\textbf{2.08$\times$}) \\
+Layer 20 (15.19$\times$) & 9.52e-05 & 7.68e-05 (1.24$\times$) & \textbf{5.57e-05} (\textbf{1.71$\times$}) \\
+Layer 28 (19.54$\times$) & 0.007224 & 0.007228 (1.00$\times$) & \textbf{0.003478} (\textbf{2.08$\times$}) \\
+\midrule
+4-Layer Mean ($N_{\text{test}}=322$) & 0.001832 & 0.001827 (1.00$\times$) & \textbf{0.000884} (\textbf{2.07$\times$}) \\
+\bottomrule
+\end{tabular}
+\caption{Node 1 zero-leakage held-out Split-B 2.0 bpw output MSE across 4 outlier-heavy \texttt{att.output} matrices.}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lccccc}
+\toprule
+32-Layer \texttt{W4/W2} Schedule (3.00 bpw, 75.00 MiB) & \texttt{ru\_prose} & \texttt{en\_science} & \texttt{code\_py} & \texttt{math\_think} & \textbf{Worst-Domain KL} \\
+\midrule
+Blind First-16 W2 (L00..15 W2, L16..31 W4) & 6.40379 & 5.21235 & 5.74242 & 5.09608 & \textbf{6.40379} \\
+Blind Uniform Even-Odd (Even W2, Odd W4) & 6.59386 & 5.08448 & 5.82482 & 5.06140 & \textbf{6.59386} \\
+Code-Only Greedy (Split-A Python Code) & 2.93459 & 0.86503 & 0.38591 & 0.19324 & \textbf{2.93459} \\
+Prose-Only Greedy (Split-A RU Prose) & 2.96718 & 0.83203 & 0.42975 & 0.20324 & \textbf{2.96718} \\
+Arkon Worst-Class + 2-Opt Knapsack & 2.96718 & 0.83203 & 0.42975 & 0.20324 & \textbf{2.96718} \\
+\bottomrule
+\end{tabular}
+\caption{Node 2 simultaneous 32-layer held-out Split-B continuation KL (nats) on \texttt{RWKV7-G1n-2.9B}.}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{cccccc}
+\toprule
+Length $T$ & Unique Toks & SSD Read & I/O Reduction vs 640 MiB & Latency p50 / p95 & Error vs RAM \\
+\midrule
+32 & 27.9 & 278.80 KiB & 2,350.65$\times$ & 0.843 / 1.680 ms & \textbf{0 LSB} \\
+128 & 95.6 & 955.60 KiB & 685.81$\times$ & 1.350 / 3.707 ms & \textbf{0 LSB} \\
+512 & 242.8 & 2427.60 KiB & 269.96$\times$ & 4.931 / 6.843 ms & \textbf{0 LSB} \\
+2048 & 254.4 & 2544.40 KiB & 257.57$\times$ & 8.776 / 11.253 ms & \textbf{0 LSB} \\
+\bottomrule
+\end{tabular}
+\caption{Node 3 \texttt{ARKEMB01} zero-RAM positional \texttt{pread} sweep across $T \in \{32..2048\}$ ($n=25$ trials each).}
+\end{table}
+
+\noindent\textbf{Stacked MoE, Dual-Regime Speculative Verification \& Sovereign Spine:} On 16 \texttt{blocks.16.ffn} slices (\texttt{Node 4}), chunk-grouped \texttt{LRU} streaming reduces cold loads \textbf{40.25$\times$} (644 $\to$ 16) and lowers skeleton MSE \textbf{8.34$\times$}. \texttt{Zero-Draft ROSA-256} (\texttt{Node 5}, \texttt{0 B} draft model) cuts \texttt{2.9B} forward passes \textbf{4.000$\times$} (132 $\to$ 33, 128/128 (100.00\%, W [97.1, 100.0], CP [97.2, 100.0]) token parity) on structured JSON/code/SQL vs.\ 1.000$\times$ on unstructured free prose (negative control; Python state-cloning wall ratio 1.355$\times$). \texttt{Sovereign} 0.00556\% spine bake-in (\texttt{Node 6}, 163,840 params, \texttt{0} FFN/Emb \texttt{SHA-256} violations) raises unseen $n=24$ self-ID from 0/24 (0.00\%, W [0.0, 13.8], CP [0.0, 14.2]) to \textbf{20/24 (83.33\%, W [64.2, 93.3], CP [62.6, 95.3])} (exact McNemar $p=1.91e-06$, \texttt{Slice D} $\text{KL}=0.000430$ nats).
+
+\section{Hardware-Capped Sub-2.00 GiB \& 3.50 GiB Execution on Live \texttt{RWKV7-G1n-7.2B}}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Execution Arm on Real 32-Layer \texttt{RWKV7-G1n-7.2B} & Hard Cap & Peak Tensor VRAM & PCIe / Sweep & Verdict \\
+\midrule
+Arm 0: Full Resident \texttt{FP16} (13.41 GiB req.) & 2.00 GiB & $>2.00$ GiB & --- & OOM at Layer 2/32 \\
+\textbf{Arm 1: 2-Buffer Stream + Shared Emb/Head + 128-Tok CE} & \textbf{2.00 GiB} & \textbf{1.460 GiB} & 13.405 GiB & \textbf{32/32 Layers Pass} \\
+Arm 0: Full Resident \texttt{FP16} (13.41 GiB req.) & 3.50 GiB & $>3.50$ GiB & --- & OOM at Layer 6/32 \\
+\textbf{Arm 2: Auto-Resident (2 Layers) + 1-Pass Woodbury ($n=24$)} & \textbf{3.50 GiB} & \textbf{2.802 GiB} & \textbf{12.129 GiB} (3.15$\times$ less) & \textbf{24/24 Improved ($p=1.19e-07$)} \\
+\bottomrule
+\end{tabular}
+\caption{Hardware-enforced \texttt{2.00 GiB} and \texttt{3.50 GiB} CUDA driver cap verification on real 32-layer \texttt{RWKV7-G1n-7.2B} (\texttt{0} shared 13-grams; mean held-out NLL 2.9485 $\to$ \textbf{2.7754} nats; in-null-space \texttt{Slice C} $\text{KL}=0.000604$, disjoint OOD \texttt{Slice D} $\text{KL}=0.002218$ nats; \texttt{ShipGate v2} 3/3 pass).}
+\end{table}
+
+\section{Negative Results Ledger \& Total Project Cost Disclosure}
+Sixteen physical boundaries and negative results---including CUDA segment caching headroom, VFS page-cache vs.\ user-space RSS, PCIe streaming latency, free-prose \texttt{1.00$\times$} speculative negative control, Python state-cloning overhead, \texttt{FP16} GEMM-vs-GEMV rounding vs.\ \texttt{Q14.18} \texttt{0 LSB}, 1-pass readout vs.\ deep multi-pass \texttt{LoRA}, and \texttt{Slice C} vs.\ OOD \texttt{Slice D} null-space drift---are documented in full Markdown Table 6.1. Built on a budget \texttt{TCL B220G} ARM64 laptop (4 GB RAM) + free-tier Colab/Kaggle compute; total cumulative project cost from \texttt{23.11.2026} through \texttt{v1.0.9}: \textbf{\$350 total} (100\% on \texttt{AI Pro} and \texttt{AI Ultra} subscriptions, \texttt{AI Ultra} purchased \texttt{13.12.2026}; \$0 servers/hosting/ads/external funding).
+
+\end{document}

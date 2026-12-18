@@ -1,8 +1,8 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.8: Four-Tier Addressable & Reversible Memory Ark (Live WKV-7 Un-Reader, ROSA-256, Q14.18 PK-64K, Encrypted 512-Shard G\u00f6del+Phasor ARKMEM02), Subjective-Logic Epistemic Gate & Systems Paper #4",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.9: Sub-2 GiB 7.2B Layer-Streaming & 1-Pass Null-Space Woodbury Trainer (Arkon-Stream), Zero-RAM 2-Bit Integer Hadamard Trellis Quantization & ROSA-256 Speculative Suite (LookAtMyQuant-Arkon) & Systems Paper #5",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "publication_date": "2026-12-18",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized v1.0.8 release of Arkon (Ark-On / a-rk-on) uniting the v1.0.7 Tri-Engine Execution Suite (zero-float C11 Q14.18 arkond v1.0.8, Mojo 1.2 SIMT/SIMD, JAX Mosaic TPU Pallas v2.0) with: (1) Tier L0 Live WKV-7 Recurrent State Un-Reader (float64 SVD Tikhonov tail un-reading cutting 16-token poisoned continuation KL from 1.7571 to 1.3348 nats & Arm 3a/3b surgical middle-document excision on 32-layer RWKV7-G1n-2.9B); (2) Tiers L1-L3 Zero-KV Document Ark (929-pair length-preserving UTF-8 ROSA-256 SAM + domain-disjoint calibrated Q14.18 64K Product-Key ABTT router + 512-shard keyed-BLAKE2b G\u00f6del Prime & stream-encrypted 0-RAM pread ARKMEM02 cartridge with per-slot 256-bit key crypto-shredding: 100.00% exact-quote recall, 50.50% zero-ID paraphrase recall, 80.00% OOD abstention, 7/7 bit-exact Windows ARM64 == Linux x86_64 SHA-256 digests); (3) Pure-Integer Q14.18 J\u00f8sang Subjective-Logic + Conflict Mass + Decay-LLR Epistemic Gate (100.00% held-out 3-way accuracy on N=240, AURC = 0.00000); (4) Self-deposited CERN Zenodo Systems Preprint #4 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25373011) (docs/Arkon_Paper4_Addressable_Washable_Epistemic_Memory.md + PDF + LaTeX + clean-room JSON report)."
+  "description": "Synchronized v1.0.9 release of Arkon (Ark-On / a-rk-on) uniting the Tri-Engine Execution Suite (zero-float C11 Q14.18 arkond v1.0.9, Mojo 1.2 SIMT/SIMD, JAX Mosaic TPU Pallas v2.0) and Four-Tier Reversible Memory Ark (ARKMEM01/02) with: (1) Arkon-Stream (tools/arkon_stream_2gb_trainer.py, adapted & extended from MakazhanAlpamys/Soup Apache-2.0): executes all 32 layers of real RWKV7-G1n-7.2B at 1.460 GiB peak VRAM inside a hardware-enforced 2.00 GiB CUDA driver cap (2 rotating layer buffers + SharedEmbHeadPingPong + 128-token analytical CE) and adapts 7.2B across n=24 disjoint specifications inside a 3.50 GiB cap in 1 forward PCIe sweep (3.15x less PCIe traffic, 24/24 improved, ShipGate v2 verified); (2) LookAtMyQuant-Arkon (tools/arkon_lookatmyquant_kit.py, adapted & extended from ShinMegamiBoson/lookatmyquant MIT): 5/5 cross-ISA bit-exact Windows 11 ARM64 == Linux x86_64 SHA-256 digests, Split A -> Split B integer RHT + Viterbi Row-Trellis 2.0 bpw + +0 B qad_spine (2.07x lower held-out MSE), simultaneous 32-layer empirical minimax W4/W2 scheduling (2.16x lower worst-domain KL), ARKEMB01 0-RAM positional pread (0 LSB error), Stacked MoE chunk-grouped LRU streaming, Zero-Draft ROSA-256 speculative verification (4.00x structured forward-call reduction vs 1.00x free-prose negative control), and Sovereign readout spine guard; (3) Self-deposited CERN Zenodo Systems Preprint #5 (docs/Arkon_Paper5_Sub2GB_Streaming_Adaptation_and_ZeroRAM_Quantization.md + PDF + LaTeX + clean-room JSON report)."
 }

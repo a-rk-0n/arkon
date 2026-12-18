@@ -1,6 +1,6 @@
 {
   "project": "Arkon (Ark-On / a-rk-on)",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "release_date": "2026-12-18",
   "license": "Apache-2.0",
   "zenodo_doi": "10.5281/zenodo.25372851",
@@ -53,9 +53,9 @@
     },
     "arkond_linux_x86_64": {
       "filename": "arkond-linux-x86_64",
-      "bytes": 651144,
+      "bytes": 651128,
       "size_kib": 635.9,
-      "sha256": "98e3cbea0e50920ff532b99de8548e95a0958fae70f1abab01ae5177b269a681"
+      "sha256": "bf4e26be55aea5710ea3a633ac8eea1e2bfde83acfb82db15b5b67026678a1aa"
     },
     "aux_modules_tar_gz": {
       "filename": "arkon_aux_modules_v1_0_1.tar.gz",
@@ -102,7 +102,7 @@
       "filename": "arkond-linux-aarch64",
       "bytes": 594664,
       "size_kib": 580.73,
-      "sha256": "bdbdff6932e67f23fa2914fa85c7329a11a97acaa221a4a77d28fdc40721a695",
+      "sha256": "4c18259b532db2d05d00e830ed71c9e0a5e6105789dff2f9e104f870fc88815d",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/arkond-linux-aarch64"
     },
     "arkon_paper3_tri_engine_pdf": {
@@ -118,6 +118,13 @@
       "sha256": "2ce407a66bf5a0464e9d0a6ff87927ac2e913cf7517832aed1960a930fd562e1",
       "zenodo_preprint_doi": "10.5281/zenodo.25373011",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper4_Addressable_Washable_Epistemic_Memory_v1_0_8.pdf"
+    },
+    "arkon_paper5_stream_quant_pdf": {
+      "filename": "Arkon_Paper5_Sub2GB_Streaming_Adaptation_and_ZeroRAM_Quantization_v1_0_9.pdf",
+      "bytes": 713192,
+      "sha256": "7cc0c83231623fec00153a84d27f963f61b4eb13a76da27c6f8bf1d7eb27ab07",
+      "zenodo_preprint_doi": null,
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper5_Sub2GB_Streaming_Adaptation_and_ZeroRAM_Quantization_v1_0_9.pdf"
     }
   },
   "mirrors": {
@@ -193,8 +200,9 @@
       "first_message": "2026-11-23 15:39",
       "first_public_release_v1_0_0": "2026-12-15",
       "elapsed_to_v1_0_0": "22 calendar days (~528 hours)",
-      "release_v1_0_8": "2026-12-18 UTC",
-      "release_v1_0_7": "2026-12-17 UTC"
+      "release_v1_0_9": "2026-12-18 UTC",
+      "release_v1_0_7": "2026-12-17 UTC",
+      "release_v1_0_8": "2026-12-18 UTC"
     },
     "hardware_and_cloud": {
       "local_laptop": "TCL B220G (Qualcomm Snapdragon 7c, 8-core Kryo 468 ARM64 [7c series] / 4 GB RAM / 128 GB SSD)",
@@ -223,7 +231,8 @@
     "paper_3_arkon_tri_engine_preprint_doi": "10.5281/zenodo.25367892",
     "arkon_v1_0_7_doi": "10.5281/zenodo.25363669",
     "paper_4_arkon_memory_ark_concept_doi": "10.5281/zenodo.25373010",
-    "paper_4_arkon_memory_ark_preprint_doi": "10.5281/zenodo.25373011"
+    "paper_4_arkon_memory_ark_preprint_doi": "10.5281/zenodo.25373011",
+    "arkon_v1_0_8_doi": "10.5281/zenodo.25372851"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -389,5 +398,48 @@
       "aurc": 0.0
     },
     "benchmark_report": "benchmarks/results/arkon_v1_0_8_memory_ark_t4_cleanroom_report.json"
+  },
+  "sub2gb_stream_and_zeroram_quant_v1_0_9": {
+    "flagship_paper_5": {
+      "markdown": "docs/Arkon_Paper5_Sub2GB_Streaming_Adaptation_and_ZeroRAM_Quantization.md",
+      "latex": "paper/arkon_paper5_sub2gb_streaming_and_zeroram_quantization.tex",
+      "pdf": "paper/Arkon_Paper5_Sub2GB_Streaming_Adaptation_and_ZeroRAM_Quantization_v1_0_9.pdf",
+      "zenodo_concept_doi": null,
+      "zenodo_preprint_doi": null,
+      "consilium_audit_verdict": "9.45 / 10 Freeze Ready",
+      "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
+    },
+    "cross_isa_integer_determinism": {
+      "all_5_golden_digests_bit_exact_arm64_eq_x86_64": true,
+      "q18_speculative_vs_b1_max_lsb_diff": 0
+    },
+    "arkon_stream_7b2_sub2gb_and_3_5gb": {
+      "arm1_peak_vram_gib_under_2_0gib_cap": 1.46,
+      "arm1_peak_vram_reserved_gib_under_2_0gib_cap": 1.498,
+      "arm1_chunk128_logit_tile_mib": 32.0,
+      "arm2_peak_vram_gib_under_3_5gib_cap": 2.802,
+      "arm2_peak_vram_reserved_gib_under_3_5gib_cap": 3.355,
+      "arm2_resident_layers": [
+        15,
+        16
+      ],
+      "arm2_pcie_traffic_reduction_vs_equal_pinned_3pass_x": 2.96,
+      "arm2_pcie_traffic_reduction_x": 3.15,
+      "arm2_heldout_specs_improved_24_pct": 100.0,
+      "arm2_heldout_mean_nll_before_nats": 2.9485,
+      "arm2_heldout_mean_nll_after_nats": 2.77541,
+      "arm2_disjoint_ood_slice_d_kl_nats": 0.002218
+    },
+    "lookatmyquant_6_primitives_2b9": {
+      "node1_heldout_2bit_mse_reduction_arm2_vs_arm0_x": 2.071,
+      "node2_heldout_worst_kl_nats": 2.96718,
+      "node2_heldout_worst_kl_reduction_vs_first16_x": 2.158,
+      "node3_arkemb01_user_ram_mib": 0.0,
+      "node4_stacked_moe_ssd_read_reduction_x": 40.25,
+      "node5_structured_forward_call_reduction_x": 4.0,
+      "node5_free_prose_negative_control_x": 1.0,
+      "node6_sovereign_self_id_24_after_pct": 83.33
+    },
+    "benchmark_report": "benchmarks/results/arkon_v1_0_9_stream_and_quant_t4_cleanroom_report.json"
   }
 }
