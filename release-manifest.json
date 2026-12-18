@@ -3,7 +3,7 @@
   "version": "1.0.7",
   "release_date": "2026-12-18",
   "license": "Apache-2.0",
-  "zenodo_doi": "10.5281/zenodo.25320869",
+  "zenodo_doi": "10.5281/zenodo.25363669",
   "upstream_foundation": {
     "architecture": "RWKV-7 ('Goose', WKV-7 DPLR recurrence)",
     "authors": "Bo Peng (BlinkDL) & the RWKV Project",
@@ -205,7 +205,7 @@
   "zenodo_doi_registry": {
     "arkon_concept_doi": "10.5281/zenodo.25245857",
     "arkon_v1_0_5_version_doi": "10.5281/zenodo.25320869",
-    "arkon_current_version_doi": "10.5281/zenodo.25320869",
+    "arkon_current_version_doi": "10.5281/zenodo.25363669",
     "omri_concept_doi": "10.5281/zenodo.25320884",
     "omri_v1_0_5_version_doi": "10.5281/zenodo.25320885",
     "omri_current_version_doi": "10.5281/zenodo.25330409",
