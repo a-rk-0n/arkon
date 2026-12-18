@@ -1,0 +1,92 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=18mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,hyperref}
+
+\title{\textbf{Addressable, Reversible, and Epistemically Calibrated External Memory for Zero-KV Linear Matrix-Recurrent Models: Live \texttt{WKV-7} State Un-Reading, Four-Tier \texttt{Q14.18} Integer Cartridges (\texttt{ARKMEM01/02}), and Subjective-Logic Sequential Decision Gating (\texttt{Arkon v1.0.8})}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661}) \\ \small Systems Preprint \#4 (\texttt{Arkon v1.0.8}) $\cdot$ \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\date{December 2026 (Self-Deposited CERN Zenodo Preprint; Not Journal/Conference Peer-Reviewed)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present and empirically verify the four-tier addressable, reversible, and epistemically calibrated memory architecture of \texttt{Arkon v1.0.8} across \texttt{Windows-ARM64}, \texttt{Linux-x86_64}, and \texttt{Tesla T4} on 32-layer \texttt{RWKV7-G1n-2.9B} (pinned report \texttt{SHA-256: 0c7d84a1a5261d8fc38011d4...}). All 7 deterministic integer \texttt{SHA-256} digests match bit-for-bit (\texttt{0} differing bits) between \texttt{Windows 11 ARM64} and \texttt{Linux x86\_64} (\texttt{4,097}-pt \texttt{Q24} Sine LUT max error $0.9825$ LSB; \texttt{100,000}-step geodesic rollback \texttt{0} LSB; \texttt{1,025}-pt \texttt{ln\_q18} max error 1 LSB; \texttt{20/20} \texttt{washed == never\_inserted} Gödel+Phasor digest matches). On live 32-layer \texttt{RWKV7-G1n-2.9B} states, zero-snapshot \texttt{float64} SVD tail un-reading lowers 16-token poisoned continuation KL from 1.7571 to \textbf{1.3348} nats and suppresses canary probability from 0.17775 to \textbf{0.00108}, while characterizing fast-mode dissipation ($\bar{\sigma}_{\min}(\Phi) = 9.87e-04$ at $T=64$, $6.89e-04$ at $T=256$). For buried middle-document excision ($n=64$), \texttt{Arm 3a} (1325.00 KiB/doc) and \texttt{Arm 3b} exact monoid replay achieve 100.00\% and 100.00\% healthy retention with 100.00\% canary suppression. Under domain-disjoint zero-leakage retrieval (\texttt{Domains 0..9 $\to$ 10..19}), unified \texttt{L1+L2+L3} achieves 100.00\% exact-quote recall, 50.50\% zero-ID paraphrase recall, and 80.00\% OOD abstention (100.00\% \texttt{Float32==Q14.18} agreement). On $N_{\text{test}}=240$ held-out epistemic trials, the \texttt{Q14.18} Subjective-Logic + Decay-LLR gate reaches \textbf{100.00\%} 3-way accuracy (vs 18.75\% raw softmax, 68.75\% entropy, 68.75\% max-prob; AURC \textbf{0.00000}; empirical protocol estimates with exact Clopper--Pearson intervals, zero analytic Wald/martingale guarantees claimed).
+\end{abstract}
+
+\section{Guarantee Taxonomy, Symbolic Substrate Scaling \& Cross-ISA Integer Determinism}
+All claims are partitioned into: (I) deterministic integer/algebraic invariants strictly from \texttt{Q14.18/BAM16/RNS} downward (\texttt{0} differing bits across \texttt{ARM64} and \texttt{x86\_64}, $b_t+d_t+u_t\equiv 2^{18}$, \texttt{0} LSB anchor geodesic rollback, history-independent 61-bit prime Gödel divisibility, and associative right-acting \texttt{WKV-7} monoid composition); (II) empirical finite-sample protocol risk estimates with exact 95\% Clopper--Pearson intervals (no conformal, martingale, or Wald SPRT $(\alpha,\beta)$ bounds claimed under leaky $\gamma<1$); and (III) post-wash SSD/FTL physical-remanence protection under keyed \texttt{BLAKE2b-512} counter-mode stream encryption (\texttt{IND-CPA} PRF assumption, assuming no pre-wash host-RAM compromise).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{cccc}
+\toprule
+Facts $M$ ($|V|=64$) & Sharded Gödel + \texttt{Q14.18} Phasor & Single-Bundle FHRR ($D=4096$) & Single-Bundle Bipolar XOR ($16384$-bit) \\
+\midrule
+16 & 100.00\% & 100.00\% & 100.00\% \\
+64 & 100.00\% & 100.00\% & 100.00\% \\
+100 & 100.00\% & 100.00\% & 100.00\% \\
+256 & 100.00\% & 100.00\% & 100.00\% \\
+512 & 100.00\% & 93.20\% & 100.00\% \\
+1024 & 100.00\% & 68.93\% & 96.12\% \\
+\bottomrule
+\end{tabular}
+\caption{Three-way symbolic substrate recall across $M \in \{16..1024\}$ ($|V|=64$ codebook, \texttt{abstain=0.0}, 16 sequential in-place edits; cf.\ $|V|=256$ wider-codebook duel in full Markdown Table 2.3 where single-bundle FHRR drops to 51.56\% at $M=1024$).}
+\end{table}
+
+\section{Live \texttt{L0 WKV-7} Recurrent State Un-Reading on \texttt{RWKV7-G1n-2.9B}}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{ccccccc}
+\toprule
+$T_{\text{poison}}$ & $\bar{\sigma}_{\min}(\Phi)$ & $r_{\text{eff}}(10^{-3})$ & KL Poison & KL Naive & \textbf{KL SVD (0-Snap)} & Canary Poison $\to$ \textbf{SVD} \\
+\midrule
+16 & 1.41e-03 & 35.13/64 & 1.7571 & 1.4296 & \textbf{1.3348} & 0.17775 $\to$ \textbf{0.00108} \\
+64 & 9.87e-04 & 28.44/64 & 1.7552 & 1.3925 & \textbf{1.3018} & 0.12475 $\to$ \textbf{0.00104} \\
+256 & 6.89e-04 & 26.32/64 & 1.7996 & 1.3264 & \textbf{1.2460} & 0.12179 $\to$ \textbf{0.00109} \\
+\bottomrule
+\end{tabular}
+\caption{Scenario A: Live zero-snapshot tail un-reading on 32-layer \texttt{RWKV7-G1n-2.9B} (1,280 heads).}
+\end{table}
+
+\section{Zero-Leakage Domain-Disjoint \texttt{L1--L3} Retrieval \& \texttt{Q14.18} Epistemic Gate}
+\begin{table}[h]
+\centering
+\scriptsize
+\begin{tabular}{lccc}
+\toprule
+Method (Frozen Split-A Thresholds) & Exact Quote ($n=100$) & Zero-ID Paraphrase ($n=200$) & OOD Abstain ($n=100$) \\
+\midrule
+L1 ROSA-256 Byte SAM & 100/100 (100.00\%, W [96.3, 100.0], CP [96.4, 100.0]) & 0/200 (0.00\%, W [0.0, 1.9], CP [0.0, 1.8]) & 100/100 (100.00\%, W [96.3, 100.0], CP [96.4, 100.0]) \\
+Calibrated BM25 & 100/100 (100.00\%, W [96.3, 100.0], CP [96.4, 100.0]) & 16/200 (8.00\%, W [5.0, 12.6], CP [4.6, 12.7]) & 80/100 (80.00\%, W [71.1, 86.7], CP [70.8, 87.3]) \\
+Float32 Raw Cosine (No ABTT) & 96/100 (96.00\%, W [90.2, 98.4], CP [90.1, 98.9]) & 94/200 (47.00\%, W [40.2, 53.9], CP [39.9, 54.2]) & 100/100 (100.00\%, W [96.3, 100.0], CP [96.4, 100.0]) \\
+Float32 ABTT Dense kNN & 100/100 (100.00\%, W [96.3, 100.0], CP [96.4, 100.0]) & 101/200 (50.50\%, W [43.6, 57.4], CP [43.4, 57.6]) & 80/100 (80.00\%, W [71.1, 86.7], CP [70.8, 87.3]) \\
+Arkon L2+L3 Q14.18 PK-64K + pread & 100/100 (100.00\%, W [96.3, 100.0], CP [96.4, 100.0]) & 101/200 (50.50\%, W [43.6, 57.4], CP [43.4, 57.6]) & 80/100 (80.00\%, W [71.1, 86.7], CP [70.8, 87.3]) \\
+Arkon Unified L1+L2+L3 Document Ark & 100/100 (100.00\%, W [96.3, 100.0], CP [96.4, 100.0]) & 101/200 (50.50\%, W [43.6, 57.4], CP [43.4, 57.6]) & 80/100 (80.00\%, W [71.1, 86.7], CP [70.8, 87.3]) \\
+\bottomrule
+\end{tabular}
+\caption{Domain-disjoint held-out retrieval (\texttt{Domains 10..19}, \texttt{0} test leakage).}
+\end{table}
+
+\begin{table}[h]
+\centering
+\scriptsize
+\begin{tabular}{lcccc}
+\toprule
+Epistemic Arm ($N_{\text{cal}}=120 \to N_{\text{test}}=240$) & 3-Way Acc ($n=240$) & Unans.\ Halluc.\ ($n=80$) & Contra.\ Caught ($n=80$) & ECE / AURC \\
+\midrule
+Arm 0: Raw Softmax & 45/240 (18.75\%, W [14.3, 24.2], CP [14.0, 24.3]) & 80/80 (100.00\%, W [95.4, 100.0], CP [95.5, 100.0]) & 0/80 (0.00\%, W [0.0, 4.6], CP [0.0, 4.5]) & 0.4128 / 0.67356 \\
+Arm 1: Split-A Calibrated Entropy & 165/240 (68.75\%, W [62.6, 74.3], CP [62.5, 74.6]) & 14/80 (17.50\%, W [10.7, 27.3], CP [9.9, 27.6]) & 79/80 (98.75\%, W [93.2, 99.8], CP [93.2, 100.0]) & 0.1970 / 0.41951 \\
+Arm 2: Split-A Calibrated Max-Prob & 165/240 (68.75\%, W [62.6, 74.3], CP [62.5, 74.6]) & 0/80 (0.00\%, W [0.0, 4.6], CP [0.0, 4.5]) & 80/80 (100.00\%, W [95.4, 100.0], CP [95.5, 100.0]) & 0.0723 / 0.30834 \\
+Arm 3: Arkon Q14.18 Subjective-Logic + LLR & 240/240 (100.00\%, W [98.4, 100.0], CP [98.5, 100.0]) & 0/80 (0.00\%, W [0.0, 4.6], CP [0.0, 4.5]) & 80/80 (100.00\%, W [95.4, 100.0], CP [95.5, 100.0]) & 0.2086 / 0.00000 \\
+\bottomrule
+\end{tabular}
+\caption{Zero-leakage held-out 3-way epistemic evaluation on \texttt{RWKV7-G1n-2.9B}.}
+\end{table}
+
+\section{Reproducibility \& Cost Disclosure}
+Complete derivations, 16 negative results (Table 6.1), and cryptographic \texttt{SHA-256} manifests are provided in \texttt{docs/Arkon\_Paper4\_Addressable\_Washable\_Epistemic\_Memory.md} (\texttt{Apache-2.0}). Total cumulative project expenditure: \$350 (\texttt{100\%} \texttt{AI Pro} \& \texttt{AI Ultra}, \texttt{AI Ultra} purchased \texttt{13.12.2026}; \$0 servers/hosting/ads/VC).
+\end{document}

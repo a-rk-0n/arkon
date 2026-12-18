@@ -1,8 +1,8 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.7: Open-Source Tri-Engine Linear Matrix-Recurrent Execution Suite (Zero-Float C11 Q14.18 arkond, Single-Source Mojo 1.2 GPU/CPU, JAX Mosaic TPU Pallas v2.0) & Unified Systems Paper #3",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.8: Four-Tier Addressable & Reversible Memory Ark (Live WKV-7 Un-Reader, ROSA-256, Q14.18 PK-64K, Encrypted 512-Shard G\u00f6del+Phasor ARKMEM02), Subjective-Logic Epistemic Gate & Systems Paper #4",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "publication_date": "2026-12-18",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized v1.0.7 release of Arkon (Ark-On / a-rk-on): (1) Engine I \u2014 arkond v1.0.7 (Rust 1.85 + Portable ISO C11 Q14.18, 0 floating-point instructions across x86_64 & ARM64, 0 / 4,063,232 differing state bits across D in {64, 128}, persistent POSIX+Win32 worker pool, and zero-Python arkond --generate reaching 15.29 tok/s = 2.929x over v1.0.5); (2) Engine II \u2014 mojo_wkv7 v2.0.0 (Mojo 1.2.0 + MAX 26.7.0 single-source register+SRAM GPU & native CPU kernels, 1.445x faster than OpenAI Triton 3.8.0 at Arkon-Zero D=128 T=512 on Tesla T4, 2.120 ms live CUDAGraph MiSS hot-swap on 32-layer 2.9B, and 359.98 KiB zero-Python native ELF); (3) Engine III \u2014 tpu_pallas_wkv7 v2.0.0 (JAX Mosaic TPU Pallas VMEM + 128x128 systolic MXU engine across D in {64, 128}, unclamped Liquid-dt decay, Schur doubling MXU inverse, BF16/W8A16/W4A16 quantization, and sub-0.1 ms HBM PyTree hot-swap on Google Cloud TPU v5e); (4) Self-deposited CERN Zenodo Systems Preprint #3 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25367892) (docs/Arkon_Paper3_Tri_Engine_Architecture.md + PDF + LaTeX + 3 clean-room JSON benchmark reports)."
+  "description": "Synchronized v1.0.8 release of Arkon (Ark-On / a-rk-on) uniting the v1.0.7 Tri-Engine Execution Suite (zero-float C11 Q14.18 arkond v1.0.8, Mojo 1.2 SIMT/SIMD, JAX Mosaic TPU Pallas v2.0) with: (1) Tier L0 Live WKV-7 Recurrent State Un-Reader (float64 SVD Tikhonov tail un-reading cutting 16-token poisoned continuation KL from 1.7571 to 1.3348 nats & Arm 3a/3b surgical middle-document excision on 32-layer RWKV7-G1n-2.9B); (2) Tiers L1-L3 Zero-KV Document Ark (929-pair length-preserving UTF-8 ROSA-256 SAM + domain-disjoint calibrated Q14.18 64K Product-Key ABTT router + 512-shard keyed-BLAKE2b G\u00f6del Prime & stream-encrypted 0-RAM pread ARKMEM02 cartridge with per-slot 256-bit key crypto-shredding: 100.00% exact-quote recall, 50.50% zero-ID paraphrase recall, 80.00% OOD abstention, 7/7 bit-exact Windows ARM64 == Linux x86_64 SHA-256 digests); (3) Pure-Integer Q14.18 J\u00f8sang Subjective-Logic + Conflict Mass + Decay-LLR Epistemic Gate (100.00% held-out 3-way accuracy on N=240, AURC = 0.00000); (4) Self-deposited CERN Zenodo Systems Preprint #4 (docs/Arkon_Paper4_Addressable_Washable_Epistemic_Memory.md + PDF + LaTeX + clean-room JSON report)."
 }

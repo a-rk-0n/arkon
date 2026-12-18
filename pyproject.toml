@@ -4,14 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arkond"
-version = "1.0.7"
-description = "Arkon v1.0.7 — Low-RAM ARKQ1418 7.2B weight exporter, Q14.18 fixed-point HAL, ROSA-256 suffix index, dual Woodbury adapters, TPU Pallas kernels, and reproducible Arkon-Zero architecture (Python 3.10-3.12)."
+version = "1.0.8"
+description = "Arkon v1.0.8 — Low-RAM ARKQ1418 7.2B weight exporter, Q14.18 fixed-point HAL, ROSA-256 suffix index, dual Woodbury adapters, TPU Pallas kernels, and reproducible Arkon-Zero architecture (Python 3.10-3.12)."
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
 authors = [{name = "Mike Mantush"}]
 keywords = ["rwkv-7", "recurrent", "fixed-point", "q14-18", "zero-kv-cache", "woodbury"]
 dependencies = ["numpy>=1.24"]
+
+[project.scripts]
+arkon-ark = "arkon.arkon_document_ark:main"
 
 [project.urls]
 Homepage = "https://a-rk-on.github.io"

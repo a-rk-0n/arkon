@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, mojo_wkv7, tpu_pallas_wkv7, or Arkon-Zero in research or production, please cite this software and its CERN Zenodo preprints."
-title: "Arkon (Ark-On / a-rk-on): Open-Source Tri-Engine Linear Matrix-Recurrent Execution Suite (Zero-Float C11 Q14.18 arkond, Mojo 1.2 SIMT/SIMD, JAX Mosaic TPU Pallas) & Arkon-Zero"
-version: "1.0.7"
+message: "If you use Arkon, arkond, mojo_wkv7, tpu_pallas_wkv7, ARKMEM01/02, or Arkon-Zero in research or production, please cite this software and its CERN Zenodo preprints."
+title: "Arkon (Ark-On / a-rk-on): Open-Source Tri-Engine Linear Matrix-Recurrent Suite, Four-Tier Reversible Memory Ark (ARKMEM01/02 + Live WKV-7 Un-Reader), and Q14.18 Epistemic Gate"
+version: "1.0.8"
 date-released: "2026-12-18"
 doi: "10.5281/zenodo.25363669"
 license: Apache-2.0
@@ -11,7 +11,3 @@ authors:
   - family-names: "Mantush"
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
-identifiers:
-  - type: doi
-    value: "10.5281/zenodo.25367892"
-    description: "Arkon Systems Paper #3 CERN Zenodo Preprint (v1.0.7)"
