@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, ARKTPN01 Base-3 Panel GEMM, Conflict-DAG, IS
 title: "Arkon (Ark-On / a-rk-on): Open-Source Tri-Engine Linear Matrix-Recurrent Suite, Full-ELF Zero-Float arkond v1.0.12, ARKTPN01 1.60 bpw Base-3 Panel GEMM, State-Bit-Lossless Q14.18 ROSA Speculative Bursting, Barrier-Free Conflict-DAG, Certified ISRC Readout Pruning & Live HTTP ARKQL"
 version: "1.0.12"
 date-released: "2026-12-19"
-doi: "10.5281/zenodo.25401587"
+doi: "10.5281/zenodo.25407823"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
