@@ -151,7 +151,7 @@
       "filename": "Arkon_Paper9_Permuted_Kronecker_Duon_ArkSeed_and_Double_Helix_State_Repair_v1_0_13.pdf",
       "bytes": 1214026,
       "sha256": "51951ece9f03fe9fa366e8b5babb6e4bc0dfa1de35f72706082a20d1d2c17f83",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25422380",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper9_Permuted_Kronecker_Duon_ArkSeed_and_Double_Helix_State_Repair_v1_0_13.pdf"
     }
   },
@@ -278,7 +278,9 @@
     "arkon_v1_0_11_doi": "10.5281/zenodo.25401587",
     "paper_8_arkond_fullelf_zerofloat_panels_dag_concept_doi": "10.5281/zenodo.25408519",
     "paper_8_arkond_fullelf_zerofloat_panels_dag_preprint_doi": "10.5281/zenodo.25408520",
-    "arkon_v1_0_12_doi": "10.5281/zenodo.25407823"
+    "arkon_v1_0_12_doi": "10.5281/zenodo.25407823",
+    "paper_9_permuted_kronecker_duon_arkseed_double_helix_concept_doi": "10.5281/zenodo.25422379",
+    "paper_9_permuted_kronecker_duon_arkseed_double_helix_preprint_doi": "10.5281/zenodo.25422380"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -641,8 +643,8 @@
       "markdown": "docs/Arkon_Paper9_Permuted_Kronecker_Duon_ArkSeed_and_Double_Helix_State_Repair.md",
       "latex": "paper/arkon_paper9_skill_compression_and_double_helix.tex",
       "pdf": "paper/Arkon_Paper9_Permuted_Kronecker_Duon_ArkSeed_and_Double_Helix_State_Repair_v1_0_13.pdf",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25422379",
+      "zenodo_preprint_doi": "10.5281/zenodo.25422380",
       "consilium_audit_verdict": "9.52 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited across iterative source-code & manuscript rounds by an 11-model multi-vendor Consilium; not peer-reviewed by an academic journal or conference)."
     },
@@ -706,8 +708,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Systems Preprint #9 ( + Papers #3..#8)",
-        "url": "https://doi.org/10.5281/zenodo.25408520",
-        "api_verify_url": "https://zenodo.org/api/records/25408520",
+        "url": "https://doi.org/10.5281/zenodo.25422380",
+        "api_verify_url": "https://zenodo.org/api/records/25422380",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная научная публикация Статьи №9 в CERN Zenodo (PDF + LaTeX + Markdown + JSON-отчёт + логи консилиума).",
         "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #9 (PDF + LaTeX + Markdown + clean-room JSON + Consilium logs)."
