@@ -33,19 +33,38 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .arkon_alphabet_micro_wkv7 import (
-    is_valid_utf8_bytes,
-    utf8_expected_continuation_bytes,
-    utf8_tail_state,
-)
-from .arkon_alphabet_rosa import (
-    AlphabetPrefixTokenTrie,
-    AlphabetRosaQueryResult,
-    StateGuidedAlphabetROSA,
-    count_utf8_codepoints_and_nonws,
-    extract_slow_wkv_flat_np,
-)
-from .arkon_state_guided_rosa import NeuralStateSignatureProjector
+try:
+    from .arkon_alphabet_micro_wkv7 import (
+        is_valid_utf8_bytes,
+        utf8_expected_continuation_bytes,
+        utf8_tail_state,
+    )
+except ImportError:
+    from arkon_alphabet_micro_wkv7 import (  # type: ignore[no-redef]
+        is_valid_utf8_bytes,
+        utf8_expected_continuation_bytes,
+        utf8_tail_state,
+    )
+try:
+    from .arkon_alphabet_rosa import (
+        AlphabetPrefixTokenTrie,
+        AlphabetRosaQueryResult,
+        StateGuidedAlphabetROSA,
+        count_utf8_codepoints_and_nonws,
+        extract_slow_wkv_flat_np,
+    )
+except ImportError:
+    from arkon_alphabet_rosa import (  # type: ignore[no-redef]
+        AlphabetPrefixTokenTrie,
+        AlphabetRosaQueryResult,
+        StateGuidedAlphabetROSA,
+        count_utf8_codepoints_and_nonws,
+        extract_slow_wkv_flat_np,
+    )
+try:
+    from .arkon_state_guided_rosa import NeuralStateSignatureProjector
+except ImportError:
+    from arkon_state_guided_rosa import NeuralStateSignatureProjector  # type: ignore[no-redef]
 
 # ==============================================================================
 # 1. Import-Time Precomputation of Strictly Byte-Length-Preserving (`k -> k`)

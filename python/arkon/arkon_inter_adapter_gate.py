@@ -945,7 +945,7 @@ class InterAdapterPhaseGate:
 
     @classmethod
     def load_npz(cls, path: pathlib.Path | str) -> "InterAdapterPhaseGate":
-        with np.load(str(path), allow_pickle=False) as z:
+        with np.load(str(path, allow_pickle=False), allow_pickle=False) as z:
             meta = json.loads(bytes(z["__meta_json__"].tolist()).decode("utf-8"))
             n_l = int(meta["n_layer"])
             n_h = int(meta["n_head"])
@@ -1834,7 +1834,7 @@ class DeepMRIAdapterRouter:
 
     @classmethod
     def load_npz(cls, path: pathlib.Path | str) -> "DeepMRIAdapterRouter":
-        with np.load(str(path), allow_pickle=False) as z:
+        with np.load(str(path, allow_pickle=False), allow_pickle=False) as z:
             meta = json.loads(bytes(z["__meta_json__"].tolist()).decode("utf-8"))
             return cls(
                 n_taps=int(meta["n_taps"]),

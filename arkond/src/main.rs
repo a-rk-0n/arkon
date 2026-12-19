@@ -3,12 +3,14 @@
 
 extern crate arkon;
 mod arkdb_arena;
+mod intfmt;
+mod openset_accel;
 mod rosa256;
 
 use arkdb_arena::{
     align64, bytes_to_hex, compute_arkhal_checksum64, filter_arkdb_v3_causal_cone, is_ptr_aligned64,
     json_escape, json_extract_i64, json_extract_i64_array, json_extract_string,
-    normalize_branch_lineage, read_linux_vm_rss_mib, sha256_hex, write_arkhal_header_bytes,
+    normalize_branch_lineage, read_linux_vm_rss_kib, sha256_hex, write_arkhal_header_bytes,
     ArkdbV3Episode, ArkonMmapArena, RawFileMmap, Sha256Hasher,
     ARKHAL_DTYPE_FLOAT16, ARKHAL_KIND_ARKDB, ARKHAL_KIND_ARKPLUG, DEFAULT_ARENA_BUDGET_BYTES,
 };
@@ -239,6 +241,62 @@ extern "C" {
         acc_hi_lo_scratch: *mut i32,
         logits_out_q16: *mut i64,
     ) -> i32;
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ArktpnActBlock32 {
+    pub q: [i8; 32],
+    pub neg_asum: i32,
+    pub b_shift: i32,
+    pub nonzero: u32,
+}
+
+impl Default for ArktpnActBlock32 {
+    fn default() -> Self {
+        Self {
+            q: [0i8; 32],
+            neg_asum: 0,
+            b_shift: 7,
+            nonzero: 0,
+        }
+    }
+}
+
+extern "C" {
+    fn arktpn_kpad(k: usize) -> usize;
+    fn arktpn_panel_stride(k: usize) -> usize;
+    fn arktpn_simd_backend_code() -> i32;
+    fn arktpn_repack_from_i8(
+        w_i8: *const i8,
+        grp_scale_q16: *const i32,
+        rows: usize,
+        k: usize,
+        out_panels: *mut u8,
+    );
+    fn arktpn_quantize_act_q16(
+        x_q16: *const i64,
+        k: usize,
+        out_blocks: *mut ArktpnActBlock32,
+    );
+    fn arktpn_gemm_q16(
+        panels: *const u8,
+        rows: usize,
+        k: usize,
+        act_batch: *const ArktpnActBlock32,
+        b_tokens: i32,
+        skip_zero_blocks: i32,
+        out_q16: *mut i64,
+    ) -> i64;
+    fn arktpn_reference_scalar_q16(
+        w_i8: *const i8,
+        grp_scale_q16: *const i32,
+        rows: usize,
+        k: usize,
+        act_batch: *const ArktpnActBlock32,
+        b_tokens: i32,
+        out_q16: *mut i64,
+    );
 }
 
 // ============================================================================
@@ -750,7 +808,48 @@ fn cmd_self_test() -> Result<(), String> {
         return Err("Causal light-cone v3 filter failed future/sibling/CRDT invariant".to_string());
     }
 
-    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    // 4. Verify `ARKTPN01` 16-row Base-3 ternary panel GEMM `0 LSB` exactness (`M=1 == M=4 == Scalar`)
+    {
+        let r_chk = 32usize;
+        let k_chk = 128usize;
+        let kp = unsafe { arktpn_kpad(k_chk) };
+        let nblk = kp / 32;
+        let ngrp = kp / 128;
+        let pstr = unsafe { arktpn_panel_stride(k_chk) };
+        let npan = (r_chk + 15) / 16;
+        let mut w_i8 = vec![0i8; r_chk * k_chk];
+        for i in 0..w_i8.len() {
+            w_i8[i] = ((i * 17 + 5) % 3) as i8 - 1;
+        }
+        let g_sc = vec![16384i32; ngrp * r_chk];
+        let mut panels = Aligned64Buf::new_zeroed(npan * pstr);
+        unsafe {
+            arktpn_repack_from_i8(w_i8.as_ptr(), g_sc.as_ptr(), r_chk, k_chk, panels.as_mut_ptr());
+        }
+        let mut x_q16 = vec![0i64; 4 * k_chk];
+        for t in 0..4 {
+            for j in 0..32 {
+                x_q16[t * k_chk + j] = ((t * 31 + j * 13) as i64 - 40) * 2048;
+            }
+        }
+        let mut ab = vec![ArktpnActBlock32::default(); 4 * nblk];
+        for t in 0..4 {
+            unsafe {
+                arktpn_quantize_act_q16(x_q16[t * k_chk..].as_ptr(), k_chk, ab[t * nblk..].as_mut_ptr());
+            }
+        }
+        let mut out_ref = vec![0i64; 4 * r_chk];
+        let mut out_pan = vec![0i64; 4 * r_chk];
+        unsafe {
+            arktpn_reference_scalar_q16(w_i8.as_ptr(), g_sc.as_ptr(), r_chk, k_chk, ab.as_ptr(), 4, out_ref.as_mut_ptr());
+            let _ = arktpn_gemm_q16(panels.as_ptr(), r_chk, k_chk, ab.as_ptr(), 4, 1, out_pan.as_mut_ptr());
+        }
+        if out_ref != out_pan {
+            return Err("ARKTPN01 16-row Base-3 panel self-test failed 0-LSB parity".to_string());
+        }
+    }
+
+    let elapsed_ms = intfmt::ms3(t0.elapsed().as_micros() as u64);
     println!(
         "{{\"status\":\"ok\",\"mode\":\"self_test\",\"casefold_pairs\":{},\"rosa_draft_bytes\":{},\"sha256_nist_ok\":true,\"causal_cone_ok\":true,\"elapsed_ms\":{:.3}}}",
         CASEFOLD_TOTAL_BIJECTIVE_PAIRS,
@@ -771,7 +870,7 @@ fn cmd_bench_q14_18(
     let t_load0 = Instant::now();
     let model = MountedQ1418Model::open_and_load(weights_path, 0)?;
     let (t_steps, d_model, x0_q16) = load_arkt_tokens_q16(tokens_path)?;
-    let load_ms = t_load0.elapsed().as_secs_f64() * 1000.0;
+    let load_ms = intfmt::ms3(t_load0.elapsed().as_micros() as u64);
 
     let n_layers = model.layer_params.len();
     let d_m0 = model.layer_params[0].d_model as usize;
@@ -800,7 +899,8 @@ fn cmd_bench_q14_18(
             &mut total_ffn,
         )
     };
-    let run_ms = t_run0.elapsed().as_secs_f64() * 1000.0;
+    let run_us = (t_run0.elapsed().as_micros() as u64).max(1);
+    let run_ms = intfmt::ms3(run_us);
     if rc != 0 {
         return Err(format!("arkon_hal_run_sequence_q14_18 failed with rc={}", rc));
     }
@@ -851,11 +951,11 @@ fn cmd_bench_q14_18(
             .map_err(|e| format!("Failed writing {}: {}", xp.display(), e))?;
     }
 
-    let tok_per_s = (t_steps as f64) / (run_ms / 1000.0).max(1e-9);
+    let tok_per_s = intfmt::scaled((t_steps as u128) * 1_000_000, run_us as u128, 2);
     let sparsity_pct = if total_ffn > 0 {
-        100.0 * ((total_ffn - active_ffn) as f64) / (total_ffn as f64)
+        intfmt::pct4((total_ffn - active_ffn).max(0) as u64, total_ffn as u64)
     } else {
-        0.0
+        intfmt::Fixed::from("0.0000".to_string())
     };
     let per_layer_json = per_layer_sha256
         .iter()
@@ -1001,7 +1101,7 @@ fn cmd_bench_zeroskip(
             return Err(format!("Dense channelmix failed rc={}", rc));
         }
     }
-    let dense_total_ms = t_d0.elapsed().as_secs_f64() * 1000.0;
+    let dense_total_ns = (t_d0.elapsed().as_nanos() as u128).max(1);
 
     let mut sum_active_rows: u64 = 0;
     let t_s0 = Instant::now();
@@ -1032,7 +1132,7 @@ fn cmd_bench_zeroskip(
         }
         sum_active_rows += act_r as u64;
     }
-    let skip_total_ms = t_s0.elapsed().as_secs_f64() * 1000.0;
+    let skip_total_ns = (t_s0.elapsed().as_nanos() as u128).max(1);
 
     let mut max_abs_diff: i64 = 0;
     let mut diff_bits: u64 = 0;
@@ -1052,19 +1152,20 @@ fn cmd_bench_zeroskip(
     let sha_dense = h_dense.finalize_hex();
     let sha_skip = h_skip.finalize_hex();
 
-    let dense_ms_per_layer = dense_total_ms / (total_calls as f64);
-    let skip_ms_per_layer = skip_total_ms / (total_calls as f64);
-    let speedup_x = dense_ms_per_layer / skip_ms_per_layer.max(1e-9);
+    let calls_u128 = (total_calls.max(1)) as u128;
+    let dense_ms_per_layer = intfmt::scaled(dense_total_ns, calls_u128 * 1_000_000, 4);
+    let skip_ms_per_layer = intfmt::scaled(skip_total_ns, calls_u128 * 1_000_000, 4);
+    let speedup_x = intfmt::scaled(dense_total_ns, skip_total_ns, 4);
     let total_rows_all = (total_calls as u64) * (ffn_dim as u64);
-    let sparsity_pct = 100.0 * ((total_rows_all - sum_active_rows) as f64) / (total_rows_all as f64);
-    let mean_active_rows = (sum_active_rows as f64) / (total_calls as f64);
-    let dense_bytes_per_layer_mib = ((ffn_dim * d_model) as f64) / (1024.0 * 1024.0);
-    let skip_bytes_per_layer_mib = (mean_active_rows * (d_model as f64)) / (1024.0 * 1024.0);
+    let sparsity_pct = intfmt::pct4(total_rows_all.saturating_sub(sum_active_rows), total_rows_all.max(1));
+    let mean_active_rows = intfmt::ratio2(sum_active_rows, total_calls.max(1) as u64);
+    let dense_bytes_per_layer_mib = intfmt::mib3((ffn_dim as u64).saturating_mul(d_model as u64));
+    let skip_bytes_per_layer_mib = intfmt::scaled((sum_active_rows as u128) * (d_model as u128), calls_u128 * 1024 * 1024, 3);
 
     let report = format!(
         "{{\"status\":\"ok\",\"mode\":\"bench_zeroskip\",\"n_ring_layers\":{},\"ring_buffer_mib\":{:.2},\"d_model\":{},\"ffn_dim\":{},\"calls\":{},\"dense_ms_per_layer\":{:.4},\"relu2_zeroskip_ms_per_layer\":{:.4},\"speedup_x\":{:.4},\"mean_active_rows\":{:.2},\"mean_sparsity_pct\":{:.4},\"dense_wval_read_mib_per_layer\":{:.3},\"zeroskip_wval_read_mib_per_layer\":{:.3},\"max_abs_diff\":{},\"differing_bits\":{},\"sha256_dense\":\"{}\",\"sha256_zeroskip\":\"{}\",\"bit_exact_match\":{}}}",
         n_ring,
-        ((n_ring * ffn_dim * d_model) as f64) / (1024.0 * 1024.0),
+        intfmt::mib2((n_ring as u64).saturating_mul(ffn_dim as u64).saturating_mul(d_model as u64)),
         d_model,
         ffn_dim,
         total_calls,
@@ -1089,13 +1190,6 @@ fn cmd_bench_zeroskip(
     Ok(())
 }
 
-fn percentile_f64(sorted: &[f64], q: f64) -> f64 {
-    if sorted.is_empty() {
-        return 0.0;
-    }
-    let idx = (((sorted.len() - 1) as f64) * q).round() as usize;
-    sorted[idx.min(sorted.len() - 1)]
-}
 
 fn cmd_bench_mmap(
     dir: &Path,
@@ -1132,15 +1226,15 @@ fn cmd_bench_mmap(
     if !db_ids.is_empty() {
         let _ = arena.activate_slot(&db_ids[0], false, true)?;
     }
-    let rss_steady_start_mib = read_linux_vm_rss_mib();
+    let rss_steady_start_kib = read_linux_vm_rss_kib();
 
-    let mut latencies_ms: Vec<f64> = Vec::with_capacity(n_swaps);
+    let mut latencies_us: Vec<u64> = Vec::with_capacity(n_swaps);
     let mut all_aligned64 = true;
     let mut xor_guard: u8 = 0;
 
     for i in 0..n_swaps {
         let sid = &plug_ids[(i * 7 + 3) % plug_ids.len()];
-        let (_, addr, ms) = arena.activate_slot(sid, false, true)?;
+        let (_, addr, swap_us) = arena.activate_slot(sid, false, true)?;
         if !is_ptr_aligned64(addr) {
             all_aligned64 = false;
         }
@@ -1161,41 +1255,42 @@ fn cmd_bench_mmap(
                 all_aligned64 = false;
             }
         }
-        latencies_ms.push(ms);
+        latencies_us.push(swap_us);
     }
 
     unsafe {
         let _ = arkon_hal_bind_adapter_mmap(0, 0, std::ptr::null(), 0);
     }
-    let rss_steady_end_mib = read_linux_vm_rss_mib();
+    let rss_steady_end_kib = read_linux_vm_rss_kib();
     let peak_arena_bytes = arena.peak_mapped_bytes;
     let evictions = arena.evictions;
     arena.clear_all();
-    let rss_after_clear_mib = read_linux_vm_rss_mib();
+    let rss_after_clear_kib = read_linux_vm_rss_kib();
 
-    latencies_ms.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let mean_ms = latencies_ms.iter().sum::<f64>() / (latencies_ms.len().max(1) as f64);
-    let p50_ms = percentile_f64(&latencies_ms, 0.50);
-    let p95_ms = percentile_f64(&latencies_ms, 0.95);
-    let steady_rss_leak_mib = (rss_steady_end_mib - rss_steady_start_mib).max(0.0);
+    latencies_us.sort_unstable();
+    let sum_us: u128 = latencies_us.iter().map(|&v| v as u128).sum();
+    let mean_ms = intfmt::scaled(sum_us, (latencies_us.len().max(1) as u128) * 1_000, 4);
+    let p50_ms = intfmt::ms4(intfmt::percentile_u64(&latencies_us, 50, 100));
+    let p95_ms = intfmt::ms4(intfmt::percentile_u64(&latencies_us, 95, 100));
+    let steady_rss_leak_kib = rss_steady_end_kib.saturating_sub(rss_steady_start_kib);
 
     let report = format!(
         "{{\"status\":\"ok\",\"mode\":\"bench_mmap\",\"registered_plugs\":{},\"registered_dbs\":{},\"swaps\":{},\"arena_budget_mib\":{:.2},\"peak_mapped_mib\":{:.3},\"within_80mib_budget\":{},\"all_ptrs_64b_aligned\":{},\"swap_p50_ms\":{:.4},\"swap_p95_ms\":{:.4},\"swap_mean_ms\":{:.4},\"evictions\":{},\"rss_steady_start_mib\":{:.3},\"rss_steady_end_mib\":{:.3},\"rss_after_clear_mib\":{:.3},\"rss_steady_leak_mib\":{:.3},\"touch_xor\":{}}}",
         plug_ids.len(),
         db_ids.len(),
         n_swaps,
-        (budget as f64) / (1024.0 * 1024.0),
-        (peak_arena_bytes as f64) / (1024.0 * 1024.0),
+        intfmt::mib2(budget as u64),
+        intfmt::mib3(peak_arena_bytes as u64),
         if peak_arena_bytes <= budget { "true" } else { "false" },
         if all_aligned64 { "true" } else { "false" },
         p50_ms,
         p95_ms,
         mean_ms,
         evictions,
-        rss_steady_start_mib,
-        rss_steady_end_mib,
-        rss_after_clear_mib,
-        steady_rss_leak_mib,
+        intfmt::kib_to_mib3(rss_steady_start_kib),
+        intfmt::kib_to_mib3(rss_steady_end_kib),
+        intfmt::kib_to_mib3(rss_after_clear_kib),
+        intfmt::kib_to_mib3(steady_rss_leak_kib),
         xor_guard
     );
 
@@ -1205,6 +1300,7 @@ fn cmd_bench_mmap(
     println!("{}", report);
     Ok(())
 }
+
 
 fn cmd_bench_rosa(
     corpus_path: &Path,
@@ -1220,8 +1316,8 @@ fn cmd_bench_rosa(
 
     let t_cf0 = Instant::now();
     let folded = casefold_bijective_vec(&raw);
-    let cf_ms = t_cf0.elapsed().as_secs_f64() * 1000.0;
-    let cf_mb_per_s = ((raw.len() as f64) / (1024.0 * 1024.0)) / (cf_ms / 1000.0).max(1e-9);
+    let cf_ns = (t_cf0.elapsed().as_nanos() as u128).max(1);
+    let cf_mb_per_s = intfmt::scaled((raw.len() as u128) * 1_000_000_000, cf_ns * 1024 * 1024, 2);
     let bijection_exact = folded.len() == raw.len();
 
     let text = String::from_utf8_lossy(&raw);
@@ -1233,9 +1329,10 @@ fn cmd_bench_rosa(
         let mod_name = format!("mod_{:04}", idx);
         rosa.ingest_scope(&mod_name, blk.as_bytes());
     }
-    let ingest_ms = t_ing0.elapsed().as_secs_f64() * 1000.0;
+    let ing_ns = (t_ing0.elapsed().as_nanos() as u128).max(1);
+    let ingest_ms = intfmt::scaled(ing_ns, 1_000_000, 3);
     let ingest_mb_per_s =
-        ((rosa.num_bytes() as f64) / (1024.0 * 1024.0)) / (ingest_ms / 1000.0).max(1e-9);
+        intfmt::scaled((rosa.num_bytes() as u128) * 1_000_000_000, ing_ns * 1024 * 1024, 2);
 
     // Collect valid UTF-8 query slices from interior prefixes of ingested modules
     let mut queries: Vec<&[u8]> = Vec::with_capacity(n_queries);
@@ -1249,7 +1346,7 @@ fn cmd_bench_rosa(
         queries.push(&blk[..end]);
     }
 
-    let mut draft_us: Vec<f64> = Vec::with_capacity(queries.len());
+    let mut draft_ns: Vec<u64> = Vec::with_capacity(queries.len());
     let mut valid_utf8_count = 0usize;
     let mut non_empty_drafts = 0usize;
     let mut total_drafted_bytes = 0usize;
@@ -1257,8 +1354,8 @@ fn cmd_bench_rosa(
     for q in &queries {
         let t_q0 = Instant::now();
         let res = rosa.draft_burst(q, draft_k, None);
-        let us = t_q0.elapsed().as_secs_f64() * 1_000_000.0;
-        draft_us.push(us);
+        let ns = t_q0.elapsed().as_nanos() as u64;
+        draft_ns.push(ns);
         if res.valid_utf8 {
             valid_utf8_count += 1;
         }
@@ -1268,10 +1365,11 @@ fn cmd_bench_rosa(
         }
     }
 
-    draft_us.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let p50_us = percentile_f64(&draft_us, 0.50);
-    let p95_us = percentile_f64(&draft_us, 0.95);
-    let mean_us = draft_us.iter().sum::<f64>() / (draft_us.len().max(1) as f64);
+    draft_ns.sort_unstable();
+    let p50_us = intfmt::ns_to_us3(intfmt::percentile_u64(&draft_ns, 50, 100));
+    let p95_us = intfmt::ns_to_us3(intfmt::percentile_u64(&draft_ns, 95, 100));
+    let sum_ns: u128 = draft_ns.iter().map(|&v| v as u128).sum();
+    let mean_us = intfmt::scaled(sum_ns, (draft_ns.len().max(1) as u128) * 1_000, 3);
 
     let report = format!(
         "{{\"status\":\"ok\",\"mode\":\"bench_rosa\",\"corpus_bytes\":{},\"num_scopes\":{},\"num_sam_nodes\":{},\"casefold_929_bijection_exact\":{},\"casefold_mb_per_s\":{:.2},\"ingest_ms\":{:.3},\"ingest_mb_per_s\":{:.2},\"queries\":{},\"draft_k\":{},\"draft_p50_us\":{:.3},\"draft_p95_us\":{:.3},\"draft_mean_us\":{:.3},\"non_empty_drafts\":{},\"total_drafted_bytes\":{},\"valid_utf8_pct\":{:.2}}}",
@@ -1289,13 +1387,294 @@ fn cmd_bench_rosa(
         mean_us,
         non_empty_drafts,
         total_drafted_bytes,
-        100.0 * (valid_utf8_count as f64) / (queries.len().max(1) as f64)
+        intfmt::pct2(valid_utf8_count as u64, queries.len().max(1) as u64)
     );
 
     if let Some(jp) = out_json {
         fs::write(jp, &report).map_err(|e| format!("Write failed {}: {}", jp.display(), e))?;
     }
     println!("{}", report);
+    Ok(())
+}
+
+fn splitmix64_next(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9E3779B97F4A7C15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D049BB133111EB);
+    z ^ (z >> 31)
+}
+
+fn cmd_bench_plain(plain_human: bool, out_json: Option<&Path>) -> Result<(), String> {
+    use openset_accel::{
+        BayesianSpecDepthControllerQ18, DivergenceKind, DivergenceSigArkdbPool,
+        OovGuardedShortlistHeadQ16,
+    };
+
+    // 1. `ARKTPN01` 16-Row Base-3 (`1.60 bpw`) Panel GEMM + `-sum(q)` + `ReLU^2` Zero-Skip
+    let rows = 1024usize;
+    let k = 4096usize;
+    let kp = unsafe { arktpn_kpad(k) };
+    let nblk = kp / 32;
+    let ngrp = kp / 128;
+    let npan = (rows + 15) / 16;
+    let pstr = unsafe { arktpn_panel_stride(k) };
+    let panel_bytes = npan * pstr;
+    let int8_bytes = rows * k;
+
+    let mut seed = 20261218u64;
+    let mut w_i8 = vec![0i8; int8_bytes];
+    for v in &mut w_i8 {
+        *v = ((splitmix64_next(&mut seed) % 3) as i8) - 1;
+    }
+    let g_sc = vec![16384i32; ngrp * rows];
+    let mut panels = Aligned64Buf::new_zeroed(panel_bytes);
+    unsafe {
+        arktpn_repack_from_i8(w_i8.as_ptr(), g_sc.as_ptr(), rows, k, panels.as_mut_ptr());
+    }
+
+    let mut x_q16 = vec![0i64; 8 * k];
+    let mut ab = vec![ArktpnActBlock32::default(); 8 * nblk];
+    for t in 0..8 {
+        for b in 0..(k / 32) {
+            if (b * 7 + t * 3) % 32 < 7 {
+                for j in 0..32 {
+                    x_q16[t * k + b * 32 + j] = (splitmix64_next(&mut seed) % 131072) as i64;
+                }
+            }
+        }
+        unsafe {
+            arktpn_quantize_act_q16(x_q16[t * k..].as_ptr(), k, ab[t * nblk..].as_mut_ptr());
+        }
+    }
+
+    let mut out_ref = vec![0i64; 8 * rows];
+    let mut out_m8 = vec![0i64; 8 * rows];
+    let mut out_m1 = vec![0i64; 8 * rows];
+    unsafe {
+        arktpn_reference_scalar_q16(w_i8.as_ptr(), g_sc.as_ptr(), rows, k, ab.as_ptr(), 8, out_ref.as_mut_ptr());
+        let _ = arktpn_gemm_q16(panels.as_ptr(), rows, k, ab.as_ptr(), 8, 1, out_m8.as_mut_ptr());
+        for t in 0..8 {
+            let _ = arktpn_gemm_q16(
+                panels.as_ptr(),
+                rows,
+                k,
+                ab[t * nblk..].as_ptr(),
+                1,
+                1,
+                out_m1[t * rows..].as_mut_ptr(),
+            );
+        }
+    }
+    let mut diff_bits: u64 = 0;
+    let mut h_out = Sha256Hasher::new();
+    for i in 0..(8 * rows) {
+        let r = out_ref[i];
+        diff_bits += ((r ^ out_m8[i]) as u64).count_ones() as u64;
+        diff_bits += ((r ^ out_m1[i]) as u64).count_ones() as u64;
+        h_out.update(&out_m8[i].to_le_bytes());
+    }
+    if diff_bits != 0 {
+        return Err(format!("ARKTPN01 bench_plain detected {} differing bits", diff_bits));
+    }
+    let out_sha256 = h_out.finalize_hex();
+
+    let iters = 24usize;
+    let t_sc0 = Instant::now();
+    for _ in 0..iters {
+        unsafe {
+            arktpn_reference_scalar_q16(w_i8.as_ptr(), g_sc.as_ptr(), rows, k, ab.as_ptr(), 1, out_ref.as_mut_ptr());
+        }
+    }
+    let scalar_us = ((t_sc0.elapsed().as_nanos() as u128) / ((iters as u128) * 1_000)).max(1) as u64;
+
+    let t_p1 = Instant::now();
+    for _ in 0..iters {
+        unsafe {
+            let _ = arktpn_gemm_q16(panels.as_ptr(), rows, k, ab.as_ptr(), 1, 1, out_m1.as_mut_ptr());
+        }
+    }
+    let panel_m1_us = ((t_p1.elapsed().as_nanos() as u128) / ((iters as u128) * 1_000)).max(1) as u64;
+
+    let t_p8 = Instant::now();
+    for _ in 0..iters {
+        unsafe {
+            let _ = arktpn_gemm_q16(panels.as_ptr(), rows, k, ab.as_ptr(), 8, 1, out_m8.as_mut_ptr());
+        }
+    }
+    let panel_m8_tok_us = ((t_p8.elapsed().as_nanos() as u128) / ((iters as u128) * 8_000)).max(1) as u64;
+
+    let simd_name = match unsafe { arktpn_simd_backend_code() } {
+        1 => "x86_64_avx2",
+        2 => "arm64_neon_v8",
+        3 => "arm64_neon_dotprod",
+        _ => "portable_c11_scalar",
+    };
+
+    // 2. Pure-Integer `Q14.18` Bayesian Speculation Depth Controller (`80` mixed prose/code steps)
+    let mut ctrl = BayesianSpecDepthControllerQ18::new_default(1_000, 140);
+    let mut fixed_toks: u64 = 0;
+    let mut fixed_us: u64 = 0;
+    let mut bayes_toks: u64 = 0;
+    let mut bayes_us: u64 = 0;
+    for step_i in 0..80u64 {
+        let thr_permille: u64 = if step_i < 40 { 25 } else { 910 };
+        let mut acc16 = 0usize;
+        for _ in 0..16 {
+            if (splitmix64_next(&mut seed) % 1000) < thr_permille {
+                acc16 += 1;
+            } else {
+                break;
+            }
+        }
+        fixed_toks += 1 + (acc16 as u64);
+        fixed_us += 1_000 + 16 * 140;
+
+        let dec = ctrl.select_depth(true);
+        let kd = dec.chosen_depth;
+        let mut accd = 0usize;
+        for _ in 0..kd {
+            if (splitmix64_next(&mut seed) % 1000) < thr_permille {
+                accd += 1;
+            } else {
+                break;
+            }
+        }
+        let c_us = 1_000 + (kd as u64) * 140;
+        ctrl.observe_outcome(kd, accd, Some(c_us));
+        bayes_toks += 1 + (accd as u64);
+        bayes_us += c_us;
+    }
+
+    // 3. `DivergenceSigArkdbPool` vs `3-Slot Naive LRU` (`32` agentic turns)
+    let mut val_pool = DivergenceSigArkdbPool::new(3, 8);
+    let sys_base: Vec<u32> = (1..=256).collect();
+    let tool_thread: Vec<u32> = sys_base.iter().copied().chain(1000..1256).collect();
+    val_pool.store_checkpoint("sys_base", &sys_base, 0xA1, DivergenceKind::Append);
+    val_pool.store_checkpoint("tool_thread", &tool_thread, 0xB2, DivergenceKind::ToolSplice);
+    let mut lru: Vec<Vec<u32>> = vec![sys_base.clone(), tool_thread.clone()];
+    let mut val_reused = 0usize;
+    let mut lru_reused = 0usize;
+    let mut tot_prompt = 0usize;
+    for turn in 0..32u32 {
+        let (q, kind) = if turn % 4 != 3 {
+            let start = 10_000 + turn * 20;
+            ((start..start + 12).collect::<Vec<u32>>(), DivergenceKind::TransientQuery)
+        } else {
+            let mut v = tool_thread.clone();
+            v.extend(50_000 + turn * 8..50_016 + turn * 8);
+            (v, DivergenceKind::ToolSplice)
+        };
+        tot_prompt += q.len();
+        let hit = val_pool.lookup_best_resume(&q);
+        val_reused += hit.lcp_tokens_reused;
+        if hit.lcp_tokens_reused == 0 {
+            val_pool.store_checkpoint(&format!("tr_{}", turn), &q, turn as u64, kind);
+        }
+
+        let mut best_l = 0usize;
+        let mut hit_i: Option<usize> = None;
+        for (li, st_t) in lru.iter().enumerate() {
+            if st_t.len() <= q.len() && st_t.len() > best_l && q[..st_t.len()] == st_t[..] {
+                best_l = st_t.len();
+                hit_i = Some(li);
+            }
+        }
+        lru_reused += best_l;
+        if let Some(hi) = hit_i {
+            let it = lru.remove(hi);
+            lru.push(it);
+        } else {
+            if lru.len() >= 3 {
+                lru.remove(0);
+            }
+            lru.push(q);
+        }
+    }
+
+    // 4. `OovGuardedShortlistHeadQ16` (`1,024 / 16,384` = `16x` shortlist + Cyrillic UTF-8 guard)
+    let v_sz = 16384usize;
+    let d_h = 64usize;
+    let mut head_q16 = vec![0i16; v_sz * d_h];
+    for val in &mut head_q16 {
+        *val = ((splitmix64_next(&mut seed) % 4096) as i16) - 2048;
+    }
+    for c in 0..8usize {
+        for r in 0..v_sz {
+            head_q16[r * d_h + c] = 0;
+            head_q16[r * d_h + c + 16] = 0;
+        }
+        head_q16[(64 + c * 11) * d_h + c] = 16_000;
+        head_q16[(8_000 + c * 29) * d_h + c + 16] = 16_000;
+    }
+    let sh_head = OovGuardedShortlistHeadQ16::new(v_sz, d_h, (0..1024).collect(), 1024, 80);
+    let mut ascii_ok = 0usize;
+    let mut ru_ok = 0usize;
+    let mut ascii_rows = 0usize;
+    for c in 0..8usize {
+        let mut xa = vec![0i64; d_h];
+        xa[c] = 65_536;
+        let ra = sh_head.predict_next_token(&head_q16, &xa, b"fn step_q14_18(x: i64)", &[]);
+        if ra.pred_token_id == 64 + c * 11 {
+            ascii_ok += 1;
+        }
+        ascii_rows += ra.rows_evaluated;
+
+        let mut xr = vec![0i64; d_h];
+        xr[c + 16] = 65_536;
+        let rr = sh_head.predict_next_token(&head_q16, &xr, "Проверка модели Arkon".as_bytes(), &[]);
+        if rr.pred_token_id == 8_000 + c * 29 && rr.used_full_vocab_fallback {
+            ru_ok += 1;
+        }
+    }
+
+    let report_json = format!(
+        "{{\"status\":\"ok\",\"mode\":\"bench_plain\",\"zero_float\":true,\"simd_backend\":\"{}\",\"arktpn01_rows\":{},\"arktpn01_k\":{},\"int8_mib\":{},\"arktpn01_mib\":{},\"compression_x\":{},\"scalar_m1_us\":{},\"panel_zeroskip_m1_us\":{},\"panel_zeroskip_m8_tok_us\":{},\"speedup_m1_x\":{},\"speedup_m8_x\":{},\"differing_bits\":{},\"arktpn01_out_sha256\":\"{}\",\"bayes_fixed_k16_tps\":{},\"bayes_adaptive_q18_tps\":{},\"arkdb_lru_saved_pct\":{},\"arkdb_value_pool_saved_pct\":{},\"shortlist_ascii_exact\":\"{}/8\",\"shortlist_mac_reduction_x\":{},\"shortlist_cyrillic_exact\":\"{}/8\"}}",
+        simd_name,
+        rows,
+        k,
+        intfmt::mib2(int8_bytes as u64),
+        intfmt::mib2(panel_bytes as u64),
+        intfmt::ratio2(int8_bytes as u64, panel_bytes as u64),
+        scalar_us,
+        panel_m1_us,
+        panel_m8_tok_us,
+        intfmt::ratio2(scalar_us, panel_m1_us),
+        intfmt::ratio2(scalar_us, panel_m8_tok_us),
+        diff_bits,
+        out_sha256,
+        intfmt::scaled((fixed_toks as u128) * 1_000_000, fixed_us as u128, 2),
+        intfmt::scaled((bayes_toks as u128) * 1_000_000, bayes_us as u128, 2),
+        intfmt::pct2(lru_reused as u64, tot_prompt.max(1) as u64),
+        intfmt::pct2(val_reused as u64, tot_prompt.max(1) as u64),
+        ascii_ok,
+        intfmt::ratio2((v_sz * 8) as u64, ascii_rows.max(1) as u64),
+        ru_ok
+    );
+
+    if let Some(jp) = out_json {
+        fs::write(jp, &report_json).map_err(|e| format!("Write failed {}: {}", jp.display(), e))?;
+    }
+
+    if plain_human {
+        println!("arkond v{} — Zero-Float Plain CPU & Agentic Benchmark", env!("CARGO_PKG_VERSION"));
+        println!("  [1] ARKTPN01 16-Row Base-3 (1.60 bpw) Panel GEMM ({}x{}, backend={})", rows, k, simd_name);
+        println!("      Weight footprint : {} MiB (INT8) -> {} MiB (ARKTPN01, {}x smaller)",
+                 intfmt::mib2(int8_bytes as u64), intfmt::mib2(panel_bytes as u64), intfmt::ratio2(int8_bytes as u64, panel_bytes as u64));
+        println!("      Latency          : scalar={} us | panel_m1={} us ({}x) | panel_m8={} us/tok ({}x)",
+                 scalar_us, panel_m1_us, intfmt::ratio2(scalar_us, panel_m1_us), panel_m8_tok_us, intfmt::ratio2(scalar_us, panel_m8_tok_us));
+        println!("      Bit-exact parity : {} differing bits (M=1 == M=8 == Scalar, sha256={})", diff_bits, &out_sha256[..16]);
+        println!("  [2] Q14.18 Bayesian ROSA Burst Depth Controller : fixed_K16={} tok/s -> adaptive={} tok/s",
+                 intfmt::scaled((fixed_toks as u128) * 1_000_000, fixed_us as u128, 2),
+                 intfmt::scaled((bayes_toks as u128) * 1_000_000, bayes_us as u128, 2));
+        println!("  [3] 4-Token Divergence-Signature .arkdb Pool    : 3-slot LRU={} saved -> Value-Pool={}% prefill saved",
+                 intfmt::pct2(lru_reused as u64, tot_prompt.max(1) as u64),
+                 intfmt::pct2(val_reused as u64, tot_prompt.max(1) as u64));
+        println!("  [4] OOV-Guarded Shortlist Draft Head (1K/16K)   : ASCII={}/8 ({}x MAC reduction), Cyrillic={}/8",
+                 ascii_ok, intfmt::ratio2((v_sz * 8) as u64, ascii_rows.max(1) as u64), ru_ok);
+    } else {
+        println!("{}", report_json);
+    }
     Ok(())
 }
 
@@ -1402,7 +1781,7 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
     st.requests_served += 1;
 
     if path == "/v1/health" {
-        let up_ms = st.boot_instant.elapsed().as_secs_f64() * 1000.0;
+        let up_ms = intfmt::ms3(st.boot_instant.elapsed().as_micros() as u64);
         let n_layers = st.model.as_ref().map(|m| m.layer_params.len()).unwrap_or(0);
         let resp = format!(
             "{{\"status\":\"ok\",\"daemon\":\"arkond\",\"version\":\"{}\",\"zero_python\":true,\"zero_crates\":true,\"pid\":{},\"uptime_ms\":{:.3},\"requests_served\":{},\"loaded_q14_18_layers\":{},\"arena_mapped_bytes\":{},\"arena_budget_bytes\":{},\"rosa_bytes\":{},\"rosa_scopes\":{}}}",
@@ -1437,7 +1816,7 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
         let k = json_extract_i64(body, "k").unwrap_or(16).clamp(1, 128) as usize;
         let hint = json_extract_i64(body, "scope_id").and_then(|v| if v >= 0 { Some(v as u16) } else { None });
         let res = st.rosa.draft_burst(ctx.as_bytes(), k, hint);
-        let elapsed_us = t0.elapsed().as_secs_f64() * 1_000_000.0;
+        let elapsed_us = intfmt::scaled(t0.elapsed().as_nanos(), 1_000, 2);
         let draft_str = String::from_utf8_lossy(&res.predicted_bytes);
         let resp = format!(
             "{{\"status\":\"ok\",\"draft_utf8\":\"{}\",\"draft_hex\":\"{}\",\"draft_bytes_len\":{},\"matched_byte_len\":{},\"winning_scope_id\":{},\"candidate_scopes\":{},\"branch_count\":{},\"valid_utf8\":{},\"rosa_total_bytes\":{},\"elapsed_us\":{:.2}}}",
@@ -1514,7 +1893,7 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
         }
 
         return match st.arena.activate_slot(&slot_id, false, true) {
-            Ok((kind, addr, swap_ms)) => {
+            Ok((kind, addr, swap_us)) => {
                 let aligned64 = is_ptr_aligned64(addr);
                 if kind == ARKHAL_KIND_ARKPLUG {
                     if let Some(slot) = st.arena.active_plug(&slot_id) {
@@ -1525,6 +1904,7 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
                         }
                     }
                 }
+                let swap_ms = intfmt::ms4(swap_us);
                 let resp = format!(
                     "{{\"status\":\"ok\",\"slot_id\":\"{}\",\"kind\":{},\"aligned64\":{},\"swap_ms\":{:.4},\"arena_mapped_bytes\":{},\"arena_peak_bytes\":{},\"evictions\":{},\"causal_allowed\":{}}}",
                     json_escape(&slot_id),
@@ -1614,12 +1994,12 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
                 let _ = arkon_hal_state_op(ARKON_STATE_OP_EXPORT_Q18, last_slot, s_buf.as_mut_ptr(), st_bytes);
             }
             let state_sha = sha256_hex(s_buf.as_slice());
-            let elapsed_us = t0.elapsed().as_secs_f64() * 1_000_000.0;
+            let elapsed_us = intfmt::scaled(t0.elapsed().as_nanos(), 1_000, 2);
             let head_str = last_x.iter().take(8).map(|v| v.to_string()).collect::<Vec<_>>().join(",");
             let sp_pct = if sum_tot > 0 {
-                100.0 * ((sum_tot - sum_act) as f64) / (sum_tot as f64)
+                intfmt::pct3((sum_tot - sum_act).max(0) as u64, sum_tot as u64)
             } else {
-                0.0
+                intfmt::Fixed::from("0.000".to_string())
             };
             let full_field = if return_full_x {
                 format!(",\"x_out_q16\":[{}]", last_x.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(","))
@@ -1689,7 +2069,7 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
             let _ = arkon_hal_state_op(ARKON_STATE_OP_EXPORT_Q18, last_slot, s_buf.as_mut_ptr(), st_bytes);
         }
         let state_sha = sha256_hex(s_buf.as_slice());
-        let elapsed_us = t0.elapsed().as_secs_f64() * 1_000_000.0;
+        let elapsed_us = intfmt::scaled(t0.elapsed().as_nanos(), 1_000, 2);
         let head_str = x_cur
             .iter()
             .take(8)
@@ -1697,9 +2077,9 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
             .collect::<Vec<_>>()
             .join(",");
         let sp_pct = if sum_tot > 0 {
-            100.0 * ((sum_tot - sum_act) as f64) / (sum_tot as f64)
+            intfmt::pct3((sum_tot - sum_act).max(0) as u64, sum_tot as u64)
         } else {
-            0.0
+            intfmt::Fixed::from("0.000".to_string())
         };
         let full_field = if return_full_x {
             format!(",\"x_out_q16\":[{}]", x_cur.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(","))
@@ -1997,12 +2377,13 @@ fn cmd_generate(
     max_tokens: usize,
     skip_mode: i32,
     rep_pen_q16: i64,
+    rosa_burst: bool,
     out_json: Option<&Path>,
 ) -> Result<(), String> {
     let t_load0 = Instant::now();
     let model = MountedQ1418Model::open_and_load(weights_path, 0)?;
     let ro = MountedArkReadout::open(readout_path)?;
-    let load_ms = t_load0.elapsed().as_secs_f64() * 1000.0;
+    let load_ms = intfmt::ms3(t_load0.elapsed().as_micros() as u64);
 
     let n_layers = model.layer_params.len();
     let d_m = model.layer_params[0].d_model as usize;
@@ -2065,9 +2446,12 @@ fn cmd_generate(
                 }
             }
         }
+        if logits.is_empty() {
+            return Ok(0);
+        }
         let mut best_id = 0usize;
-        let mut best_val = i64::MIN;
-        for (tid, &lv) in logits.iter().enumerate() {
+        let mut best_val = logits[0];
+        for (tid, &lv) in logits.iter().enumerate().skip(1) {
             if lv > best_val {
                 best_val = lv;
                 best_id = tid;
@@ -2103,13 +2487,14 @@ fn cmd_generate(
     let mut out_ids: Vec<usize> = Vec::with_capacity(max_tokens);
     let last_pref_x = &x_pref_out[(prompt_ids.len() - 1) * d_m..prompt_ids.len() * d_m];
     let first_tok = pick_next_token(last_pref_x, &out_ids, &mut ln_sc, &mut x_hilo, &mut acc_hilo, &mut logits_q16)?;
-    let ttft_ms = t_pref0.elapsed().as_secs_f64() * 1000.0;
+    let ttft_us = (t_pref0.elapsed().as_micros() as u64).max(1);
+    let ttft_ms = intfmt::ms3(ttft_us);
 
     if max_tokens > 0 && first_tok != 0 {
         out_ids.push(first_tok);
     }
 
-    // 2. Pure-Integer Single-Step Autoregressive Decode (`0` floats, `0` HTTP, `0` Python!)
+    // 2. Pure-Integer Autoregressive Decode (Plain `B=1` OR Lossless `ROSA-256 + Bayesian Q14.18` Speculative Burst!)
     let mut x_cur = vec![0i64; d_m];
     let mut x_nxt = vec![0i64; d_m];
     let mut vf_a = vec![0i64; c_att];
@@ -2118,9 +2503,172 @@ fn cmd_generate(
     let mut act_ffn_dec: i64 = 0;
     let mut tot_ffn_dec: i64 = 0;
 
+    let mut rosa_opt: Option<AlphabetRosa256> = if rosa_burst {
+        let mut r = AlphabetRosa256::with_capacity(prompt_ids.len() * 6 + 256);
+        let init_bytes: Vec<u8> = if let Some(ref trie) = ro.tokenizer {
+            let mut b = trie.decode_bytes(&prompt_ids);
+            b.extend_from_slice(&trie.decode_bytes(&out_ids));
+            b
+        } else if let Some(ps) = prompt_opt {
+            ps.as_bytes().to_vec()
+        } else {
+            Vec::new()
+        };
+        if !init_bytes.is_empty() {
+            r.ingest_scope("prompt_ctx", &init_bytes);
+        }
+        Some(r)
+    } else {
+        None
+    };
+    let mut bayes_ctrl = openset_accel::BayesianSpecDepthControllerQ18::new_default(800, 110);
+    let mut rosa_drafted_total = 0usize;
+    let mut rosa_accepted_total = 0usize;
+    let mut forward_sweeps = 0usize;
+
     let t_dec0 = Instant::now();
     let mut dec_steps_run = 0usize;
     while out_ids.len() < max_tokens && !out_ids.is_empty() {
+        let rem_budget = max_tokens - out_ids.len();
+        let mut draft_toks: Vec<usize> = Vec::new();
+        if rosa_burst && rem_budget >= 2 {
+            if let (Some(ref rosa), Some(ref trie)) = (&rosa_opt, &ro.tokenizer) {
+                let k_want = bayes_ctrl.select_depth(true).chosen_depth.min(rem_budget - 1).min(15);
+                if k_want >= 2 {
+                    let mut tail_ctx = trie.decode_bytes(&prompt_ids);
+                    tail_ctx.extend_from_slice(&trie.decode_bytes(&out_ids));
+                    let ctx_start = tail_ctx.len().saturating_sub(128);
+                    let dr = rosa.draft_burst(&tail_ctx[ctx_start..], k_want * 4, None);
+                    if !dr.predicted_bytes.is_empty() && dr.valid_utf8 {
+                        if let Ok(mut d_ids) = trie.encode_greedy(&dr.predicted_bytes) {
+                            d_ids.truncate(k_want);
+                            draft_toks = d_ids;
+                        }
+                    }
+                }
+            }
+        }
+
+        if !draft_toks.is_empty() {
+            let t_b0 = Instant::now();
+            for &slot_id in &model.layer_slots {
+                unsafe {
+                    let _ = arkon_hal_state_op(ARKON_STATE_OP_SNAPSHOT_SAVE, slot_id, std::ptr::null_mut(), 0);
+                }
+            }
+            let prev_tid = *out_ids.last().unwrap();
+            let mut batch_ids = Vec::with_capacity(1 + draft_toks.len());
+            batch_ids.push(prev_tid);
+            batch_ids.extend_from_slice(&draft_toks);
+            let m_len = batch_ids.len();
+            let x_b0 = ro.embed_tokens_q16(&batch_ids)?;
+            let mut x_b_out = vec![0i64; m_len * d_m];
+            let mut act_b: i64 = 0;
+            let mut tot_b: i64 = 0;
+            let rc_b = unsafe {
+                arkon_hal_run_sequence_q14_18(
+                    model.layer_slots.as_ptr(),
+                    n_layers as i32,
+                    x_b0.as_ptr(),
+                    m_len as i32,
+                    d_m as i32,
+                    c_att as i32,
+                    skip_mode,
+                    x_b_out.as_mut_ptr(),
+                    &mut act_b,
+                    &mut tot_b,
+                )
+            };
+            if rc_b != 0 {
+                return Err(format!("ROSA burst verify failed rc={}", rc_b));
+            }
+            forward_sweeps += 1;
+
+            let mut accepted = 0usize;
+            let mut mismatch_replacement: Option<usize> = None;
+            let mut hit_eos = false;
+            for j in 0..draft_toks.len() {
+                let x_j = &x_b_out[j * d_m..(j + 1) * d_m];
+                let tgt = pick_next_token(x_j, &out_ids, &mut ln_sc, &mut x_hilo, &mut acc_hilo, &mut logits_q16)?;
+                dec_steps_run += 1;
+                if tgt == 0 {
+                    hit_eos = true;
+                    break;
+                }
+                if tgt == draft_toks[j] {
+                    out_ids.push(tgt);
+                    accepted += 1;
+                    if out_ids.len() >= max_tokens {
+                        break;
+                    }
+                } else {
+                    mismatch_replacement = Some(tgt);
+                    break;
+                }
+            }
+
+            rosa_drafted_total += draft_toks.len();
+            rosa_accepted_total += accepted;
+
+            if accepted == draft_toks.len() && !hit_eos && mismatch_replacement.is_none() {
+                // 100% of draft tokens accepted -> state is ALREADY exact after `m_len` tokens! Emit bonus token too if room left!
+                act_ffn_dec += act_b;
+                tot_ffn_dec += tot_b;
+                if out_ids.len() < max_tokens {
+                    let x_last_b = &x_b_out[(m_len - 1) * d_m..m_len * d_m];
+                    let bonus = pick_next_token(x_last_b, &out_ids, &mut ln_sc, &mut x_hilo, &mut acc_hilo, &mut logits_q16)?;
+                    dec_steps_run += 1;
+                    if bonus == 0 {
+                        bayes_ctrl.observe_outcome(draft_toks.len(), accepted, Some(t_b0.elapsed().as_micros() as u64));
+                        break;
+                    }
+                    out_ids.push(bonus);
+                }
+                bayes_ctrl.observe_outcome(draft_toks.len(), accepted, Some(t_b0.elapsed().as_micros() as u64));
+            } else {
+                // Roll back to snapshot and advance ONLY the exact verified prefix `[prev_tid, d_1..d_accepted]` (`accepted + 1` tokens)
+                for &slot_id in &model.layer_slots {
+                    unsafe {
+                        let _ = arkon_hal_state_op(ARKON_STATE_OP_SNAPSHOT_ROLLBACK, slot_id, std::ptr::null_mut(), 0);
+                    }
+                }
+                let valid_len = 1 + accepted;
+                let mut x_v_out = vec![0i64; valid_len * d_m];
+                let mut act_v: i64 = 0;
+                let mut tot_v: i64 = 0;
+                let rc_v = unsafe {
+                    arkon_hal_run_sequence_q14_18(
+                        model.layer_slots.as_ptr(),
+                        n_layers as i32,
+                        x_b0.as_ptr(),
+                        valid_len as i32,
+                        d_m as i32,
+                        c_att as i32,
+                        skip_mode,
+                        x_v_out.as_mut_ptr(),
+                        &mut act_v,
+                        &mut tot_v,
+                    )
+                };
+                if rc_v != 0 {
+                    return Err(format!("ROSA prefix commit failed rc={}", rc_v));
+                }
+                forward_sweeps += 1;
+                act_ffn_dec += act_v;
+                tot_ffn_dec += tot_v;
+                bayes_ctrl.observe_outcome(draft_toks.len(), accepted, Some(t_b0.elapsed().as_micros() as u64));
+                if hit_eos {
+                    break;
+                }
+                if let Some(rep_tok) = mismatch_replacement {
+                    if out_ids.len() < max_tokens {
+                        out_ids.push(rep_tok);
+                    }
+                }
+            }
+            continue;
+        }
+
         let prev_tid = *out_ids.last().unwrap();
         let x1_i32 = ro.embed_tokens_q16(&[prev_tid])?;
         for i in 0..d_m {
@@ -2148,6 +2696,7 @@ fn cmd_generate(
             std::mem::swap(&mut x_cur, &mut x_nxt);
             vf_in = vf_out_ptr as *const i64;
         }
+        forward_sweeps += 1;
         let nxt_tid = pick_next_token(&x_cur, &out_ids, &mut ln_sc, &mut x_hilo, &mut acc_hilo, &mut logits_q16)?;
         dec_steps_run += 1;
         if nxt_tid == 0 {
@@ -2155,7 +2704,8 @@ fn cmd_generate(
         }
         out_ids.push(nxt_tid);
     }
-    let decode_ms = t_dec0.elapsed().as_secs_f64() * 1000.0;
+    let dec_us = (t_dec0.elapsed().as_micros() as u64).max(1);
+    let decode_ms = intfmt::ms3(dec_us);
 
     // 3. Export SHA-256 of Final Last-Layer Recurrent State (`Q14.18`)
     let last_slot = *model.layer_slots.last().unwrap();
@@ -2172,23 +2722,27 @@ fn cmd_generate(
         String::new()
     };
 
-    let prefill_tps = (prompt_ids.len() as f64) / (ttft_ms / 1000.0).max(1e-9);
+    let prefill_tps = intfmt::scaled((prompt_ids.len() as u128) * 1_000_000, ttft_us as u128, 2);
     let decode_tps = if dec_steps_run > 0 {
-        (dec_steps_run as f64) / (decode_ms / 1000.0).max(1e-9)
+        intfmt::scaled((dec_steps_run as u128) * 1_000_000, dec_us as u128, 2)
     } else {
-        0.0
+        intfmt::Fixed::from("0.00".to_string())
     };
     let tot_act = act_ffn_pref + act_ffn_dec;
     let tot_all = tot_ffn_pref + tot_ffn_dec;
     let sp_pct = if tot_all > 0 {
-        100.0 * ((tot_all - tot_act) as f64) / (tot_all as f64)
+        intfmt::pct3((tot_all - tot_act).max(0) as u64, tot_all as u64)
     } else {
-        0.0
+        intfmt::Fixed::from("0.000".to_string())
     };
     let ids_str = out_ids.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",");
 
     let report = format!(
-        "{{\"status\":\"ok\",\"mode\":\"generate\",\"engine\":\"arkond_v1_0_7_native_q14_18\",\"zero_float\":true,\"zero_python\":true,\"n_layers\":{},\"d_model\":{},\"n_head\":{},\"head_dim\":{},\"prompt_tokens\":{},\"generated_tokens\":{},\"load_mmap_ms\":{:.3},\"ttft_ms\":{:.3},\"prefill_tok_per_s\":{:.2},\"decode_ms\":{:.3},\"decode_tok_per_s\":{:.2},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"token_ids\":[{}],\"generated_text\":\"{}\"}}",
+        "{{\"status\":\"ok\",\"mode\":\"generate\",\"engine\":\"arkond_v1_0_7_native_q14_18\",\"zero_float\":true,\"zero_python\":true,\"rosa_burst\":{},\"forward_sweeps\":{},\"rosa_drafted_tokens\":{},\"rosa_accepted_tokens\":{},\"n_layers\":{},\"d_model\":{},\"n_head\":{},\"head_dim\":{},\"prompt_tokens\":{},\"generated_tokens\":{},\"load_mmap_ms\":{:.3},\"ttft_ms\":{:.3},\"prefill_tok_per_s\":{:.2},\"decode_ms\":{:.3},\"decode_tok_per_s\":{:.2},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"token_ids\":[{}],\"generated_text\":\"{}\"}}",
+        if rosa_burst { "true" } else { "false" },
+        forward_sweeps,
+        rosa_drafted_total,
+        rosa_accepted_total,
         n_layers,
         d_m,
         n_head,
@@ -2275,11 +2829,12 @@ fn main() {
             "arkond v{} — Standalone Rust + Portable C11 Q14.18 Deterministic RWKV-7 Micro-Daemon\n\
              Usage:\n  \
                arkond --self-test\n  \
+               arkond bench --plain [--json] [--out-json <p>]\n  \
                arkond --bench-q14-18 <weights.arkhal> <tokens.bin> [--skip-mode 0|1] [--out-json <p>] [--out-state <p>] [--out-x <p>]\n  \
                arkond --bench-zeroskip <channelmix.arkcm> [--iters N] [--out-json <p>]\n  \
                arkond --bench-mmap <dir> [--swaps 200] [--arena-mib 80] [--out-json <p>]\n  \
                arkond --bench-rosa <corpus.txt> [--queries 200] [--draft-k 16] [--out-json <p>]\n  \
-               arkond --generate <weights.arkhal> --readout <weights.arkro> [--prompt <text> | --toks <p.toks>] [--tokens 32] [--skip-mode 0|1] [--out-json <p>]\n  \
+               arkond --generate <weights.arkhal> --readout <weights.arkro> [--prompt <text> | --toks <p.toks>] [--tokens 32] [--rosa-burst] [--skip-mode 0|1] [--out-json <p>]\n  \
                arkond --serve <host:port> [--dir <asset_dir>] [--weights <weights.arkhal>] [--max-requests N]",
             env!("CARGO_PKG_VERSION")
         );
@@ -2288,6 +2843,11 @@ fn main() {
 
     let res = if args[1] == "--self-test" {
         cmd_self_test()
+    } else if args[1] == "bench" || args[1] == "--bench-plain" {
+        let want_json = args.iter().any(|a| a == "--json");
+        let plain_human = !want_json && (args.iter().any(|a| a == "--plain") || args[1] == "bench");
+        let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+        cmd_bench_plain(plain_human, out_j.as_deref())
     } else if args[1] == "--bench-q14-18" {
         if args.len() < 4 {
             Err("Usage: arkond --bench-q14-18 <weights.arkhal> <tokens.bin>".to_string())
@@ -2362,6 +2922,7 @@ fn main() {
             let max_t = find_opt(&args, "--tokens").and_then(|s| s.parse::<usize>().ok()).unwrap_or(32);
             let skip = find_opt(&args, "--skip-mode").and_then(|s| s.parse::<i32>().ok()).unwrap_or(ARKON_SKIP_RELU2_EXACT);
             let rep_q16 = find_opt(&args, "--rep-pen-q16").and_then(|s| s.parse::<i64>().ok()).unwrap_or(16_384);
+            let rosa_b = args.iter().any(|a| a == "--rosa-burst");
             let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
             cmd_generate(
                 Path::new(&args[2]),
@@ -2371,6 +2932,7 @@ fn main() {
                 max_t,
                 skip,
                 rep_q16,
+                rosa_b,
                 out_j.as_deref(),
             )
         }

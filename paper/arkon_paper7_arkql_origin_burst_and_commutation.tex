@@ -1,0 +1,59 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=17mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,hyperref}
+
+\title{\textbf{Declarative \texttt{Q14.18} Live Recurrent State Tomography \& Transactional Low-Rank Patching (\texttt{ARKQL}), Dual-Zone \texttt{48+16} Provenance Gating, Zero-Token \texttt{System-1} Readout, Argmax-Token-Identical \texttt{ROSA} Speculative Burst-Drafting, $B=8$ Falsifier Tournaments, and Bounded \texttt{80 MiB} \texttt{ARKHAL01 mmap} Plugin Hot-Commutation (\texttt{Arkon v1.0.11})}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661}) \\ \small Systems Preprint \#7 (\texttt{Arkon v1.0.11}) $\cdot$ \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\date{December 2026 (Self-Deposited CERN Zenodo Preprint; Not Journal/Conference Peer-Reviewed)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present and empirically evaluate a unified 6-module live recurrent state surgery, provenance locking, zero-token decision, argmax-token-identical speculative execution, and bounded-\texttt{mmap} plugin hot-commutation suite in \texttt{Arkon v1.0.11} across \texttt{Windows-ARM64}, \texttt{Linux-x86\_64}, Safe-Rust (\texttt{\#![forbid(unsafe\_code)]}, 0 external crates), and \texttt{Tesla T4} on official 32-layer \texttt{RWKV7-G1n-2.9B} (clean-room report \texttt{SHA-256: 09d2f6711639be0ec2479e73782ce03c6feff4622a573411158530c4bfe62dd4}). All 5 cross-ISA \texttt{SHA-256} digests match bit-for-bit (\texttt{0} differing bits), and Python vs.\ compiled Safe-Rust \texttt{arkql\_engine.rs} (646.43 KiB stripped binary, \texttt{SHA-256: ed92e619776dd49aa6bb5858d8fd2652108c6b74499e75099eef202aca9cbdc6}) produce \textbf{0 differing bits} across 4,194,304 \texttt{Q14.18} state bits after 800 nested transactional statements (10.83 ms median 1,280-head tomography). (1) Rank-8 / 640-head \texttt{ARKQL} SVD state patching (2565.19 KiB = 2.51 MiB, 12.5\% of the 20.0 MiB \texttt{Q14.18} state, 769.1 ms) lifts joint primary+neighbor survival ($n=24$) from 4.2\% (corrupted) and 0.0\% (blind reset) to \textbf{24/24 (100.0\%, W [86.2, 100.0], CP [85.8, 100.0])} ($p_{\text{H2}}=2.38e-07$, fragility index $\text{FI}=6$, 24/24 0-bit \texttt{REVERT}; $\text{F1}_{\text{rel}}=1.0000$, $\text{F1}_{\text{abs}}=0.4076$). (2) Runtime provenance mask \texttt{OriginAdmissionGate} freezes \texttt{48:64} slow anchor channels ($\Delta S_{48:64} \equiv 0$, 0.0 drift vs.\ 25.27 ungated), lifting retention ($n=24$) from 4.2\% to \textbf{24/24 (100.0\%, W [86.2, 100.0], CP [85.8, 100.0])} ($p_{\text{H2}}=4.77e-07$, $\text{FI}=6$). (3) Closed-form Dual Woodbury \texttt{System-1 Jev} (\texttt{0} decode tokens, 4.42 ms/query, \textbf{289.9$\times$} readout / \textbf{5.76$\times$} E2E speedup vs.\ 16-token AR) reaches \textbf{44/48 (91.7\%, W [80.5, 96.7], CP [80.0, 97.7])} on blind $N=48$ (\texttt{0} shared 13/8-grams, 100\%/100\% \texttt{NOUL} P/R; Class III caveat: raw $\text{ECE}=0.364$ is uncalibrated for soft thresholding) vs.\ 27.1\% shuffled ($p_{\text{H2}}=1.86e-09$, $\text{FI}=9$), while \texttt{StateLoopTraceGuard} escapes 20/20 (100.0\%, W [83.9, 100.0], CP [83.2, 100.0]) cyclic \texttt{\textless think\textgreater} loops (0/20 Slice-D false triggers). (4) Zero-model $|V|=256$ \texttt{ROSA} burst-drafting (\texttt{+0 B} draft VRAM, 384/384 = 100.0\% exact argmax token parity; bounded non-functional \texttt{cuBLAS GEMV/GEMM} float \texttt{WKV} drift 0.127--0.235, matching 0.155 on random-draft control; legacy JSON/API identifier \texttt{part5a\_lossless\_rosa\_burst\_drafting} denotes argmax-token identity on IEEE-754 GPUs) emits \textbf{5.73 tok/pass} (\textbf{2.18$\times$} wall speedup, 25.73 tok/s at $K_{\max}=32$). In a $2\times 2$ $B=8$ factorial ($n=36$), diversity alone (0.0\%) and prosecutors alone on homogeneous clones (\texttt{Arm 3b}: 18/36 (50.0\%, W [34.5, 65.5], CP [32.9, 67.1])) are outperformed by coupled 6 \texttt{ABTT}-orthogonalized authors ($\operatorname{EffRank}_2(G): 4.71\to 6.00$ MGS sanity) + 2 Prosecutors: \textbf{36/36 (100.0\%, W [90.4, 100.0], CP [90.3, 100.0])} ($p_{\text{H4}}=7.63e-06$, $\text{FI}=5$ vs.\ \texttt{Arm 3b}). (5) Every-16-token \texttt{Top-2} \texttt{.arkplug} commutation (33.70 KiB router, Class II peak 45.0 MiB inside Class I $\le 80.0$ MiB \texttt{ARKHAL01 mmap} cap for a 300 MiB 20-plugin SSD bank, -15.07 MiB RSS delta over 300 swaps) reaches \textbf{83/96 vs.\ 70/96} across 96 phase windows ($p=2.44e-04$) and \textbf{13/24 (54.2\%, W [35.1, 72.1], CP [32.8, 74.5])} exact 4-phase completion vs.\ 25.0\% unramped hard switch ($p_{\text{H3}}=0.0156$, fragile small-$n$ $\text{FI}=1$) and 0.0\% \texttt{Sum-20}/\texttt{Top-1} ($p_{\text{H3}}=7.32e-04$, $\text{FI}=2$).
+\end{abstract}
+
+\section{Three-Class Taxonomy, Explicit Equations \& Clean-Room Invariants}
+Claims are stratified into: \textbf{Class I} bitwise/algorithmic invariants (\texttt{5/5} \texttt{ARM64 == x86\_64} \texttt{SHA-256} matches; \texttt{800}-statement \texttt{Python == Safe-Rust} \texttt{0}-bit parity; saturation-journaled \texttt{ARKPCH01} \texttt{REVERT}; enforced runtime mask policy $m_{t,48:64}=0 \implies \Delta S_{48:64} \equiv 0$; Dual Woodbury $G = \tilde{\Phi}\tilde{\Phi}^\top + \lambda I_{N_{\text{cal}}}$, $A = G^{-1}Y$, $\hat{Y}_{\text{LOO},i} = Y_i - A_i/(G^{-1})_{ii}$; MGS orthogonality sanity $\operatorname{EffRank}_2(G) = (\operatorname{Tr} G)^2 / \|G\|_F^2 = 6.000$; deterministic LRU \texttt{munmap} ceiling $\sum \text{bytes} \le 80.0\text{ MiB}$); \textbf{Class II} small-$n$ empirical benchmarks (including tactical $k\le 64$ Sherman--Morrison non-singularity $\kappa_t = 1 - b_t^\top D_t^{-1}\hat{k}_t \neq 0$ for $S_t = R_t D_t^{-1} + \kappa_t^{-1}(R_t D_t^{-1}\hat{k}_t)(b_t^\top D_t^{-1})$ and 45.0 MiB observed arena peak); and \textbf{Class III} 16 upfront limitations (640-head 2.51 MiB patch size from distributed superposition, raw \texttt{Jev} $\text{ECE}=0.364$ miscalibration, \texttt{cuBLAS GEMV/GEMM} float drift 0.13--0.23, and hybrid neuro-symbolic attribution of $B=8$ Prosecutors).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Live \texttt{RWKV7-G1n-2.9B} State Patching (\texttt{ARKQL}, $n=24$), Provenance Lock ($n=24$), and Zero-Token \texttt{System-1 Jev} ($N=48$).}
+\label{tab:state_control}
+\begin{tabular}{lccc}
+\toprule
+Subsystem \& Experimental Comparison & Baseline / Negative Control & Proposed \texttt{Arkon v1.0.11} & Holm $p$ \& Fragility $\text{FI}$ \\
+\midrule
+Block 2: \texttt{ARKQL} 640-Head Patch ($n=24$) & Corrupted: 4.2\%; Reset: 0.0\% & \textbf{24/24 (100.0\%, W [86.2, 100.0], CP [85.8, 100.0])} & $p_{\text{H2}} = 2.38e-07$, $\text{FI}=6$ (2.51 MiB) \\
+Block 3: \texttt{OriginAdmissionGate} ($n=24$) & Ungated: 4.2\%; Inv-Ctrl: 12.5\% & \textbf{24/24 (100.0\%, W [86.2, 100.0], CP [85.8, 100.0])} & $p_{\text{H2}} = 4.77e-07$, $\text{FI}=6$ (\texttt{0.0} drift) \\
+Block 4: \texttt{System-1 Jev} Argmax ($N=48$) & AR-16: 41.7\%; Shuffled: 27.1\% & \textbf{44/48 (91.7\%, W [80.5, 96.7], CP [80.0, 97.7])} & $p_{\text{H2}} = 1.86e-09$, $\text{FI}=9$ ($\text{ECE}=0.364$) \\
+Block 4: \texttt{StateLoopTraceGuard} ($n=20$) & Ungated: 0.0\%; Wrong-sign: 0.0\% & \textbf{20/20 (100.0\%, W [83.9, 100.0], CP [83.2, 100.0])} & 0/20 Slice-D false triggers \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Argmax-Identical \texttt{ROSA} Bursting, $2\times 2$ $B=8$ Falsifiers \& \texttt{80 MiB mmap} Commutation}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Argmax-Token-Identical \texttt{ROSA} Bursting (with \texttt{GEMV/GEMM} Float Drift), $2\times 2$ $B=8$ Falsifiers ($n=36$), and 20-Plugin Commutation ($n=24$).}
+\label{tab:burst_comm}
+\begin{tabular}{lccc}
+\toprule
+Subsystem \& Policy & Baseline / Ablation Control & Proposed \texttt{Arkon v1.0.11} & Parity / Holm $p$ ($\text{FI}$) \\
+\midrule
+Block 5A: \texttt{ROSA} Burst ($K_{\max}=8 / 32$) & $T=1$: 11.78 tok/s; Rand-8: 0.40$\times$ (diff 0.155) & \textbf{25.54 / 25.73 tok/s (2.17$\times$ / 2.18$\times$)} & \textbf{384/384 (100.0\%) tok} (\texttt{WKV} diff 0.127--0.235) \\
+Block 5B: $2\times 2$ $B=8$ ($n=36$) & Div-only: 0.0\%; Pros-only (\texttt{Arm 3b}): 50.0\% & \textbf{36/36 (100.0\%, W [90.4, 100.0], CP [90.3, 100.0])} & vs \texttt{3b}: $p_{\text{H4}}=7.63e-06$, $\text{FI}=5$ (vs Maj: $p_{\text{H4}}=1.16e-10$) \\
+Block 6: 4-Phase 20-Plugin ($n=24$) & \texttt{Sum-20}/\texttt{Top-1}: 0.0\%; Hard-Switch (\texttt{Arm 3}): 25.0\% (70/96 win) & \textbf{13/24 (54.2\%, W [35.1, 72.1], CP [32.8, 74.5])} (83/96 win) & 96-win $p=2.44e-04$; $n=24$ vs \texttt{3}: $p_{\text{H3}}=0.0156$, $\text{FI}=1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility, Prior Preprint Disclosure \& Cost Transparency}
+Prior citations to Papers \#1--\#6 (\texttt{10.5281/zenodo.25321036}--\texttt{25392895}) refer to self-deposited, non-peer-reviewed CERN Zenodo preprints by the same author documenting architectural lineage. Built on a budget ARM64 laptop (\texttt{TCL B220G}, Snapdragon 7c, 4 GB RAM) + free-tier Colab/Kaggle compute (1593.74 s primary sweep + 830.10 s factorial/Pareto supplement, 0 orphan VMs). Total cumulative project expenditure (\texttt{23.11.2026}--\texttt{18.12.2026}): \textbf{\$350 total} (100\% on \texttt{AI Pro} and \texttt{AI Ultra} purchased \texttt{13.12.2026}; \$0 servers, \$0 hosting/ads, \$0 external funding). Code \& raw JSON released under Apache-2.0 at \url{https://github.com/a-rk-on/arkon}.
+
+\end{document}

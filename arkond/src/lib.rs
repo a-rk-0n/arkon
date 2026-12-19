@@ -6,4 +6,6 @@ extern "C" {}
 
 pub mod arkdb_arena;
 pub mod arkql_engine;
+pub mod intfmt;
+pub mod openset_accel;
 pub mod rosa256;

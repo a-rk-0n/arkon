@@ -45,26 +45,54 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Protocol, Sequ
 
 import numpy as np
 
-from .arkon_alphabet_micro_wkv7 import (
-    is_valid_utf8_bytes,
-    utf8_expected_continuation_bytes,
-    utf8_tail_state,
-)
-from .arkon_alphabet_rosa import count_utf8_codepoints_and_nonws
-from .arkon_multilingual_utf8_rosa import (
-    MultilingualAlphabetPrefixTokenTrie,
-    MultilingualStateGuidedAlphabetROSA,
-    _LUT2_ACTIVE,
-    _LUT2_B0,
-    _LUT2_B1,
-    _LUT3_ACTIVE,
-    _LUT3_B0,
-    _LUT3_B1,
-    _LUT3_B2,
-    normalize_text_nfc,
-    normalize_utf8_nfc_bytes,
-)
-from .rwkv7_rosa_trie import IdentifierTrie, RWKVWorldTokenizer
+try:
+    from .arkon_alphabet_micro_wkv7 import (
+        is_valid_utf8_bytes,
+        utf8_expected_continuation_bytes,
+        utf8_tail_state,
+    )
+except ImportError:
+    from arkon_alphabet_micro_wkv7 import (  # type: ignore[no-redef]
+        is_valid_utf8_bytes,
+        utf8_expected_continuation_bytes,
+        utf8_tail_state,
+    )
+try:
+    from .arkon_alphabet_rosa import count_utf8_codepoints_and_nonws
+except ImportError:
+    from arkon_alphabet_rosa import count_utf8_codepoints_and_nonws  # type: ignore[no-redef]
+try:
+    from .arkon_multilingual_utf8_rosa import (
+        MultilingualAlphabetPrefixTokenTrie,
+        MultilingualStateGuidedAlphabetROSA,
+        _LUT2_ACTIVE,
+        _LUT2_B0,
+        _LUT2_B1,
+        _LUT3_ACTIVE,
+        _LUT3_B0,
+        _LUT3_B1,
+        _LUT3_B2,
+        normalize_text_nfc,
+        normalize_utf8_nfc_bytes,
+    )
+except ImportError:
+    from arkon_multilingual_utf8_rosa import (  # type: ignore[no-redef]
+        MultilingualAlphabetPrefixTokenTrie,
+        MultilingualStateGuidedAlphabetROSA,
+        _LUT2_ACTIVE,
+        _LUT2_B0,
+        _LUT2_B1,
+        _LUT3_ACTIVE,
+        _LUT3_B0,
+        _LUT3_B1,
+        _LUT3_B2,
+        normalize_text_nfc,
+        normalize_utf8_nfc_bytes,
+    )
+try:
+    from .rwkv7_rosa_trie import IdentifierTrie, RWKVWorldTokenizer
+except ImportError:
+    from rwkv7_rosa_trie import IdentifierTrie, RWKVWorldTokenizer  # type: ignore[no-redef]
 
 ONLINE_SCOPE_ID: int = 0
 

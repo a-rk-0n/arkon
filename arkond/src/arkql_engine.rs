@@ -140,7 +140,7 @@ pub fn isqrt_u128(n: u128) -> u64 {
     }
 }
 
-/// Pure-integer decimal string -> `Q14.18` (`i64`) parser (`0` `f64::from_str` float variance!).
+/// Pure-integer decimal string -> `Q14.18` (`i64`) parser (`0` floating-point parser variance!).
 pub fn parse_decimal_to_q18(lit: &str) -> Result<i64, ArkqlError> {
     let s = lit.trim();
     if s.is_empty() {
@@ -563,6 +563,48 @@ pub struct HeadTomographyRow {
     pub eff_rank_proxy_q18: i64,
 }
 
+/// Pure-integer `ROUND_HALF_EVEN` decimal formatter inside `arkql_engine.rs` (`0` floats, `0` external deps).
+#[inline]
+fn arkql_div_rne_u128(prod: u128, den: u128) -> u128 {
+    if den == 0 {
+        return 0;
+    }
+    let quot = prod / den;
+    let rem = prod % den;
+    let diff = den - rem;
+    let up = if rem > diff {
+        true
+    } else if rem < diff {
+        false
+    } else {
+        (quot & 1) == 1
+    };
+    if up { quot + 1 } else { quot }
+}
+
+#[inline]
+fn arkql_fmt_scaled(num: u128, den: u128, dec: u32) -> String {
+    let w = dec as usize;
+    if den == 0 {
+        return format!("0.{}", "0".repeat(w));
+    }
+    let scale = 10u128.pow(dec);
+    let v = arkql_div_rne_u128(num.saturating_mul(scale), den);
+    format!("{}.{:0width$}", v / scale, v % scale, width = w)
+}
+
+#[inline]
+fn arkql_fmt_q18_6(q: i64) -> String {
+    let neg = q < 0;
+    let a = q.unsigned_abs() as u128;
+    let sv = arkql_div_rne_u128(a * 1_000_000, 1u128 << 18);
+    if neg && sv > 0 {
+        format!("-{}.{:06}", sv / 1_000_000, sv % 1_000_000)
+    } else {
+        format!("{}.{:06}", sv / 1_000_000, sv % 1_000_000)
+    }
+}
+
 impl HeadTomographyRow {
     #[inline]
     pub fn metric_raw(&self, f: HeadMetricField) -> i64 {
@@ -580,7 +622,7 @@ impl HeadTomographyRow {
     }
 
     pub fn to_json(&self) -> String {
-        let f = |q: i64| -> String { format!("{:.6}", (q as f64) / (Q18_ONE as f64)) };
+        let f = |q: i64| -> String { arkql_fmt_q18_6(q) };
         format!(
             "{{\"layer\":{},\"head\":{},\"torus_row\":{},\"torus_col\":{},\"frob_norm_q18\":{},\"frob_norm\":{},\"drift_vs_ref_q18\":{},\"drift_vs_ref\":{},\"slow_anchor_ratio_48_64_q18\":{},\"slow_anchor_ratio_48_64\":{},\"fast_energy_0_48_q18\":{},\"fast_energy_0_48\":{},\"eff_rank_proxy_q18\":{},\"eff_rank_proxy\":{}}}",
             self.layer,
@@ -2521,10 +2563,10 @@ impl ArkqlLiveEngine {
         for st in &stmts {
             let ts0 = Instant::now();
             let body_json = self.exec_one_json(st)?;
-            let el_us = ts0.elapsed().as_secs_f64() * 1e6;
+            let el_us = arkql_fmt_scaled(ts0.elapsed().as_nanos(), 1_000, 2);
             let post_sha = self.state_sha256_hex();
             stmt_jsons.push(format!(
-                "{{{body},\"elapsed_us\":{el:.2},\"post_sha256\":\"{sha}\"}}",
+                "{{{body},\"elapsed_us\":{el},\"post_sha256\":\"{sha}\"}}",
                 body = body_json,
                 el = el_us,
                 sha = post_sha
@@ -2536,10 +2578,10 @@ impl ArkqlLiveEngine {
             .iter()
             .map(|e| format!("\"{}\"", json_escape(e)))
             .collect();
-        let tot_us = t0.elapsed().as_secs_f64() * 1e6;
+        let tot_us = arkql_fmt_scaled(t0.elapsed().as_nanos(), 1_000, 2);
 
         Ok(format!(
-            "{{\"status\":\"OK\",\"initial_sha256\":\"{}\",\"final_sha256\":\"{}\",\"statements_executed\":{},\"active_patch_depth\":{},\"tape_depth\":{},\"pinned_entities\":[{}],\"total_elapsed_us\":{:.2},\"statement_results\":[{}]}}",
+            "{{\"status\":\"OK\",\"initial_sha256\":\"{}\",\"final_sha256\":\"{}\",\"statements_executed\":{},\"active_patch_depth\":{},\"tape_depth\":{},\"pinned_entities\":[{}],\"total_elapsed_us\":{},\"statement_results\":[{}]}}",
             init_sha,
             self.state_sha256_hex(),
             stmt_jsons.len(),
@@ -3464,18 +3506,19 @@ pub fn cli_entry(args: &[String]) -> i32 {
             for _ in 0..iters {
                 let t0 = Instant::now();
                 let (mt, rows) = eng.inspect_heads_rows(st0)?;
-                times_ms.push(t0.elapsed().as_secs_f64() * 1000.0);
+                times_ms.push(t0.elapsed().as_nanos() as u64);
                 matched_tot = mt;
                 last_rows = rows;
             }
-            times_ms.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-            let min_ms = times_ms[0];
-            let med_ms = times_ms[times_ms.len() / 2];
-            let p95_ms = times_ms[((times_ms.len() - 1) * 95) / 100];
-            let mean_ms: f64 = times_ms.iter().sum::<f64>() / (times_ms.len() as f64);
+            times_ms.sort_unstable();
+            let min_ms = arkql_fmt_scaled(times_ms[0] as u128, 1_000_000, 4);
+            let med_ms = arkql_fmt_scaled(times_ms[times_ms.len() / 2] as u128, 1_000_000, 4);
+            let p95_ms = arkql_fmt_scaled(times_ms[((times_ms.len() - 1) * 95) / 100] as u128, 1_000_000, 4);
+            let mean_ns_sum: u128 = times_ms.iter().map(|&v| v as u128).sum();
+            let mean_ms = arkql_fmt_scaled(mean_ns_sum, (times_ms.len() as u128).max(1) * 1_000_000, 4);
             let rows_j: Vec<String> = last_rows.iter().map(|r| r.to_json()).collect();
             return Ok(format!(
-                "{{\"status\":\"OK\",\"iters\":{},\"n_layers\":{},\"n_heads\":{},\"min_ms\":{:.4},\"median_ms\":{:.4},\"p95_ms\":{:.4},\"mean_ms\":{:.4},\"matched_total\":{},\"state_sha256\":\"{}\",\"rows\":[{}]}}",
+                "{{\"status\":\"OK\",\"iters\":{},\"n_layers\":{},\"n_heads\":{},\"min_ms\":{},\"median_ms\":{},\"p95_ms\":{},\"mean_ms\":{},\"matched_total\":{},\"state_sha256\":\"{}\",\"rows\":[{}]}}",
                 iters,
                 nl,
                 nh,

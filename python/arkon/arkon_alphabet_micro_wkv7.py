@@ -34,7 +34,10 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .arkon_alphabet_rosa import StateGuidedAlphabetROSA, is_utf8_lead_boundary
+try:
+    from .arkon_alphabet_rosa import StateGuidedAlphabetROSA, is_utf8_lead_boundary
+except ImportError:
+    from arkon_alphabet_rosa import StateGuidedAlphabetROSA, is_utf8_lead_boundary  # type: ignore[no-redef]
 
 EOP_TOKEN_ID: int = 256
 BOS_TOKEN_ID: int = 257
@@ -791,7 +794,7 @@ class MicroWKV7ByteDecoder:
 
     @classmethod
     def load_npz(cls, path: str | pathlib.Path) -> "MicroWKV7ByteDecoder":
-        with np.load(str(path)) as z:
+        with np.load(str(path, allow_pickle=False)) as z:
             m = [int(x) for x in z["meta"].tolist()]
             ls = [float(x) for x in z["losses"].tolist()]
             kw = {k[2:]: z[k].astype(np.float32) for k in z.files if k.startswith("p_")}

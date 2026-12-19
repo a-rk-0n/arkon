@@ -44,28 +44,56 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .arkon_hal_cold_runtime import (
-    ARKHAL_KIND_ARKPLUG,
-    DEFAULT_ARENA_BUDGET_BYTES,
-    ArkHeaderInfo,
-    ArkonMmapArena,
-    MappedArkSlot,
-    alloc_aligned64_array,
-    is_aligned64,
-    write_arkplug_aligned64,
-)
-from .arkon_inter_adapter_gate import (
-    FAST_KEY_DIM,
-    HEAD_DIM,
-    SLOW_KEY_DIM,
-)
-from .arkon_woodbury_crystallizer import (
-    compress_plugin_features_np,
-    compute_qr_master_basis_np,
-    make_nonneg_dc_balancer_np,
-    project_orthogonal_to_master_np,
-    solve_weighted_woodbury_ridge_np,
-)
+try:
+    from .arkon_hal_cold_runtime import (
+        ARKHAL_KIND_ARKPLUG,
+        DEFAULT_ARENA_BUDGET_BYTES,
+        ArkHeaderInfo,
+        ArkonMmapArena,
+        MappedArkSlot,
+        alloc_aligned64_array,
+        is_aligned64,
+        write_arkplug_aligned64,
+    )
+except ImportError:
+    from arkon_hal_cold_runtime import (  # type: ignore[no-redef]
+        ARKHAL_KIND_ARKPLUG,
+        DEFAULT_ARENA_BUDGET_BYTES,
+        ArkHeaderInfo,
+        ArkonMmapArena,
+        MappedArkSlot,
+        alloc_aligned64_array,
+        is_aligned64,
+        write_arkplug_aligned64,
+    )
+try:
+    from .arkon_inter_adapter_gate import (
+        FAST_KEY_DIM,
+        HEAD_DIM,
+        SLOW_KEY_DIM,
+    )
+except ImportError:
+    from arkon_inter_adapter_gate import (  # type: ignore[no-redef]
+        FAST_KEY_DIM,
+        HEAD_DIM,
+        SLOW_KEY_DIM,
+    )
+try:
+    from .arkon_woodbury_crystallizer import (
+        compress_plugin_features_np,
+        compute_qr_master_basis_np,
+        make_nonneg_dc_balancer_np,
+        project_orthogonal_to_master_np,
+        solve_weighted_woodbury_ridge_np,
+    )
+except ImportError:
+    from arkon_woodbury_crystallizer import (  # type: ignore[no-redef]
+        compress_plugin_features_np,
+        compute_qr_master_basis_np,
+        make_nonneg_dc_balancer_np,
+        project_orthogonal_to_master_np,
+        solve_weighted_woodbury_ridge_np,
+    )
 
 DEFAULT_MICRO_WINDOW_TOKENS: int = 16
 DEFAULT_MRI_TAP_LAYER_0BASED: int = 11  # 1-based L12 mid-network semantic router tap

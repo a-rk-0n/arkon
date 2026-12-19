@@ -40,7 +40,6 @@ fn pick_archiver() -> String {
     "ar".to_string()
 }
 
-
 fn pick_compiler_for_target(target_arch: &str, host_arch: &str) -> String {
     if target_arch == "aarch64" && host_arch != "aarch64" {
         if let Ok(cc_t) = env::var("CC_aarch64_unknown_linux_gnu") {
@@ -73,6 +72,7 @@ fn pick_archiver_for_target(target_arch: &str, host_arch: &str) -> String {
 
 fn main() {
     println!("cargo:rerun-if-changed=src/hal_q14_18.c");
+    println!("cargo:rerun-if-changed=src/hal_openset_panel_q14_18.c");
     println!("cargo:rerun-if-changed=build.rs");
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
@@ -83,8 +83,11 @@ fn main() {
 
     let cc = pick_compiler_for_target(&target_arch, host_arch);
     let ar = pick_archiver_for_target(&target_arch, host_arch);
-    let src_c = PathBuf::from("src").join("hal_q14_18.c");
-    let obj_path = out_dir.join("hal_q14_18.o");
+    let mut c_sources = vec![("hal_q14_18.o", PathBuf::from("src").join("hal_q14_18.c"))];
+    let panel_c = PathBuf::from("src").join("hal_openset_panel_q14_18.c");
+    if panel_c.is_file() {
+        c_sources.push(("hal_openset_panel_q14_18.o", panel_c));
+    }
     let lib_path = out_dir.join("libarkon_hal_q14_18.a");
 
     let mut flag_sets: Vec<Vec<&str>> = Vec::new();
@@ -110,48 +113,55 @@ fn main() {
     ]);
     flag_sets.push(vec!["-O3", "-std=c11", "-fno-fast-math", "-Wall", "-Wextra"]);
 
-    let mut compiled = false;
-    let mut last_err = String::new();
-    for flags in &flag_sets {
-        let mut cmd = Command::new(&cc);
-        for f in flags {
-            cmd.arg(f);
-        }
-        if target_os != "windows" {
-            cmd.arg("-fPIC").arg("-pthread");
-        }
-        cmd.arg("-c")
-            .arg(&src_c)
-            .arg("-o")
-            .arg(&obj_path);
-        match cmd.output() {
-            Ok(out) if out.status.success() => {
-                compiled = true;
-                break;
+    let mut obj_paths: Vec<PathBuf> = Vec::with_capacity(c_sources.len());
+    for (obj_name, src_c) in &c_sources {
+        let obj_path = out_dir.join(obj_name);
+        let mut compiled = false;
+        let mut last_err = String::new();
+        for flags in &flag_sets {
+            let mut cmd = Command::new(&cc);
+            for f in flags {
+                cmd.arg(f);
             }
-            Ok(out) => {
-                last_err = format!(
-                    "status={} stderr={}",
-                    out.status,
-                    String::from_utf8_lossy(&out.stderr)
-                );
+            if target_os != "windows" {
+                cmd.arg("-fPIC").arg("-pthread");
             }
-            Err(e) => {
-                last_err = format!("spawn error: {}", e);
+            cmd.arg("-c")
+                .arg(src_c)
+                .arg("-o")
+                .arg(&obj_path);
+            match cmd.output() {
+                Ok(out) if out.status.success() => {
+                    compiled = true;
+                    break;
+                }
+                Ok(out) => {
+                    last_err = format!(
+                        "status={} stderr={}",
+                        out.status,
+                        String::from_utf8_lossy(&out.stderr)
+                    );
+                }
+                Err(e) => {
+                    last_err = format!("spawn error: {}", e);
+                }
             }
         }
-    }
-    if !compiled {
-        panic!("Failed to compile src/hal_q14_18.c with {}: {}", cc, last_err);
+        if !compiled {
+            panic!("Failed to compile {} with {}: {}", src_c.display(), cc, last_err);
+        }
+        obj_paths.push(obj_path);
     }
 
     if lib_path.exists() {
         let _ = std::fs::remove_file(&lib_path);
     }
-    let ar_out = Command::new(&ar)
-        .arg("crs")
-        .arg(&lib_path)
-        .arg(&obj_path)
+    let mut ar_cmd = Command::new(&ar);
+    ar_cmd.arg("crs").arg(&lib_path);
+    for op in &obj_paths {
+        ar_cmd.arg(op);
+    }
+    let ar_out = ar_cmd
         .output()
         .expect("Failed to invoke archiver `ar`");
     if !ar_out.status.success() {

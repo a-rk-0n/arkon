@@ -45,8 +45,14 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
-from .arkon_alphabet_rosa import StateGuidedAlphabetROSA, utf8_casefold_byte_tape
-from .arkon_state_guided_rosa import NeuralStateSignatureProjector
+try:
+    from .arkon_alphabet_rosa import StateGuidedAlphabetROSA, utf8_casefold_byte_tape
+except ImportError:
+    from arkon_alphabet_rosa import StateGuidedAlphabetROSA, utf8_casefold_byte_tape  # type: ignore[no-redef]
+try:
+    from .arkon_state_guided_rosa import NeuralStateSignatureProjector
+except ImportError:
+    from arkon_state_guided_rosa import NeuralStateSignatureProjector  # type: ignore[no-redef]
 
 _LIGHTWEIGHT_ROSA_PROJECTOR = NeuralStateSignatureProjector(input_dim=64, sig_dim=16)
 

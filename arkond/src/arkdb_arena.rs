@@ -1005,13 +1005,13 @@ impl ArkonMmapArena {
     }
 
     /// Activates `slot_id` inside the fixed `80 MiB` arena, evicting LRU slots via `MADV_DONTNEED` + `munmap` first.
-    /// Returns `(kind, aligned64_addr, swap_latency_ms)`.
+    /// Returns `(kind, aligned64_addr, swap_latency_us)`.
     pub fn activate_slot(
         &mut self,
         slot_id: &str,
         verify_checksum: bool,
         touch_pages: bool,
-    ) -> Result<(u16, usize, f64), String> {
+    ) -> Result<(u16, usize, u64), String> {
         let t0 = Instant::now();
         if let Some(pos) = self.active_plugs.iter().position(|s| s.slot_id == slot_id) {
             let slot = self.active_plugs.remove(pos).unwrap();
@@ -1019,7 +1019,7 @@ impl ArkonMmapArena {
             let kind = slot.header.kind;
             self.active_plugs.push_back(slot);
             self.total_swaps += 1;
-            return Ok((kind, addr, t0.elapsed().as_secs_f64() * 1000.0));
+            return Ok((kind, addr, t0.elapsed().as_micros() as u64));
         }
         if let Some(pos) = self.active_dbs.iter().position(|s| s.slot_id == slot_id) {
             let slot = self.active_dbs.remove(pos).unwrap();
@@ -1027,7 +1027,7 @@ impl ArkonMmapArena {
             let kind = slot.header.kind;
             self.active_dbs.push_back(slot);
             self.total_swaps += 1;
-            return Ok((kind, addr, t0.elapsed().as_secs_f64() * 1000.0));
+            return Ok((kind, addr, t0.elapsed().as_micros() as u64));
         }
 
         let cat = self
@@ -1058,7 +1058,7 @@ impl ArkonMmapArena {
             self.peak_mapped_bytes = cur;
         }
         self.total_swaps += 1;
-        Ok((kind, addr, t0.elapsed().as_secs_f64() * 1000.0))
+        Ok((kind, addr, t0.elapsed().as_micros() as u64))
     }
 
     pub fn active_plug(&self, slot_id: &str) -> Option<&MappedArkSlot> {
@@ -1075,19 +1075,24 @@ impl ArkonMmapArena {
     }
 }
 
-/// Reads current Linux process `VmRSS` in MiB from `/proc/self/status` (`0.0` on non-Linux).
-pub fn read_linux_vm_rss_mib() -> f64 {
+/// Reads current Linux process `VmRSS` in KiB (`kB`) from `/proc/self/status` (`0` on non-Linux).
+pub fn read_linux_vm_rss_kib() -> u64 {
     if let Ok(txt) = fs::read_to_string("/proc/self/status") {
         for line in txt.lines() {
             if let Some(rest) = line.strip_prefix("VmRSS:") {
                 let kb_str = rest.trim().split_whitespace().next().unwrap_or("0");
-                if let Ok(kb) = kb_str.parse::<f64>() {
-                    return kb / 1024.0;
+                if let Ok(kb) = kb_str.parse::<u64>() {
+                    return kb;
                 }
             }
         }
     }
-    0.0
+    0
+}
+
+/// Reads current Linux process `VmRSS` rounded down to whole MiB (`0` on non-Linux).
+pub fn read_linux_vm_rss_mib() -> u64 {
+    read_linux_vm_rss_kib() / 1024
 }
 
 // ============================================================================

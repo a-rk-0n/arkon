@@ -118,7 +118,7 @@ class OriginAdmissionConfig:
     Configuration for `Origin Admission Gate` over `[L, (B,) H, 64, 64]` `WKV-7` states.
 
     `channel_axis`:
-      • `-1` (default, Arkon-OS JAX/NumPy layout `S in R^{V x K}` where `S_t = S_{t-1} * d + (S_{t-1} a) b^T + v k_s^T`
+      • `-1` (default, Arkon JAX/NumPy layout `S in R^{V x K}` where `S_t = S_{t-1} * d + (S_{t-1} a) b^T + v k_s^T`
         and `Arkon-1 v5` `slow_w / slow_a / slow_k` occupy columns `[..., :, 48:64]`).
       • `-2` (transposed textbook layout `S^T in R^{K x V}` where `S_t = d * S_{t-1} + b (a^T S_{t-1}) + k_s v^T`
         and slow anchor channels occupy rows `[..., 48:64, :]`).
@@ -710,7 +710,10 @@ def wkv7_origin_masked_chunk64_jax(
     """
     import jax.numpy as jnp
     from jax import lax
-    from .wkv7_pallas_kernels import exact_neumann_inverse_mxu
+    try:
+        from .wkv7_pallas_kernels import exact_neumann_inverse_mxu
+    except ImportError:
+        from tpu_pallas_wkv7.wkv7_pallas_kernels import exact_neumann_inverse_mxu  # type: ignore[no-redef]
 
     orig_dtype = r.dtype
     B, T, C_dim = r.shape
