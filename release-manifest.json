@@ -144,7 +144,7 @@
       "filename": "Arkon_Paper8_FullELF_ZeroFloat_Arkond_Ternary_Panels_and_Deterministic_DAG_v1_0_12.pdf",
       "bytes": 908760,
       "sha256": "d0967e0303c9e285eea215dbbdced209703b394136c2436520ddc10408c6e3f0",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25408520",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper8_FullELF_ZeroFloat_Arkond_Ternary_Panels_and_Deterministic_DAG_v1_0_12.pdf"
     }
   },
@@ -265,7 +265,9 @@
     "arkon_v1_0_10_doi": "10.5281/zenodo.25391923",
     "paper_7_arkon_arkql_origin_burst_commutator_concept_doi": "10.5281/zenodo.25401815",
     "paper_7_arkon_arkql_origin_burst_commutator_preprint_doi": "10.5281/zenodo.25401816",
-    "arkon_v1_0_11_doi": "10.5281/zenodo.25401587"
+    "arkon_v1_0_11_doi": "10.5281/zenodo.25401587",
+    "paper_8_arkond_fullelf_zerofloat_panels_dag_concept_doi": "10.5281/zenodo.25408519",
+    "paper_8_arkond_fullelf_zerofloat_panels_dag_preprint_doi": "10.5281/zenodo.25408520"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -578,8 +580,8 @@
       "markdown": "docs/Arkon_Paper8_FullELF_ZeroFloat_Arkond_Ternary_Panels_and_Deterministic_DAG.md",
       "latex": "paper/arkon_paper8_fullelf_zerofloat_arkond.tex",
       "pdf": "paper/Arkon_Paper8_FullELF_ZeroFloat_Arkond_Ternary_Panels_and_Deterministic_DAG_v1_0_12.pdf",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25408519",
+      "zenodo_preprint_doi": "10.5281/zenodo.25408520",
       "consilium_audit_verdict": "9.79 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },
