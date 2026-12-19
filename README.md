@@ -9,7 +9,7 @@
 
 | Артефакт экосистемы (`Что есть что`) | Назначение одной строкой | Постоянный `Concept DOI` *(всегда ведёт на свежий релиз)* | Точный `Version / Preprint DOI` *(неизменяемый слепок)* |
 | :--- | :--- | :---: | :---: |
-| **1. `Arkon` (`Ark-On / a-rk-on`)** | Локальный рекуррентный движок (`arkond` `Rust + C11 Q14.18`, `0` float на `x86_64` и `ARM64`) + модели с нуля `Arkon-Zero` | [`10.5281/zenodo.25245857`](https://doi.org/10.5281/zenodo.25245857) | [`10.5281/zenodo.25407823`](https://doi.org/10.5281/zenodo.25407823) (`v1.0.7`) |
+| **1. `Arkon` (`Ark-On / a-rk-on`)** | Локальный рекуррентный движок (`arkond` `Rust + C11 Q14.18`, `0` float на `x86_64` и `ARM64`) + модели с нуля `Arkon-Zero` | [`10.5281/zenodo.25245857`](https://doi.org/10.5281/zenodo.25245857) | [`10.5281/zenodo.25421745`](https://doi.org/10.5281/zenodo.25421745) (`v1.0.7`) |
 | **2. `OMRI` (`Open LLM MRI`)** | Модульный 2-в-1 МРТ-сканер слоёв и живого `KV`-кэша (`pip install omri==1.0.6`, `cargo install omri`) с бесплатными инференс-патчами, Парето-аллокатором и `HTML/SVG` атласом | [`10.5281/zenodo.25320884`](https://doi.org/10.5281/zenodo.25320884) | [`10.5281/zenodo.25330409`](https://doi.org/10.5281/zenodo.25330409) (`v1.0.7`) |
 | **3. Препринт №1 (`OMRI` Уровни `1–5`)** | Послойная анатомия `10` моделей (`9` семейств) + `72`-прогонная факторизация `Arkon-Zero` (`docs/OMRI_Paper1_Layer_MRI.md` + PDF + LaTeX) | — *(отдельный препринт)* | [`10.5281/zenodo.25321036`](https://doi.org/10.5281/zenodo.25321036) |
 | **4. Препринт №2 (`OMRI-KV` Уровни `KV-0..KV-3`)** | Контрфактическая томография живого `past_key_values` на `8` моделях + `3 840` парных тестов `McNemar` (`docs/OMRI_KV_Paper2_Live_Cache_MRI.md` + PDF + LaTeX) | — *(отдельный препринт)* | [`10.5281/zenodo.25321394`](https://doi.org/10.5281/zenodo.25321394) |
@@ -30,7 +30,7 @@
 [![crates.io](https://img.shields.io/crates/v/arkond.svg)](https://crates.io/crates/arkond)
 [![PyPI](https://img.shields.io/pypi/v/arkond.svg)](https://pypi.org/project/arkond/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-black.svg)](LICENSE)
-[![Zenodo Archive DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25407823.svg)](https://doi.org/10.5281/zenodo.25407823)
+[![Zenodo Archive DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25421745.svg)](https://doi.org/10.5281/zenodo.25421745)
 
 > **Upstream Foundation (`RWKV-7`) & Native From-Scratch (`Arkon-Zero`) Provenance (`Apache-2.0`):**
 > 1. **Production `7.2B` Ollama Distribution (`RWKV-7` by Bo Peng / `BlinkDL`):** Our `ollama run a-rk-on/arkon` desktop package does **not** claim authorship of `RWKV-7`; it redistributes the unmodified `Q4_K_M` GGUF conversion from [`shoumenchougou/RWKV7-G1n-7.2B-GGUF`](https://huggingface.co/shoumenchougou/RWKV7-G1n-7.2B-GGUF) (`SHA-256: 3b69c8d284d8496b…3384`, `4.27 GiB / 4.58 GB`) of **`RWKV7-G1n-7.2B-20261212-ctx65536`** created by **Bo Peng ([`BlinkDL`](https://github.com/BlinkDL/RWKV-LM)) and the RWKV Project** ([arXiv:2503.14456](https://arxiv.org/abs/2503.14456) · [`BlinkDL/rwkv7-g1`](https://huggingface.co/BlinkDL/rwkv7-g1), `Apache-2.0`). Byte suffix lookup (`ROSA-256`) follows **BlinkDL's RWKV-8 `ROSA`** and Ukkonen / SAM-Decoding literature.
@@ -40,7 +40,7 @@
 - **Source, Commit History & Releases (`v1.0.0 → v1.0.1 → v1.0.2 → v1.0.3 → v1.0.4 → v1.0.5 → v1.0.6 → v1.0.7 → v1.0.8 → v1.0.9 → v1.0.10 → v1.0.11 → v1.0.12 → v1.0.13`):** https://github.com/a-rk-on/arkon · [`CHANGELOG.md`](CHANGELOG.md) *(mirror: https://gitlab.com/a-rk-on/arkon)*
 - **Weights & Adapters:** https://huggingface.co/a-rk-on/arkon · **1-Command Desktop Chat:** `ollama run a-rk-on/arkon`
 - **Zero-Float `Q14.18` Daemon (`Rust + C11`, `0` third-party Cargo crates):** `cargo install arkond` · **Python Toolkit (`3.10–3.12`):** `pip install arkond`
-- **Machine-Readable Manifest:** [`release-manifest.json`](release-manifest.json) · **Zenodo Archive DOI:** [10.5281/zenodo.25407823](https://doi.org/10.5281/zenodo.25407823) *(self-deposited software snapshot, not peer-reviewed)*
+- **Machine-Readable Manifest:** [`release-manifest.json`](release-manifest.json) · **Zenodo Archive DOI:** [10.5281/zenodo.25421745](https://doi.org/10.5281/zenodo.25421745) *(self-deposited software snapshot, not peer-reviewed)*
 
 ---
 
@@ -398,7 +398,7 @@ Licensed under **Apache License 2.0** ([`LICENSE`](LICENSE)). Please cite **Bo P
 
 | # | Категория / Category | Официальная ссылка (`Что наше`) / Direct Canonical URL | Назначение (`Для чего`) / Purpose (RU / EN) |
 | :---: | :--- | :--- | :--- |
-| **1** | **CERN Zenodo Software Archive** | [CERN Zenodo — Arkon v1.0.13 Software Release](https://doi.org/10.5281/zenodo.25407823) (Concept: https://doi.org/10.5281/zenodo.25245857) | Постоянный архивный слепок ПО Arkon v1.0.13 в CERN Zenodo (Concept DOI 10.5281/zenodo.25245857 всегда ведёт на актуальный релиз). / *Immutable CERN Zenodo archival software snapshot for Arkon v1.0.13 (Concept DOI 10.5281/zenodo.25245857 always resolves to latest).* |
+| **1** | **CERN Zenodo Software Archive** | [CERN Zenodo — Arkon v1.0.13 Software Release](https://doi.org/10.5281/zenodo.25421745) (Concept: https://doi.org/10.5281/zenodo.25245857) | Постоянный архивный слепок ПО Arkon v1.0.13 в CERN Zenodo (Concept DOI 10.5281/zenodo.25245857 всегда ведёт на актуальный релиз). / *Immutable CERN Zenodo archival software snapshot for Arkon v1.0.13 (Concept DOI 10.5281/zenodo.25245857 always resolves to latest).* |
 | **2** | **CERN Zenodo Preprint Archive** | [CERN Zenodo — Arkon Systems Preprint #9 ( + Papers #3..#8)](https://doi.org/10.5281/zenodo.25408520) | Официальная научная публикация Статьи №9 в CERN Zenodo (PDF + LaTeX + Markdown + JSON-отчёт + логи консилиума). / *Official self-deposited CERN Zenodo scientific preprint #9 (PDF + LaTeX + Markdown + clean-room JSON + Consilium logs).* |
 | **3** | **GitHub Primary Source & Releases** | [GitHub — a-rk-on/arkon (Primary Canonical Repository)](https://github.com/a-rk-on/arkon) · [Release `v1.0.13`](https://github.com/a-rk-on/arkon/releases/tag/v1.0.13) | Главный канонический репозиторий исходного кода Arkon, сборки GitHub Actions OIDC, бинарников arkond (x86_64/ARM64) и SHA256SUMS.txt. / *Primary canonical source repository for Arkon, GitHub Actions OIDC builds, Dual-ISA arkond binaries, and SHA256SUMS.txt.* |
 | **4** | **GitHub Resilience Mirror** | [GitHub — a-rk-0n/arkon (Official Resilience Mirror)](https://github.com/a-rk-0n/arkon) · [Release `v1.0.13`](https://github.com/a-rk-0n/arkon/releases/tag/v1.0.13) | Наше официальное резервное зеркало на GitHub (организация a-rk-0n через цифру 0) для отказоустойчивости и защиты от подмены имён. / *Official resilience & anti-typosquatting mirror on GitHub under our secondary organization a-rk-0n (with digit zero).* |
