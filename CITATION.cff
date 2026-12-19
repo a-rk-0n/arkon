@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, ARKQL, OriginAdmissionGate, System-1 Jev, RO
 title: "Arkon (Ark-On / a-rk-on): Open-Source Tri-Engine Linear Matrix-Recurrent Suite, ARKQL Live Q14.18 State Patching, Dual-Zone OriginAdmissionGate, Zero-Token System-1 Readout, Argmax-Identical ROSA Speculative Burst-Drafting, 80 MiB mmap Hot-Commutation, Woodbury Plugin Algebra & Sub-2 GiB 7.2B Streamer"
 version: "1.0.11"
 date-released: "2026-12-19"
-doi: "10.5281/zenodo.25391923"
+doi: "10.5281/zenodo.25401587"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
