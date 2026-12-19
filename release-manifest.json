@@ -137,7 +137,7 @@
       "filename": "Arkon_Paper7_ARKQL_Origin_Gate_Speculative_Burst_and_Hot_Commutation_v1_0_11.pdf",
       "bytes": 789440,
       "sha256": "cf78600ac1c0b563ce10ff97e1d5e17f757b344d4ff6d181571136dc4e1d9c8f",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25401816",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper7_ARKQL_Origin_Gate_Speculative_Burst_and_Hot_Commutation_v1_0_11.pdf"
     }
   },
@@ -254,7 +254,9 @@
     "arkon_v1_0_9_doi": "10.5281/zenodo.25380558",
     "paper_6_arkon_woodbury_sockets_alphabet_concept_doi": "10.5281/zenodo.25392894",
     "paper_6_arkon_woodbury_sockets_alphabet_preprint_doi": "10.5281/zenodo.25392895",
-    "arkon_v1_0_10_doi": "10.5281/zenodo.25391923"
+    "arkon_v1_0_10_doi": "10.5281/zenodo.25391923",
+    "paper_7_arkon_arkql_origin_burst_commutator_concept_doi": "10.5281/zenodo.25401815",
+    "paper_7_arkon_arkql_origin_burst_commutator_preprint_doi": "10.5281/zenodo.25401816"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -513,8 +515,8 @@
       "markdown": "docs/Arkon_Paper7_ARKQL_Origin_Gate_Speculative_Burst_and_Hot_Commutation.md",
       "latex": "paper/arkon_paper7_arkql_origin_burst_and_commutation.tex",
       "pdf": "paper/Arkon_Paper7_ARKQL_Origin_Gate_Speculative_Burst_and_Hot_Commutation_v1_0_11.pdf",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25401815",
+      "zenodo_preprint_doi": "10.5281/zenodo.25401816",
       "consilium_audit_verdict": "9.70 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },
