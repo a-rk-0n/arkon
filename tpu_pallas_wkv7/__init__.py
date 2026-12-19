@@ -322,3 +322,58 @@ for _sym1011 in (
 ):
     if _sym1011 not in __all__:
         __all__.append(_sym1011)
+
+# --- Arkon v1.0.12: Full-ELF Zero-Float Disassembly Gate, ARKTPN01 1.60 bpw Base-3 Panels, Bayesian Depth Bandit, Value-Pool, Conflict-DAG & Certified ISRC Readout Pruning ---
+from .arkond_zero_float_gate import (
+    extract_mnemonic,
+    extract_mnemonic_and_args,
+    run_gate_self_test,
+    scan_disassembly_text,
+)
+from .arkon_openset_cpu_accelerations import (
+    ArkdbCheckpointEntry,
+    ArkdbResumeLookup,
+    ArktpnActBlock32,
+    ArktpnBase3PanelCodecQ14_18,
+    BayesianSpeculationDepthControllerQ14_18,
+    DepthControllerDecision,
+    DivergenceSignatureArkdbPool,
+    OovGuardedShortlistDraftHeadQ14_18,
+    ShortlistReadoutResult,
+)
+from .arkon_unhobblex_deterministic_parallel import (
+    CertifiedReachBoundPrunerQ16,
+    CertifiedSubspaceCauchyPrunerQ16,
+    DualModeHeadStillnessControllerQ18,
+    LptCostMemoryPlanner,
+    OrderedTransposedGatherQ18,
+    ScheduledCloneSlice,
+    SlotSurgeryTaskQ18,
+    TableOrderConflictDagQ18,
+)
+
+for _sym1012 in (
+    "extract_mnemonic",
+    "extract_mnemonic_and_args",
+    "run_gate_self_test",
+    "scan_disassembly_text",
+    "ArkdbCheckpointEntry",
+    "ArkdbResumeLookup",
+    "ArktpnActBlock32",
+    "ArktpnBase3PanelCodecQ14_18",
+    "BayesianSpeculationDepthControllerQ14_18",
+    "DepthControllerDecision",
+    "DivergenceSignatureArkdbPool",
+    "OovGuardedShortlistDraftHeadQ14_18",
+    "ShortlistReadoutResult",
+    "CertifiedReachBoundPrunerQ16",
+    "CertifiedSubspaceCauchyPrunerQ16",
+    "DualModeHeadStillnessControllerQ18",
+    "LptCostMemoryPlanner",
+    "OrderedTransposedGatherQ18",
+    "ScheduledCloneSlice",
+    "SlotSurgeryTaskQ18",
+    "TableOrderConflictDagQ18",
+):
+    if _sym1012 not in __all__:
+        __all__.append(_sym1012)

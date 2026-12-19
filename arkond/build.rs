@@ -73,6 +73,7 @@ fn pick_archiver_for_target(target_arch: &str, host_arch: &str) -> String {
 fn main() {
     println!("cargo:rerun-if-changed=src/hal_q14_18.c");
     println!("cargo:rerun-if-changed=src/hal_openset_panel_q14_18.c");
+    println!("cargo:rerun-if-changed=src/hal_unhobblex_dag_q14_18.c");
     println!("cargo:rerun-if-changed=build.rs");
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
@@ -87,6 +88,10 @@ fn main() {
     let panel_c = PathBuf::from("src").join("hal_openset_panel_q14_18.c");
     if panel_c.is_file() {
         c_sources.push(("hal_openset_panel_q14_18.o", panel_c));
+    }
+    let uhx_c = PathBuf::from("src").join("hal_unhobblex_dag_q14_18.c");
+    if uhx_c.is_file() {
+        c_sources.push(("hal_unhobblex_dag_q14_18.o", uhx_c));
     }
     let lib_path = out_dir.join("libarkon_hal_q14_18.a");
 

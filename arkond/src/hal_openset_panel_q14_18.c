@@ -45,19 +45,19 @@
   #define ARKTPN_RUNTIME_AVX2 1
   static int arktpn_cpu_has_avx2(void) {
       static int cached = -1;
-      int v = cached;
+      int v = __atomic_load_n(&cached, __ATOMIC_ACQUIRE);
       if (v >= 0) return v;
       uint32_t eax = 0u, ebx = 0u, ecx = 0u, edx = 0u;
       __asm__ __volatile__("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx) : "a"(0u), "c"(0u));
-      if (eax < 7u) { cached = 0; return 0; }
+      if (eax < 7u) { __atomic_store_n(&cached, 0, __ATOMIC_RELEASE); return 0; }
       __asm__ __volatile__("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx) : "a"(1u), "c"(0u));
-      if ((ecx & ((1u << 27) | (1u << 28))) != ((1u << 27) | (1u << 28))) { cached = 0; return 0; }
+      if ((ecx & ((1u << 27) | (1u << 28))) != ((1u << 27) | (1u << 28))) { __atomic_store_n(&cached, 0, __ATOMIC_RELEASE); return 0; }
       uint32_t xcr0_lo = 0u, xcr0_hi = 0u;
       __asm__ __volatile__("xgetbv" : "=a"(xcr0_lo), "=d"(xcr0_hi) : "c"(0u));
-      if ((xcr0_lo & 0x6u) != 0x6u) { cached = 0; return 0; }
+      if ((xcr0_lo & 0x6u) != 0x6u) { __atomic_store_n(&cached, 0, __ATOMIC_RELEASE); return 0; }
       __asm__ __volatile__("cpuid" : "=a"(eax), "=b"(ebx), "=c"(ecx), "=d"(edx) : "a"(7u), "c"(0u));
       v = ((ebx & (1u << 5)) != 0u) ? 1 : 0;
-      cached = v;
+      __atomic_store_n(&cached, v, __ATOMIC_RELEASE);
       return v;
   }
 #endif
@@ -99,8 +99,46 @@ static inline int64_t arktpn_round_rshift(int64_t val, int64_t sh) {
 }
 
 static inline int64_t arktpn_iabs64(int64_t x) {
+    if (x == (-9223372036854775807LL - 1LL)) return 9223372036854775807LL;
     return (x >= 0) ? x : -x;
 }
+
+#if defined(__SIZEOF_INT128__)
+  __extension__ typedef __int128 arktpn_i128;
+  static inline int64_t arktpn_mul_rshift16_round(int64_t unscaled_q16, int32_t g_sc_q16) {
+      arktpn_i128 p = (arktpn_i128)unscaled_q16 * (arktpn_i128)g_sc_q16 + (arktpn_i128)(1LL << 15);
+      arktpn_i128 q = (p >= 0) ? (p >> 16) : ~((~p) >> 16);
+      const arktpn_i128 hi = (arktpn_i128)9223372036854775807LL;
+      const arktpn_i128 lo = (arktpn_i128)(-9223372036854775807LL);
+      if (q > hi) return 9223372036854775807LL;
+      if (q < lo) return -9223372036854775807LL;
+      return (int64_t)q;
+  }
+#else
+  static inline int64_t arktpn_mul_rshift16_round(int64_t unscaled_q16, int32_t g_sc_q16) {
+      int neg = ((unscaled_q16 < 0) ^ (g_sc_q16 < 0)) ? 1 : 0;
+      uint64_t a = (uint64_t)arktpn_iabs64(unscaled_q16);
+      uint64_t b = (uint64_t)arktpn_iabs64((int64_t)g_sc_q16);
+      uint64_t a_lo = a & 0xFFFFFFFFULL, a_hi = a >> 32;
+      uint64_t p0 = a_lo * b, p1 = a_hi * b;
+      uint64_t lo = p0 + (p1 << 32);
+      uint64_t hi = (p1 >> 32) + ((lo < p0) ? 1ULL : 0ULL);
+      if (!neg) {
+          uint64_t lo_b = lo + 32768ULL;
+          uint64_t hi_b = hi + ((lo_b < lo) ? 1ULL : 0ULL);
+          if (hi_b >= 32768ULL) return 9223372036854775807LL;
+          uint64_t q = (hi_b << 48) | (lo_b >> 16);
+          return (q > 9223372036854775807ULL) ? 9223372036854775807LL : (int64_t)q;
+      } else {
+          if (hi == 0ULL && lo <= 32768ULL) return 0LL;
+          uint64_t lo_m = lo - 32769ULL;
+          uint64_t hi_m = hi - ((lo < 32769ULL) ? 1ULL : 0ULL);
+          if (hi_m >= 32768ULL) return -9223372036854775807LL;
+          uint64_t q = ((hi_m << 48) | (lo_m >> 16)) + 1ULL;
+          return (q > 9223372036854775807ULL) ? -9223372036854775807LL : -(int64_t)q;
+      }
+  }
+#endif
 
 /* ============================================================================
  * 1. Base-3 `5-Trits-per-Byte` (`1.60 bpw`) Codec (`{0, 1, 2}` == `{-1, 0, +1} + 1`)
@@ -150,6 +188,7 @@ ARKON_PANEL_API void arktpn_repack_from_i8(
     size_t k,
     uint8_t* __restrict__ out_panels
 ) {
+    if (rows == 0u || k == 0u || !w_i8 || !grp_scale_q16 || !out_panels) return;
     const size_t kp     = arktpn_kpad(k);
     const size_t nck    = kp / ARKTPN_KC_TRIT5;
     const size_t ngrp   = kp / ARKTPN_KGRP;
@@ -163,8 +202,8 @@ ARKON_PANEL_API void arktpn_repack_from_i8(
         /* Default code `1` corresponds to weight `0` (`1 - 1 == 0`) in padded tail `k..kp` */
         memset(row_codes, 1, ARKTPN_ROWS * kp);
         uint8_t* dst_chunks = out_panels + p * pstr;
-        int32_t* dst_scales = (int32_t*)(dst_chunks + nck * 64u);
-        memset(dst_scales, 0, ngrp * ARKTPN_ROWS * sizeof(int32_t));
+        uint8_t* dst_scales_bytes = dst_chunks + nck * 64u;
+        memset(dst_scales_bytes, 0, ngrp * ARKTPN_ROWS * sizeof(int32_t));
 
         for (size_t r = 0u; r < ARKTPN_ROWS; ++r) {
             const size_t row = p * ARKTPN_ROWS + r;
@@ -176,7 +215,8 @@ ARKON_PANEL_API void arktpn_repack_from_i8(
                 code_r[col] = (uint8_t)((wv < 0) ? 0u : ((wv > 0) ? 2u : 1u));
             }
             for (size_t g = 0u; g < ngrp; ++g) {
-                dst_scales[g * ARKTPN_ROWS + r] = grp_scale_q16[g * rows + row];
+                int32_t sc_val = grp_scale_q16[g * rows + row];
+                memcpy(dst_scales_bytes + (g * ARKTPN_ROWS + r) * sizeof(int32_t), &sc_val, sizeof(int32_t));
             }
         }
 
@@ -473,12 +513,12 @@ ARKON_PANEL_API int64_t arktpn_gemm_q16(
 
     for (size_t p = 0u; p < npanel; ++p) {
         const uint8_t* p_chunks = panels + p * pstr;
-        const int32_t* p_scales = (const int32_t*)(p_chunks + nck * 64u);
+        const uint8_t* p_scales_bytes = p_chunks + nck * 64u;
         const size_t row0       = p * ARKTPN_ROWS;
         const size_t nr         = ((rows - row0) < ARKTPN_ROWS) ? (rows - row0) : ARKTPN_ROWS;
 
         int64_t total_q16[ARKTPN_MAX_BATCH][ARKTPN_ROWS];
-        int32_t blk_acc[ARKTPN_MAX_BATCH][ARKTPN_ROWS];
+        _Alignas(32) int32_t blk_acc[ARKTPN_MAX_BATCH][ARKTPN_ROWS];
         memset(total_q16, 0, sizeof(total_q16));
 
         /* Initialize block-0 accumulators directly to `-sum(q)` (zero subtraction uops!) */
@@ -517,8 +557,8 @@ ARKON_PANEL_API int64_t arktpn_gemm_q16(
                 }
             }
 
-            uint8_t state64[64];
-            uint8_t codes64[64];
+            _Alignas(32) uint8_t state64[64];
+            _Alignas(32) uint8_t codes64[64];
             memcpy(state64, p_chunks + c * 64u, 64u);
             blocks_executed += 1LL;
 
@@ -553,7 +593,8 @@ ARKON_PANEL_API int64_t arktpn_gemm_q16(
                 /* End of a 32-k activation block -> pure-integer fixed-point flush! */
                 if ((step_s & 7u) == 7u) {
                     const size_t grp = b_cur >> 2;
-                    const int32_t* g_sc_q16 = p_scales + grp * ARKTPN_ROWS;
+                    int32_t g_sc_q16[ARKTPN_ROWS];
+                    memcpy(g_sc_q16, p_scales_bytes + grp * ARKTPN_ROWS * sizeof(int32_t), sizeof(g_sc_q16));
                     for (int t = 0; t < B; ++t) {
                         const ArktpnActBlock32* blk = &act_batch[(size_t)t * nblk + b_cur];
                         if (blk->nonzero) {
@@ -562,9 +603,7 @@ ARKON_PANEL_API int64_t arktpn_gemm_q16(
                              * `(blk_acc << b_sh) * g_sc_q16 >> 16` stays in exact `Q16` (`int64_t`)! */
                             for (int r = 0; r < ARKTPN_ROWS; ++r) {
                                 int64_t unscaled_q16 = arktpn_shl64((int64_t)blk_acc[t][r], b_sh);
-                                int64_t contrib_q16  = arktpn_ashr64(
-                                    unscaled_q16 * (int64_t)g_sc_q16[r] + (1LL << 15), 16
-                                );
+                                int64_t contrib_q16  = arktpn_mul_rshift16_round(unscaled_q16, g_sc_q16[r]);
                                 total_q16[t][r] += contrib_q16;
                             }
                         }
@@ -616,9 +655,30 @@ ARKON_PANEL_API void arktpn_reference_scalar_q16(
                 }
                 int32_t g_sc = grp_scale_q16[(b >> 2) * rows + r];
                 int64_t unscaled_q16 = arktpn_shl64((int64_t)acc, (int)ab[b].b_shift);
-                sum_q16 += arktpn_ashr64(unscaled_q16 * (int64_t)g_sc + (1LL << 15), 16);
+                sum_q16 += arktpn_mul_rshift16_round(unscaled_q16, g_sc);
             }
             dst[r] = sum_q16;
         }
     }
+}
+
+ARKON_PANEL_API int arktpn_validate_panels(const uint8_t* panels, size_t rows, size_t k) {
+    if (!panels || rows == 0u || k == 0u) return -1;
+    const size_t kp     = arktpn_kpad(k);
+    const size_t nck    = kp / ARKTPN_KC_TRIT5;
+    const size_t npanel = (rows + ARKTPN_ROWS - 1u) / ARKTPN_ROWS;
+    const size_t pstr   = arktpn_panel_stride(k);
+    for (size_t p = 0u; p < npanel; ++p) {
+        const uint8_t* p_chunks = panels + p * pstr;
+        for (size_t c = 0u; c < nck; ++c) {
+            for (size_t j = 0u; j < 64u; ++j) {
+                uint8_t st = p_chunks[c * 64u + j];
+                for (int n = 0; n < 5; ++n) {
+                    uint8_t tr = arktpn_decode_trit_step(&st);
+                    if (tr > 2u) return -2;
+                }
+            }
+        }
+    }
+    return 0;
 }

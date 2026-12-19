@@ -58,8 +58,8 @@ impl BayesianSpecDepthControllerQ18 {
             alpha_q18: vec![3 * Q18_ONE; max_depth],
             beta_q18: vec![2 * Q18_ONE; max_depth],
             cost_us,
-            decay_num: 31,
-            decay_den: 32,
+            decay_num: 7,
+            decay_den: 8,
             switch_margin_pct: 5,
             cooldown_steps: 1,
             explore_period: 16,
@@ -165,13 +165,16 @@ impl BayesianSpecDepthControllerQ18 {
         let obs_upto = d_len.min(a_len + 1);
         let min_floor = Q18_ONE >> 3;
 
+        let den128 = (self.decay_den as i128).max(1);
         for pos in 0..obs_upto {
-            self.alpha_q18[pos] = ((self.alpha_q18[pos] * self.decay_num) / self.decay_den).max(min_floor);
-            self.beta_q18[pos] = ((self.beta_q18[pos] * self.decay_num) / self.decay_den).max(min_floor);
+            let a = (((self.alpha_q18[pos] as i128) * (self.decay_num as i128)) / den128) as i64;
+            let b = (((self.beta_q18[pos] as i128) * (self.decay_num as i128)) / den128) as i64;
+            self.alpha_q18[pos] = a.max(min_floor);
+            self.beta_q18[pos] = b.max(min_floor);
             if pos < a_len {
-                self.alpha_q18[pos] += Q18_ONE;
+                self.alpha_q18[pos] = self.alpha_q18[pos].saturating_add(Q18_ONE);
             } else {
-                self.beta_q18[pos] += Q18_ONE;
+                self.beta_q18[pos] = self.beta_q18[pos].saturating_add(Q18_ONE);
             }
         }
 
@@ -179,6 +182,24 @@ impl BayesianSpecDepthControllerQ18 {
             let old_c = self.cost_us[d_len] as u128;
             let nxt_c = ((7 * old_c + (obs_c.max(1) as u128) + 4) >> 3).max(1) as u64;
             self.cost_us[d_len] = nxt_c;
+        }
+    }
+
+    /// Zero-neural-cost counterfactual `pos=0` feedback when `chosen_depth == 0`:
+    /// `ROSA-256` suffix-link lookup in CPU RAM (`< 0.5 us`) predicts 1 shadow token `d_0`
+    /// before the regular `B=1` target step, and compares `d_0 == y_0` afterward (`0` extra
+    /// neural verification tokens), eliminating the `K=0` bandit blind spot on `prose -> code` shifts.
+    pub fn observe_shadow_pos0(&mut self, pos0_hit: bool) {
+        let min_floor = Q18_ONE >> 3;
+        let den128 = (self.decay_den as i128).max(1);
+        let a = (((self.alpha_q18[0] as i128) * (self.decay_num as i128)) / den128) as i64;
+        let b = (((self.beta_q18[0] as i128) * (self.decay_num as i128)) / den128) as i64;
+        self.alpha_q18[0] = a.max(min_floor);
+        self.beta_q18[0] = b.max(min_floor);
+        if pos0_hit {
+            self.alpha_q18[0] = self.alpha_q18[0].saturating_add(Q18_ONE);
+        } else {
+            self.beta_q18[0] = self.beta_q18[0].saturating_add(Q18_ONE);
         }
     }
 }

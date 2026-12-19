@@ -1,0 +1,67 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=16mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,hyperref}
+
+\title{\textbf{Full-ELF Zero-Float Dual-ISA Determinism, Pre-Baked 16-Row Base-3 (\texttt{1.60 bpw}) \texttt{ARKTPN01} Panel GEMM, State-Bit-Lossless \texttt{Q14.18} \texttt{ROSA} Speculative Bursting, Barrier-Free \texttt{Conflict-DAG} Parallelism, Certified Integer Subspace-Residual Cauchy (\texttt{ISRC}) Readout Pruning, and Live HTTP \texttt{ARKQL} Surgery in \texttt{arkond v1.0.12}}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661}) \\ \small Systems Preprint \#8 (\texttt{Arkon v1.0.12}) $\cdot$ \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\date{December 2026 (Self-Deposited CERN Zenodo Preprint; Not Journal/Conference Peer-Reviewed)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present and adversarially verify \texttt{arkond v1.0.12} (\texttt{0} external Rust crate dependencies; 931.30 KiB stripped \texttt{Linux x86\_64} ELF, \texttt{SHA-256: d08d267e011c322e...}; 900.84 KiB stripped \texttt{Linux ARM64} ELF, \texttt{SHA-256: 7073926c8fc0862e...}) across \texttt{Windows-ARM64}, \texttt{Intel(R) Xeon(R) CPU @ 2.00GHz}, \texttt{aarch64-unknown-linux-gnu}, and \texttt{Tesla T4} on official \texttt{RWKV7-G1d-0.1B} ($D=768, V=65{,}536$) and \texttt{RWKV7-G1n-2.9B} ($D=2{,}560, V=65{,}536$) (clean-room report \texttt{SHA-256: b7e248e95583f79f513f9ef098acec9da984be7a436e61374cae982173743fe3}). (1) \textbf{Hardened Full-ELF Zero-Float Guarantee (Class I):} Closing GNU AT\&T (\texttt{cvtsi2sdq}), x87 (\texttt{fldz}/\texttt{fld1}), and ARMv8-A \texttt{FMOV (immediate)} blind spots in \texttt{arkond\_zero\_float\_gate.py} while scaling \texttt{u128} round-half-even decimal telemetry (\texttt{src/intfmt.rs}) across four newly linked C11/Rust subsystems (654.2 $\to$ 931.3 KiB \texttt{x86\_64}; 644.7 $\to$ 900.8 KiB \texttt{ARM64}) preserves \textbf{0 FP arithmetic/conversion opcodes on \texttt{x86\_64}} (197,232 disassembled lines; 5551 untyped \texttt{XMM} \texttt{memcpy} moves) and \textbf{0 on \texttt{ARM64}} (169,136 lines; 147 raw \texttt{FMOV} general/register bitwise moves per ARMv8-A C7.2.132--133; \texttt{0} across all 3 C11 \texttt{.o} kernels vs.\ 19 / 20 FP opcodes caught in a 10-line \texttt{f64}-telemetry control), while fixing \texttt{VmRSS} scaling (50.29 $\to$ 50.36 MiB steady RSS, 2.44 MiB post-clear across 200 swaps of 6 \texttt{.arkplug} modules inside an 80 MiB arena). (2) \textbf{\texttt{ARKTPN01} (\texttt{1.60 bpw}) Panel GEMM, Shape/Sparsity Reconciliation \& PTQ Boundary:} Adapting 16-row Base-3 (5 trits/byte) panels (\texttt{opensetlabs/openset-llm}, MIT) to independent $(16,128)$ 128-bit group-flush \texttt{Q14.18} chunks yields \textbf{0 differing bits} across all 5 cross-ISA engines on $256\times 640$ (384 chunks), 2-ISA \texttt{x86\_64 == ARM64} on $1024\times 4096$ (\texttt{arkond bench}), and \texttt{x86\_64} \texttt{Scalar == AVX2} $M=1 == M=8$ on \texttt{0.1B/2.9B/7.2B} FFN shapes; compression scales from 3.95$\times$ ($1024\times 4096$) to 4.16$\times$--4.33$\times$ vs.\ \texttt{INT8} (8.30$\times$--8.65$\times$ vs.\ \texttt{BF16}), and \texttt{x86\_64 AVX2} $M=8$ speedups span 3.70$\times$ (50\% synthetic sparsity, $1024\times 4096$) to 4.96$\times$ / 5.32$\times$ / 4.83$\times$ (81.8\% natural \texttt{ReLU$^2$} sparsity), while exposing \textbf{NR \#1} ($n=48$): \texttt{INT8 ARKQ1418} preserves 0.00109 nats KL (47/48 (W95 [89.1, 99.6]\%, CP95 [88.9, 100.0]\%, pt 97.9\%)) and 1-layer \texttt{ARKTPN01} L6 yields 0.1714 nats, whereas naive all-12-layer \texttt{1.60 bpw} PTQ without QAT degrades to 9.89 nats (1/48 (W95 [0.4, 10.9]\%, CP95 [0.1, 11.1]\%, pt 2.1\%)). (3) \textbf{State-Bit-Lossless \texttt{ROSA} Bursting (\texttt{0} CPU Wall Speedup on L3-Resident \texttt{0.1B}):} Snapshotting $\xi_t = (\text{wkv\_q18}, \text{att\_prev\_q16}, \text{ffn\_prev\_q16}, \text{step\_count})$ on real \texttt{RWKV7-G1d-0.1B} ($n=36$ 16-tok + $n=12$ 64-tok) achieves 36/36 (W95 [90.4, 100.0]\%, CP95 [90.3, 100.0]\%, pt 100.0\%) token parity \textbf{and 0 differing \texttt{Q14.18} state bits} (6/6 \texttt{ARM64 == x86\_64}; 12/12 on 64-tok, closing Paper \#7 NR \#16); CPU wall time on 105 MiB L3-resident \texttt{0.1B} is compute-MAC neutral (0.99$\times$--0.98$\times$, \textbf{0 wall speedup}, \textbf{NR \#5}) while \texttt{Code} forward sweeps drop 2.61$\times$--2.64$\times$; across $n=48$ ($m=4$ Holm family), \texttt{BayesianSpecDepthControllerQ18}, \texttt{DivergenceSignatureArkdbPool} (0.0\% $\to$ 86.54\%), and \texttt{OovGuardedShortlistHeadQ16} (25/48 (W95 [38.3, 65.5]\%, CP95 [37.2, 66.7]\%, pt 52.1\%) $\to$ 42/48 (W95 [75.3, 94.1]\%, CP95 [74.8, 95.3]\%, pt 87.5\%), 50,176/65,536 mean rows) all hold at $p_{\text{H4}} \le 1.53e-05$. (4) \textbf{Barrier-Free \texttt{Conflict-DAG} (\& \texttt{QEMU} Atomic-DBT Disclosure) \& Three-Regime \texttt{ISRC} Readout Dissociation:} Adapting \texttt{villevu/UnhobbleX} (MIT) to non-commutative \texttt{Q14.18} gives \textbf{0 differing bits} across 1--8 threads and 4 hosts (1.71$\times$--1.82$\times$ at 2T on native 2-vCPU Xeon vs.\ 1.38$\times$ on 4-slot hotspots, \textbf{NR \#4}, and 0.38$\times$/0.48$\times$ at 2T/4T under \texttt{qemu-aarch64-static} atomic-monitor emulation, \textbf{NR \#3}). Across 26,214,400 shadow-checked \texttt{(mode, query, row)} evaluations spanning 7,340,032 unique \texttt{(query, row)} pairs (\textbf{\texttt{bad\_skips = 0}}), 1-scalar H\"older prunes 99.66\% on Zipf weights (1,048,576 checks) yet collapses to 0.000\% on uniform-norm structured Woodbury rank-24 heads ($65{,}536\times 768$; 1,572,864 pairs $\times$ 4 modes = 6,291,456 checks), where 128-bit ceiling \texttt{ISRC} prunes 92.174\% ($R=16$) and 99.988\% ($R=32$; saturating identically at 1,572,668 skips for $R=64$ despite $2.19\times$ build cost, 3,340.9 $\to$ 7,312.8 ms, motivating $R \le r_{\text{adapter}}+8$), whereas full-rank base \texttt{RWKV7-0.1B/2.9B} heads ($R/D \le 8.3\%$; 4,718,592 pairs $\times$ 4 modes = 18,874,368 checks) prune 0.000\% (\textbf{NR \#2}). (5) \textbf{Live HTTP \texttt{/v1/arkql} Surgery \& Single-Run Scope:} Safe-Rust (\texttt{\#![forbid(unsafe\_code)]}) \texttt{ARKQL} inspects 144 live heads in 48.03 ms, executes 0-bit \texttt{ROLLBACK}, invalidates stale patches after \texttt{/v1/step}, and passes 36/36 (W95 [90.4, 100.0]\%, CP95 [90.3, 100.0]\%, pt 100.0\%) Red-Team \& LIFO integrity (all Class II CIs reflect binomial prompt sampling from one 1442.45 s clean-room run without multi-VM timing replicates).
+\end{abstract}
+
+\section{Exact Integer Equations, Disassembly Gate \& Five-Way Cross-ISA Invariants}
+\textbf{Class I} invariants are enforced by (i) \texttt{u128} round-half-even formatting $q_{\text{even}} = \lfloor N 10^d / D \rfloor + \mathbb{I}[2r > D \lor (2r = D \land q \bmod 2 = 1)]$; (ii) Base-3 5-trit radix step $q_0 = \lfloor(256 b + 242)/243\rfloor$, $c_n = (3 q_n) \gg 8$ with unsigned SIMD dot $\sum w_u q_u = \sum c_u q_u + (-\sum q_u)$ and 128-bit group rescaling; (iii) complete sufficient-state snapshot $\xi_t = (\text{wkv\_q18}, \text{att\_prev\_q16}, \text{ffn\_prev\_q16}, \text{step\_count})$; (iv) table-order \texttt{last\_writer[slot]} DAG partial-order uniqueness on non-commutative $s \leftarrow \lfloor(s d_i + 2^{17})/2^{18}\rfloor + \Delta_i$; and (v) \textbf{Integer Subspace-Residual Cauchy (\texttt{ISRC})} decomposition $128 w_r = P^\top c_r + e_r$ ($e_r \in \mathbb{Z}^D$, $E_r = \lceil \|e_r\|_2 \rceil$ via \texttt{isqrt\_ceil\_u128}) with strict $+\infty$ ceiling shifts (\texttt{arkuhx\_ceil\_rshift\_i128}) at both stages:
+\begin{equation}
+w_r \cdot x_{14} \le \left\lceil \frac{c_r \cdot (P x_{14}) + E_r \lceil \|x_{14}\|_2 \rceil}{128} \right\rceil =: \text{acc\_ub}_r, \qquad \text{ub\_lv}_r = \left\lceil \frac{\text{acc\_ub}_r \cdot \text{mult\_q24}_r}{2^{\text{base\_sh} + \text{rshift}_r}} \right\rceil - \text{pen}_r \ge \text{lv}_{\text{exact},r}.
+\end{equation}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Full-ELF Zero-Float Audit, \texttt{ARKTPN01} (\texttt{1.60 bpw}) GEMM, and State-Bit-Lossless \texttt{ROSA} Bursting.}
+\label{tab:elf_panels_rosa}
+\begin{tabular}{lccc}
+\toprule
+Subsystem \& Clean-Room Benchmark & Control / Baseline & \texttt{arkond v1.0.12} Result & Parity / Statistical Audit \\
+\midrule
+Block 1: Full-ELF FP Opcodes (\texttt{x86\_64} / \texttt{ARM64}) & \texttt{f64} ctrl: 19 / 20 FP (\texttt{v1.0.11}: 0 / 0) & \textbf{0 / 0 FP opcodes} & 931.3 / 900.8 KiB ELF; 0 FP in 3 \texttt{.o} \\
+Block 2: \texttt{ARKTPN01} Synth ($1024\times 4096$, 50\%) & \texttt{INT8}: 4.00 $\to$ 1.01 MiB (3.95$\times$) & \texttt{x86\_64} $M=1/8$: 2.23$\times$ / 3.70$\times$ & 2-ISA \texttt{x86 == ARM64}; 5-ISA on $256\times 640$ \\
+Block 2: \texttt{ARKTPN01} \texttt{0.1B/2.9B/7.2B} (81.8\% \texttt{ReLU$^2$}) & 4.16$\times$ / 4.33$\times$ / 4.26$\times$ vs \texttt{INT8} & \textbf{4.96$\times$ / 5.32$\times$ / 4.83$\times$} ($M=8$) & \texttt{x86\_64} \texttt{Scalar == AVX2} $M=1==8$ (\textbf{0 diff bits}) \\
+Block 2: PTQ Quality ($n=48$, \textbf{NR \#1}) & \texttt{INT8} all-12: 0.00109 nats & L6: 0.1714; All-12: 9.89 nats & All-12 Top-1 1/48 (W95 [0.4, 10.9]\%, CP95 [0.1, 11.1]\%, pt 2.1\%) (needs QAT) \\
+Block 3: Real \texttt{0.1B} \texttt{--rosa-burst} ($n=36$/$12$) & \textbf{36/36 \& 12/12 \texttt{0}-bit \texttt{WKV} SHA} & Sweeps: 2.61$\times$/2.64$\times$; Wall: 0.99$\times$/0.98$\times$ & Compute-MAC neutral on L3 \texttt{0.1B} (\textbf{NR \#5}) \\
+Block 3: \texttt{BayesianDepthQ18} ($n=48$, $m=4$) & Fixed $K=16$: 1226.7; No-Shad: 977.9 & \textbf{1540.5 tok/s} (\texttt{pos=0} shadow) & $p_{\text{H4}}=2.84e-14$ ($\text{FI}=17$) / $2.84e-14$ ($\text{FI}=17$) \\
+Block 3: \texttt{ValuePool} \& \texttt{OovShortlist} ($n=48$) & LRU: 0.0\%; Unguard: 52.1\% & \textbf{86.5\% saved; 42/48 (W95 [75.3, 94.1]\%, CP95 [74.8, 95.3]\%, pt 87.5\%)} & $p_{\text{H4}}=2.84e-14$ ($\text{FI}=17$) / $1.53e-05$ ($\text{FI}=5$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{\texttt{Conflict-DAG}, Real-Model \texttt{ISRC} Readout Pruning \& Live HTTP \texttt{/v1/arkql}}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Non-Commutative \texttt{Conflict-DAG}, Real \texttt{0.1B}/\texttt{2.9B} \texttt{ISRC} Readout Pruning (\texttt{bad\_skips = 0}), and HTTP \texttt{/v1/arkql}.}
+\label{tab:dag_isrc_arkql}
+\begin{tabular}{lccc}
+\toprule
+Subsystem \& Real-Model Evaluation & Baseline / Boundary Control & \texttt{arkond v1.0.12} Result & Bitwise / Security Guarantee \\
+\midrule
+Block 4A: \texttt{Conflict-DAG} Native \texttt{x86\_64} (2 vCPU) & 4-slot hotspot 2T: 1.38$\times$ (\textbf{NR \#4}) & \textbf{2T: 1.71$\times$ (1024s) / 1.82$\times$ (256s)}; CLI 4T: 1.36$\times$ & \textbf{0 diff bits} (1, 2, 4, 8T \& 4 hosts) \\
+Block 4A: \texttt{Conflict-DAG} \texttt{qemu-aarch64} (\textbf{NR \#3}) & 1T DBT: 7,082 $\mu$s & 2T: 18,786 $\mu$s (0.38$\times$); 4T: 14,863 $\mu$s (0.48$\times$ DBT slowdown) & \textbf{0 diff bits} (\texttt{ARM64 == x86\_64}; no timing claim) \\
+Block 4B: Structured Woodbury Rank-24 ($n=24, D=768$) & 1-Scalar H\"older: 0.000\% & \textbf{\texttt{ISRC} $R=16 / 32 / 64$: 92.174\% / 99.988\% / 99.988\%} & \textbf{\texttt{bad\_skips = 0}} (6,291,456 checks / 1.57M pairs) \\
+Block 4B: Base \texttt{RWKV7-0.1B/2.9B} (\textbf{NR \#2} Full-Rank) & 1-Scalar H\"older: 0.000\% / 0.000\% & \texttt{ISRC} $R=16,32,64$: 0.000\% / 0.000\% ($R/D \le 8.3\% / 2.5\%$) & \textbf{\texttt{bad\_skips = 0}} (18,874,368 checks / 4.72M pairs) \\
+Block 5: Live HTTP \texttt{/v1/arkql} (\texttt{0.1B}, $n=36$) & 18 SQLi/traversal/OOB attacks & \textbf{48.03 ms} inspect; \textbf{36/36 (W95 [90.4, 100.0]\%, CP95 [90.3, 100.0]\%, pt 100.0\%)} & 18/18 attacks blocked; 18/18 0-bit LIFO \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Lineage Attribution, Prior Preprint Disclosure \& Project Cost Ledger}
+We explicitly credit \texttt{BlinkDL/RWKV-LM} (Apache-2.0) for \texttt{RWKV-7} checkpoints, \texttt{opensetlabs/openset-llm} (MIT) for 16-row Base-3 panel \& speculative controller concepts, and \texttt{villevu/UnhobbleX} (MIT) for table-order Conflict-DAG \& reach-bound pruning concepts. Prior citations to Papers \#1--\#7 (\texttt{10.5281/zenodo.25321036}--\texttt{25401816}) refer to self-deposited, non-peer-reviewed CERN Zenodo preprints by Mike Mantush. Built on a budget ARM64 laptop (\texttt{TCL B220G}, Snapdragon 7c, 4 GB RAM) + free-tier Colab/Kaggle compute (1442.5 s clean-room sweep, 0 orphan VMs). Total cumulative project expenditure (\texttt{23.11.2026}--\texttt{18.12.2026}): \textbf{\$350 total} (100\% on \texttt{AI Pro} and \texttt{AI Ultra} purchased \texttt{13.12.2026}; \$0 servers, \$0 hosting/ads, \$0 external funding). Released under Apache-2.0 at \url{https://github.com/a-rk-on/arkon}.
+
+\end{document}

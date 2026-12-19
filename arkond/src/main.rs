@@ -1511,37 +1511,38 @@ fn cmd_bench_plain(plain_human: bool, out_json: Option<&Path>) -> Result<(), Str
         _ => "portable_c11_scalar",
     };
 
-    // 2. Pure-Integer `Q14.18` Bayesian Speculation Depth Controller (`80` mixed prose/code steps)
+    // 2. Pure-Integer `Q14.18` Bayesian Speculation Depth Controller (`120` paired CRN prose->code->prose steps)
     let mut ctrl = BayesianSpecDepthControllerQ18::new_default(1_000, 140);
     let mut fixed_toks: u64 = 0;
     let mut fixed_us: u64 = 0;
     let mut bayes_toks: u64 = 0;
     let mut bayes_us: u64 = 0;
-    for step_i in 0..80u64 {
-        let thr_permille: u64 = if step_i < 40 { 25 } else { 910 };
-        let mut acc16 = 0usize;
+    for step_i in 0..120u64 {
+        let thr_permille: u64 = if step_i < 40 || step_i >= 80 { 25 } else { 910 };
+        // Paired Common-Random-Numbers realization: draw the 16-position outcome once per step
+        let mut max_run = 0usize;
+        let mut run_continuous = true;
         for _ in 0..16 {
-            if (splitmix64_next(&mut seed) % 1000) < thr_permille {
-                acc16 += 1;
+            let hit = (splitmix64_next(&mut seed) % 1000) < thr_permille;
+            if run_continuous && hit {
+                max_run += 1;
             } else {
-                break;
+                run_continuous = false;
             }
         }
-        fixed_toks += 1 + (acc16 as u64);
+        fixed_toks += 1 + (max_run as u64);
         fixed_us += 1_000 + 16 * 140;
 
         let dec = ctrl.select_depth(true);
         let kd = dec.chosen_depth;
-        let mut accd = 0usize;
-        for _ in 0..kd {
-            if (splitmix64_next(&mut seed) % 1000) < thr_permille {
-                accd += 1;
-            } else {
-                break;
-            }
-        }
+        let accd = max_run.min(kd);
         let c_us = 1_000 + (kd as u64) * 140;
-        ctrl.observe_outcome(kd, accd, Some(c_us));
+        if kd == 0 {
+            // Free `O(1)` CPU ROSA suffix-link counterfactual `pos=0` check (`0` extra neural tokens)
+            ctrl.observe_shadow_pos0(max_run >= 1);
+        } else {
+            ctrl.observe_outcome(kd, accd, Some(c_us));
+        }
         bayes_toks += 1 + (accd as u64);
         bayes_us += c_us;
     }
@@ -1691,6 +1692,7 @@ struct DaemonState {
     rosa: AlphabetRosa256,
     episodes_v3: Vec<ArkdbV3Episode>,
     model: Option<MountedQ1418Model>,
+    arkql: Option<arkon::arkql_engine::ArkqlLiveEngine>,
     requests_served: u64,
     should_shutdown: bool,
 }
@@ -1777,14 +1779,14 @@ fn validate_daemon_path(raw_path: &str, sandbox_dir: Option<&Path>) -> Result<Pa
     Ok(canon_p)
 }
 
-fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: &str) -> (u16, &'static str, String) {
+fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &str) -> (u16, &'static str, String) {
     st.requests_served += 1;
 
     if path == "/v1/health" {
         let up_ms = intfmt::ms3(st.boot_instant.elapsed().as_micros() as u64);
         let n_layers = st.model.as_ref().map(|m| m.layer_params.len()).unwrap_or(0);
         let resp = format!(
-            "{{\"status\":\"ok\",\"daemon\":\"arkond\",\"version\":\"{}\",\"zero_python\":true,\"zero_crates\":true,\"pid\":{},\"uptime_ms\":{:.3},\"requests_served\":{},\"loaded_q14_18_layers\":{},\"arena_mapped_bytes\":{},\"arena_budget_bytes\":{},\"rosa_bytes\":{},\"rosa_scopes\":{}}}",
+            "{{\"status\":\"ok\",\"daemon\":\"arkond\",\"version\":\"{}\",\"zero_python\":true,\"zero_crates\":true,\"pid\":{},\"uptime_ms\":{:.3},\"requests_served\":{},\"loaded_q14_18_layers\":{},\"arena_mapped_bytes\":{},\"arena_budget_bytes\":{},\"rosa_bytes\":{},\"rosa_scopes\":{},\"arkql_ready\":true,\"arkql_active_patches\":{}}}",
             env!("CARGO_PKG_VERSION"),
             std::process::id(),
             up_ms,
@@ -1793,7 +1795,8 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
             st.arena.current_mapped_bytes(),
             st.arena.arena_budget_bytes,
             st.rosa.num_bytes(),
-            st.rosa.num_scopes()
+            st.rosa.num_scopes(),
+            st.arkql.as_ref().map(|e| e.active_patches.len()).unwrap_or(0)
         );
         return (200, "OK", resp);
     }
@@ -1920,6 +1923,73 @@ fn handle_daemon_request(st: &mut DaemonState, _method: &str, path: &str, body: 
             }
             Err(e) => (400, "Bad Request", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e))),
         };
+    }
+
+
+    if path == "/v1/arkql" {
+        if method != "POST" {
+            return (405, "Method Not Allowed", "{\"status\":\"error\",\"error\":\"POST required for /v1/arkql\"}".to_string());
+        }
+        let Some(query) = json_extract_string(body, "query") else {
+            return (400, "Bad Request", "{\"status\":\"error\",\"error\":\"missing query field\"}".to_string());
+        };
+        let Some(ref model) = st.model else {
+            return (400, "Bad Request", "{\"status\":\"error\",\"error\":\"no Q14.18 model loaded for /v1/arkql\"}".to_string());
+        };
+        let (nl, nh, cur_wkv) = match export_live_model_wkv_q18(model) {
+            Ok(v) => v,
+            Err(e) => return (400, "Bad Request", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e))),
+        };
+        if st.arkql.is_none() {
+            match arkon::arkql_engine::ArkqlLiveEngine::new(
+                nl,
+                nh,
+                cur_wkv,
+                None,
+                Vec::new(),
+                st.sandbox_dir.clone(),
+            ) {
+                Ok(eng) => st.arkql = Some(eng),
+                Err(e) => return (500, "Internal Server Error", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e.to_string()))),
+            }
+        } else if let Some(ref mut eng) = st.arkql {
+            if eng.n_layers != nl || eng.n_heads != nh {
+                match arkon::arkql_engine::ArkqlLiveEngine::new(
+                    nl,
+                    nh,
+                    cur_wkv,
+                    None,
+                    Vec::new(),
+                    st.sandbox_dir.clone(),
+                ) {
+                    Ok(new_eng) => *eng = new_eng,
+                    Err(e) => return (500, "Internal Server Error", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e.to_string()))),
+                }
+            } else if eng.wkv_q18 != cur_wkv {
+                // Out-of-band `/v1/step` mutated live state: refresh `wkv_q18`, preserve `ref_q18` for drift tomography,
+                // and invalidate stale pre-step patch/savepoint stacks!
+                eng.wkv_q18 = cur_wkv;
+                eng.active_patches.clear();
+                eng.savepoints.clear();
+            }
+        }
+        let eng = st.arkql.as_mut().unwrap();
+        match eng.execute_script_json(&query) {
+            Ok(js) => {
+                if let Err(e) = import_live_model_wkv_q18(model, &eng.wkv_q18) {
+                    return (500, "Internal Server Error", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e)));
+                }
+                return (200, "OK", js);
+            }
+            Err(e) => {
+                let code = match e {
+                    arkon::arkql_engine::ArkqlError::SecurityViolation(_) => 403,
+                    arkon::arkql_engine::ArkqlError::IntegrityMismatch(_) => 409,
+                    _ => 400,
+                };
+                return (code, "ARKQL Error", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e.to_string())));
+            }
+        }
     }
 
     if path == "/v1/step" {
@@ -2153,6 +2223,7 @@ fn cmd_serve(
         rosa,
         episodes_v3: Vec::new(),
         model,
+        arkql: None,
         requests_served: 0,
         should_shutdown: false,
     };
@@ -2378,6 +2449,8 @@ fn cmd_generate(
     skip_mode: i32,
     rep_pen_q16: i64,
     rosa_burst: bool,
+    reach_prune_mode: i32,
+    reach_check: bool,
     out_json: Option<&Path>,
 ) -> Result<(), String> {
     let t_load0 = Instant::now();
@@ -2417,7 +2490,87 @@ fn cmd_generate(
     let mut acc_hilo = vec![0i32; 2 * v_sz];
     let mut logits_q16 = vec![0i64; v_sz];
 
-    let pick_next_token = |x_last: &[i64], recent: &[usize], ln_sc: &mut [i64], x_hilo: &mut [i8], acc_hilo: &mut [i32], logits: &mut [i64]| -> Result<usize, String> {
+    let prune_idx_opt: Option<ArkuhxReadoutPruneIndex> = if reach_prune_mode > 0 {
+        let mut pidx = ArkuhxReadoutPruneIndex::default();
+        let rank_r = if reach_prune_mode == 2 { 16 } else { 0 };
+        let rc_i = unsafe {
+            arkuhx_init_readout_prune_index(
+                &mut pidx,
+                ro.head_i8,
+                ro.head_mult_q24,
+                ro.head_rshift,
+                v_sz as i32,
+                d_m as i32,
+                rank_r,
+            )
+        };
+        if rc_i != 0 {
+            return Err(format!("arkuhx_init_readout_prune_index failed rc={}", rc_i));
+        }
+        Some(pidx)
+    } else {
+        None
+    };
+    let mut rep_mask = vec![0u8; v_sz];
+    let mut reach_rows_skipped_total: u64 = 0;
+    let mut reach_rows_eval_calls: u64 = 0;
+    let mut reach_bad_skips_total: u64 = 0;
+
+    let mut pick_next_token = |x_last: &[i64], recent: &[usize], ln_sc: &mut [i64], x_hilo: &mut [i8], acc_hilo: &mut [i32], logits: &mut [i64]| -> Result<usize, String> {
+        if let Some(ref pidx) = prune_idx_opt {
+            let (sc_a, sc_b) = ln_sc.split_at_mut(d_m);
+            let rc_ln = unsafe {
+                arkon_hal_layernorm_only_q16(
+                    x_last.as_ptr(),
+                    d_m as i32,
+                    ro.ln_out_w_q16,
+                    ro.ln_out_b_q16,
+                    sc_a.as_mut_ptr(),
+                    sc_b.as_mut_ptr(),
+                )
+            };
+            if rc_ln != 0 {
+                return Err(format!("arkon_hal_layernorm_only_q16 failed rc={}", rc_ln));
+            }
+            rep_mask.fill(0u8);
+            if rep_pen_q16 > 0 && !recent.is_empty() {
+                let win_start = recent.len().saturating_sub(64);
+                for &tid in &recent[win_start..] {
+                    if tid < v_sz {
+                        rep_mask[tid] = 1u8;
+                    }
+                }
+            }
+            let mut sk: usize = 0;
+            let mut bd: usize = 0;
+            let mut best_lv: i64 = 0;
+            let best_r = unsafe {
+                arkuhx_pruned_readout_argmax_q14_18(
+                    pidx as *const ArkuhxReadoutPruneIndex,
+                    sc_b.as_ptr(),
+                    ro.head_mult_q24,
+                    ro.head_rshift,
+                    if rep_pen_q16 > 0 { rep_mask.as_ptr() } else { std::ptr::null() },
+                    rep_pen_q16,
+                    reach_prune_mode,
+                    if reach_check { 1 } else { 0 },
+                    &mut sk,
+                    &mut bd,
+                    &mut best_lv,
+                )
+            };
+            if best_r < 0 {
+                return Err(format!("arkuhx_pruned_readout_argmax_q14_18 failed rc={}", best_r));
+            }
+            reach_rows_skipped_total += sk as u64;
+            reach_rows_eval_calls += 1;
+            reach_bad_skips_total += bd as u64;
+            if bd != 0 {
+                return Err(format!("CRITICAL: reach_bad_skips={} != 0", bd));
+            }
+            return Ok(best_r as usize);
+        }
+
         let rc_r = unsafe {
             arkon_hal_readout_logits_q14_18(
                 x_last.as_ptr(),
@@ -2503,7 +2656,7 @@ fn cmd_generate(
     let mut act_ffn_dec: i64 = 0;
     let mut tot_ffn_dec: i64 = 0;
 
-    let mut rosa_opt: Option<AlphabetRosa256> = if rosa_burst {
+    let rosa_opt: Option<AlphabetRosa256> = if rosa_burst {
         let mut r = AlphabetRosa256::with_capacity(prompt_ids.len() * 6 + 256);
         let init_bytes: Vec<u8> = if let Some(ref trie) = ro.tokenizer {
             let mut b = trie.decode_bytes(&prompt_ids);
@@ -2531,18 +2684,26 @@ fn cmd_generate(
     while out_ids.len() < max_tokens && !out_ids.is_empty() {
         let rem_budget = max_tokens - out_ids.len();
         let mut draft_toks: Vec<usize> = Vec::new();
+        let mut shadow_pos0_tok: Option<usize> = None;
         if rosa_burst && rem_budget >= 2 {
             if let (Some(ref rosa), Some(ref trie)) = (&rosa_opt, &ro.tokenizer) {
                 let k_want = bayes_ctrl.select_depth(true).chosen_depth.min(rem_budget - 1).min(15);
+                let mut tail_ctx = trie.decode_bytes(&prompt_ids);
+                tail_ctx.extend_from_slice(&trie.decode_bytes(&out_ids));
+                let ctx_start = tail_ctx.len().saturating_sub(128);
                 if k_want >= 2 {
-                    let mut tail_ctx = trie.decode_bytes(&prompt_ids);
-                    tail_ctx.extend_from_slice(&trie.decode_bytes(&out_ids));
-                    let ctx_start = tail_ctx.len().saturating_sub(128);
                     let dr = rosa.draft_burst(&tail_ctx[ctx_start..], k_want * 4, None);
                     if !dr.predicted_bytes.is_empty() && dr.valid_utf8 {
                         if let Ok(mut d_ids) = trie.encode_greedy(&dr.predicted_bytes) {
                             d_ids.truncate(k_want);
                             draft_toks = d_ids;
+                        }
+                    }
+                } else {
+                    let dr = rosa.draft_burst(&tail_ctx[ctx_start..], 6, None);
+                    if !dr.predicted_bytes.is_empty() && dr.valid_utf8 {
+                        if let Ok(d_ids) = trie.encode_greedy(&dr.predicted_bytes) {
+                            shadow_pos0_tok = d_ids.first().copied();
                         }
                     }
                 }
@@ -2699,6 +2860,9 @@ fn cmd_generate(
         forward_sweeps += 1;
         let nxt_tid = pick_next_token(&x_cur, &out_ids, &mut ln_sc, &mut x_hilo, &mut acc_hilo, &mut logits_q16)?;
         dec_steps_run += 1;
+        if rosa_burst {
+            bayes_ctrl.observe_shadow_pos0(shadow_pos0_tok == Some(nxt_tid));
+        }
         if nxt_tid == 0 {
             break;
         }
@@ -2737,8 +2901,16 @@ fn cmd_generate(
     };
     let ids_str = out_ids.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",");
 
+    let reach_mode_name = match reach_prune_mode { 1 => "holder_l1_linf", 2 => "isrc_cauchy_r16", _ => "dense" };
+    let reach_tot_rows = reach_rows_eval_calls * (v_sz as u64);
+    let reach_pct = if reach_tot_rows > 0 { intfmt::pct2(reach_rows_skipped_total, reach_tot_rows) } else { intfmt::Fixed::from("0.00".to_string()) };
     let report = format!(
-        "{{\"status\":\"ok\",\"mode\":\"generate\",\"engine\":\"arkond_v1_0_7_native_q14_18\",\"zero_float\":true,\"zero_python\":true,\"rosa_burst\":{},\"forward_sweeps\":{},\"rosa_drafted_tokens\":{},\"rosa_accepted_tokens\":{},\"n_layers\":{},\"d_model\":{},\"n_head\":{},\"head_dim\":{},\"prompt_tokens\":{},\"generated_tokens\":{},\"load_mmap_ms\":{:.3},\"ttft_ms\":{:.3},\"prefill_tok_per_s\":{:.2},\"decode_ms\":{:.3},\"decode_tok_per_s\":{:.2},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"token_ids\":[{}],\"generated_text\":\"{}\"}}",
+        "{{\"status\":\"ok\",\"mode\":\"generate\",\"engine\":\"arkond_v1_0_12_native_q14_18\",\"zero_float\":true,\"zero_python\":true,\"reach_prune_mode\":\"{}\",\"reach_rows_skipped\":{},\"reach_rows_total\":{},\"reach_pruned_pct\":{},\"reach_bad_skips\":{},\"rosa_burst\":{},\"forward_sweeps\":{},\"rosa_drafted_tokens\":{},\"rosa_accepted_tokens\":{},\"n_layers\":{},\"d_model\":{},\"n_head\":{},\"head_dim\":{},\"prompt_tokens\":{},\"generated_tokens\":{},\"load_mmap_ms\":{:.3},\"ttft_ms\":{:.3},\"prefill_tok_per_s\":{:.2},\"decode_ms\":{:.3},\"decode_tok_per_s\":{:.2},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"token_ids\":[{}],\"generated_text\":\"{}\"}}",
+        reach_mode_name,
+        reach_rows_skipped_total,
+        reach_tot_rows,
+        reach_pct,
+        reach_bad_skips_total,
         if rosa_burst { "true" } else { "false" },
         forward_sweeps,
         rosa_drafted_total,
@@ -2763,6 +2935,540 @@ fn cmd_generate(
         fs::write(jp, &report).map_err(|e| format!("Failed writing {}: {}", jp.display(), e))?;
     }
     println!("{}", report);
+    Ok(())
+}
+
+
+// ============================================================================
+// 4C. v1.0.12 Native FFI & CLI/HTTP Wiring for `hal_unhobblex_dag_q14_18.c`
+//     (Barrier-Free Conflict DAG, Transposed Gather, Mode-2/3 Stillness &
+//     Certified Hölder / ISRC Readout Pruning) + Live `#![forbid(unsafe_code)]`
+//     `ARKQL` State Tomography & Surgery (`--arkql` & `POST /v1/arkql`)
+// ============================================================================
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+struct ArkuhxSlotTask {
+    slots: [i32; 4],
+    n_slots: i32,
+    decay_q18: i32,
+    delta_q18: i32,
+    work_iters: i32,
+}
+
+const _: [(); 32] = [(); std::mem::size_of::<ArkuhxSlotTask>()];
+
+#[repr(C)]
+struct ArkuhxStillnessCtrl {
+    exact_only: i32,
+    still_linf_eps_q18: i32,
+    dwell_steps: i32,
+    probe_period: i32,
+    wake_drive_q16: i64,
+    step_clock: i32,
+    stable_count: [i32; 512],
+    asleep: [u8; 512],
+    exact_col_skips: i64,
+    mode3_head_skips: i64,
+    probes_run: i64,
+    wakes: i64,
+}
+
+#[repr(C)]
+struct ArkuhxReadoutPruneIndex {
+    vocab_size: i32,
+    d_model: i32,
+    rank_r: i32,
+    head_rm_i8: *mut i8,
+    panel_smin: *mut i64,
+    panel_bound_mult: *mut i64,
+    panel_order: *mut i32,
+    basis_p_i8: *mut i8,
+    coeff_c_i16: *mut i16,
+    resid_e_ceil: *mut i64,
+}
+
+impl Default for ArkuhxReadoutPruneIndex {
+    fn default() -> Self {
+        Self {
+            vocab_size: 0,
+            d_model: 0,
+            rank_r: 0,
+            head_rm_i8: std::ptr::null_mut(),
+            panel_smin: std::ptr::null_mut(),
+            panel_bound_mult: std::ptr::null_mut(),
+            panel_order: std::ptr::null_mut(),
+            basis_p_i8: std::ptr::null_mut(),
+            coeff_c_i16: std::ptr::null_mut(),
+            resid_e_ceil: std::ptr::null_mut(),
+        }
+    }
+}
+
+impl Drop for ArkuhxReadoutPruneIndex {
+    fn drop(&mut self) {
+        unsafe {
+            arkuhx_free_readout_prune_index(self as *mut ArkuhxReadoutPruneIndex);
+        }
+    }
+}
+
+extern "C" {
+    fn arkuhx_dag_serial_ref_q18(
+        slots_q18: *mut i32,
+        n_slots_total: usize,
+        tasks: *const ArkuhxSlotTask,
+        n_tasks: usize,
+    );
+    fn arkuhx_dag_exec_q18(
+        slots_q18: *mut i32,
+        n_slots_total: usize,
+        tasks: *const ArkuhxSlotTask,
+        n_tasks: usize,
+        n_threads: i32,
+        min_tasks_for_parallel: usize,
+    ) -> i32;
+    fn arkuhx_transposed_gather_q18(
+        token_slots_top2: *const i32,
+        token_vals_q18: *const i32,
+        n_tokens: usize,
+        n_slots: usize,
+        out_slot_sums_q18: *mut i64,
+    );
+    fn arkuhx_precompute_panel16_bounds_q16(
+        w_i8: *const i8,
+        row_scale_q16: *const i32,
+        rows: usize,
+        d_model: usize,
+        out_panel_bound_q16: *mut i64,
+    );
+    fn arkuhx_reach_bound_argmax_q16(
+        w_i8: *const i8,
+        row_scale_q16: *const i32,
+        panel_bound_q16: *const i64,
+        panel_order_lpt: *const usize,
+        rows: usize,
+        d_model: usize,
+        x_q16: *const i64,
+        check_mode: i32,
+        panels_skipped_out: *mut usize,
+        bad_skips_out: *mut usize,
+    ) -> usize;
+    fn arkuhx_stillness_init(
+        ctrl: *mut ArkuhxStillnessCtrl,
+        exact_only: i32,
+        still_linf_eps_q18: i32,
+        dwell_steps: i32,
+        probe_period: i32,
+        wake_drive_q16: i64,
+    );
+    fn arkuhx_head_stillness_step_q18(
+        ctrl: *mut ArkuhxStillnessCtrl,
+        n_heads: i32,
+        head_dim: i32,
+        state_q18: *mut i32,
+        d_q24: *const i64,
+        kk_q16: *const i64,
+        bb_q16: *const i64,
+        v_q16: *const i64,
+        ks_q16: *const i64,
+        r_q16: *const i64,
+        y_out_q16: *mut i64,
+    ) -> i32;
+    fn arkuhx_init_readout_prune_index(
+        idx: *mut ArkuhxReadoutPruneIndex,
+        head_colmajor_i8: *const i8,
+        head_mult_q24: *const i64,
+        head_rshift: *const i64,
+        vocab_size: i32,
+        d_model: i32,
+        rank_r: i32,
+    ) -> i32;
+    fn arkuhx_free_readout_prune_index(idx: *mut ArkuhxReadoutPruneIndex);
+    fn arkuhx_pruned_readout_argmax_q14_18(
+        idx: *const ArkuhxReadoutPruneIndex,
+        x_ln_q16: *const i64,
+        head_mult_q24: *const i64,
+        head_rshift: *const i64,
+        rep_pen_mask: *const u8,
+        rep_pen_q16: i64,
+        mode: i32,
+        check_mode: i32,
+        rows_skipped_out: *mut usize,
+        bad_skips_out: *mut usize,
+        best_logit_out: *mut i64,
+    ) -> i32;
+    fn arkon_hal_layernorm_only_q16(
+        x_in_q16: *const i64,
+        d_model: i32,
+        ln_w_q16: *const i32,
+        ln_b_q16: *const i32,
+        scratch_q16: *mut i64,
+        x_ln_out_q16: *mut i64,
+    ) -> i32;
+}
+
+fn export_live_model_wkv_q18(model: &MountedQ1418Model) -> Result<(usize, usize, Vec<i32>), String> {
+    let n_layers = model.layer_slots.len();
+    if n_layers == 0 {
+        return Err("MountedQ1418Model has 0 layers".to_string());
+    }
+    let c_att = model.layer_params[0].c_att as usize;
+    let n_heads = model.layer_params[0].n_head as usize;
+    let hd = c_att / n_heads.max(1);
+    if hd != 64 {
+        return Err(format!("ARKQL live state bridge requires head_dim == 64, got {}", hd));
+    }
+    let elems_per_layer = n_heads * 4096;
+    let bytes_per_layer = elems_per_layer * 4;
+    let mut s_buf = Aligned64Buf::new_zeroed(bytes_per_layer);
+    let mut flat = Vec::with_capacity(n_layers * elems_per_layer);
+    for &slot_id in &model.layer_slots {
+        let rc = unsafe {
+            arkon_hal_state_op(ARKON_STATE_OP_EXPORT_Q18, slot_id, s_buf.as_mut_ptr(), bytes_per_layer)
+        };
+        if rc != 0 {
+            return Err(format!("ARKON_STATE_OP_EXPORT_Q18 failed on slot {} rc={}", slot_id, rc));
+        }
+        let raw = s_buf.as_slice();
+        for c in raw.chunks_exact(4) {
+            flat.push(i32::from_le_bytes([c[0], c[1], c[2], c[3]]));
+        }
+    }
+    Ok((n_layers, n_heads, flat))
+}
+
+fn import_live_model_wkv_q18(model: &MountedQ1418Model, flat_wkv: &[i32]) -> Result<(), String> {
+    let n_layers = model.layer_slots.len();
+    let n_heads = model.layer_params[0].n_head as usize;
+    let elems_per_layer = n_heads * 4096;
+    if flat_wkv.len() != n_layers * elems_per_layer {
+        return Err("flat_wkv length mismatch on import".to_string());
+    }
+    let bytes_per_layer = elems_per_layer * 4;
+    let mut s_buf = Aligned64Buf::new_zeroed(bytes_per_layer);
+    for (li, &slot_id) in model.layer_slots.iter().enumerate() {
+        let src = &flat_wkv[li * elems_per_layer..(li + 1) * elems_per_layer];
+        let dst = &mut s_buf.backing[s_buf.offset..s_buf.offset + s_buf.len];
+        for (k, &v) in src.iter().enumerate() {
+            dst[k * 4..(k + 1) * 4].copy_from_slice(&v.to_le_bytes());
+        }
+        let rc = unsafe {
+            arkon_hal_state_op(ARKON_STATE_OP_IMPORT_Q18, slot_id, s_buf.as_mut_ptr(), bytes_per_layer)
+        };
+        if rc != 0 {
+            return Err(format!("ARKON_STATE_OP_IMPORT_Q18 failed on slot {} rc={}", slot_id, rc));
+        }
+    }
+    Ok(())
+}
+
+fn cmd_bench_unhobblex(plain_human: bool, out_json: Option<&Path>) -> Result<(), String> {
+    let mut seed: u64 = 20261218;
+    let splitmix = |s: &mut u64| -> u64 {
+        *s = s.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = *s;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    };
+
+    // 1. Non-commutative Q14.18 Table-Order Slot-Conflict DAG across 1, 2, 4, 8 POSIX threads
+    let n_slots = 256usize;
+    let n_tasks = 1500usize;
+    let mut init_st = vec![0i32; n_slots];
+    for v in &mut init_st {
+        *v = ((splitmix(&mut seed) % 1_000_001) as i32) - 500_000;
+    }
+    let mut tasks = Vec::with_capacity(n_tasks);
+    for _ in 0..n_tasks {
+        let ns = 1 + ((splitmix(&mut seed) % 3) as i32);
+        let mut sl = [-1i32; 4];
+        for k in 0..(ns as usize) {
+            sl[k] = (splitmix(&mut seed) % (n_slots as u64)) as i32;
+        }
+        tasks.push(ArkuhxSlotTask {
+            slots: sl,
+            n_slots: ns,
+            decay_q18: 140_000 + ((splitmix(&mut seed) % 120_000) as i32),
+            delta_q18: ((splitmix(&mut seed) % 180_001) as i32) - 90_000,
+            work_iters: 256,
+        });
+    }
+
+    let mut ref_st = init_st.clone();
+    let t_s0 = Instant::now();
+    unsafe {
+        arkuhx_dag_serial_ref_q18(ref_st.as_mut_ptr(), n_slots, tasks.as_ptr(), n_tasks);
+    }
+    let ser_us = (t_s0.elapsed().as_micros() as u64).max(1);
+    let mut h_dag = Sha256Hasher::new();
+    for &v in &ref_st {
+        h_dag.update(&v.to_le_bytes());
+    }
+    let dag_sha256 = h_dag.finalize_hex();
+
+    let mut dag_diff_bits: u64 = 0;
+    let mut dag_edges: i32 = 0;
+    let mut thr_us = [ser_us, 0, 0, 0];
+    for (ti, &nthr) in [2i32, 4, 8].iter().enumerate() {
+        let mut cur_st = init_st.clone();
+        let t0 = Instant::now();
+        let ed = unsafe {
+            arkuhx_dag_exec_q18(cur_st.as_mut_ptr(), n_slots, tasks.as_ptr(), n_tasks, nthr, 16)
+        };
+        if ed < 0 {
+            return Err(format!("arkuhx_dag_exec_q18 failed rc={}", ed));
+        }
+        dag_edges = ed;
+        thr_us[ti + 1] = (t0.elapsed().as_micros() as u64).max(1);
+        for s in 0..n_slots {
+            dag_diff_bits += ((ref_st[s] ^ cur_st[s]) as u32).count_ones() as u64;
+        }
+    }
+
+    // 2. Lock-Free Scatter-to-Counting-Sort Transposed Gather (4,096 tokens -> 64 experts)
+    let m_tok = 4096usize;
+    let n_exp = 64usize;
+    let mut t_slots = vec![0i32; 2 * m_tok];
+    let mut t_vals = vec![0i32; 2 * m_tok];
+    let mut g_ref = vec![0i64; n_exp];
+    let mut g_out = vec![0i64; n_exp];
+    for e in 0..(2 * m_tok) {
+        let sl = (splitmix(&mut seed) % (n_exp as u64)) as i32;
+        let vl = ((splitmix(&mut seed) % 200_001) as i32) - 100_000;
+        t_slots[e] = sl;
+        t_vals[e] = vl;
+        g_ref[sl as usize] += vl as i64;
+    }
+    unsafe {
+        arkuhx_transposed_gather_q18(t_slots.as_ptr(), t_vals.as_ptr(), m_tok, n_exp, g_out.as_mut_ptr());
+    }
+    let mut gather_diff_bits: u64 = 0;
+    let mut h_gat = Sha256Hasher::new();
+    for s in 0..n_exp {
+        gather_diff_bits += ((g_ref[s] ^ g_out[s]) as u64).count_ones() as u64;
+        h_gat.update(&g_out[s].to_le_bytes());
+    }
+    let gather_sha256 = h_gat.finalize_hex();
+
+    // 3. Mode-2 Exact Frozen-Band Stillness (`48:64` OriginAdmissionGate anchor channels = 0 differing bits!)
+    let mut st_ref = vec![0i32; 4 * 64 * 64];
+    for v in &mut st_ref {
+        *v = ((splitmix(&mut seed) % 524_289) as i32) - 262_144;
+    }
+    let mut st_m2 = st_ref.clone();
+    let mut d_q24 = vec![15_500_000i64; 4 * 64];
+    let kk_q16 = vec![12_000i64; 4 * 64];
+    let mut bb_q16 = vec![-8_000i64; 4 * 64];
+    let v_q16 = vec![20_000i64; 4 * 64];
+    let mut ks_q16 = vec![14_000i64; 4 * 64];
+    let r_q16 = vec![18_000i64; 4 * 64];
+    // Freeze channels 48..64 on heads 0..4 (Mode-2 Exact anchor band: d = Q24_ONE, bb = 0, ks = 0)
+    for h in 0..4usize {
+        for j in 48..64usize {
+            d_q24[h * 64 + j] = 16_777_216;
+            bb_q16[h * 64 + j] = 0;
+            ks_q16[h * 64 + j] = 0;
+        }
+    }
+    let mut y_m2 = vec![0i64; 4 * 64];
+    let mut y_dense = vec![0i64; 4 * 64];
+    let mut ctrl_m2: ArkuhxStillnessCtrl = unsafe { std::mem::zeroed() };
+    let mut ctrl_dense: ArkuhxStillnessCtrl = unsafe { std::mem::zeroed() };
+    unsafe {
+        arkuhx_stillness_init(&mut ctrl_m2, 1, 512, 3, 8, 65_536);
+        arkuhx_stillness_init(&mut ctrl_dense, 1, 512, 3, 8, 65_536);
+        let _ = arkuhx_head_stillness_step_q18(
+            &mut ctrl_m2, 4, 64, st_m2.as_mut_ptr(),
+            d_q24.as_ptr(), kk_q16.as_ptr(), bb_q16.as_ptr(), v_q16.as_ptr(), ks_q16.as_ptr(), r_q16.as_ptr(),
+            y_m2.as_mut_ptr(),
+        );
+    }
+    // Reference full loop over all 64 columns (even frozen ones: `s * Q24_ONE >> 24 == s`)
+    for h in 0..4usize {
+        for i in 0..64usize {
+            let mut dot_kk: i128 = 0;
+            for j in 0..64usize {
+                dot_kk += (st_ref[(h * 64 + i) * 64 + j] as i128) * (kk_q16[h * 64 + j] as i128);
+            }
+            let sa_i = ((-dot_kk + (1i128 << 15)) >> 16) as i64;
+            let vi = v_q16[h * 64 + i];
+            let mut y_raw: i128 = 0;
+            for j in 0..64usize {
+                let idx = (h * 64 + i) * 64 + j;
+                let t1 = (st_ref[idx] as i128) * (d_q24[h * 64 + j] as i128);
+                let t2 = ((sa_i as i128) * (bb_q16[h * 64 + j] as i128)) * 256;
+                let t3 = ((vi as i128) * (ks_q16[h * 64 + j] as i128)) * 1024;
+                let sn = ((t1 + t2 + t3 + (1i128 << 23)) >> 24)
+                    .clamp(-2_147_483_647, 2_147_483_647) as i32;
+                st_ref[idx] = sn;
+                y_raw += (sn as i128) * (r_q16[h * 64 + j] as i128);
+            }
+            y_dense[h * 64 + i] = ((y_raw + (1i128 << 17)) >> 18) as i64;
+        }
+    }
+    let mut mode2_diff_bits: u64 = 0;
+    for k in 0..st_ref.len() {
+        mode2_diff_bits += ((st_ref[k] ^ st_m2[k]) as u32).count_ones() as u64;
+    }
+    for k in 0..y_dense.len() {
+        mode2_diff_bits += ((y_dense[k] ^ y_m2[k]) as u64).count_ones() as u64;
+    }
+
+    // 4. Certified Reach-Bound Panel Pruning (`65,536 x 128` Zipfian Vocabulary Readout, `check_mode=1`)
+    let v_sz = 65_536usize;
+    let d_m = 128usize;
+    let npan = v_sz / 16;
+    let mut hw = vec![0i8; v_sz * d_m];
+    for x in &mut hw {
+        *x = ((splitmix(&mut seed) % 129) as i32 - 64) as i8;
+    }
+    let mut hs = vec![0i32; v_sz];
+    for r in 0..v_sz {
+        hs[r] = (65_536usize / (1 + (r / 32))) as i32;
+    }
+    let mut pb = vec![0i64; npan];
+    unsafe {
+        arkuhx_precompute_panel16_bounds_q16(hw.as_ptr(), hs.as_ptr(), v_sz, d_m, pb.as_mut_ptr());
+    }
+    let po: Vec<usize> = (0..npan).collect();
+    let mut xq = vec![0i64; d_m];
+    let mut sum_skipped = 0usize;
+    let mut sum_bad = 0usize;
+    let nq = 16usize;
+    for qi in 0..nq {
+        for j in 0..d_m {
+            xq[j] = ((splitmix(&mut seed) % 65_537) as i64) - 32_768;
+        }
+        let plant_r = (qi * 137) % 2048;
+        for j in 0..d_m {
+            hw[plant_r * d_m + j] = if xq[j] >= 0 { 120 } else { -120 };
+        }
+        unsafe {
+            arkuhx_precompute_panel16_bounds_q16(hw.as_ptr(), hs.as_ptr(), 2048, d_m, pb.as_mut_ptr());
+        }
+        let mut sk = 0usize;
+        let mut bd = 0usize;
+        let _ = unsafe {
+            arkuhx_reach_bound_argmax_q16(
+                hw.as_ptr(), hs.as_ptr(), pb.as_ptr(), po.as_ptr(),
+                v_sz, d_m, xq.as_ptr(), 1, &mut sk, &mut bd,
+            )
+        };
+        sum_skipped += sk;
+        sum_bad += bd;
+    }
+
+    if dag_diff_bits != 0 || gather_diff_bits != 0 || mode2_diff_bits != 0 || sum_bad != 0 {
+        return Err(format!(
+            "UnhobbleX invariant failure: dag_diff={} gather_diff={} mode2_diff={} bad_skips={}",
+            dag_diff_bits, gather_diff_bits, mode2_diff_bits, sum_bad
+        ));
+    }
+
+    let rep_json = format!(
+        "{{\"status\":\"ok\",\"mode\":\"bench_unhobblex\",\"zero_float\":true,\"dag_tasks\":{},\"dag_slots\":{},\"dag_edges\":{},\"dag_1thr_us\":{},\"dag_2thr_us\":{},\"dag_4thr_us\":{},\"dag_8thr_us\":{},\"dag_speedup_4thr_x\":{},\"dag_diff_bits\":{},\"dag_sha256\":\"{}\",\"gather_tokens\":{},\"gather_slots\":{},\"gather_diff_bits\":{},\"gather_sha256\":\"{}\",\"mode2_exact_col_skips\":{},\"mode2_diff_bits\":{},\"reach_queries\":{},\"reach_mean_panels_skipped\":{},\"reach_total_panels\":{},\"reach_pruned_pct\":{},\"reach_bad_skips\":{}}}",
+        n_tasks,
+        n_slots,
+        dag_edges,
+        thr_us[0],
+        thr_us[1],
+        thr_us[2],
+        thr_us[3],
+        intfmt::ratio2(thr_us[0], thr_us[2].max(1)),
+        dag_diff_bits,
+        dag_sha256,
+        m_tok,
+        n_exp,
+        gather_diff_bits,
+        gather_sha256,
+        ctrl_m2.exact_col_skips,
+        mode2_diff_bits,
+        nq,
+        sum_skipped / nq,
+        npan,
+        intfmt::pct2((sum_skipped / nq) as u64, npan as u64),
+        sum_bad
+    );
+    if let Some(jp) = out_json {
+        fs::write(jp, &rep_json).map_err(|e| format!("Failed writing {}: {}", jp.display(), e))?;
+    }
+    if plain_human {
+        println!("arkond v{} — Zero-Float UnhobbleX Deterministic Parallelism & Pruning", env!("CARGO_PKG_VERSION"));
+        println!("  [1] Non-Commutative Q14.18 Conflict DAG ({} tasks, {} edges): 1T={} us | 2T={} us | 4T={} us ({}x) | diff_bits={} | sha256={}",
+                 n_tasks, dag_edges, thr_us[0], thr_us[1], thr_us[2], intfmt::ratio2(thr_us[0], thr_us[2].max(1)), dag_diff_bits, &dag_sha256[..16]);
+        println!("  [2] Lock-Free Counting-Sort Transposed Gather ({}x2 -> {} slots): diff_bits={} | sha256={}",
+                 m_tok, n_exp, gather_diff_bits, &gather_sha256[..16]);
+        println!("  [3] Mode-2 Exact WKV-7 Frozen-Band Skip (48:64 anchor): skipped={} cols | diff_bits={}",
+                 ctrl_m2.exact_col_skips, mode2_diff_bits);
+        println!("  [4] Certified Panel Holder L1xL_inf Readout Pruning (Zipf 65536x128): pruned={}% | bad_skips={}",
+                 intfmt::pct2((sum_skipped / nq) as u64, npan as u64), sum_bad);
+    } else {
+        println!("{}", rep_json);
+    }
+    Ok(())
+}
+
+fn cmd_arkql_live_weights(
+    weights_path: &Path,
+    arkt_opt: Option<&Path>,
+    query: &str,
+    out_arkdb_opt: Option<&Path>,
+    sandbox_opt: Option<&Path>,
+) -> Result<(), String> {
+    let model = MountedQ1418Model::open_and_load(weights_path, 0)?;
+    let d_m = model.layer_params[0].d_model as usize;
+    let c_att = model.layer_params[0].c_att as usize;
+    if let Some(arkt_p) = arkt_opt {
+        let (t_steps, d_tok, x0_q16) = load_arkt_tokens_q16(arkt_p)?;
+        if d_tok != d_m {
+            return Err(format!("ARKT d_model={} != weights d_model={}", d_tok, d_m));
+        }
+        let mut x_seq_out = vec![0i64; t_steps * d_m];
+        let mut act: i64 = 0;
+        let mut tot: i64 = 0;
+        let rc = unsafe {
+            arkon_hal_run_sequence_q14_18(
+                model.layer_slots.as_ptr(),
+                model.layer_slots.len() as i32,
+                x0_q16.as_ptr(),
+                t_steps as i32,
+                d_m as i32,
+                c_att as i32,
+                ARKON_SKIP_RELU2_EXACT,
+                x_seq_out.as_mut_ptr(),
+                &mut act,
+                &mut tot,
+            )
+        };
+        if rc != 0 {
+            return Err(format!("Prefill before ARKQL failed rc={}", rc));
+        }
+    }
+    let (nl, nh, wkv) = export_live_model_wkv_q18(&model)?;
+    let mut eng = arkon::arkql_engine::ArkqlLiveEngine::new(
+        nl,
+        nh,
+        wkv,
+        None,
+        Vec::new(),
+        sandbox_opt.map(|p| p.to_path_buf()),
+    )
+    .map_err(|e| e.to_string())?;
+    let res_json = eng.execute_script_json(query).map_err(|e| e.to_string())?;
+    import_live_model_wkv_q18(&model, &eng.wkv_q18)?;
+    if let Some(out_p) = out_arkdb_opt {
+        let bytes = arkon::arkql_engine::serialize_arkqdb01(
+            eng.n_layers,
+            eng.n_heads,
+            &eng.wkv_q18,
+            eng.ref_q18.as_deref(),
+            &eng.tape,
+        );
+        fs::write(out_p, bytes).map_err(|e| e.to_string())?;
+    }
+    println!("{}", res_json);
     Ok(())
 }
 
@@ -2830,11 +3536,13 @@ fn main() {
              Usage:\n  \
                arkond --self-test\n  \
                arkond bench --plain [--json] [--out-json <p>]\n  \
+               arkond --bench-unhobblex [--json] [--out-json <p>]\n  \
+               arkond --arkql <selftest | exec | exec-file | bench-inspect | live-weights> [options]\n  \
                arkond --bench-q14-18 <weights.arkhal> <tokens.bin> [--skip-mode 0|1] [--out-json <p>] [--out-state <p>] [--out-x <p>]\n  \
                arkond --bench-zeroskip <channelmix.arkcm> [--iters N] [--out-json <p>]\n  \
                arkond --bench-mmap <dir> [--swaps 200] [--arena-mib 80] [--out-json <p>]\n  \
                arkond --bench-rosa <corpus.txt> [--queries 200] [--draft-k 16] [--out-json <p>]\n  \
-               arkond --generate <weights.arkhal> --readout <weights.arkro> [--prompt <text> | --toks <p.toks>] [--tokens 32] [--rosa-burst] [--skip-mode 0|1] [--out-json <p>]\n  \
+               arkond --generate <weights.arkhal> --readout <weights.arkro> [--prompt <text> | --toks <p.toks>] [--tokens 32] [--rosa-burst] [--reach-prune | --reach-prune-holder] [--reach-check] [--skip-mode 0|1] [--out-json <p>]\n  \
                arkond --serve <host:port> [--dir <asset_dir>] [--weights <weights.arkhal>] [--max-requests N]",
             env!("CARGO_PKG_VERSION")
         );
@@ -2848,6 +3556,42 @@ fn main() {
         let plain_human = !want_json && (args.iter().any(|a| a == "--plain") || args[1] == "bench");
         let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
         cmd_bench_plain(plain_human, out_j.as_deref())
+    } else if args[1] == "--bench-unhobblex" {
+        let want_json = args.iter().any(|a| a == "--json");
+        let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+        cmd_bench_unhobblex(!want_json, out_j.as_deref())
+    } else if args[1] == "--arkql" {
+        if args.len() < 3 {
+            Err("Usage: arkond --arkql <selftest | exec | exec-file | bench-inspect | live-weights> [options]".to_string())
+        } else if args[2] == "live-weights" {
+            let Some(wp) = find_opt(&args, "--weights") else {
+                eprintln!("{{\"status\":\"error\",\"error\":\"missing --weights <weights.arkhal>\"}}");
+                std::process::exit(1);
+            };
+            let Some(q) = find_opt(&args, "--query") else {
+                eprintln!("{{\"status\":\"error\",\"error\":\"missing --query <ARKQL>\"}}");
+                std::process::exit(1);
+            };
+            let arkt_p = find_opt(&args, "--arkt").map(PathBuf::from);
+            let out_db = find_opt(&args, "--out-arkdb").map(PathBuf::from);
+            let sb = find_opt(&args, "--sandbox").map(PathBuf::from);
+            cmd_arkql_live_weights(
+                Path::new(&wp),
+                arkt_p.as_deref(),
+                &q,
+                out_db.as_deref(),
+                sb.as_deref(),
+            )
+        } else {
+            let mut sub_args = Vec::with_capacity(args.len() - 1);
+            sub_args.push("arkql".to_string());
+            sub_args.extend_from_slice(&args[2..]);
+            let code = arkon::arkql_engine::cli_entry(&sub_args);
+            if code != 0 {
+                std::process::exit(code);
+            }
+            Ok(())
+        }
     } else if args[1] == "--bench-q14-18" {
         if args.len() < 4 {
             Err("Usage: arkond --bench-q14-18 <weights.arkhal> <tokens.bin>".to_string())
@@ -2923,6 +3667,14 @@ fn main() {
             let skip = find_opt(&args, "--skip-mode").and_then(|s| s.parse::<i32>().ok()).unwrap_or(ARKON_SKIP_RELU2_EXACT);
             let rep_q16 = find_opt(&args, "--rep-pen-q16").and_then(|s| s.parse::<i64>().ok()).unwrap_or(16_384);
             let rosa_b = args.iter().any(|a| a == "--rosa-burst");
+            let rp_mode = if args.iter().any(|a| a == "--reach-prune" || a == "--reach-prune-isrc") {
+                2
+            } else if args.iter().any(|a| a == "--reach-prune-holder") {
+                1
+            } else {
+                0
+            };
+            let r_chk = args.iter().any(|a| a == "--reach-check");
             let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
             cmd_generate(
                 Path::new(&args[2]),
@@ -2933,6 +3685,8 @@ fn main() {
                 skip,
                 rep_q16,
                 rosa_b,
+                rp_mode,
+                r_chk,
                 out_j.as_deref(),
             )
         }

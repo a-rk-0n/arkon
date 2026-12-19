@@ -35,7 +35,7 @@ pub fn div_round_half_even_u128(prod: u128, den: u128) -> u128 {
     }
     let quot = prod / den;
     let rem = prod % den;
-    let diff = den - rem;
+    let diff = den.saturating_sub(rem);
     let round_up = match rem.cmp(&diff) {
         Ordering::Greater => true,
         Ordering::Less => false,

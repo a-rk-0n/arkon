@@ -1185,6 +1185,7 @@ typedef struct {
     int32_t* scratch_i32;
     int8_t*  scratch_i8;
     int64_t  step_count;
+    int64_t  step_snap_count;
 } ArkonQ1418Slot;
 
 static ArkonQ1418Slot g_slots[ARKON_MAX_LAYER_SLOTS];
@@ -1709,12 +1710,14 @@ ARKON_API int32_t arkon_hal_state_op(
             memcpy(s->wkv_snap_q18, s->wkv_q18, st_bytes);
             memcpy(s->att_snap_q16, s->att_prev_q16, dm_bytes);
             memcpy(s->ffn_snap_q16, s->ffn_prev_q16, dm_bytes);
+            s->step_snap_count = s->step_count;
             return 0;
 
         case ARKON_STATE_OP_SNAPSHOT_ROLLBACK:
             memcpy(s->wkv_q18, s->wkv_snap_q18, st_bytes);
             memcpy(s->att_prev_q16, s->att_snap_q16, dm_bytes);
             memcpy(s->ffn_prev_q16, s->ffn_snap_q16, dm_bytes);
+            s->step_count = s->step_snap_count;
             return 0;
 
         case ARKON_STATE_OP_SHERMAN_MORRISON_UNREAD:
@@ -2381,5 +2384,19 @@ ARKON_API int32_t arkon_hal_readout_logits_q14_18(
         acc_hi_lo_scratch, acc_hi_lo_scratch + (size_t)vocab_size,
         logits_out_q16
     );
+    return 0;
+}
+
+ARKON_API int32_t arkon_hal_layernorm_only_q16(
+    const int64_t* x_in_q16,
+    int32_t d_model,
+    const int32_t* ln_w_q16,
+    const int32_t* ln_b_q16,
+    int64_t* scratch_q16,
+    int64_t* x_ln_out_q16
+) {
+    if (!x_in_q16 || !ln_w_q16 || !ln_b_q16 || !scratch_q16 || !x_ln_out_q16) return -1;
+    if (d_model <= 0 || d_model > 32768) return -2;
+    int_layernorm_q16(x_in_q16, (int)d_model, ln_w_q16, ln_b_q16, ARKON_LN_EPS_1E5_Q32, scratch_q16, x_ln_out_q16);
     return 0;
 }

@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, ARKQL, OriginAdmissionGate, System-1 Jev, ROSA Burst-Drafter, TokenWiseTop2ArkplugCommutator, mojo_wkv7, tpu_pallas_wkv7, WoodburyCrystallizer, State/Base Sockets, Alphabet-ROSA, ARKMEM01/02, Arkon-Stream, LookAtMyQuant-Arkon, or Arkon-Zero in research or production, please cite this software and its CERN Zenodo preprints."
-title: "Arkon (Ark-On / a-rk-on): Open-Source Tri-Engine Linear Matrix-Recurrent Suite, ARKQL Live Q14.18 State Patching, Dual-Zone OriginAdmissionGate, Zero-Token System-1 Readout, Argmax-Identical ROSA Speculative Burst-Drafting, 80 MiB mmap Hot-Commutation, Woodbury Plugin Algebra & Sub-2 GiB 7.2B Streamer"
-version: "1.0.11"
+message: "If you use Arkon, arkond, ARKTPN01 Base-3 Panel GEMM, Conflict-DAG, ISRC Readout Pruning, ARKQL, OriginAdmissionGate, System-1 Jev, ROSA Burst-Drafter, TokenWiseTop2ArkplugCommutator, mojo_wkv7, tpu_pallas_wkv7, WoodburyCrystallizer, State/Base Sockets, Alphabet-ROSA, ARKMEM01/02, Arkon-Stream, LookAtMyQuant-Arkon, or Arkon-Zero in research or production, please cite this software and its CERN Zenodo preprints."
+title: "Arkon (Ark-On / a-rk-on): Open-Source Tri-Engine Linear Matrix-Recurrent Suite, Full-ELF Zero-Float arkond v1.0.12, ARKTPN01 1.60 bpw Base-3 Panel GEMM, State-Bit-Lossless Q14.18 ROSA Speculative Bursting, Barrier-Free Conflict-DAG, Certified ISRC Readout Pruning & Live HTTP ARKQL"
+version: "1.0.12"
 date-released: "2026-12-19"
 doi: "10.5281/zenodo.25401587"
 license: Apache-2.0
@@ -11,19 +11,3 @@ authors:
   - family-names: "Mantush"
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
-identifiers:
-  - type: doi
-    value: "10.5281/zenodo.25401816"
-    description: "Arkon Systems Paper #7 CERN Zenodo Preprint (v1.0.11)"
-  - type: doi
-    value: "10.5281/zenodo.25392895"
-    description: "Arkon Systems Paper #6 CERN Zenodo Preprint (v1.0.10)"
-  - type: doi
-    value: "10.5281/zenodo.25380821"
-    description: "Arkon Systems Paper #5 CERN Zenodo Preprint (v1.0.9)"
-  - type: doi
-    value: "10.5281/zenodo.25373011"
-    description: "Arkon Systems Paper #4 CERN Zenodo Preprint (v1.0.8)"
-  - type: doi
-    value: "10.5281/zenodo.25367892"
-    description: "Arkon Systems Paper #3 CERN Zenodo Preprint (v1.0.7)"

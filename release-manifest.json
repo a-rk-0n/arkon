@@ -1,6 +1,6 @@
 {
   "project": "Arkon (Ark-On / a-rk-on)",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "release_date": "2026-12-19",
   "license": "Apache-2.0",
   "zenodo_doi": "10.5281/zenodo.25401587",
@@ -53,9 +53,9 @@
     },
     "arkond_linux_x86_64": {
       "filename": "arkond-linux-x86_64",
-      "bytes": 669936,
-      "size_kib": 654.2,
-      "sha256": "5fd2c2070b78ab3eb5700119b87d9f4b870786b6110e9ccf6c2ca5889da91f82"
+      "bytes": 953648,
+      "size_kib": 931.3,
+      "sha256": "d08d267e011c322e223e2f2528bb10b32c8affa41fb2b576d3b3dc118cf99e30"
     },
     "aux_modules_tar_gz": {
       "filename": "arkon_aux_modules_v1_0_1.tar.gz",
@@ -100,9 +100,9 @@
     },
     "arkond_linux_aarch64": {
       "filename": "arkond-linux-aarch64",
-      "bytes": 660200,
-      "size_kib": 644.73,
-      "sha256": "17dcbdea6ab87883cf319c408fdf1ef5cda03ae9f757ec02a23b66531641b9fb",
+      "bytes": 922464,
+      "size_kib": 900.84,
+      "sha256": "7073926c8fc0862ef345ab40c8fc8d92fa64ce819ceec6725d612c2113f55d65",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/arkond-linux-aarch64"
     },
     "arkon_paper3_tri_engine_pdf": {
@@ -139,6 +139,13 @@
       "sha256": "cf78600ac1c0b563ce10ff97e1d5e17f757b344d4ff6d181571136dc4e1d9c8f",
       "zenodo_preprint_doi": "10.5281/zenodo.25401816",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper7_ARKQL_Origin_Gate_Speculative_Burst_and_Hot_Commutation_v1_0_11.pdf"
+    },
+    "arkon_paper8_fullelf_zerofloat_arkond_pdf": {
+      "filename": "Arkon_Paper8_FullELF_ZeroFloat_Arkond_Ternary_Panels_and_Deterministic_DAG_v1_0_12.pdf",
+      "bytes": 908760,
+      "sha256": "d0967e0303c9e285eea215dbbdced209703b394136c2436520ddc10408c6e3f0",
+      "zenodo_preprint_doi": null,
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper8_FullELF_ZeroFloat_Arkond_Ternary_Panels_and_Deterministic_DAG_v1_0_12.pdf"
     }
   },
   "mirrors": {
@@ -214,11 +221,12 @@
       "first_message": "2026-11-23 15:39",
       "first_public_release_v1_0_0": "2026-12-15",
       "elapsed_to_v1_0_0": "22 calendar days (~528 hours)",
-      "release_v1_0_11": "2026-12-19 UTC",
+      "release_v1_0_12": "2026-12-19 UTC",
       "release_v1_0_7": "2026-12-17 UTC",
       "release_v1_0_8": "2026-12-18 UTC",
       "release_v1_0_9": "2026-12-18 UTC",
-      "release_v1_0_10": "2026-12-18 UTC"
+      "release_v1_0_10": "2026-12-18 UTC",
+      "release_v1_0_11": "2026-12-18 UTC"
     },
     "hardware_and_cloud": {
       "local_laptop": "TCL B220G (Qualcomm Snapdragon 7c, 8-core Kryo 468 ARM64 [7c series] / 4 GB RAM / 128 GB SSD)",
@@ -256,7 +264,8 @@
     "paper_6_arkon_woodbury_sockets_alphabet_preprint_doi": "10.5281/zenodo.25392895",
     "arkon_v1_0_10_doi": "10.5281/zenodo.25391923",
     "paper_7_arkon_arkql_origin_burst_commutator_concept_doi": "10.5281/zenodo.25401815",
-    "paper_7_arkon_arkql_origin_burst_commutator_preprint_doi": "10.5281/zenodo.25401816"
+    "paper_7_arkon_arkql_origin_burst_commutator_preprint_doi": "10.5281/zenodo.25401816",
+    "arkon_v1_0_11_doi": "10.5281/zenodo.25401587"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -563,5 +572,55 @@
       "notebooks/RWKV7_TorchTPU_Colab_Training.ipynb"
     ],
     "benchmark_report": "benchmarks/results/arkon_v1_0_11_arkql_origin_burst_commutator_t4_cleanroom_report.json"
+  },
+  "arkond_fullelf_zerofloat_panels_dag_isrc_v1_0_12": {
+    "flagship_paper_8": {
+      "markdown": "docs/Arkon_Paper8_FullELF_ZeroFloat_Arkond_Ternary_Panels_and_Deterministic_DAG.md",
+      "latex": "paper/arkon_paper8_fullelf_zerofloat_arkond.tex",
+      "pdf": "paper/Arkon_Paper8_FullELF_ZeroFloat_Arkond_Ternary_Panels_and_Deterministic_DAG_v1_0_12.pdf",
+      "zenodo_concept_doi": null,
+      "zenodo_preprint_doi": null,
+      "consilium_audit_verdict": "9.79 / 10 Freeze Ready",
+      "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
+    },
+    "full_elf_zero_float_dual_isa": {
+      "x86_64_stripped_kib": 931.3,
+      "x86_64_fp_opcodes": 0,
+      "aarch64_stripped_kib": 900.84,
+      "aarch64_fp_opcodes": 0,
+      "v1011_historical_x86_64_fp_opcodes": 0,
+      "v1011_historical_aarch64_fp_opcodes": 0
+    },
+    "arktpn01_1_60bpw_panels": {
+      "compression_vs_int8_x": 4.26,
+      "compression_vs_bf16_x": 8.52,
+      "speedup_01b_m8_x": 4.96,
+      "speedup_2b9_m8_x": 5.32,
+      "speedup_7b2_m8_x": 4.83,
+      "five_way_cross_isa_diff_bits": 0
+    },
+    "state_bit_lossless_rosa_burst_real_01b": {
+      "n_trials": 36,
+      "greedy_token_exact_hits": 36,
+      "q14_18_wkv_state_sha256_exact_hits": 36,
+      "differing_state_bits_total": 0,
+      "code_sweep_reduction_x": 2.61,
+      "code_wall_speedup_x": 0.99
+    },
+    "conflict_dag_and_isrc_readout_pruning": {
+      "conflict_dag_4way_diff_bits": 0,
+      "structured_woodbury_rank24_holder_pruned_pct": 0.0,
+      "structured_woodbury_rank24_isrc_r16_pruned_pct": 92.174,
+      "structured_woodbury_rank24_isrc_r32_pruned_pct": 99.988,
+      "fullrank_base_rwkv7_01b_isrc_r64_pruned_pct_nr2": 0.0,
+      "fullrank_base_rwkv7_2b9_isrc_r64_pruned_pct_nr2": 0.0,
+      "bad_skips_across_26214400_mode_row_checks": 0
+    },
+    "live_http_arkql_daemon": {
+      "inspect_144_heads_ms": 48.035,
+      "zero_bit_http_rollback": true,
+      "redteam_and_lifo_integrity_hits_of_36": 36
+    },
+    "benchmark_report": "benchmarks/results/arkon_v1_0_12_arkond_zero_float_panels_dag_cleanroom_report.json"
   }
 }
