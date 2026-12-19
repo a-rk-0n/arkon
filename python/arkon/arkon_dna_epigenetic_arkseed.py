@@ -58,9 +58,14 @@ import ctypes
 import dataclasses
 import hashlib
 import math
+import os
 import pathlib
+import platform
 import re
+import shutil
+import stat
 import struct
+import subprocess
 import threading
 import time
 import zlib
@@ -68,11 +73,20 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .arkon_hal_cold_runtime import ARKHAL_HEADER_BYTES
-from .arkon_woodbury_crystallizer import (
-    make_nonneg_dc_balancer_np,
-    project_orthogonal_to_master_np,
-)
+try:
+    from .arkon_hal_cold_runtime import ARKHAL_HEADER_BYTES
+except ImportError:
+    from arkon_hal_cold_runtime import ARKHAL_HEADER_BYTES  # type: ignore[no-redef]
+try:
+    from .arkon_woodbury_crystallizer import (
+        make_nonneg_dc_balancer_np,
+        project_orthogonal_to_master_np,
+    )
+except ImportError:
+    from arkon_woodbury_crystallizer import (  # type: ignore[no-redef]
+        make_nonneg_dc_balancer_np,
+        project_orthogonal_to_master_np,
+    )
 
 # ==============================================================================
 # 0. Canonical Geometry, Wire Constants & Strict Byte Bounds
@@ -106,6 +120,14 @@ ARKSEED_FLAG_PROMOTER_RESIDUAL: int = 1 << 2
 ARKSEED_FLAG_QR_ORTHO: int = 1 << 3
 ARKSEED_FLAG_HIGHPREC_16BIT_GAINS: int = 1 << 4
 ARKSEED_FLAG_FP16_GAINS: int = ARKSEED_FLAG_HIGHPREC_16BIT_GAINS  # Alias for 16-bit (`int16` + scale) Standard tier
+ARKSEED_VALID_FLAGS_MASK: int = (
+    ARKSEED_FLAG_CPG_METHYLATION
+    | ARKSEED_FLAG_READING_FRAME
+    | ARKSEED_FLAG_PROMOTER_RESIDUAL
+    | ARKSEED_FLAG_QR_ORTHO
+    | ARKSEED_FLAG_HIGHPREC_16BIT_GAINS
+)
+ARKSEED_CRC32_HEADER_OFFSET: int = 42  # Byte offset of `payload_crc32` (`<I`) inside the 128-byte ARKSED01 header
 
 # ISO/IEC 18004 Version-40 (177x177) & ISO/IEC 23634 High-Density Color QR (JAB/HCC2D) capacities:
 ISO_QR_V40_L_BYTE_CAPACITY: int = 2_953          # Binary 8-bit mode per single monochrome QR v40-L symbol
@@ -173,12 +195,17 @@ def pack_bitmask(bits_01: np.ndarray) -> bytes:
     return np.packbits(b, bitorder="little").tobytes()
 
 
-def unpack_bitmask(raw: bytes | memoryview, count: int) -> np.ndarray:
+def unpack_bitmask(raw: bytes | memoryview, count: int, *, strict_zero_tail: bool = False) -> np.ndarray:
     """Unpacks `count` `{0, 1}` `uint8` bits from little-endian packed bytes."""
+    if count < 0:
+        raise ValueError(f"Negative bitmask count {count}")
+    expected_bytes = (count + 7) // 8
     arr = np.frombuffer(raw, dtype=np.uint8)
-    bits = np.unpackbits(arr, bitorder="little")
-    if bits.shape[0] < count:
-        raise ValueError(f"Packed bitmask too short: got {bits.shape[0]} bits, expected {count}")
+    if arr.shape[0] < expected_bytes:
+        raise ValueError(f"Packed bitmask too short: got {arr.shape[0]} B, expected {expected_bytes} B for {count} bits")
+    bits = np.unpackbits(arr[:expected_bytes], bitorder="little")
+    if strict_zero_tail and bits.shape[0] > count and np.any(bits[count:] != 0):
+        raise ValueError("Non-zero unused high bits in packed bitmask byte")
     return np.ascontiguousarray(bits[:count], dtype=np.uint8)
 
 
@@ -816,11 +843,28 @@ class EpigeneticArkSeed:
         return float(CANONICAL_ARKPLUG_TOTAL_BYTES) / float(self.size_bytes)
 
 
+def compute_arkseed_full_crc32(buf: bytes | bytearray | memoryview) -> int:
+    """Computes canonical IEEE 802.3 `CRC-32` across the 128-byte `ARKSED01` header (with CRC field zeroed) + body."""
+    mv = memoryview(buf)
+    if len(mv) < ARKSEED_HEADER_BYTES:
+        raise ValueError(f"Buffer shorter than ARKSEED_HEADER_BYTES ({len(mv)} < {ARKSEED_HEADER_BYTES})")
+    crc = zlib.crc32(mv[:ARKSEED_CRC32_HEADER_OFFSET], 0)
+    crc = zlib.crc32(b"\x00\x00\x00\x00", crc)
+    crc = zlib.crc32(mv[ARKSEED_CRC32_HEADER_OFFSET + 4 :], crc)
+    return int(crc & 0xFFFFFFFF)
+
+
 def serialize_arkseed_bytes(seed: EpigeneticArkSeed) -> bytes:
     """
     Deterministic binary serializer for `ARKSED01` (`zlib`-free pure structured binary framing,
-    strictly guaranteed `4,096 <= total_bytes <= 16,384`).
+    strictly guaranteed `4,096 <= total_bytes <= 16,384`, full header + body `CRC-32` authenticated).
     """
+    if int(seed.tier) not in (ARKSEED_TIER_COMPACT, ARKSEED_TIER_STANDARD):
+        raise ValueError(f"Unsupported ARKSED01 tier={seed.tier}")
+    if int(seed.flags) & ~ARKSEED_VALID_FLAGS_MASK:
+        raise ValueError(f"Unknown ARKSED01 flags={seed.flags:#x}")
+    if not math.isfinite(float(seed.null_gate_tau)):
+        raise ValueError("ARKSED01 null_gate_tau must be finite")
     m_ex = int(seed.cassette_num_exons)
     m_pr = int(seed.cassette_num_promoters)
     k_op = int(seed.operon_exon_indices.shape[0])
@@ -833,12 +877,19 @@ def serialize_arkseed_bytes(seed: EpigeneticArkSeed) -> bytes:
     if seed.cpg_exon_mask.shape != (m_ex,):
         raise ValueError(f"cpg_exon_mask shape {seed.cpg_exon_mask.shape} != ({m_ex},)")
     total_loci = int(seed.n_layers) * int(seed.blocks_per_layer)
+    if total_loci <= 0 or total_loci > 256:
+        raise ValueError(f"total_loci={total_loci} exceeds uint8 locus_id capacity (1..256)")
     if seed.cpg_locus_chan_mask.shape != (total_loci, int(seed.plugin_rank)):
         raise ValueError(
             f"cpg_locus_chan_mask shape {seed.cpg_locus_chan_mask.shape} != {(total_loci, seed.plugin_rank)}"
         )
     if len(seed.cassette_sha256) != 32:
         raise ValueError("cassette_sha256 must be 32 bytes")
+    if not np.all(np.isfinite(seed.enhancer_sketch_f16)):
+        raise ValueError("enhancer_sketch_f16 contains non-finite values")
+    tag_enc = seed.skill_tag.encode("utf-8", errors="strict")
+    if len(tag_enc) > 24 or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in seed.skill_tag):
+        raise ValueError(f"ARKSED01 skill_tag must fit in <= 24 UTF-8 bytes without control chars: {seed.skill_tag!r}")
 
     body_chunks: List[bytes] = [
         pack_bitmask(seed.cpg_exon_mask),
@@ -849,10 +900,21 @@ def serialize_arkseed_bytes(seed: EpigeneticArkSeed) -> bytes:
     ]
 
     fp16_gains = seed.uses_fp16_gains
+    max_wcode = 1 << min(int(seed.plugin_rank), 16)
+    seen_loci_ser: set[int] = set()
     for rec in seed.loci_records:
         if int(rec.local_operon_slots.shape[0]) != k_loc:
             raise ValueError("All active loci in an ARKSED01 must share spliced_k_per_locus")
-        body_chunks.append(struct.pack("<BBH", int(rec.locus_id), int(rec.rho_shift) & 0xFF, int(rec.walsh_row_code) & 0xFFFF))
+        if not (0 <= int(rec.locus_id) < total_loci) or int(rec.locus_id) in seen_loci_ser:
+            raise ValueError(f"Invalid or duplicate locus_id={rec.locus_id}")
+        seen_loci_ser.add(int(rec.locus_id))
+        if not (0 <= int(rec.rho_shift) < int(seed.plugin_rank)):
+            raise ValueError(f"rho_shift={rec.rho_shift} out of range [0, {seed.plugin_rank})")
+        if not (0 <= int(rec.walsh_row_code) < max_wcode):
+            raise ValueError(f"walsh_row_code={rec.walsh_row_code:#x} out of range for plugin_rank={seed.plugin_rank}")
+        if not np.all(np.isfinite(rec.channel_scales_f16)):
+            raise ValueError("channel_scales_f16 contains non-finite values")
+        body_chunks.append(struct.pack("<BBH", int(rec.locus_id), int(rec.rho_shift), int(rec.walsh_row_code)))
         body_chunks.append(np.ascontiguousarray(rec.local_operon_slots, dtype=np.uint8).tobytes())
         body_chunks.append(np.ascontiguousarray(rec.channel_scales_f16, dtype="<f2").tobytes())
         if fp16_gains:
@@ -860,6 +922,8 @@ def serialize_arkseed_bytes(seed: EpigeneticArkSeed) -> bytes:
         else:
             body_chunks.append(np.ascontiguousarray(rec.gains_quant, dtype=np.int8).tobytes())
         if r_prom > 0 and k_prom > 0:
+            if not np.all(np.isfinite(rec.promoter_scale_f16)):
+                raise ValueError("promoter_scale_f16 contains non-finite values")
             body_chunks.append(np.ascontiguousarray(rec.promoter_scale_f16, dtype="<f2").tobytes())
             body_chunks.append(np.ascontiguousarray(rec.promoter_chan_i8, dtype=np.int8).tobytes())
             body_chunks.append(np.ascontiguousarray(rec.promoter_wave_i8, dtype=np.int8).tobytes())
@@ -882,9 +946,8 @@ def serialize_arkseed_bytes(seed: EpigeneticArkSeed) -> bytes:
             f"ARKSED01 strict byte bound violation: {total_bytes} B not in [{ARKSEED_MIN_BYTES}, {ARKSEED_MAX_BYTES}]"
         )
 
-    crc32_val = zlib.crc32(raw_body) & 0xFFFFFFFF
-    tag_bytes = seed.skill_tag.encode("utf-8", errors="ignore")[:24].ljust(24, b"\x00")
-    hdr = ARKSEED_HEADER_STRUCT.pack(
+    tag_bytes = tag_enc.ljust(24, b"\x00")
+    hdr_zero = ARKSEED_HEADER_STRUCT.pack(
         ARKSEED_MAGIC,
         int(ARKSEED_VERSION),
         int(seed.tier) & 0xFF,
@@ -902,7 +965,7 @@ def serialize_arkseed_bytes(seed: EpigeneticArkSeed) -> bytes:
         r_prom,
         d_sk,
         float(seed.null_gate_tau),
-        crc32_val,
+        0,
         total_bytes,
         pad_len,
         0,
@@ -910,11 +973,18 @@ def serialize_arkseed_bytes(seed: EpigeneticArkSeed) -> bytes:
         tag_bytes,
         b"\x00" * 18,
     )
+    crc = zlib.crc32(hdr_zero, 0)
+    crc32_val = int(zlib.crc32(raw_body, crc) & 0xFFFFFFFF)
+    hdr = (
+        hdr_zero[:ARKSEED_CRC32_HEADER_OFFSET]
+        + struct.pack("<I", crc32_val)
+        + hdr_zero[ARKSEED_CRC32_HEADER_OFFSET + 4 :]
+    )
     return hdr + raw_body
 
 
 def deserialize_arkseed_bytes(buf: bytes | bytearray | memoryview, verify_crc: bool = True) -> EpigeneticArkSeed:
-    """Deserializes and validates an `ARKSED01` binary payload (`CRC32` + strict `4..16 KiB` bounds)."""
+    """Deserializes and canonically validates an `ARKSED01` binary payload (header+body `CRC32` + `4..16 KiB` bounds)."""
     mv = memoryview(buf)
     n_total = len(mv)
     if not (ARKSEED_MIN_BYTES <= n_total <= ARKSEED_MAX_BYTES):
@@ -942,10 +1012,10 @@ def deserialize_arkseed_bytes(buf: bytes | bytearray | memoryview, verify_crc: b
         crc_expected,
         declared_total,
         pad_len,
-        _res_u16,
+        res_u16,
         cas_sha256,
         tag_raw,
-        _res_tail,
+        res_tail,
     ) = ARKSEED_HEADER_STRUCT.unpack_from(mv, 0)
 
     if magic != ARKSEED_MAGIC:
@@ -954,60 +1024,119 @@ def deserialize_arkseed_bytes(buf: bytes | bytearray | memoryview, verify_crc: b
         raise ValueError(f"Unsupported ARKSED01 version: {ver}")
     if declared_total != n_total:
         raise ValueError(f"Declared total_seed_bytes={declared_total} != buffer length {n_total}")
+    if (n_total % 16) != 0:
+        raise ValueError(f"ARKSED01 non-canonical byte length {n_total} (must be 16-byte aligned)")
 
-    body = mv[ARKSEED_HEADER_BYTES:]
     if verify_crc:
-        crc_actual = zlib.crc32(body) & 0xFFFFFFFF
+        crc_actual = compute_arkseed_full_crc32(mv)
         if crc_actual != crc_expected:
             raise ValueError(f"ARKSED01 CRC32 integrity mismatch: expected 0x{crc_expected:08x}, got 0x{crc_actual:08x}")
 
+    if int(tier) not in (ARKSEED_TIER_COMPACT, ARKSEED_TIER_STANDARD):
+        raise ValueError(f"Unsupported ARKSED01 tier={tier}")
+    if int(flags) & ~ARKSEED_VALID_FLAGS_MASK:
+        raise ValueError(f"Unknown ARKSED01 flags: {flags:#x}")
+    if int(res_u16) != 0 or bytes(res_tail) != (b"\x00" * 18):
+        raise ValueError("ARKSED01 reserved header bytes must be strictly zero")
+
+    body = mv[ARKSEED_HEADER_BYTES:]
+    if not (0 < n_layers <= 256 and 0 < blocks_per_layer <= 32 and 0 < plugin_rank <= 256 and 0 < block_dim <= 65536):
+        raise ValueError(
+            f"ARKSED01 dimensions out of bounds: layers={n_layers}, bpl={blocks_per_layer}, "
+            f"rank={plugin_rank}, block_dim={block_dim}"
+        )
+    total_loci = int(n_layers) * int(blocks_per_layer)
+    if total_loci > 256:
+        raise ValueError(f"ARKSED01 total_loci={total_loci} exceeds uint8 locus_id bound (256)")
+    if not (0 <= n_loci <= total_loci and 0 <= m_ex <= 65535 and 0 <= m_pr <= 65535):
+        raise ValueError(f"ARKSED01 locus/cassette counts out of bounds: n_loci={n_loci}, total_loci={total_loci}")
+    if not (0 <= k_op <= m_ex and 0 <= k_loc <= 255 and 0 <= k_prom <= m_pr and 0 <= r_prom <= 64 and 0 <= d_sk <= 4096):
+        raise ValueError("ARKSED01 operon/promoter/sketch dimensions out of bounds")
+    if k_loc > 0 and n_loci > 0 and k_loc > k_op:
+        raise ValueError(f"ARKSED01 spliced_k_per_locus={k_loc} exceeds operon size k_op={k_op}")
+    if pad_len < 0 or pad_len > len(body):
+        raise ValueError(f"ARKSED01 invalid pad_len={pad_len} for body length {len(body)}")
+    if not math.isfinite(float(null_tau)):
+        raise ValueError("ARKSED01 null_gate_tau must be finite")
+
+    expected_end = len(body) - int(pad_len)
+    if pad_len > 0 and bytes(body[expected_end:]) != (b"\x00" * int(pad_len)):
+        raise ValueError("ARKSED01 trailing padding bytes must be strictly zero")
+
     off = 0
+
+    def _take(nb: int, label: str) -> memoryview:
+        nonlocal off
+        if nb < 0 or off + nb > expected_end:
+            raise ValueError(f"ARKSED01 truncated/malformed section {label}: off={off}, len={nb}, end={expected_end}")
+        sl = body[off : off + nb]
+        off += nb
+        return sl
+
     ex_mask_bytes = (m_ex + 7) // 8
-    cpg_ex = unpack_bitmask(body[off : off + ex_mask_bytes], m_ex)
-    off += ex_mask_bytes
+    cpg_ex = unpack_bitmask(_take(ex_mask_bytes, "cpg_exon_mask"), m_ex, strict_zero_tail=True)
 
-    total_loci = n_layers * blocks_per_layer
-    lc_bits = total_loci * plugin_rank
+    lc_bits = total_loci * int(plugin_rank)
     lc_bytes = (lc_bits + 7) // 8
-    cpg_lc = unpack_bitmask(body[off : off + lc_bytes], lc_bits).reshape(total_loci, plugin_rank)
-    off += lc_bytes
+    cpg_lc = unpack_bitmask(_take(lc_bytes, "cpg_locus_chan_mask"), lc_bits, strict_zero_tail=True).reshape(
+        total_loci, int(plugin_rank)
+    )
 
-    sk_bytes = d_sk * 2
-    enh_sk = np.frombuffer(body[off : off + sk_bytes], dtype="<f2").astype(np.float16).copy()
-    off += sk_bytes
+    enh_sk = np.frombuffer(_take(int(d_sk) * 2, "enhancer_sketch"), dtype="<f2").astype(np.float16).copy()
+    if not np.all(np.isfinite(enh_sk)):
+        raise ValueError("ARKSED01 enhancer_sketch contains non-finite values")
+    op_idx = np.frombuffer(_take(int(k_op) * 2, "operon_exon_indices"), dtype="<u2").astype(np.uint16).copy()
+    if op_idx.size > 0 and (int(op_idx.max()) >= m_ex or np.unique(op_idx).size != op_idx.size):
+        raise ValueError(f"ARKSED01 operon_exon_indices out of bounds or non-unique for m_ex={m_ex}")
 
-    op_bytes = k_op * 2
-    op_idx = np.frombuffer(body[off : off + op_bytes], dtype="<u2").astype(np.uint16).copy()
-    off += op_bytes
-
-    pr_bytes = k_prom * 2
-    pr_idx = np.frombuffer(body[off : off + pr_bytes], dtype="<u2").astype(np.uint16).copy()
-    off += pr_bytes
+    pr_idx = np.frombuffer(_take(int(k_prom) * 2, "promoter_indices"), dtype="<u2").astype(np.uint16).copy()
+    if pr_idx.size > 0 and (int(pr_idx.max()) >= m_pr or np.unique(pr_idx).size != pr_idx.size):
+        raise ValueError(f"ARKSED01 promoter_indices out of bounds or non-unique for m_pr={m_pr}")
 
     fp16_gains = bool(flags & ARKSEED_FLAG_FP16_GAINS)
+    max_wcode = 1 << min(int(plugin_rank), 16)
     recs: List[LocusSpliceRecord] = []
+    seen_loci: set[int] = set()
     for _ in range(n_loci):
-        lid, rho, wcode = struct.unpack_from("<BBH", body, off)
-        off += 4
-        loc_slots = np.frombuffer(body[off : off + k_loc], dtype=np.uint8).copy()
-        off += k_loc
-        ch_sc = np.frombuffer(body[off : off + plugin_rank * 2], dtype="<f2").astype(np.float16).copy()
-        off += plugin_rank * 2
+        hdr_rec = _take(4, "locus_header")
+        lid, rho, wcode = struct.unpack_from("<BBH", hdr_rec, 0)
+        if lid < 0 or lid >= total_loci:
+            raise ValueError(f"ARKSED01 locus_id={lid} out of range [0, {total_loci})")
+        if lid in seen_loci:
+            raise ValueError(f"ARKSED01 duplicate locus_id={lid}")
+        seen_loci.add(int(lid))
+        if rho >= int(plugin_rank):
+            raise ValueError(f"ARKSED01 rho_shift={rho} >= plugin_rank={plugin_rank}")
+        if wcode >= max_wcode:
+            raise ValueError(f"ARKSED01 walsh_row_code={wcode:#x} out of range for plugin_rank={plugin_rank}")
+
+        loc_slots = np.frombuffer(_take(int(k_loc), "local_operon_slots"), dtype=np.uint8).copy()
+        if loc_slots.size > 0 and (int(loc_slots.max()) >= k_op or np.unique(loc_slots).size != loc_slots.size):
+            raise ValueError(f"ARKSED01 local_operon_slots out of bounds or non-unique for k_op={k_op} at locus {lid}")
+
+        ch_sc = np.frombuffer(_take(int(plugin_rank) * 2, "channel_scales_f16"), dtype="<f2").astype(np.float16).copy()
+        if not np.all(np.isfinite(ch_sc)):
+            raise ValueError(f"ARKSED01 non-finite channel_scales_f16 at locus {lid}")
         if fp16_gains:
-            g_b = plugin_rank * k_loc * 2
-            g_q = np.frombuffer(body[off : off + g_b], dtype="<i2").astype(np.int16).reshape(plugin_rank, k_loc).copy()
-            off += g_b
+            g_b = int(plugin_rank) * int(k_loc) * 2
+            g_q = np.frombuffer(_take(g_b, "gains_i16"), dtype="<i2").astype(np.int16).reshape(plugin_rank, k_loc).copy()
         else:
-            g_b = plugin_rank * k_loc
-            g_q = np.frombuffer(body[off : off + g_b], dtype=np.int8).reshape(plugin_rank, k_loc).copy()
-            off += g_b
+            g_b = int(plugin_rank) * int(k_loc)
+            g_q = np.frombuffer(_take(g_b, "gains_i8"), dtype=np.int8).reshape(plugin_rank, k_loc).copy()
         if r_prom > 0 and k_prom > 0:
-            ps = np.frombuffer(body[off : off + r_prom * 2], dtype="<f2").astype(np.float16).copy()
-            off += r_prom * 2
-            pc = np.frombuffer(body[off : off + r_prom * plugin_rank], dtype=np.int8).reshape(r_prom, plugin_rank).copy()
-            off += r_prom * plugin_rank
-            pw = np.frombuffer(body[off : off + r_prom * k_prom], dtype=np.int8).reshape(r_prom, k_prom).copy()
-            off += r_prom * k_prom
+            ps = np.frombuffer(_take(int(r_prom) * 2, "promoter_scale_f16"), dtype="<f2").astype(np.float16).copy()
+            if not np.all(np.isfinite(ps)):
+                raise ValueError(f"ARKSED01 non-finite promoter_scale_f16 at locus {lid}")
+            pc = (
+                np.frombuffer(_take(int(r_prom) * int(plugin_rank), "promoter_chan_i8"), dtype=np.int8)
+                .reshape(r_prom, plugin_rank)
+                .copy()
+            )
+            pw = (
+                np.frombuffer(_take(int(r_prom) * int(k_prom), "promoter_wave_i8"), dtype=np.int8)
+                .reshape(r_prom, k_prom)
+                .copy()
+            )
         else:
             ps = np.zeros((0,), dtype=np.float16)
             pc = np.zeros((0, plugin_rank), dtype=np.int8)
@@ -1026,10 +1155,23 @@ def deserialize_arkseed_bytes(buf: bytes | bytearray | memoryview, verify_crc: b
             )
         )
 
-    if off + pad_len != len(body):
-        raise ValueError(f"ARKSED01 framing mismatch: parsed={off} + pad={pad_len} != body={len(body)}")
+    if off != expected_end:
+        raise ValueError(f"ARKSED01 framing mismatch: parsed={off} != expected_end={expected_end}")
 
-    tag_str = bytes(tag_raw).split(b"\x00", 1)[0].decode("utf-8", errors="replace")
+    raw_tag_b = bytes(tag_raw)
+    nul_pos = raw_tag_b.find(b"\x00")
+    if nul_pos >= 0:
+        if raw_tag_b[nul_pos:] != b"\x00" * (24 - nul_pos):
+            raise ValueError("ARKSED01 non-zero trailing bytes after NUL in skill_tag")
+        tag_clean = raw_tag_b[:nul_pos]
+    else:
+        tag_clean = raw_tag_b
+    try:
+        tag_str = tag_clean.decode("utf-8", errors="strict")
+    except UnicodeDecodeError as exc:
+        raise ValueError("ARKSED01 skill_tag contains invalid UTF-8 bytes") from exc
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in tag_str):
+        raise ValueError("ARKSED01 skill_tag contains control characters")
     return EpigeneticArkSeed(
         tier=int(tier),
         flags=int(flags),
@@ -1057,7 +1199,19 @@ def write_arkseed_file(path: str | pathlib.Path, seed: EpigeneticArkSeed) -> int
     raw = serialize_arkseed_bytes(seed)
     p = pathlib.Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_bytes(raw)
+    tmp_p = p.with_name(f".{p.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        with open(tmp_p, "wb") as f:
+            f.write(raw)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_p, p)
+    finally:
+        if tmp_p.exists():
+            try:
+                tmp_p.unlink()
+            except OSError:
+                pass
     return len(raw)
 
 
@@ -1196,11 +1350,12 @@ def fit_epigenetic_arkseed_omp_woodbury(
         s0 = (bi - 1) * d
         return np.asarray(target_pfk[li, :, s0 : s0 + d], dtype=np.float32)
 
-    expressible = list(cassette.expressible_loci) if cassette.expressible_loci else list(range(CANONICAL_TOTAL_LOCI))
+    total_loci_cas = int(cassette.n_layers) * int(cassette.blocks_per_layer)
+    expressible = list(cassette.expressible_loci) if cassette.expressible_loci else list(range(total_loci_cas))
     target_loci_map: Dict[int, np.ndarray] = {lid: _get_target_locus(lid) for lid in expressible}
 
     # Weight locus importance by Gram-weighted Frobenius energy `tr(W^T G W)` (or `||W||_F^2`)
-    locus_energies = np.zeros((CANONICAL_TOTAL_LOCI,), dtype=np.float64)
+    locus_energies = np.zeros((total_loci_cas,), dtype=np.float64)
     cholesky_factors: Dict[int, np.ndarray] = {}
     for lid in expressible:
         w_l = target_loci_map[lid]
@@ -1221,7 +1376,7 @@ def fit_epigenetic_arkseed_omp_woodbury(
     active_loci = sorted(ranked_exp[: max(1, min(int(cfg.active_loci_budget), len(ranked_exp)))])
 
     # Stack active Gram-whitened target rows `Y_stack in R^{(N_act * 16) x D}` for fast single-SGEMM OMP!
-    cpg_lc_mask = np.zeros((CANONICAL_TOTAL_LOCI, r), dtype=np.uint8)
+    cpg_lc_mask = np.zeros((total_loci_cas, r), dtype=np.uint8)
     whitened_blocks: List[np.ndarray] = []
     for lid in active_loci:
         w_l = target_loci_map[lid].copy()
@@ -1590,9 +1745,15 @@ void arkon_ribosome_sgemm_f32(
     int K,
     int D
 ) {
+    if (M <= 0 || D <= 0) return;
     #pragma omp parallel for schedule(static) if (M >= 128)
     for (int i = 0; i < M; ++i) {
         float* __restrict__ oi = out + (size_t)i * (size_t)D;
+        if (K <= 0) {
+            #pragma omp simd
+            for (int j = 0; j < D; ++j) oi[j] = 0.0f;
+            continue;
+        }
         const float* __restrict__ gi = g + (size_t)i * (size_t)K;
         const float g0 = gi[0];
         if (g0 == 0.0f) {
@@ -1615,38 +1776,65 @@ void arkon_ribosome_sgemm_f32(
 """
 
 
+def _private_ribosome_c11_cache_dir() -> pathlib.Path:
+    raw_env = os.environ.get("ARKON_C11_CACHE_DIR", "").strip()
+    base = pathlib.Path(raw_env) if raw_env else (pathlib.Path.home() / ".cache" / "arkon_c11_v1013")
+    base.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name != "nt":
+        st0 = base.lstat()
+        if stat.S_ISLNK(st0.st_mode) or st0.st_uid != os.getuid():
+            raise PermissionError(f"Unsafe C11 cache directory symlink/ownership on {base}")
+        os.chmod(base, 0o700)
+        st = base.lstat()
+        if stat.S_ISLNK(st.st_mode) or st.st_uid != os.getuid() or (st.st_mode & 0o077) != 0:
+            raise PermissionError(f"Unsafe C11 cache directory permissions/ownership on {base}")
+    return base
+
+
 def get_compiled_ribosome_c11_fn() -> Optional[Any]:
-    """Compiles a portable zero-skip C11 AVX2/NEON + OpenMP ribosome unfolder on POSIX hosts with `gcc` (`< 0.5 ms`)."""
+    """Compiles a portable zero-skip C11 + OpenMP ribosome unfolder in a private `0o700` user cache (`< 0.5 ms`)."""
     global _RIBOSOME_C11_PROBED, _RIBOSOME_C11_FN
-    if _RIBOSOME_C11_PROBED:
-        return _RIBOSOME_C11_FN
     with _RIBOSOME_C11_LOCK:
         if _RIBOSOME_C11_PROBED:
             return _RIBOSOME_C11_FN
         _RIBOSOME_C11_PROBED = True
-        import os as _os
-        import shutil as _shutil
-        import subprocess as _sp
-        import tempfile as _tf
-
-        if _os.name == "nt" or _shutil.which("gcc") is None:
+        cc_bin = shutil.which("gcc") or shutil.which("clang")
+        if os.name == "nt" or cc_bin is None:
             return None
         try:
-            so_dir = pathlib.Path(_tf.gettempdir()) / "arkon_ribosome_c11"
-            so_dir.mkdir(parents=True, exist_ok=True)
-            h_tag = hashlib.sha256(_RIBOSOME_C11_SRC.encode("utf-8")).hexdigest()[:12]
-            c_path = so_dir / f"ribosome_{h_tag}.c"
+            so_dir = _private_ribosome_c11_cache_dir()
+            key_str = f"{_RIBOSOME_C11_SRC}|{cc_bin}|{platform.system()}|{platform.machine()}"
+            h_tag = hashlib.sha256(key_str.encode("utf-8")).hexdigest()[:16]
+            c_path = so_dir / f"ribosome_{h_tag}.{os.getpid()}.{threading.get_ident()}.c"
+            tmp_so = so_dir / f".ribosome_{h_tag}.{os.getpid()}.{threading.get_ident()}.so"
             so_path = so_dir / f"ribosome_{h_tag}.so"
             if not so_path.exists():
-                c_path.write_text(_RIBOSOME_C11_SRC, encoding="utf-8")
-                rc = _sp.run(
-                    ["gcc", "-O3", "-march=native", "-ffast-math", "-fopenmp", "-shared", "-fPIC", str(c_path), "-o", str(so_path)],
-                    capture_output=True,
-                    timeout=20,
-                    check=False,
-                ).returncode
-                if rc != 0:
-                    return None
+                c_path.write_text(_RIBOSOME_C11_SRC, encoding="utf-8", newline="\n")
+                try:
+                    ieee_flags = ["-std=c11", "-O3", "-fno-fast-math", "-ffp-contract=off", "-fno-math-errno", "-shared", "-fPIC"]
+                    rc = subprocess.run(
+                        [cc_bin, *ieee_flags, "-fopenmp", str(c_path), "-o", str(tmp_so)],
+                        capture_output=True,
+                        timeout=25,
+                        check=False,
+                    ).returncode
+                    if rc != 0:
+                        rc = subprocess.run(
+                            [cc_bin, *ieee_flags, str(c_path), "-o", str(tmp_so)],
+                            capture_output=True,
+                            timeout=25,
+                            check=False,
+                        ).returncode
+                    if rc != 0 or not tmp_so.exists():
+                        return None
+                    os.replace(tmp_so, so_path)
+                finally:
+                    for p_clean in (c_path, tmp_so):
+                        try:
+                            if p_clean.exists():
+                                p_clean.unlink()
+                        except OSError:
+                            pass
             lib = ctypes.CDLL(str(so_path))
             fn = lib.arkon_ribosome_sgemm_f32
             fn.argtypes = [
@@ -1665,10 +1853,23 @@ def get_compiled_ribosome_c11_fn() -> Optional[Any]:
 
 
 def _ribosome_gemm_f32(g_mk: np.ndarray, b_kd: np.ndarray, out_md: np.ndarray) -> None:
+    if g_mk.ndim != 2 or b_kd.ndim != 2 or out_md.ndim != 2:
+        raise ValueError(f"_ribosome_gemm_f32 expects 2D arrays, got {g_mk.shape}, {b_kd.shape}, {out_md.shape}")
+    m_rows, k_cols = int(g_mk.shape[0]), int(g_mk.shape[1])
+    if b_kd.shape[0] != k_cols or out_md.shape != (m_rows, int(b_kd.shape[1])):
+        raise ValueError(f"_ribosome_gemm_f32 shape mismatch: g={g_mk.shape}, b={b_kd.shape}, out={out_md.shape}")
+    if g_mk.dtype != np.float32 or b_kd.dtype != np.float32 or out_md.dtype != np.float32:
+        raise TypeError(f"_ribosome_gemm_f32 requires float32 tensors, got {g_mk.dtype}, {b_kd.dtype}, {out_md.dtype}")
+    if not out_md.flags.writeable:
+        raise ValueError("_ribosome_gemm_f32 out_md must be writeable")
+    d_cols = int(out_md.shape[1])
+    if m_rows == 0 or d_cols == 0:
+        return
+    if k_cols == 0:
+        out_md.fill(0.0)
+        return
     fn = get_compiled_ribosome_c11_fn()
     if fn is not None and g_mk.flags.c_contiguous and b_kd.flags.c_contiguous and out_md.flags.c_contiguous:
-        m_rows, k_cols = g_mk.shape
-        d_cols = b_kd.shape[1]
         fn(
             g_mk.ctypes.data_as(ctypes.c_void_p),
             b_kd.ctypes.data_as(ctypes.c_void_p),
@@ -2096,11 +2297,14 @@ def base45_encode(data: bytes | bytearray | memoryview) -> str:
     return "".join(out)
 
 
-def base45_decode(text: str) -> bytes:
-    """RFC 9285 deterministic Base45 decoder with overflow and invalid-character checks."""
+def base45_decode(text: str, *, max_decoded_bytes: int = 1_048_576) -> bytes:
+    """RFC 9285 deterministic Base45 decoder with anti-DoS size cap, overflow, and invalid-character checks."""
     n = len(text)
     if n % 3 == 1:
         raise ValueError(f"Invalid Base45 string length {n} (len mod 3 cannot be 1)")
+    est_bytes = (n // 3) * 2 + (1 if (n % 3) == 2 else 0)
+    if est_bytes > int(max_decoded_bytes):
+        raise ValueError(f"Base45 payload exceeds max_decoded_bytes ({est_bytes} > {max_decoded_bytes})")
     out = bytearray()
     dec = _BASE45_DEC_MAP
     i = 0
@@ -2209,6 +2413,10 @@ def decode_arkseed_qr_payload(frames: Sequence[str], *, encoding: Optional[str] 
         hdr_tag, seq_s, crc_hex, body_txt = parts[0], parts[1], parts[2], parts[3]
         idx_s, tot_s = seq_s.split("/", 1)
         idx_1, tot_n = int(idx_s), int(tot_s)
+        if not (1 <= tot_n <= 64 and 1 <= idx_1 <= tot_n):
+            raise ValueError(f"QR frame index/total out of range: {idx_1}/{tot_n}")
+        if idx_1 in parsed_parts:
+            raise ValueError(f"Duplicate QR frame index {idx_1}/{tot_n}")
         if expected_tot is None:
             expected_tot = tot_n
         elif expected_tot != tot_n:
@@ -2224,7 +2432,11 @@ def decode_arkseed_qr_payload(frames: Sequence[str], *, encoding: Optional[str] 
                 has_lower_or_eq = any(("a" <= ch <= "z") or ch == "=" for ch in body_txt)
                 enc_mode = "base64" if has_lower_or_eq else "base45"
 
-        raw_part = base45_decode(body_txt) if enc_mode == "base45" else base64.b64decode(body_txt.encode("ascii"))
+        raw_part = (
+            base45_decode(body_txt, max_decoded_bytes=ARKSEED_MAX_BYTES)
+            if enc_mode == "base45"
+            else base64.b64decode(body_txt.encode("ascii"), validate=True)
+        )
         crc_actual = f"{zlib.crc32(raw_part) & 0xFFFFFFFF:08X}"
         if crc_actual != crc_hex.upper():
             raise ValueError(f"QR frame {idx_1}/{tot_n} CRC32 mismatch: expected {crc_hex}, got {crc_actual}")

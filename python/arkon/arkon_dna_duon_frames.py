@@ -23,13 +23,14 @@ Core Mathematical & Algorithmic Architecture:
      - Naive direct summation `M = sum_j W_j` (`Arm 1`) suffers catastrophic coherent domain collision (`~ -4.7 dB`).
      - Uncompensated shifted frame summation `M = sum_j F_j^{-1}(W_j)` (`Arm 2`) scrambles collisions into `-1/(K-1)`
        crosstalk noise AND destroys `QR`-orthogonality to `Arkon-1 v5` master weights `Q_master` in cross-frames (`k != j`).
-     - **Exact Coupled Duon De-Crosstalk Solver (`Arm 3`)**:
-       Solves the coupled multi-frame block-Gram + Duon wobble system
-         `(lambda I_r + sum_{j=0}^{K-1} P_{r,j}^T G_j P_{r,j}) M* = sum_{j=0}^{K-1} F_j^{-1}(G_j W_j)`
-       with optional `ReLU^2` dead-neuron codon-wobble column salience `Omega_j` and exact projection onto the
+     - **Coupled Row-Gram + Projected Duon De-Crosstalk Solver (`Arm 3`)**:
+       Solves the row-coupled multi-frame SPD operator
+         `(lambda I_r + sum_{j=0}^{K-1} P_{r,j}^T G_j P_{r,j}) M* = (sum_{j=0}^{K-1} F_j^{-1}(G_j W_j)) Pi_{Q_joint^perp}`
+       (exploiting exact left/right row-column commutativity between `H_coupled^{-1}` on rows and `Pi_{Q_joint^perp}` on columns,
+       plus projected Armijo preconditioned descent under column saliences `Omega_j`) over the rank-revealing
        **Joint Multi-Frame Master Orthogonal Complement** `Q_joint^perp = (span_{0 <= k < K} F_k^*(Q_master))^perp`,
-       suppressing cross-frame interference by `10 - 25+ dB` while guaranteeing `max_k |F_k(M_duon) @ Q_master^T| < 1e-6`
-       across ALL `K` reading frames simultaneously!
+       suppressing cross-frame interference by `10 - 25+ dB` while guaranteeing `max_k |F_k(M_duon) @ Q_master^T| < 1e-5`
+       in `FP32` (and bounded `BF16` rounding floor `~1e-3` after `24.00 MiB` `BF16` quantization) across ALL `K` frames!
 
   3. **L1-Resident (`< 16 KiB`) Domain Reading-Frame Router with Mandatory `Null Gate empty` (`Zero-Harm Gate`)**:
      - Routes active domain tasks to `Frame 0..3` in sub-millisecond time while triggering `Null Gate empty`
@@ -275,13 +276,20 @@ def invert_reading_frame_np(
     return _roll_last2_np(signed, -spec.rho_row, -spec.delta_col).astype(np.float32)
 
 
-def build_row_frame_matrix_np(frame_idx: int, num_frames: int = 4, rank: int = CANONICAL_PLUGIN_RANK) -> np.ndarray:
+def build_row_frame_matrix_np(
+    frame_idx: int,
+    num_frames: int = 4,
+    rank: int = CANONICAL_PLUGIN_RANK,
+    *,
+    dim: Optional[int] = None,
+) -> np.ndarray:
     """
     Builds the `r x r` (`16 x 16`) orthogonal row-reading-frame matrix `P_{r,k}` satisfying
     `(P_{r,k} @ M)[i, :] = h_{r,k}[i] * M[(i - rho_k) % r, :]`.
     """
     r = int(rank)
-    spec = make_duon_reading_frame_specs(num_frames=num_frames, rank=r, dim=max(r * 4, 64))[int(frame_idx)]
+    d_eff = int(dim) if dim is not None else max(r * 4, 64)
+    spec = make_duon_reading_frame_specs(num_frames=num_frames, rank=r, dim=d_eff)[int(frame_idx)]
     hr = make_walsh_sign_vector_np(r, spec.walsh_row_code, dtype=np.float32)
     p_mat = np.zeros((r, r), dtype=np.float32)
     for i in range(r):
@@ -545,15 +553,33 @@ def compute_joint_master_qr_basis_np(
     q_master: np.ndarray,
     num_frames: int = 4,
     rank: int = CANONICAL_PLUGIN_RANK,
+    *,
+    svd_tol: float = 1e-6,
 ) -> np.ndarray:
     """
-    Computes the **Joint Multi-Frame Master Orthonormal Basis** `Q_joint` across all `K` reading frames:
+    Computes the rank-revealing **Joint Multi-Frame Master Orthonormal Basis** `Q_joint` across all `K` reading frames:
         `span(Q_joint) = span_{0 <= k < K} Roll_D(h_{D,k} (*) Q_master, -delta_k)`
-    Accepts `q_master` of shape `[R_master, D]` or `[L, R_master, D]` (`R_master = 64, D = 4096 or 16384`).
-    Projecting `M` orthogonal to `Q_joint` guarantees `max_{0 <= k < K} |F_k(M) @ Q_master^T| < 1e-6`
-    simultaneously in EVERY reading frame!
+    via `FP64` singular-value thresholding (`sigma_i > svd_tol * sigma_max`), preventing collinear rank inflation and
+    raising `ValueError` if `rank(Q_joint) >= D` (zero remaining orthogonal capacity).
     """
     qm = np.asarray(q_master, dtype=np.float32)
+    if not np.all(np.isfinite(qm)):
+        raise ValueError("q_master contains non-finite (NaN/Inf) entries")
+
+    def _svd_row_basis_2d(stacked_2d: np.ndarray, d_cols: int) -> np.ndarray:
+        if stacked_2d.shape[0] == 0:
+            return np.zeros((0, d_cols), dtype=np.float32)
+        _, s_vals, vt = np.linalg.svd(stacked_2d.astype(np.float64), full_matrices=False)
+        if s_vals.size == 0 or float(s_vals[0]) <= 1e-15:
+            return np.zeros((0, d_cols), dtype=np.float32)
+        keep = int(np.sum(s_vals > float(svd_tol) * float(s_vals[0])))
+        if keep >= d_cols:
+            raise ValueError(
+                f"Joint master basis spans full ambient dimension (r_joint={keep} >= D={d_cols}); "
+                "no orthogonal subspace remains for zero-interference Duon packing."
+            )
+        return np.ascontiguousarray(vt[:keep], dtype=np.float32)
+
     if qm.ndim == 2:
         _, d = qm.shape
         specs = make_duon_reading_frame_specs(num_frames=num_frames, rank=rank, dim=d)
@@ -562,19 +588,24 @@ def compute_joint_master_qr_basis_np(
             hd = make_walsh_sign_vector_np(d, sp.walsh_col_code, dtype=np.float32)
             blocks.append(_roll_last2_np(qm * hd[None, :], 0, -sp.delta_col))
         stacked = np.concatenate(blocks, axis=0)  # [K * R_master, D]
-        q_cols, _ = np.linalg.qr(stacked.T, mode="reduced")
-        return q_cols.T.astype(np.float32)
+        return _svd_row_basis_2d(stacked, d)
 
     if qm.ndim == 3:
         l_dim, _, d = qm.shape
         specs = make_duon_reading_frame_specs(num_frames=num_frames, rank=rank, dim=d)
-        out_list: List[np.ndarray] = []
+        basis_per_l: List[np.ndarray] = []
+        max_keep = 0
         hds = [make_walsh_sign_vector_np(d, sp.walsh_col_code, dtype=np.float32) for sp in specs]
         for li in range(l_dim):
             blocks_l = [_roll_last2_np(qm[li] * hds[k][None, :], 0, -specs[k].delta_col) for k in range(len(specs))]
-            q_cols, _ = np.linalg.qr(np.concatenate(blocks_l, axis=0).T, mode="reduced")
-            out_list.append(q_cols.T.astype(np.float32))
-        return np.stack(out_list, axis=0)
+            b_l = _svd_row_basis_2d(np.concatenate(blocks_l, axis=0), d)
+            basis_per_l.append(b_l)
+            max_keep = max(max_keep, int(b_l.shape[0]))
+        out_3d = np.zeros((l_dim, max_keep, d), dtype=np.float32)
+        for li, b_l in enumerate(basis_per_l):
+            if b_l.shape[0] > 0:
+                out_3d[li, : b_l.shape[0]] = b_l
+        return out_3d
 
     raise ValueError(f"Expected 2D or 3D q_master, got shape={qm.shape}")
 
@@ -689,21 +720,28 @@ def solve_coupled_duon_frames_np(
         raise ValueError("weights_seq must be non-empty")
     k_active = len(weights_seq)
     k_tot = int(num_frames) if num_frames is not None else k_active
+    if k_active > k_tot:
+        raise ValueError(f"len(weights_seq)={k_active} exceeds num_frames={k_tot}")
     w_list = [np.asarray(w, dtype=np.float32) for w in weights_seq]
     shape = w_list[0].shape
+    for idx_w, w_arr in enumerate(w_list):
+        if w_arr.shape != shape:
+            raise ValueError(f"Mismatched weight tensor shape at frame {idx_w}: {w_arr.shape} != {shape}")
+        if not np.all(np.isfinite(w_arr)):
+            raise ValueError(f"Non-finite (NaN/Inf) entries in weights_seq[{idx_w}]")
     r, d = int(shape[-2]), int(shape[-1])
 
-    # Precompute Q_joint outside core linear solve timer if q_master was passed raw (static master infrastructure)
+    # Precompute Q_joint in the exact `k_tot`-frame lattice (even when `k_active < k_tot` reserved frames!)
     qj = q_joint
     if qj is None and q_master is not None:
-        qj = compute_joint_master_qr_basis_np(q_master, num_frames=k_active, rank=r)
+        qj = compute_joint_master_qr_basis_np(q_master, num_frames=k_tot, rank=r)
 
     grams = (
         [np.asarray(g, dtype=np.float32) for g in feature_grams]
         if feature_grams is not None
         else _derive_intrinsic_duon_grams_np(w_list)
     )
-    p_rows = [build_row_frame_matrix_np(k, num_frames=k_tot, rank=r) for k in range(k_active)]
+    p_rows = [build_row_frame_matrix_np(k, num_frames=k_tot, rank=r, dim=d) for k in range(k_active)]
 
     t0 = time.perf_counter()
     if k_active == 1:
@@ -713,51 +751,87 @@ def solve_coupled_duon_frames_np(
         return m_sol.astype(np.float32), (time.perf_counter() - t0) * 1000.0
 
     prefix_shape = shape[:-2]
-    h_coupled = np.zeros((*prefix_shape, r, r), dtype=np.float32)
-    rhs = np.zeros(shape, dtype=np.float32)
+    h_coupled = np.zeros((*prefix_shape, r, r), dtype=np.float64)
+    rhs = np.zeros(shape, dtype=np.float64)
 
     if col_saliences is None:
         for k in range(k_active):
-            pk = p_rows[k]
-            gk = grams[k]
+            pk = p_rows[k].astype(np.float64)
+            gk = grams[k].astype(np.float64)
             # Exact P_{r,k}^T @ G_k @ P_{r,k}
             g_rot = np.matmul(np.matmul(pk.T, gk), pk)
             h_coupled += g_rot
-            gw = np.matmul(gk, w_list[k])
-            rhs += invert_reading_frame_np(gw, frame_idx=k, num_frames=k_tot)
+            gw = np.matmul(gk, w_list[k].astype(np.float64)).astype(np.float32)
+            rhs += invert_reading_frame_np(gw, frame_idx=k, num_frames=k_tot).astype(np.float64)
 
         tr_mean = np.trace(h_coupled, axis1=-2, axis2=-1) / float(max(r, 1))
-        lam = np.maximum(float(ridge_ratio) * tr_mean, 1e-7)
-        h_reg = h_coupled + lam[..., None, None] * np.eye(r, dtype=np.float32)
-        h_inv = np.linalg.inv(h_reg).astype(np.float32)
-        m_sol = np.matmul(h_inv, rhs)
+        ridge_eff = max(float(ridge_ratio), 1e-7)
+        lam = np.maximum(ridge_eff * tr_mean, 1e-7)
+        h_reg = h_coupled + lam[..., None, None] * np.eye(r, dtype=np.float64)
+        # Direct FP64 linear solve (never explicit matrix inv!); commutes identically with column projection onto Q_joint^perp
+        m_sol = np.linalg.solve(h_reg, rhs).astype(np.float32)
     else:
-        # Wobble-salience initialized coupled preconditioned solver (`ReLU^2` inactive columns = wobble sites)
+        # Wobble-salience initialized coupled projected solver with Armijo sufficient-decrease backtracking inside Q_joint^perp!
         specs = make_duon_reading_frame_specs(num_frames=k_tot, rank=r, dim=d)
+        om_list = [np.maximum(np.asarray(col_saliences[k], dtype=np.float32), 1e-4) for k in range(k_active)]
         om_phys_list: List[np.ndarray] = []
         num_wob = np.zeros(shape, dtype=np.float32)
         for k in range(k_active):
-            om_k = np.maximum(np.asarray(col_saliences[k], dtype=np.float32), 1e-4)
+            om_k = om_list[k]
             om_phys = np.roll(om_k, shift=-specs[k].delta_col, axis=-1)
             om_phys_list.append(om_phys)
             num_wob += om_phys[..., None, :] * invert_reading_frame_np(w_list[k], frame_idx=k, num_frames=k_tot)
-            pk = p_rows[k]
-            mean_om = np.mean(om_k, axis=-1, keepdims=True)[..., None]
-            h_coupled += np.matmul(np.matmul(pk.T, grams[k] * mean_om), pk)
+            pk = p_rows[k].astype(np.float64)
+            # Condition `h_coupled` by per-row `max(om_k)` (not `mean(om_k)`) so high-dynamic-range columns never overshoot!
+            max_om = np.max(om_k, axis=-1, keepdims=True)[..., None].astype(np.float64)
+            h_coupled += np.matmul(np.matmul(pk.T, grams[k].astype(np.float64) * max_om), pk)
         den_wob = np.sum(np.stack(om_phys_list, axis=0), axis=0) + 1e-4
-        m_sol = num_wob / den_wob[..., None, :]
+        m_sol = (num_wob / den_wob[..., None, :]).astype(np.float32)
+        if qj is not None:
+            m_sol = project_joint_master_orthogonal_np(m_sol, qj)
+
+        def _wobble_obj(m_cand: np.ndarray) -> float:
+            tot = 0.0
+            for kk in range(k_active):
+                diff_k = apply_reading_frame_np(m_cand, frame_idx=kk, num_frames=k_tot) - w_list[kk]
+                g_diff = np.matmul(grams[kk], diff_k)
+                tot += float(np.sum(diff_k * g_diff * om_list[kk][..., None, :], dtype=np.float64))
+            return 0.5 * tot
 
         tr_mean = np.trace(h_coupled, axis1=-2, axis2=-1) / float(max(r, 1))
         lam = np.maximum(max(float(ridge_ratio), 1e-3) * tr_mean, 1e-6)
-        h_inv = np.linalg.inv(h_coupled + lam[..., None, None] * np.eye(r, dtype=np.float32)).astype(np.float32)
-        for _ in range(2):
+        h_reg_w = h_coupled + lam[..., None, None] * np.eye(r, dtype=np.float64)
+        cur_obj = _wobble_obj(m_sol)
+        for _ in range(6):
             grad = np.zeros_like(m_sol)
             for k in range(k_active):
-                om_k = np.maximum(np.asarray(col_saliences[k], dtype=np.float32), 1e-4)
+                om_k = om_list[k]
                 fk_m = apply_reading_frame_np(m_sol, frame_idx=k, num_frames=k_tot)
                 err_k = np.matmul(grams[k], fk_m - w_list[k]) * om_k[..., None, :]
                 grad += invert_reading_frame_np(err_k, frame_idx=k, num_frames=k_tot)
-            m_sol = m_sol - 0.85 * np.matmul(h_inv, grad)
+            if qj is not None:
+                grad = project_joint_master_orthogonal_np(grad, qj)
+            direction = np.linalg.solve(h_reg_w, grad.astype(np.float64)).astype(np.float32)
+            if qj is not None:
+                direction = project_joint_master_orthogonal_np(direction, qj)
+            slope = float(np.sum(grad.astype(np.float64) * direction.astype(np.float64)))
+            if not math.isfinite(slope) or slope <= 1e-18:
+                break
+            step = 1.0
+            accepted = False
+            for _bt in range(8):
+                m_cand = m_sol - np.float32(step) * direction
+                if qj is not None:
+                    m_cand = project_joint_master_orthogonal_np(m_cand, qj)
+                cand_obj = _wobble_obj(m_cand)
+                if math.isfinite(cand_obj) and cand_obj <= cur_obj - 1e-4 * step * slope:
+                    m_sol = m_cand
+                    cur_obj = cand_obj
+                    accepted = True
+                    break
+                step *= 0.5
+            if not accepted:
+                break
 
     if qj is not None:
         m_sol = project_joint_master_orthogonal_np(m_sol, qj)
@@ -792,7 +866,7 @@ def evaluate_duon_packing_audit_np(
             gk = np.broadcast_to(gk, (*w_list[k].shape[:-2], r, r)).copy()
         grams.append(gk.astype(np.float32))
 
-    qj = compute_joint_master_qr_basis_np(q_master, num_frames=k_active, rank=r) if q_master is not None else None
+    qj = compute_joint_master_qr_basis_np(q_master, num_frames=k_tot, rank=r) if q_master is not None else None
     m_direct = superpose_direct_sum_np(w_list)
     m_naive = superpose_naive_reading_frames_np(w_list, num_frames=k_tot)
     m_coupled, solve_ms = solve_coupled_duon_frames_np(
@@ -863,6 +937,54 @@ def evaluate_duon_packing_audit_np(
     return m_coupled, rep
 
 
+def audit_duon_orthogonality_fp32_and_bf16_np(
+    m_duon_f32: np.ndarray,
+    q_master: np.ndarray,
+    *,
+    num_frames: int = 4,
+) -> Dict[str, Any]:
+    """
+    Audits both pre-quantization `FP32` and deployed `BF16`-quantized (`fp32_to_bf16_u16_np -> bf16_u16_to_fp32_np`)
+    orthogonality leakage `F_k(M_duon) @ Q_master^T` across all `k in 0..num_frames-1`:
+      - `fp32_max_abs_dot`, `fp32_max_rel_frob_leakage` (algebraic projection precision `< 1e-5`),
+      - `bf16_max_abs_dot`, `bf16_max_rel_frob_leakage` (physical `24.00 MiB` `BF16` storage rounding floor).
+    """
+    mf = np.asarray(m_duon_f32, dtype=np.float32)
+    mb_f32 = bf16_u16_to_fp32_np(fp32_to_bf16_u16_np(mf))
+    qm = np.asarray(q_master, dtype=np.float32)
+    qm_t = np.swapaxes(qm, -1, -2)
+    d = int(mf.shape[-1])
+    k_tot = int(num_frames)
+
+    fp32_max_dot = 0.0
+    fp32_max_rel = 0.0
+    bf16_max_dot = 0.0
+    bf16_max_rel = 0.0
+
+    for k in range(k_tot):
+        fk_32 = apply_reading_frame_np(mf, frame_idx=k, num_frames=k_tot)
+        fk_16 = apply_reading_frame_np(mb_f32, frame_idx=k, num_frames=k_tot)
+        if qm.ndim == 2:
+            dots_32 = fk_32.reshape(-1, d) @ qm_t
+            dots_16 = fk_16.reshape(-1, d) @ qm_t
+        else:
+            l_dim = int(fk_32.shape[0])
+            dots_32 = np.matmul(fk_32.reshape(l_dim, -1, d), qm_t)
+            dots_16 = np.matmul(fk_16.reshape(l_dim, -1, d), qm_t)
+        fp32_max_dot = max(fp32_max_dot, float(np.max(np.abs(dots_32))))
+        bf16_max_dot = max(bf16_max_dot, float(np.max(np.abs(dots_16))))
+        fp32_max_rel = max(fp32_max_rel, float(np.linalg.norm(dots_32)) / max(float(np.linalg.norm(fk_32)), 1e-12))
+        bf16_max_rel = max(bf16_max_rel, float(np.linalg.norm(dots_16)) / max(float(np.linalg.norm(fk_16)), 1e-12))
+
+    return {
+        "num_frames": k_tot,
+        "fp32_max_abs_dot": fp32_max_dot,
+        "fp32_max_rel_frob_leakage": fp32_max_rel,
+        "bf16_max_abs_dot": bf16_max_dot,
+        "bf16_max_rel_frob_leakage": bf16_max_rel,
+    }
+
+
 # ==============================================================================
 # 4. On-Device `@jax.jit` TPU v5e-8 Reading-Frame & Coupled Solver Kernels
 # ==============================================================================
@@ -888,7 +1010,7 @@ def build_jax_reading_frame_tables(
     row_rot_idx = np.stack([(np.arange(rank, dtype=np.int32) + s.rho_row) % rank for s in specs], axis=0)
     col_fwd_idx = np.stack([(np.arange(dim, dtype=np.int32) - s.delta_col) % dim for s in specs], axis=0)
     col_inv_idx = np.stack([(np.arange(dim, dtype=np.int32) + s.delta_col) % dim for s in specs], axis=0)
-    p_rows = np.stack([build_row_frame_matrix_np(k, num_frames=num_frames, rank=rank) for k in range(num_frames)], axis=0)
+    p_rows = np.stack([build_row_frame_matrix_np(k, num_frames=num_frames, rank=rank, dim=dim) for k in range(num_frames)], axis=0)
     return {
         "rhos": jnp.asarray(rhos),
         "deltas": jnp.asarray(deltas),
@@ -963,7 +1085,6 @@ def solve_coupled_duon_frames_jax(
       - Pure MXU Coupled Schulz `16 x 16` SPD matrix inverse (`0` scalar-unit `potrf`/`gesv` stalls!)
       - Exact projection onto `q_joint^perp`.
     """
-    import jax
     import jax
     import jax.numpy as jnp
 

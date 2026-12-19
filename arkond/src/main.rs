@@ -2940,7 +2940,7 @@ fn cmd_generate(
 
 
 // ============================================================================
-// 4C. v1.0.12 Native FFI & CLI/HTTP Wiring for `hal_unhobblex_dag_q14_18.c`
+// 4C. v1.0.13 Native FFI & CLI/HTTP Wiring for `hal_unhobblex_dag_q14_18.c`
 //     (Barrier-Free Conflict DAG, Transposed Gather, Mode-2/3 Stillness &
 //     Certified Hölder / ISRC Readout Pruning) + Live `#![forbid(unsafe_code)]`
 //     `ARKQL` State Tomography & Surgery (`--arkql` & `POST /v1/arkql`)

@@ -40,10 +40,11 @@ import math
 import mmap
 import os
 import pathlib
+import platform
 import shutil
+import stat
 import struct
 import subprocess
-import tempfile
 import threading
 import time
 import zlib
@@ -51,24 +52,46 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .arkon_hal_cold_runtime import (
-    ARKHAL_ALIGNMENT,
-    ARKHAL_DTYPE_FLOAT16,
-    ARKHAL_HEADER_BYTES,
-    ARKHAL_HEADER_STRUCT,
-    ARKHAL_KIND_ARKPLUG,
-    ARKHAL_MAGIC,
-    ARKHAL_VERSION,
-    align64,
-    alloc_aligned64_array,
-    is_aligned64,
-    ptr_address,
-    write_arkplug_aligned64,
-)
-from .arkon_woodbury_crystallizer import (
-    make_nonneg_dc_balancer_np,
-    project_orthogonal_to_master_np,
-)
+try:
+    from .arkon_hal_cold_runtime import (
+        ARKHAL_ALIGNMENT,
+        ARKHAL_DTYPE_FLOAT16,
+        ARKHAL_HEADER_BYTES,
+        ARKHAL_HEADER_STRUCT,
+        ARKHAL_KIND_ARKPLUG,
+        ARKHAL_MAGIC,
+        ARKHAL_VERSION,
+        align64,
+        alloc_aligned64_array,
+        is_aligned64,
+        ptr_address,
+        write_arkplug_aligned64,
+    )
+except ImportError:
+    from arkon_hal_cold_runtime import (  # type: ignore[no-redef]
+        ARKHAL_ALIGNMENT,
+        ARKHAL_DTYPE_FLOAT16,
+        ARKHAL_HEADER_BYTES,
+        ARKHAL_HEADER_STRUCT,
+        ARKHAL_KIND_ARKPLUG,
+        ARKHAL_MAGIC,
+        ARKHAL_VERSION,
+        align64,
+        alloc_aligned64_array,
+        is_aligned64,
+        ptr_address,
+        write_arkplug_aligned64,
+    )
+try:
+    from .arkon_woodbury_crystallizer import (
+        make_nonneg_dc_balancer_np,
+        project_orthogonal_to_master_np,
+    )
+except ImportError:
+    from arkon_woodbury_crystallizer import (  # type: ignore[no-redef]
+        make_nonneg_dc_balancer_np,
+        project_orthogonal_to_master_np,
+    )
 
 ARKTT_MAGIC = b"ARKTT001"
 ARKTT_VERSION = 1
@@ -83,6 +106,8 @@ ARKTT_DTYPE_FLOAT32 = 3
 
 ARKTT_FLAG_QR_ORTHO = 1 << 0
 ARKTT_FLAG_ALS_WOODBURY = 1 << 1
+ARKTT_VALID_FLAGS_MASK = ARKTT_FLAG_QR_ORTHO | ARKTT_FLAG_ALS_WOODBURY
+ARKTT_MAX_PAYLOAD_BYTES = 64 * 1024 * 1024  # 64 MiB strict anti-DoS cap
 
 DEFAULT_N_LAYERS = 32
 DEFAULT_BLOCKS_PER_LAYER = 6  # 0: po [16,4096], 1..4: pfk [16,16384], 5: pfv [16,4096]
@@ -427,10 +452,21 @@ class ArkTTPack:
 
 
 def serialize_arktt_bytes(pack: ArkTTPack) -> bytes:
-    """Serializes an `ArkTTPack` into a `64B`-aligned zero-pickle `ARKTT001` binary buffer."""
+    """Serializes an `ArkTTPack` into a `64B`-aligned zero-pickle `ARKTT001` binary buffer (header + payload authenticated)."""
     sc = np.ascontiguousarray(pack.scales, dtype=np.float32)
     af = np.ascontiguousarray(pack.a_factors, dtype=np.float16)
     bf = np.ascontiguousarray(pack.b_factors, dtype=np.float16)
+    if sc.ndim != 3:
+        raise ValueError(f"Expected 3D scales [L, B, m], got {sc.shape}")
+    n_l, bpl, m_r = int(sc.shape[0]), int(sc.shape[1]), int(sc.shape[2])
+    if af.shape != (n_l, bpl, m_r, int(pack.p1), int(pack.q1)) or bf.shape != (n_l, bpl, m_r, int(pack.p2), int(pack.q2)):
+        raise ValueError(f"ARKTT001 factor shape mismatch: scales={sc.shape}, a={af.shape}, b={bf.shape}")
+    if not (np.all(np.isfinite(sc)) and np.all(np.isfinite(af)) and np.all(np.isfinite(bf))):
+        raise ValueError("ARKTT001 tensors contain non-finite (NaN/Inf) values")
+    if int(pack.flags) & ~ARKTT_VALID_FLAGS_MASK:
+        raise ValueError(f"Unknown ARKTT001 flags: {pack.flags:#x}")
+    if len(pack.slot_tag) > 8 or any(ord(ch) < 0x20 or ord(ch) >= 0x7F for ch in pack.slot_tag):
+        raise ValueError(f"ARKTT001 slot_tag must be <= 8 printable ASCII chars, got {pack.slot_tag!r}")
 
     sc_off = ARKTT_HEADER_BYTES
     sc_nb = int(sc.nbytes)
@@ -446,13 +482,14 @@ def serialize_arktt_bytes(pack: ArkTTPack) -> bytes:
     pad_b = b"\x00" * (end_off - (b_off + b_nb))
 
     pay_nb = end_off - ARKTT_HEADER_BYTES
+    if pay_nb <= 0 or pay_nb > ARKTT_MAX_PAYLOAD_BYTES:
+        raise ValueError(f"ARKTT001 payload_bytes={pay_nb} out of bounds")
     b_sc = memoryview(sc).cast("B")
     b_af = memoryview(af).cast("B")
     b_bf = memoryview(bf).cast("B")
-    csum = _checksum64([b_sc, pad_sc, b_af, pad_a, b_bf, pad_b])
-    tag_b = pack.slot_tag.encode("ascii", errors="ignore")[:8].ljust(8, b"\x00")
+    tag_b = pack.slot_tag.encode("ascii").ljust(8, b"\x00")
 
-    hdr = ARKTT_HEADER_STRUCT.pack(
+    hdr_zero_csum = ARKTT_HEADER_STRUCT.pack(
         ARKTT_MAGIC,
         ARKTT_VERSION,
         int(pack.m_rank),
@@ -464,23 +501,42 @@ def serialize_arktt_bytes(pack: ArkTTPack) -> bytes:
         int(sc_off),
         int(fac_off),
         int(pay_nb),
-        int(csum),
+        0,
         tag_b,
     )
+    csum = _checksum64([hdr_zero_csum[:48], hdr_zero_csum[56:64], b_sc, pad_sc, b_af, pad_a, b_bf, pad_b])
+    hdr = hdr_zero_csum[:48] + struct.pack("<Q", int(csum)) + hdr_zero_csum[56:64]
     return b"".join([hdr, bytes(b_sc), pad_sc, bytes(b_af), pad_a, bytes(b_bf), pad_b])
 
 
 def write_arktt_file(path: str | pathlib.Path, pack: ArkTTPack) -> int:
-    """Writes `pack` to `.arktt` on disk and returns exact total file bytes."""
+    """Atomically writes `pack` to `.arktt` on disk (`pid.tid.tmp` + `fsync` + `os.replace`) and returns exact total file bytes."""
     dst = pathlib.Path(path)
     dst.parent.mkdir(parents=True, exist_ok=True)
     blob = serialize_arktt_bytes(pack)
-    dst.write_bytes(blob)
+    tmp_p = dst.with_name(f".{dst.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        with open(tmp_p, "wb") as f:
+            f.write(blob)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_p, dst)
+    finally:
+        if tmp_p.exists():
+            try:
+                tmp_p.unlink()
+            except OSError:
+                pass
     return len(blob)
 
 
-def deserialize_arktt_buffer(buf: bytes | memoryview, *, verify_checksum: bool = True) -> ArkTTPack:
-    """Zero-copy parses an `ARKTT001` buffer into `ArkTTPack`."""
+def deserialize_arktt_buffer(
+    buf: bytes | memoryview,
+    *,
+    verify_checksum: bool = True,
+    max_payload_bytes: int = ARKTT_MAX_PAYLOAD_BYTES,
+) -> ArkTTPack:
+    """Zero-copy parses and canonically validates an `ARKTT001` buffer into `ArkTTPack`."""
     mv = memoryview(buf)
     if len(mv) < ARKTT_HEADER_BYTES:
         raise ValueError(f"Buffer too small for ARKTT001 header ({len(mv)} B)")
@@ -503,23 +559,69 @@ def deserialize_arktt_buffer(buf: bytes | memoryview, *, verify_checksum: bool =
         raise ValueError(f"Invalid ARKTT001 header magic={magic!r} ver={ver}")
     if dt_code != ARKTT_DTYPE_FLOAT16:
         raise ValueError(f"Unsupported ARKTT001 dtype={dt_code}")
-    if ARKTT_HEADER_BYTES + pay_nb > len(mv):
-        raise ValueError("Truncated ARKTT001 payload")
+    if int(flags) & ~ARKTT_VALID_FLAGS_MASK:
+        raise ValueError(f"Unknown ARKTT001 flags: {flags:#x}")
+    if not (0 < int(n_layers) <= 1024 and 0 < int(bpl) <= 64 and 0 < int(m_rank) <= 64):
+        raise ValueError(f"ARKTT001 dimensions out of bounds: n_layers={n_layers}, bpl={bpl}, m_rank={m_rank}")
+    p1, p2, q1, q2 = _unpack_shape_u32(shape_u32)
+    if not (0 < p1 <= 255 and 0 < p2 <= 255 and 0 < q1 <= 255 and 0 < q2 <= 255):
+        raise ValueError(f"ARKTT001 factor shapes out of bounds: {(p1, p2, q1, q2)}")
+    pay_nb_i = int(pay_nb)
+    if pay_nb_i <= 0 or pay_nb_i > int(max_payload_bytes):
+        raise ValueError(f"ARKTT001 payload_bytes={pay_nb_i} exceeds bound {max_payload_bytes}")
+    pay_end = ARKTT_HEADER_BYTES + pay_nb_i
+    if pay_end != len(mv):
+        raise ValueError(f"ARKTT001 exact length mismatch: header declares {pay_end} B, buffer has {len(mv)} B")
+
+    sc_cnt = int(n_layers) * int(bpl) * int(m_rank)
+    a_cnt = sc_cnt * int(p1) * int(q1)
+    b_cnt = sc_cnt * int(p2) * int(q2)
+    sc_off_i = int(sc_off)
+    fac_off_i = int(fac_off)
+    sc_end = sc_off_i + sc_cnt * 4
+    a_end = fac_off_i + a_cnt * 2
+    b_off = align64(a_end)
+    b_end = b_off + b_cnt * 2
+    if not (
+        sc_off_i == ARKTT_HEADER_BYTES
+        and fac_off_i == align64(sc_end)
+        and sc_end <= fac_off_i
+        and a_end <= b_off
+        and b_end <= pay_end
+        and pay_end == align64(b_end)
+    ):
+        raise ValueError(
+            f"ARKTT001 non-canonical or overlapping section offsets: sc=({sc_off_i}..{sc_end}), "
+            f"fac=({fac_off_i}..{a_end}), b=({b_off}..{b_end}), pay_end={pay_end}"
+        )
+    if (
+        bytes(mv[sc_end:fac_off_i]) != b"\x00" * (fac_off_i - sc_end)
+        or bytes(mv[a_end:b_off]) != b"\x00" * (b_off - a_end)
+        or bytes(mv[b_end:pay_end]) != b"\x00" * (pay_end - b_end)
+    ):
+        raise ValueError("ARKTT001 alignment padding bytes must be strictly zero")
+
+    raw_tag = bytes(tag_b)
+    nul_pos = raw_tag.find(b"\x00")
+    if nul_pos >= 0:
+        if raw_tag[nul_pos:] != b"\x00" * (8 - nul_pos):
+            raise ValueError("ARKTT001 non-zero trailing bytes after NUL in slot_tag")
+        tag_clean = raw_tag[:nul_pos]
+    else:
+        tag_clean = raw_tag
+    if any(ch < 0x20 or ch >= 0x7F for ch in tag_clean):
+        raise ValueError("ARKTT001 slot_tag contains non-printable ASCII bytes")
 
     if verify_checksum:
-        got = _checksum64([mv[ARKTT_HEADER_BYTES : ARKTT_HEADER_BYTES + pay_nb]])
+        got = _checksum64([mv[:48], mv[56:64], mv[ARKTT_HEADER_BYTES:pay_end]])
         if got != int(csum):
             raise ValueError(f"ARKTT001 checksum mismatch: expected {csum:#x}, got {got:#x}")
 
-    p1, p2, q1, q2 = _unpack_shape_u32(shape_u32)
-    sc_cnt = int(n_layers * bpl * m_rank)
-    a_cnt = int(n_layers * bpl * m_rank * p1 * q1)
-    b_cnt = int(n_layers * bpl * m_rank * p2 * q2)
-    b_off = align64(int(fac_off) + a_cnt * 2)
-
-    sc = np.frombuffer(mv, dtype=np.float32, count=sc_cnt, offset=int(sc_off)).reshape(n_layers, bpl, m_rank).copy()
-    af = np.frombuffer(mv, dtype=np.float16, count=a_cnt, offset=int(fac_off)).reshape(n_layers, bpl, m_rank, p1, q1).copy()
-    bf = np.frombuffer(mv, dtype=np.float16, count=b_cnt, offset=int(b_off)).reshape(n_layers, bpl, m_rank, p2, q2).copy()
+    sc = np.frombuffer(mv, dtype=np.float32, count=sc_cnt, offset=sc_off_i).reshape(n_layers, bpl, m_rank).copy()
+    af = np.frombuffer(mv, dtype=np.float16, count=a_cnt, offset=fac_off_i).reshape(n_layers, bpl, m_rank, p1, q1).copy()
+    bf = np.frombuffer(mv, dtype=np.float16, count=b_cnt, offset=b_off).reshape(n_layers, bpl, m_rank, p2, q2).copy()
+    if not (np.all(np.isfinite(sc)) and np.all(np.isfinite(af)) and np.all(np.isfinite(bf))):
+        raise ValueError("ARKTT001 deserialized tensors contain non-finite (NaN/Inf) values")
     return ArkTTPack(
         scales=sc,
         a_factors=af,
@@ -529,7 +631,7 @@ def deserialize_arktt_buffer(buf: bytes | memoryview, *, verify_checksum: bool =
         q1=q1,
         q2=q2,
         flags=int(flags),
-        slot_tag=tag_b.rstrip(b"\x00").decode("ascii", errors="ignore"),
+        slot_tag=tag_clean.decode("ascii"),
     )
 
 
@@ -575,7 +677,7 @@ def compute_woodbury_gram_and_rhs_np(
     g_raw = (zw.T @ zw).astype(np.float64)
     if dc_balance_nonneg:
         t_dc = make_nonneg_dc_balancer_np(r_dim, dc_suppression=dc_suppression).astype(np.float64)
-        t_dc_inv = np.linalg.inv(t_dc)
+        t_dc_inv = np.linalg.pinv(t_dc, rcond=1e-8) if np.linalg.cond(t_dc) > 1e8 else np.linalg.inv(t_dc)
         g_bal = t_dc.T @ g_raw @ t_dc
         cn2_bal = np.maximum(np.diag(g_bal), 1e-6)
         mean_d = max(float(np.mean(cn2_bal / np.maximum(cn2_bal, 1e-6))), 1e-6)  # 1.0
@@ -943,11 +1045,21 @@ _KRONECKER_TT_C11_SOURCE = r"""
 #include <omp.h>
 #endif
 
+#ifdef _WIN32
+#include <windows.h>
+static inline double now_us(void) {
+    LARGE_INTEGER freq, t;
+    QueryPerformanceFrequency(&freq);
+    QueryPerformanceCounter(&t);
+    return (double)t.QuadPart * 1e6 / (double)freq.QuadPart;
+}
+#else
 static inline double now_us(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (double)ts.tv_sec * 1e6 + (double)ts.tv_nsec * 1e-3;
 }
+#endif
 
 #if defined(__FLT16_MAX__) && (defined(__F16C__) || defined(__aarch64__))
 typedef _Float16 ark_f16_t;
@@ -1027,14 +1139,18 @@ int arktt_expand_192_fp16(
     int m_rank,
     double* out_elapsed_us
 ) {
+    if (n_layers <= 0 || m_rank <= 0 || m_rank > 8) {
+        if (out_elapsed_us) *out_elapsed_us = 0.0;
+        return -2;
+    }
     double t0 = now_us();
     const int BPL = 6;
 
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if (n_layers >= 4)
     for (int li = 0; li < n_layers; ++li) {
         float a_loc[6 * 8 * 256];
         float b_loc[6 * 8 * 256];
-        int m_eff = (m_rank <= 8) ? m_rank : 8;
+        int m_eff = m_rank;
 
         for (int bi = 0; bi < BPL; ++bi) {
             for (int r = 0; r < m_eff; ++r) {
@@ -1133,6 +1249,10 @@ int arktt_factored_right_mul_bench_f32(
     int n_repeats,
     double* out_total_us
 ) {
+    if (out_total_us) *out_total_us = 0.0;
+    if (n_blocks <= 0 || n_blocks > 65536 || m_rank <= 0 || m_rank > 64 || n_repeats <= 0 || !x_4096 || !a_scaled_f32 || !b_f32 || !out_16) {
+        return -2;
+    }
     double t0 = now_us();
     for (int rep = 0; rep < n_repeats; ++rep) {
         for (int blk = 0; blk < n_blocks; ++blk) {
@@ -1184,6 +1304,10 @@ int arktt_factored_left_mul_bench_f32(
     int n_repeats,
     double* out_total_us
 ) {
+    if (out_total_us) *out_total_us = 0.0;
+    if (n_blocks <= 0 || n_blocks > 65536 || m_rank <= 0 || m_rank > 64 || n_repeats <= 0 || !z_blocks_16 || !a_scaled_f32 || !b_f32 || !out_blocks_4096) {
+        return -2;
+    }
     double t0 = now_us();
     for (int rep = 0; rep < n_repeats; ++rep) {
         #pragma omp parallel for schedule(static) if(n_blocks >= 32)
@@ -1229,6 +1353,10 @@ int arkhal01_expanded_left_mul_bench_fp16(
     int n_repeats,
     double* out_total_us
 ) {
+    if (out_total_us) *out_total_us = 0.0;
+    if (n_blocks <= 0 || n_blocks > 65536 || n_repeats <= 0 || !z_blocks_16 || !w_blocks_fp16 || !out_blocks_4096) {
+        return -2;
+    }
     double t0 = now_us();
     for (int rep = 0; rep < n_repeats; ++rep) {
         #pragma omp parallel for schedule(static) if(n_blocks >= 32)
@@ -1255,42 +1383,60 @@ _C11_LIB_HANDLE: Optional[ctypes.CDLL] = None
 _C11_LIB_TRIED = False
 
 
+def _private_ktt_c11_cache_dir() -> pathlib.Path:
+    raw_env = os.environ.get("ARKON_C11_CACHE_DIR", "").strip()
+    base = pathlib.Path(raw_env) if raw_env else (pathlib.Path.home() / ".cache" / "arkon_c11_v1013")
+    base.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name != "nt":
+        st0 = base.lstat()
+        if stat.S_ISLNK(st0.st_mode) or st0.st_uid != os.getuid():
+            raise PermissionError(f"Unsafe C11 cache directory symlink/ownership on {base}")
+        os.chmod(base, 0o700)
+        st = base.lstat()
+        if stat.S_ISLNK(st.st_mode) or st.st_uid != os.getuid() or (st.st_mode & 0o077) != 0:
+            raise PermissionError(f"Unsafe C11 cache directory permissions/ownership on {base}")
+    return base
+
+
 def get_compiled_kronecker_c11_lib() -> Optional[ctypes.CDLL]:
-    """Compiles and loads the ISO C11 `-O3 -march=native -fopenmp` Kronecker-TT shared library if `gcc` is available."""
+    """Compiles and loads the ISO C11 `-O3 -fno-fast-math -ffp-contract=off` Kronecker-TT library in a private `0o700` cache."""
     global _C11_LIB_HANDLE, _C11_LIB_TRIED
     with _C11_LIB_LOCK:
         if _C11_LIB_TRIED:
             return _C11_LIB_HANDLE
         _C11_LIB_TRIED = True
-        gcc_bin = shutil.which("gcc")
-        if not gcc_bin:
+        cc_bin = shutil.which("gcc") or shutil.which("clang")
+        if not cc_bin:
             return None
         try:
-            src_hash = hashlib.sha256(_KRONECKER_TT_C11_SOURCE.encode("utf-8")).hexdigest()[:12]
-            build_dir = pathlib.Path(tempfile.gettempdir()) / f"arkon_kronecker_tt_c11_{src_hash}"
-            build_dir.mkdir(parents=True, exist_ok=True)
-            c_path = build_dir / "arktt_c11.c"
+            key_str = f"{_KRONECKER_TT_C11_SOURCE}|{cc_bin}|{platform.system()}|{platform.machine()}"
+            src_hash = hashlib.sha256(key_str.encode("utf-8")).hexdigest()[:16]
+            build_dir = _private_ktt_c11_cache_dir()
             ext = ".dll" if os.name == "nt" else ".so"
-            so_path = build_dir / f"libarktt_c11{ext}"
+            c_path = build_dir / f"arktt_c11_{src_hash}.{os.getpid()}.{threading.get_ident()}.c"
+            tmp_so = build_dir / f".libarktt_c11_{src_hash}.{os.getpid()}.{threading.get_ident()}{ext}"
+            so_path = build_dir / f"libarktt_c11_{src_hash}{ext}"
             if not so_path.exists():
-                c_path.write_text(_KRONECKER_TT_C11_SOURCE, encoding="utf-8")
-                cmd = [
-                    gcc_bin,
-                    "-std=c11",
-                    "-O3",
-                    "-march=native",
-                    "-fopenmp",
-                    "-shared",
-                    "-fPIC",
-                    str(c_path),
-                    "-o",
-                    str(so_path),
-                ]
-                proc = subprocess.run(cmd, capture_output=True, text=True)
-                if proc.returncode != 0:
-                    # Fallback without -fopenmp / -march=native if restricted toolchain
-                    cmd_fb = [gcc_bin, "-std=c11", "-O3", "-shared", "-fPIC", str(c_path), "-o", str(so_path)]
-                    subprocess.run(cmd_fb, check=True, capture_output=True, text=True)
+                c_path.write_text(_KRONECKER_TT_C11_SOURCE, encoding="utf-8", newline="\n")
+                try:
+                    ieee_flags = ["-std=c11", "-O3", "-fno-fast-math", "-ffp-contract=off", "-fno-math-errno", "-shared"]
+                    if os.name != "nt":
+                        cmd = [cc_bin, *ieee_flags, "-fopenmp", "-fPIC", str(c_path), "-o", str(tmp_so)]
+                        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+                        if proc.returncode != 0:
+                            cmd_fb = [cc_bin, *ieee_flags, "-fPIC", str(c_path), "-o", str(tmp_so)]
+                            subprocess.run(cmd_fb, check=True, capture_output=True, text=True, timeout=30)
+                    else:
+                        cmd_win = [cc_bin, *ieee_flags, str(c_path), "-o", str(tmp_so)]
+                        subprocess.run(cmd_win, check=True, capture_output=True, text=True, timeout=30)
+                    os.replace(tmp_so, so_path)
+                finally:
+                    for p_clean in (c_path, tmp_so):
+                        try:
+                            if p_clean.exists():
+                                p_clean.unlink()
+                        except OSError:
+                            pass
             lib = ctypes.CDLL(str(so_path))
             lib.arktt_expand_192_fp16.argtypes = [
                 ctypes.c_void_p,
@@ -1408,11 +1554,11 @@ class ArkTTFixedArena80MiB:
         arktt_path: str | pathlib.Path,
         *,
         slot_idx: Optional[int] = None,
-        verify_checksum: bool = False,
+        verify_checksum: bool = True,
     ) -> Tuple[int, float, float]:
         """
         Zero-heap-alloc NVMe `.arktt` read (`readinto` pre-touched staging slab) + in-place expansion
-        into `64B`-aligned `ARKHAL01` Slot `0` or `1`.
+        into `64B`-aligned `ARKHAL01` Slot `0` or `1` (`verify_checksum=True` by default).
         Returns `(used_slot, io_load_ms, expand_ms)`.
         """
         if self._closed:
@@ -1423,16 +1569,19 @@ class ArkTTFixedArena80MiB:
         mv_stage = memoryview(self._mm)[self._staging_off : self._staging_off + self._staging_cap]
         try:
             with open(arktt_path, "rb", buffering=0) as f:
+                st_size = int(os.fstat(f.fileno()).st_size)
+                if st_size < ARKTT_HEADER_BYTES or st_size > self._staging_cap:
+                    raise ValueError(f"Invalid .arktt file size {st_size} B (staging cap={self._staging_cap} B)")
                 n_read = f.readinto(mv_stage)
-            if n_read is None or n_read < ARKTT_HEADER_BYTES:
-                raise ValueError(f"Short read ({n_read} B) from {arktt_path}")
+            if n_read is None or n_read != st_size:
+                raise ValueError(f"Short/mismatched read ({n_read} != {st_size} B) from {arktt_path}")
 
             (
                 magic,
                 ver,
                 m_rank,
                 dt_code,
-                _flags,
+                flags,
                 n_layers,
                 bpl,
                 shape_u32,
@@ -1440,26 +1589,53 @@ class ArkTTFixedArena80MiB:
                 fac_off,
                 pay_nb,
                 csum,
-                _tag_b,
+                tag_b,
             ) = ARKTT_HEADER_STRUCT.unpack_from(mv_stage, 0)
             if magic != ARKTT_MAGIC or ver != ARKTT_VERSION or dt_code != ARKTT_DTYPE_FLOAT16:
                 raise ValueError(f"Invalid ARKTT001 header in {arktt_path}")
-            if n_layers != 32 or bpl != 6 or _unpack_shape_u32(shape_u32) != (4, 4, 64, 64):
-                raise ValueError("Arena fast-path expects 32-layer 6-block (4,4,64,64) .arktt")
+            if int(flags) & ~ARKTT_VALID_FLAGS_MASK:
+                raise ValueError(f"Unknown ARKTT001 flags {flags:#x} in {arktt_path}")
+            if n_layers != 32 or bpl != 6 or not (0 < int(m_rank) <= 64) or _unpack_shape_u32(shape_u32) != (4, 4, 64, 64):
+                raise ValueError("Arena fast-path expects 32-layer 6-block (4,4,64,64) .arktt with 1 <= m_rank <= 64")
+            pay_end = ARKTT_HEADER_BYTES + int(pay_nb)
+            sc_cnt = 32 * 6 * int(m_rank)
+            a_cnt = sc_cnt * 256
+            sc_end = int(sc_off) + sc_cnt * 4
+            a_end = int(fac_off) + a_cnt * 2
+            b_off = align64(a_end)
+            b_end = b_off + a_cnt * 2
+            if not (
+                int(sc_off) == ARKTT_HEADER_BYTES
+                and int(fac_off) == align64(sc_end)
+                and pay_end == align64(b_end)
+                and pay_end == n_read
+            ):
+                raise ValueError(f"Malformed or non-canonical .arktt offsets/length in {arktt_path}")
+            if (
+                bytes(mv_stage[sc_end : int(fac_off)]) != b"\x00" * (int(fac_off) - sc_end)
+                or bytes(mv_stage[a_end:b_off]) != b"\x00" * (b_off - a_end)
+                or bytes(mv_stage[b_end:pay_end]) != b"\x00" * (pay_end - b_end)
+            ):
+                raise ValueError(f"Non-zero alignment padding bytes in {arktt_path}")
+            raw_tag = bytes(tag_b)
+            nul_pos = raw_tag.find(b"\x00")
+            tag_clean = raw_tag[:nul_pos] if nul_pos >= 0 else raw_tag
+            if (nul_pos >= 0 and raw_tag[nul_pos:] != b"\x00" * (8 - nul_pos)) or any(ch < 0x20 or ch >= 0x7F for ch in tag_clean):
+                raise ValueError(f"Invalid slot_tag bytes in {arktt_path}")
             if verify_checksum:
-                got = _checksum64([mv_stage[ARKTT_HEADER_BYTES : ARKTT_HEADER_BYTES + pay_nb]])
+                got = _checksum64([mv_stage[:48], mv_stage[56:64], mv_stage[ARKTT_HEADER_BYTES:pay_end]])
                 if got != int(csum):
                     raise ValueError(f"Checksum mismatch in {arktt_path}")
             io_ms = (time.perf_counter() - t_io0) * 1000.0
 
             t_ex0 = time.perf_counter()
             views = self._plug_views[used_slot]
-            a_cnt = 32 * 6 * int(m_rank) * 256
-            b_off = align64(int(fac_off) + a_cnt * 2)
 
             sc_v = np.frombuffer(self._mm, dtype=np.float32, count=32 * 6 * int(m_rank), offset=self._staging_off + int(sc_off))
             af_v = np.frombuffer(self._mm, dtype=np.uint16, count=a_cnt, offset=self._staging_off + int(fac_off))
             bf_v = np.frombuffer(self._mm, dtype=np.uint16, count=a_cnt, offset=self._staging_off + int(b_off))
+            if not (np.all(np.isfinite(sc_v)) and np.all(np.isfinite(af_v.view(np.float16))) and np.all(np.isfinite(bf_v.view(np.float16)))):
+                raise ValueError(f"Non-finite (NaN/Inf) factor values in {arktt_path}")
 
             if self._c11 is not None and int(m_rank) <= 8:
                 c_us = ctypes.c_double(0.0)

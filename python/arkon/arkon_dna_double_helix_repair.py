@@ -11,10 +11,11 @@ Antiparallel Complementary Syndrome Strand `C_bar_t`** (`<= 819 KiB` / `<= +5.0%
 
 Core Mathematical & Algorithmic Guarantees:
   1. **Antiparallel Watson-Crick Orthogonal Sketch Strands (`0` Stored Basis Bytes)**:
-     For every `(layer l, head h)` (`2,048` heads), deterministic SplitMix64 generates balanced `5'->3'`
-     sense parity vector `u_1 in {+1, -1}^64` (`sum(u_1) = 0`) and its `3'<-5'` antiparallel alternating
-     complement `u_{2, j} = (-1)^{j+1} u_{1, 63 - j} in {+1, -1}^64`, satisfying exact base-pair
-     orthogonality `<u_1, u_2> == 0` identically across all `2,048` heads with `0` extra parameter bytes.
+     For every `(layer l, head h)` (`2,048` heads), deterministic SplitMix64 generates asymmetric `5'->3'`
+     sense parity vector `u_1 in {+1, -1}^64` (`36` `+1` and `28` `-1` => `sum(u_1) == +8 != 0`) and its `3'<-5'`
+     antiparallel alternating complement `u_{2, j} = (-1)^{j+1} u_{1, 63 - j} in {+1, -1}^64` (`sum(u_2) != 0`),
+     satisfying exact base-pair orthogonality `<u_1, u_2> == 0` identically across all `2,048` heads with `0` extra
+     parameter bytes while eliminating the constant/DC rank-1 nullspace.
 
   2. **Byte-Exact `768.000 KiB` (`384 B/head`) Galois-Field `F_{P23}` + `CRC32` Complementary Strand**:
      Per `(layer l, head h)`:
@@ -24,17 +25,19 @@ Core Mathematical & Algorithmic Guarantees:
        - `crc32_head` (`uint32 = 4 B`, IEEE 802.3 `CRC-32` of the canonical `Q14.18` `64 x 64` block).
      Total size = `2,048 * 384 B = 786,432 B = 768.000 KiB` (`+4.6875%` of `16.000 MiB` `BF16` `.arkdb`).
 
-  3. **Exact `< 1.0 ms` `MutS / MutL` Localization & Cauchy-Woodbury Cross-Hair Algebraic Self-Repair**:
-     Any rank-1 lesion `Delta_S = alpha @ beta^T` — which unifies (i) single-element bit-flips (`bits 0..31`),
-     (ii) arbitrary 64-element row bursts (including zero-sum balanced bursts via `m_row_p32`),
-     (iii) arbitrary 64-element column bursts (including slow-memory `48..63` bursts), and
-     (iv) dense `64 x 64` rank-1 plugin/hallucination outer-product corruptions — satisfies:
-         `delta_row = (Delta_S @ u_2) mod P_23`,   `delta_col = (Delta_S^T @ u_1) mod P_23`,
-         `gamma = (u_1^T @ delta_row) mod P_23 == (u_2^T @ delta_col) mod P_23`,
-         `Delta_S_mod = (delta_row @ delta_col^T * gamma^{-1}) mod P_23`,
-     reconstructing `S_{l,h}` in-place with **`0` bit error in `Q14.18`** (cryptographically certified by
-     `CRC32(S_hat) == crc32_head`) in `< 1.0 ms` via portable compiled `C11` (`-O3 -fopenmp`) and fused
-     `@jax.jit` GPU/TPU kernels — **without re-reading a single token of chat history**!
+  3. **Exact `MutS / MutL` Localization & Cauchy-Woodbury Cross-Hair Algebraic Self-Repair (`C11 == NumPy == @jax.jit`)**:
+     Every rank-1 perturbation `Delta_S = alpha @ beta^T` with nonzero bilateral syndrome coupling
+     `gamma = (u_1^T @ alpha)(beta^T @ u_2) != 0 mod P_23` — together with single-axis `u_2`-orthogonal 64-element
+     row bursts (including doubly-balanced `sum(beta) == 0` row transpositions via 64-row candidate sweep),
+     `u_1`-orthogonal 64-element column bursts, and all 32 single-cell bit-flips (`bits 0..31`) + congruent wraps —
+     is reconstructed in-place with **`0` bit error in `Q14.18` / `BF16`**, provided each candidate passes all `4`
+     stored repair-validation metadata words (`128` stored bits: `(m_row_p32, m_col_p32, m_mix_u32, crc32_head)`).
+     Note: `g_1 == g_2 mod P_23` is a strand-integrity identity (`u_1^T (Delta_S u_2) == (u_1^T Delta_S) u_2`), whereas
+     Rank-2+ collisions are rejected (`status = 5`, exact pre-image restored, `0` silent corruptions) by post-candidate
+     4-word metadata + `CRC-32` verification under a stochastic/hardware/rank-1..k fault model (`CRC-32` is F_2-linear,
+     not a cryptographic MAC; untrusted disk/network snapshots pair `.arkdb` with a `SHA-256` manifest). Fast scans
+     check `128` `GF(P_23)` syndromes + `96`-bit `(m_row, m_col, m_mix)` on unflagged heads (`verify_clean_crc32=True`
+     additionally checks `crc32_head` on every clean head) — **without re-reading a single token of chat history**!
 
   4. **`O(D)` Incremental Adjoint Shadow Strand & Sherman-Morrison `A_t^{-1}` Step Excision (`MutS / MutL`)**:
      For RWKV-7 DPLR transitions `S_t = S_{t-1} (diag(d_t) + a_t b_t^T) + v_t k_t^T`:
@@ -56,9 +59,10 @@ import os
 import pathlib
 import platform
 import shutil
+import stat
 import struct
 import subprocess
-import tempfile
+import threading
 import time
 import zlib
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -186,8 +190,8 @@ def _splitmix64(x: int) -> int:
 class AntiparallelWatsonCrickBasis:
     """
     Deterministic zero-stored-byte Watson-Crick antiparallel basis across `[L, H, 64]`:
-      - `u1`: `[L, H, 64]` `int8` in `{-1, +1}` (`5'->3'` sense parity, balanced `sum == 0`),
-      - `u2`: `[L, H, 64]` `int8` in `{-1, +1}` (`3'<-5'` antiparallel complement `u2[j] = (-1)^{j+1} u1[63-j]`),
+      - `u1`: `[L, H, 64]` `int8` in `{-1, +1}` (`5'->3'` sense parity, `sum == +8 != 0` DC-non-degenerate),
+      - `u2`: `[L, H, 64]` `int8` in `{-1, +1}` (`3'<-5'` antiparallel complement `u2[j] = (-1)^{j+1} u1[63-j]`, `<u1, u2> == 0`),
       - `u1_neg_mask_u64`, `u2_neg_mask_u64`: `[L, H]` `uint64` (`bit k == 1` iff sign at `k` is `-1`),
       - `w1`, `w2`: `[L, H, 64]` `int32` in `{1..251}` auxiliary coprime moment weights.
     """
@@ -348,6 +352,7 @@ def unpack_184b_to_gf23_64(packed_u8: np.ndarray) -> np.ndarray:
 # ==============================================================================
 
 _HELIX_C11_SRC: str = r"""
+#define _POSIX_C_SOURCE 200809L
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -364,8 +369,30 @@ _HELIX_C11_SRC: str = r"""
 #define GF23_H 4194296
 #define GF32_P 4294967291ULL
 
+#if defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 201112L) && !defined(__STDC_NO_ATOMICS__)
+#include <stdatomic.h>
 static uint32_t g_crc32_lut[256];
-static int g_crc32_ready = 0;
+static atomic_int g_crc32_state = 0; /* 0=unset, 1=building, 2=ready */
+
+void arkon_helix_init_crc32(void) {
+    if (atomic_load_explicit(&g_crc32_state, memory_order_acquire) == 2) return;
+    int expected = 0;
+    if (atomic_compare_exchange_strong(&g_crc32_state, &expected, 1)) {
+        for (uint32_t i = 0; i < 256; ++i) {
+            uint32_t c = i;
+            for (int k = 0; k < 8; ++k) {
+                c = (c & 1U) ? (0xEDB88320U ^ (c >> 1)) : (c >> 1);
+            }
+            g_crc32_lut[i] = c;
+        }
+        atomic_store_explicit(&g_crc32_state, 2, memory_order_release);
+    } else {
+        while (atomic_load_explicit(&g_crc32_state, memory_order_acquire) != 2) {}
+    }
+}
+#else
+static uint32_t g_crc32_lut[256];
+static volatile int g_crc32_ready = 0;
 
 void arkon_helix_init_crc32(void) {
     if (g_crc32_ready) return;
@@ -378,6 +405,13 @@ void arkon_helix_init_crc32(void) {
     }
     g_crc32_ready = 1;
 }
+#endif
+
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((constructor)) static void arkon_helix_crc32_ctor(void) {
+    arkon_helix_init_crc32();
+}
+#endif
 
 static inline uint32_t crc32_bytes_len(const uint8_t* p, size_t n_bytes) {
     uint32_t c = 0xFFFFFFFFU;
@@ -650,6 +684,7 @@ void arkon_helix_encode_all(
 ) {
     (void)w1_all;
     (void)w2_all;
+    if (n_heads_total <= 0) return;
     arkon_helix_init_crc32();
     int h;
     #pragma omp parallel for schedule(static)
@@ -668,6 +703,18 @@ void arkon_helix_encode_all(
     }
 }
 
+static inline int verify_candidate_i32(
+    const int32_t* head,
+    uint64_t m1,
+    uint64_t m2,
+    const uint32_t* meta_ref
+) {
+    if (crc32_head_16k(head) != meta_ref[3]) return 0;
+    uint32_t c_row_tmp[64], c_col_tmp[64], m_tmp[3];
+    compute_head_syndrome_fast(head, m1, m2, c_row_tmp, c_col_tmp, m_tmp);
+    return (m_tmp[0] == meta_ref[0]) && (m_tmp[1] == meta_ref[1]) && (m_tmp[2] == meta_ref[2]);
+}
+
 int arkon_helix_scan_and_repair(
     int32_t* s_all,
     int n_heads_total,
@@ -684,6 +731,7 @@ int arkon_helix_scan_and_repair(
 ) {
     (void)w1_all;
     (void)w2_all;
+    if (n_heads_total <= 0) return 0;
     arkon_helix_init_crc32();
     int detected_total = 0;
     int h;
@@ -715,8 +763,13 @@ int arkon_helix_scan_and_repair(
             if (dc != 0U) { nnz_c++; c0 = i; }
         }
 
+        int do_rep = (do_repair & 1);
+        int check_clean_crc = (do_repair & 2);
         int meta_diff = (meta_obs[0] != meta_ref[0]) || (meta_obs[1] != meta_ref[1]) ||
                         (meta_obs[2] != meta_ref[2]);
+        if (!meta_diff && nnz_r == 0 && nnz_c == 0 && check_clean_crc) {
+            if (crc32_head_16k(head) != meta_ref[3]) meta_diff = 1;
+        }
 
         if (nnz_r == 0 && nnz_c == 0 && !meta_diff) {
             head_status_out[h] = 0;
@@ -729,15 +782,14 @@ int arkon_helix_scan_and_repair(
         head_coord_out[h * 2 + 0] = (nnz_r == 1) ? r0 : -1;
         head_coord_out[h * 2 + 1] = (nnz_c == 1) ? c0 : -1;
 
-        if (!do_repair) {
+        if (!do_rep) {
             if (nnz_r == 1 && nnz_c == 1) head_status_out[h] = 1;
             else if (nnz_r <= 1 && nnz_c >= 1) head_status_out[h] = 2;
             else if (nnz_c <= 1 && nnz_r >= 1) head_status_out[h] = 3;
-            else head_status_out[h] = 4;
+            else if (nnz_r >= 1 && nnz_c >= 1) head_status_out[h] = 4;
+            else head_status_out[h] = 5;
             continue;
         }
-
-        const uint32_t target_crc = meta_ref[3];
 
         /* Branch 1: Single-element (r0, c0) lesion */
         if (nnz_r == 1 && nnz_c == 1) {
@@ -746,7 +798,7 @@ int arkon_helix_scan_and_repair(
             int32_t orig = head[r0 * 64 + c0];
             int32_t cand = lift_entry_q18(orig, d_mod);
             head[r0 * 64 + c0] = cand;
-            if (crc32_head_16k(head) == target_crc) {
+            if (verify_candidate_i32(head, m1, m2, meta_ref)) {
                 head_status_out[h] = 1;
                 continue;
             }
@@ -757,7 +809,7 @@ int arkon_helix_scan_and_repair(
                 int32_t bv = (int32_t)((uint32_t)orig ^ (1U << b_bit));
                 if (mod_p23_i64((int64_t)bv) == base_mod) {
                     head[r0 * 64 + c0] = bv;
-                    if (crc32_head_16k(head) == target_crc) {
+                    if (verify_candidate_i32(head, m1, m2, meta_ref)) {
                         ok1 = 1;
                         break;
                     }
@@ -768,7 +820,7 @@ int arkon_helix_scan_and_repair(
                     int64_t try_v = (int64_t)base_sym + (int64_t)k * (int64_t)GF23_P;
                     if (try_v >= -2147483648LL && try_v <= 2147483647LL) {
                         head[r0 * 64 + c0] = (int32_t)try_v;
-                        if (crc32_head_16k(head) == target_crc) {
+                        if (verify_candidate_i32(head, m1, m2, meta_ref)) {
                             ok1 = 1;
                             break;
                         }
@@ -795,7 +847,7 @@ int arkon_helix_scan_and_repair(
                     uint32_t dm = mod_p23_i64(u1_rc * (int64_t)d_col[j]);
                     head[rc * 64 + j] = lift_entry_q18(saved_row[j], dm);
                 }
-                if (crc32_head_16k(head) == target_crc) {
+                if (verify_candidate_i32(head, m1, m2, meta_ref)) {
                     found_r = rc;
                     break;
                 }
@@ -822,7 +874,7 @@ int arkon_helix_scan_and_repair(
                     uint32_t dm = mod_p23_i64(u2_cc * (int64_t)d_row[i]);
                     head[i * 64 + cc] = lift_entry_q18(saved_col[i], dm);
                 }
-                if (crc32_head_16k(head) == target_crc) {
+                if (verify_candidate_i32(head, m1, m2, meta_ref)) {
                     found_c = cc;
                     break;
                 }
@@ -859,15 +911,14 @@ int arkon_helix_scan_and_repair(
                         head[i * 64 + j] = lift_entry_q18(backup[i * 64 + j], dm);
                     }
                 }
-                if (crc32_head_16k(head) == target_crc) {
+                if (verify_candidate_i32(head, m1, m2, meta_ref)) {
                     head_status_out[h] = 4;
                     head_coord_out[h * 2 + 0] = -1;
                     head_coord_out[h * 2 + 1] = -1;
                     continue;
                 }
-                /* Continuous float-rounded rank-1 fallback (keeps best cross-hair reconstruction) */
-                head_status_out[h] = 4;
-                continue;
+                /* Strict 128-bit (meta[0..2] + CRC-32) certification: reject rank-2+ collisions and restore input! */
+                memcpy(head, backup, 4096 * sizeof(int32_t));
             }
         }
 
@@ -987,6 +1038,18 @@ static void compute_head_syndrome_i16(
 #endif
 }
 
+static inline int verify_candidate_i16(
+    const int16_t* head16,
+    uint64_t m1,
+    uint64_t m2,
+    const uint32_t* meta_ref
+) {
+    if (crc32_head_8k(head16) != meta_ref[3]) return 0;
+    uint32_t c_row_tmp[64], c_col_tmp[64], m_tmp[3];
+    compute_head_syndrome_i16(head16, m1, m2, c_row_tmp, c_col_tmp, m_tmp);
+    return (m_tmp[0] == meta_ref[0]) && (m_tmp[1] == meta_ref[1]) && (m_tmp[2] == meta_ref[2]);
+}
+
 void arkon_helix_encode_all_i16(
     const int16_t* s16_all,
     int n_heads_total,
@@ -996,6 +1059,7 @@ void arkon_helix_encode_all_i16(
     uint32_t* ccol_all,
     uint32_t* meta_all
 ) {
+    if (n_heads_total <= 0) return;
     arkon_helix_init_crc32();
     int h;
     #pragma omp parallel for schedule(static)
@@ -1019,6 +1083,7 @@ int arkon_helix_scan_and_repair_i16(
     int32_t* head_status_out,
     int32_t* head_coord_out
 ) {
+    if (n_heads_total <= 0) return 0;
     arkon_helix_init_crc32();
     int detected_total = 0;
     int h;
@@ -1043,7 +1108,12 @@ int arkon_helix_scan_and_repair_i16(
             if (dr != 0U) { nnz_r++; r0 = i; }
             if (dc != 0U) { nnz_c++; c0 = i; }
         }
+        int do_rep16 = (do_repair & 1);
+        int check_clean_crc16 = (do_repair & 2);
         int meta_diff = (meta_obs[0] != meta_ref[0]) || (meta_obs[1] != meta_ref[1]) || (meta_obs[2] != meta_ref[2]);
+        if (!meta_diff && nnz_r == 0 && nnz_c == 0 && check_clean_crc16) {
+            if (crc32_head_8k(head16) != meta_ref[3]) meta_diff = 1;
+        }
         if (nnz_r == 0 && nnz_c == 0 && !meta_diff) {
             head_status_out[h] = 0;
             head_coord_out[h * 2 + 0] = -1;
@@ -1053,18 +1123,17 @@ int arkon_helix_scan_and_repair_i16(
         detected_total += 1;
         head_coord_out[h * 2 + 0] = (nnz_r == 1) ? r0 : -1;
         head_coord_out[h * 2 + 1] = (nnz_c == 1) ? c0 : -1;
-        if (!do_repair) {
-            head_status_out[h] = (nnz_r == 1 && nnz_c == 1) ? 1 : ((nnz_r <= 1 && nnz_c >= 1) ? 2 : ((nnz_c <= 1 && nnz_r >= 1) ? 3 : 4));
+        if (!do_rep16) {
+            head_status_out[h] = (nnz_r == 1 && nnz_c == 1) ? 1 : ((nnz_r <= 1 && nnz_c >= 1) ? 2 : ((nnz_c <= 1 && nnz_r >= 1) ? 3 : ((nnz_r >= 1 && nnz_c >= 1) ? 4 : 5)));
             continue;
         }
-        const uint32_t target_crc = meta_ref[3];
         /* Since |s16_tilde - s16_true| <= 65535 << GF23_H = 4194296, sym_mod_p23 is ALWAYS 100% exact without wrap! */
         if (nnz_r == 1 && nnz_c == 1) {
             int64_t u2_c0 = ((m2 >> c0) & 1ULL) ? -1LL : 1LL;
             int32_t d = sym_mod_p23(mod_p23_i64(u2_c0 * (int64_t)d_row[r0]));
             int16_t orig = head16[r0 * 64 + c0];
             head16[r0 * 64 + c0] = (int16_t)((int32_t)orig - d);
-            if (crc32_head_8k(head16) == target_crc) { head_status_out[h] = 1; continue; }
+            if (verify_candidate_i16(head16, m1, m2, meta_ref)) { head_status_out[h] = 1; continue; }
             head16[r0 * 64 + c0] = orig;
         }
         if ((nnz_r == 1 && nnz_c >= 2) || (nnz_r == 0 && nnz_c >= 1)) {
@@ -1077,7 +1146,7 @@ int arkon_helix_scan_and_repair_i16(
                     int32_t d = sym_mod_p23(mod_p23_i64(u1_rc * (int64_t)d_col[j]));
                     head16[rc * 64 + j] = (int16_t)((int32_t)saved[j] - d);
                 }
-                if (crc32_head_8k(head16) == target_crc) { found_r = rc; break; }
+                if (verify_candidate_i16(head16, m1, m2, meta_ref)) { found_r = rc; break; }
                 memcpy(head16 + rc * 64, saved, 64 * sizeof(int16_t));
             }
             if (found_r >= 0) { head_status_out[h] = 2; head_coord_out[h * 2 + 0] = found_r; head_coord_out[h * 2 + 1] = -1; continue; }
@@ -1092,7 +1161,7 @@ int arkon_helix_scan_and_repair_i16(
                     int32_t d = sym_mod_p23(mod_p23_i64(u2_cc * (int64_t)d_row[i]));
                     head16[i * 64 + cc] = (int16_t)((int32_t)saved[i] - d);
                 }
-                if (crc32_head_8k(head16) == target_crc) { found_c = cc; break; }
+                if (verify_candidate_i16(head16, m1, m2, meta_ref)) { found_c = cc; break; }
                 for (int i = 0; i < 64; ++i) head16[i * 64 + cc] = saved[i];
             }
             if (found_c >= 0) { head_status_out[h] = 3; head_coord_out[h * 2 + 0] = -1; head_coord_out[h * 2 + 1] = found_c; continue; }
@@ -1105,16 +1174,21 @@ int arkon_helix_scan_and_repair_i16(
             }
             uint32_t g1 = mod_p23_i64(g1_acc), g2 = mod_p23_i64(g2_acc);
             if (g1 != 0U && g1 == g2) {
+                int16_t backup16[4096];
+                memcpy(backup16, head16, sizeof(backup16));
                 uint32_t inv_g = pow_mod_p23(g1, GF23_P - 2);
                 for (int i = 0; i < 64; ++i) {
                     uint64_t dri_ig = ((uint64_t)d_row[i] * (uint64_t)inv_g) % GF23_P;
                     for (int j = 0; j < 64; ++j) {
                         int32_t d = sym_mod_p23((uint32_t)((dri_ig * (uint64_t)d_col[j]) % GF23_P));
-                        head16[i * 64 + j] = (int16_t)((int32_t)head16[i * 64 + j] - d);
+                        head16[i * 64 + j] = (int16_t)((int32_t)backup16[i * 64 + j] - d);
                     }
                 }
-                head_status_out[h] = 4; head_coord_out[h * 2 + 0] = -1; head_coord_out[h * 2 + 1] = -1;
-                continue;
+                if (verify_candidate_i16(head16, m1, m2, meta_ref)) {
+                    head_status_out[h] = 4; head_coord_out[h * 2 + 0] = -1; head_coord_out[h * 2 + 1] = -1;
+                    continue;
+                }
+                memcpy(head16, backup16, sizeof(backup16));
             }
         }
         head_status_out[h] = 5;
@@ -1125,105 +1199,155 @@ int arkon_helix_scan_and_repair_i16(
 
 _C11_LIB_SINGLETON: Optional[ctypes.CDLL] = None
 _C11_BUILD_ATTEMPTED: bool = False
+_C11_BUILD_LOCK = threading.Lock()
+
+
+def _private_helix_c11_cache_dir() -> pathlib.Path:
+    raw_env = os.environ.get("ARKON_C11_CACHE_DIR", "").strip()
+    base = pathlib.Path(raw_env) if raw_env else (pathlib.Path.home() / ".cache" / "arkon_c11_v1013")
+    base.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name != "nt":
+        st0 = base.lstat()
+        if stat.S_ISLNK(st0.st_mode) or st0.st_uid != os.getuid():
+            raise PermissionError(f"Unsafe C11 cache directory symlink/ownership on {base}")
+        os.chmod(base, 0o700)
+        st = base.lstat()
+        if stat.S_ISLNK(st.st_mode) or st.st_uid != os.getuid() or (st.st_mode & 0o077) != 0:
+            raise PermissionError(f"Unsafe C11 cache directory permissions/ownership on {base}")
+    return base
+
+
+def _host_supports_avx2() -> bool:
+    mach = platform.machine().lower()
+    if mach not in ("x86_64", "amd64"):
+        return False
+    cpuinfo = pathlib.Path("/proc/cpuinfo")
+    if cpuinfo.exists():
+        try:
+            txt = cpuinfo.read_text(encoding="utf-8", errors="ignore").lower()
+            return "avx2" in txt.split()
+        except OSError:
+            return False
+    return False
 
 
 def get_compiled_c11_helix_lib() -> Optional[ctypes.CDLL]:
     """
-    Auto-compiles the portable `C11` (`-O3 -fopenmp`) Double-Helix `< 1.0 ms` scan & repair kernel
-    when `gcc` or `clang` is present on PATH (e.g. Colab Linux / Xeon / ARM64 Linux); gracefully
-    falls back to the bit-identical pure-NumPy engine when no C compiler is installed.
+    Auto-compiles the portable `C11` (`-std=c11 -O3 -fopenmp`) Double-Helix `< 1.0 ms` scan & repair kernel
+    in a private `0o700` user cache directory when `gcc` or `clang` is present on PATH; gracefully falls back
+    to the bit-identical pure-NumPy engine when no C compiler is installed.
     """
     global _C11_LIB_SINGLETON, _C11_BUILD_ATTEMPTED
-    if _C11_BUILD_ATTEMPTED:
-        return _C11_LIB_SINGLETON
-    _C11_BUILD_ATTEMPTED = True
+    with _C11_BUILD_LOCK:
+        if _C11_BUILD_ATTEMPTED:
+            return _C11_LIB_SINGLETON
+        _C11_BUILD_ATTEMPTED = True
 
-    cc = shutil.which("gcc") or shutil.which("clang")
-    if not cc:
-        return None
+        cc = shutil.which("gcc") or shutil.which("clang")
+        if not cc:
+            return None
 
-    ext = ".dll" if platform.system().lower().startswith("win") else ".so"
-    src_hash = hashlib.sha256(_HELIX_C11_SRC.encode("utf-8")).hexdigest()[:12]
-    cache_dir = pathlib.Path(tempfile.gettempdir()) / f"arkon_helix_c11_{src_hash}"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    so_path = cache_dir / f"libarkon_helix{ext}"
-    c_path = cache_dir / "arkon_helix.c"
+        try:
+            ext = ".dll" if platform.system().lower().startswith("win") else ".so"
+            has_avx2 = _host_supports_avx2()
+            key_str = f"{_HELIX_C11_SRC}|{cc}|{platform.system()}|{platform.machine()}|avx2={int(has_avx2)}"
+            src_hash = hashlib.sha256(key_str.encode("utf-8")).hexdigest()[:16]
+            cache_dir = _private_helix_c11_cache_dir()
+            so_path = cache_dir / f"libarkon_helix_{src_hash}{ext}"
+            c_path = cache_dir / f"arkon_helix_{src_hash}.{os.getpid()}.{threading.get_ident()}.c"
+            tmp_so = cache_dir / f".libarkon_helix_{src_hash}.{os.getpid()}.{threading.get_ident()}{ext}"
 
-    if not so_path.exists():
-        c_path.write_text(_HELIX_C11_SRC, encoding="utf-8")
-        # Try with OpenMP first (`< 0.8 ms` multi-core scan of `32 MiB`), fallback to single-thread `-O3`
-        for flags in (
-            ["-O3", "-march=native", "-mavx2", "-fopenmp", "-shared", "-fPIC"],
-            ["-O3", "-march=native", "-fopenmp", "-shared", "-fPIC"],
-            ["-O3", "-fopenmp", "-shared", "-fPIC"],
-            ["-O3", "-shared", "-fPIC"],
-        ):
-            r = subprocess.run([cc, *flags, str(c_path), "-o", str(so_path)], capture_output=True)
-            if r.returncode == 0 and so_path.exists():
-                break
+            if not so_path.exists():
+                c_path.write_text(_HELIX_C11_SRC, encoding="utf-8", newline="\n")
+                try:
+                    base_c11 = ["-std=c11", "-O3", "-fno-fast-math", "-ffp-contract=off", "-fno-math-errno"]
+                    flag_candidates: List[List[str]] = []
+                    if os.name != "nt":
+                        if has_avx2:
+                            flag_candidates.append([*base_c11, "-mavx2", "-fopenmp", "-shared", "-fPIC"])
+                            flag_candidates.append([*base_c11, "-mavx2", "-shared", "-fPIC"])
+                        flag_candidates.append([*base_c11, "-fopenmp", "-shared", "-fPIC"])
+                        flag_candidates.append([*base_c11, "-shared", "-fPIC"])
+                    else:
+                        flag_candidates.append([*base_c11, "-shared"])
+                    built = False
+                    for flags in flag_candidates:
+                        r = subprocess.run([cc, *flags, str(c_path), "-o", str(tmp_so)], capture_output=True, timeout=30)
+                        if r.returncode == 0 and tmp_so.exists():
+                            os.replace(tmp_so, so_path)
+                            built = True
+                            break
+                    if not built and not so_path.exists():
+                        return None
+                finally:
+                    for p_clean in (c_path, tmp_so):
+                        try:
+                            if p_clean.exists():
+                                p_clean.unlink()
+                        except OSError:
+                            pass
 
-    if not so_path.exists():
-        return None
+            if not so_path.exists():
+                return None
 
-    try:
-        lib = ctypes.CDLL(str(so_path))
-        lib.arkon_helix_encode_all.argtypes = [
-            ctypes.POINTER(ctypes.c_int32),
-            ctypes.c_int,
-            ctypes.POINTER(ctypes.c_uint64),
-            ctypes.POINTER(ctypes.c_uint64),
-            ctypes.POINTER(ctypes.c_int32),
-            ctypes.POINTER(ctypes.c_int32),
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.POINTER(ctypes.c_uint32),
-        ]
-        lib.arkon_helix_encode_all.restype = None
+            lib = ctypes.CDLL(str(so_path))
+            lib.arkon_helix_encode_all.argtypes = [
+                ctypes.POINTER(ctypes.c_int32),
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.c_uint64),
+                ctypes.POINTER(ctypes.c_uint64),
+                ctypes.POINTER(ctypes.c_int32),
+                ctypes.POINTER(ctypes.c_int32),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32),
+            ]
+            lib.arkon_helix_encode_all.restype = None
 
-        lib.arkon_helix_scan_and_repair.argtypes = [
-            ctypes.POINTER(ctypes.c_int32),
-            ctypes.c_int,
-            ctypes.POINTER(ctypes.c_uint64),
-            ctypes.POINTER(ctypes.c_uint64),
-            ctypes.POINTER(ctypes.c_int32),
-            ctypes.POINTER(ctypes.c_int32),
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.c_int,
-            ctypes.POINTER(ctypes.c_int32),
-            ctypes.POINTER(ctypes.c_int32),
-        ]
-        lib.arkon_helix_scan_and_repair.restype = ctypes.c_int
+            lib.arkon_helix_scan_and_repair.argtypes = [
+                ctypes.POINTER(ctypes.c_int32),
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.c_uint64),
+                ctypes.POINTER(ctypes.c_uint64),
+                ctypes.POINTER(ctypes.c_int32),
+                ctypes.POINTER(ctypes.c_int32),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.c_int32),
+                ctypes.POINTER(ctypes.c_int32),
+            ]
+            lib.arkon_helix_scan_and_repair.restype = ctypes.c_int
 
-        lib.arkon_helix_encode_all_i16.argtypes = [
-            ctypes.POINTER(ctypes.c_int16),
-            ctypes.c_int,
-            ctypes.POINTER(ctypes.c_uint64),
-            ctypes.POINTER(ctypes.c_uint64),
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.POINTER(ctypes.c_uint32),
-        ]
-        lib.arkon_helix_encode_all_i16.restype = None
+            lib.arkon_helix_encode_all_i16.argtypes = [
+                ctypes.POINTER(ctypes.c_int16),
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.c_uint64),
+                ctypes.POINTER(ctypes.c_uint64),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32),
+            ]
+            lib.arkon_helix_encode_all_i16.restype = None
 
-        lib.arkon_helix_scan_and_repair_i16.argtypes = [
-            ctypes.POINTER(ctypes.c_int16),
-            ctypes.c_int,
-            ctypes.POINTER(ctypes.c_uint64),
-            ctypes.POINTER(ctypes.c_uint64),
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.POINTER(ctypes.c_uint32),
-            ctypes.c_int,
-            ctypes.POINTER(ctypes.c_int32),
-            ctypes.POINTER(ctypes.c_int32),
-        ]
-        lib.arkon_helix_scan_and_repair_i16.restype = ctypes.c_int
-        _C11_LIB_SINGLETON = lib
-        return lib
-    except Exception:
-        return None
+            lib.arkon_helix_scan_and_repair_i16.argtypes = [
+                ctypes.POINTER(ctypes.c_int16),
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.c_uint64),
+                ctypes.POINTER(ctypes.c_uint64),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.c_int32),
+                ctypes.POINTER(ctypes.c_int32),
+            ]
+            lib.arkon_helix_scan_and_repair_i16.restype = ctypes.c_int
+            _C11_LIB_SINGLETON = lib
+            return lib
+        except Exception:
+            return None
 
 
 # ==============================================================================
@@ -1300,6 +1424,48 @@ def _head_crc32_np(head_i32: np.ndarray) -> int:
     return int(zlib.crc32(np.ascontiguousarray(head_i32, dtype="<i4").tobytes()) & 0xFFFFFFFF)
 
 
+def _verify_head_candidate_i32_np(
+    head_i32: np.ndarray,
+    u1_i64: np.ndarray,
+    u2_i64: np.ndarray,
+    meta_ref_4: np.ndarray,
+) -> bool:
+    if _head_crc32_np(head_i32) != int(meta_ref_4[3]):
+        return False
+    s64 = head_i32.astype(np.int64)
+    idx_1_64 = np.arange(1, 65, dtype=np.int64)
+    m_row = int((np.sum(np.sum(s64, axis=-1) * idx_1_64)) % GF32_PRIME)
+    if m_row != int(meta_ref_4[0]):
+        return False
+    m_col = int((np.sum(np.sum(s64, axis=-2) * idx_1_64)) % GF32_PRIME)
+    if m_col != int(meta_ref_4[1]):
+        return False
+    s_u32 = np.ascontiguousarray(head_i32, dtype="<i4").view(np.uint32).reshape(64, 8, 8)
+    m_mix = int(np.sum(s_u32 ^ _MIX_TAGS_64X8X1_U32, dtype=np.uint32))
+    _ = (u1_i64, u2_i64)
+    return m_mix == int(meta_ref_4[2])
+
+
+def _verify_head_candidate_i16_np(
+    head_i16: np.ndarray,
+    meta_ref_4: np.ndarray,
+) -> bool:
+    h_le = np.ascontiguousarray(head_i16, dtype="<i2")
+    if int(zlib.crc32(h_le.tobytes()) & 0xFFFFFFFF) != int(meta_ref_4[3]):
+        return False
+    s64 = head_i16.astype(np.int64)
+    idx_1_64 = np.arange(1, 65, dtype=np.int64)
+    m_row = int((np.sum(np.sum(s64, axis=-1) * idx_1_64)) % GF32_PRIME)
+    if m_row != int(meta_ref_4[0]):
+        return False
+    m_col = int((np.sum(np.sum(s64, axis=-2) * idx_1_64)) % GF32_PRIME)
+    if m_col != int(meta_ref_4[1]):
+        return False
+    s_u32 = np.ascontiguousarray(head_i16.astype(np.int32), dtype="<i4").view(np.uint32).reshape(64, 8, 8)
+    m_mix = int(np.sum(s_u32 ^ _MIX_TAGS_64X8X1_U32, dtype=np.uint32))
+    return m_mix == int(meta_ref_4[2])
+
+
 def _scan_and_repair_numpy(
     s_q18_inplace: np.ndarray,
     basis: AntiparallelWatsonCrickBasis,
@@ -1307,17 +1473,19 @@ def _scan_and_repair_numpy(
     ccol_ref: np.ndarray,
     meta_ref: np.ndarray,
     do_repair: bool = True,
+    verify_clean_crc32: bool = False,
 ) -> Tuple[int, np.ndarray, np.ndarray]:
     """Pure-NumPy bit-exact equivalent of `arkon_helix_scan_and_repair`."""
     L, H, _, _ = s_q18_inplace.shape
-    crow_obs, ccol_obs, meta_obs = _encode_syndromes_numpy(s_q18_inplace, basis, compute_crc32=False)
+    crow_obs, ccol_obs, meta_obs = _encode_syndromes_numpy(s_q18_inplace, basis, compute_crc32=bool(verify_clean_crc32))
 
     d_row_all = ((crow_obs.astype(np.int64) - crow_ref.astype(np.int64)) % GF23_PRIME).astype(np.uint32)
     d_col_all = ((ccol_obs.astype(np.int64) - ccol_ref.astype(np.int64)) % GF23_PRIME).astype(np.uint32)
+    meta_end = 4 if verify_clean_crc32 else 3
     mismatch_mask = (
         np.any(d_row_all != 0, axis=-1)
         | np.any(d_col_all != 0, axis=-1)
-        | np.any(meta_obs[..., :3] != meta_ref[..., :3], axis=-1)
+        | np.any(meta_obs[..., :meta_end] != meta_ref[..., :meta_end], axis=-1)
     )
 
     status = np.zeros((L, H), dtype=np.int32)
@@ -1331,7 +1499,7 @@ def _scan_and_repair_numpy(
         d_col = d_col_all[li, hi]
         u1 = basis.u1[li, hi].astype(np.int64)
         u2 = basis.u2[li, hi].astype(np.int64)
-        target_crc = int(meta_ref[li, hi, 3])
+        m_ref_lh = meta_ref[li, hi]
 
         nz_r = np.flatnonzero(d_row)
         nz_c = np.flatnonzero(d_col)
@@ -1348,8 +1516,10 @@ def _scan_and_repair_numpy(
                 status[li, hi] = LESION_ROW_BURST
             elif nnz_c <= 1 and nnz_r >= 1:
                 status[li, hi] = LESION_COL_BURST
-            else:
+            elif nnz_r >= 1 and nnz_c >= 1:
                 status[li, hi] = LESION_RANK1_HEAD
+            else:
+                status[li, hi] = LESION_UNRECOVERABLE_HIGH_RANK
             continue
 
         # Branch 1: Single-element (r0, c0) lesion
@@ -1357,7 +1527,7 @@ def _scan_and_repair_numpy(
             d_mod = int((int(u2[c0]) * int(d_row[r0])) % GF23_PRIME)
             orig_val = int(head[r0, c0])
             head[r0, c0] = int(_lift_entry_q18_np(np.array(orig_val), np.array(d_mod)))
-            if _head_crc32_np(head) == target_crc:
+            if _verify_head_candidate_i32_np(head, u1, u2, m_ref_lh):
                 status[li, hi] = LESION_SINGLE_ELEMENT
                 continue
             base_mod = (orig_val - d_mod) % GF23_PRIME
@@ -1369,7 +1539,7 @@ def _scan_and_repair_numpy(
                 bv = ub - 0x100000000 if ub >= 0x80000000 else ub
                 if (bv % GF23_PRIME) == base_mod:
                     head[r0, c0] = np.int32(bv)
-                    if _head_crc32_np(head) == target_crc:
+                    if _verify_head_candidate_i32_np(head, u1, u2, m_ref_lh):
                         repaired_1 = True
                         break
             if not repaired_1:
@@ -1377,7 +1547,7 @@ def _scan_and_repair_numpy(
                     try_v = base_sym + k_wrap * GF23_PRIME
                     if -2147483648 <= try_v <= 2147483647:
                         head[r0, c0] = np.int32(try_v)
-                        if _head_crc32_np(head) == target_crc:
+                        if _verify_head_candidate_i32_np(head, u1, u2, m_ref_lh):
                             repaired_1 = True
                             break
             if repaired_1:
@@ -1393,7 +1563,7 @@ def _scan_and_repair_numpy(
                 saved_row = head[rc].copy()
                 dm_vec = ((int(u1[rc]) * d_col.astype(np.int64)) % GF23_PRIME).astype(np.uint32)
                 head[rc] = _lift_entry_q18_np(saved_row, dm_vec)
-                if _head_crc32_np(head) == target_crc:
+                if _verify_head_candidate_i32_np(head, u1, u2, m_ref_lh):
                     found_r = rc
                     break
                 head[rc] = saved_row
@@ -1410,7 +1580,7 @@ def _scan_and_repair_numpy(
                 saved_col = head[:, cc].copy()
                 dm_vec = ((int(u2[cc]) * d_row.astype(np.int64)) % GF23_PRIME).astype(np.uint32)
                 head[:, cc] = _lift_entry_q18_np(saved_col, dm_vec)
-                if _head_crc32_np(head) == target_crc:
+                if _verify_head_candidate_i32_np(head, u1, u2, m_ref_lh):
                     found_c = cc
                     break
                 head[:, cc] = saved_col
@@ -1419,18 +1589,21 @@ def _scan_and_repair_numpy(
                 coords[li, hi] = (-1, found_c)
                 continue
 
-        # Branch 4: Dense 64x64 Rank-1 Cauchy-Woodbury Cross-Hair Repair over F_{P23}
+        # Branch 4: Dense 64x64 Rank-1 Cauchy-Woodbury Cross-Hair Repair over F_{P23} (128-bit meta4 certified!)
         if nnz_r >= 1 and nnz_c >= 1:
             g1 = int(np.sum(u1 * d_row.astype(np.int64)) % GF23_PRIME)
             g2 = int(np.sum(u2 * d_col.astype(np.int64)) % GF23_PRIME)
             if g1 != 0 and g1 == g2:
+                backup_head = head.copy()
                 inv_g = pow(g1, GF23_PRIME - 2, GF23_PRIME)
                 dri_ig = (d_row.astype(np.int64) * inv_g) % GF23_PRIME
                 dm_mat = ((dri_ig[:, None] * d_col.astype(np.int64)[None, :]) % GF23_PRIME).astype(np.uint32)
-                head[:, :] = _lift_entry_q18_np(head, dm_mat)
-                status[li, hi] = LESION_RANK1_HEAD
-                coords[li, hi] = (-1, -1)
-                continue
+                head[:, :] = _lift_entry_q18_np(backup_head, dm_mat)
+                if _verify_head_candidate_i32_np(head, u1, u2, m_ref_lh):
+                    status[li, hi] = LESION_RANK1_HEAD
+                    coords[li, hi] = (-1, -1)
+                    continue
+                head[:, :] = backup_head
 
         status[li, hi] = LESION_UNRECOVERABLE_HIGH_RANK
 
@@ -1635,6 +1808,7 @@ class ArkonDoubleHelixEngine:
         in_place: bool = False,
         do_repair: bool = True,
         compute_sha256: bool = True,
+        verify_clean_crc32: bool = False,
     ) -> Tuple[np.ndarray, HelixRepairReport]:
         """
         Executes `MutS` mismatch localization + `MutL` Complementary Cross-Hair algebraic self-repair
@@ -1668,7 +1842,7 @@ class ArkonDoubleHelixEngine:
                     crow_c.ctypes.data_as(ctypes.POINTER(ctypes.c_uint32)),
                     ccol_c.ctypes.data_as(ctypes.POINTER(ctypes.c_uint32)),
                     meta_c.ctypes.data_as(ctypes.POINTER(ctypes.c_uint32)),
-                    ctypes.c_int(1 if do_repair else 0),
+                    ctypes.c_int((1 if do_repair else 0) | (2 if verify_clean_crc32 else 0)),
                     status.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
                     coords.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
                 )
@@ -1676,7 +1850,7 @@ class ArkonDoubleHelixEngine:
             used_backend = "c11_openmp_simd"
         else:
             det_n, status, coords = _scan_and_repair_numpy(
-                s_work, self.basis, crow_c, ccol_c, meta_c, do_repair=do_repair
+                s_work, self.basis, crow_c, ccol_c, meta_c, do_repair=do_repair, verify_clean_crc32=verify_clean_crc32
             )
             used_backend = "numpy_vectorized"
         lat_ms = (time.perf_counter() - t0) * 1000.0
@@ -1768,6 +1942,7 @@ class ArkonDoubleHelixEngine:
         in_place: bool = False,
         do_repair: bool = True,
         compute_sha256: bool = True,
+        verify_clean_crc32: bool = False,
     ) -> Tuple[np.ndarray, HelixRepairReport]:
         """
         L3-cache-resident `< 0.60 ms` `MutS / MutL` scan & `0`-bit-error in-place self-repair directly on
@@ -1799,7 +1974,7 @@ class ArkonDoubleHelixEngine:
                     crow_c.ctypes.data_as(ctypes.POINTER(ctypes.c_uint32)),
                     ccol_c.ctypes.data_as(ctypes.POINTER(ctypes.c_uint32)),
                     meta_c.ctypes.data_as(ctypes.POINTER(ctypes.c_uint32)),
-                    ctypes.c_int(1 if do_repair else 0),
+                    ctypes.c_int((1 if do_repair else 0) | (2 if verify_clean_crc32 else 0)),
                     status.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
                     coords.ctypes.data_as(ctypes.POINTER(ctypes.c_int32)),
                 )
@@ -1807,10 +1982,18 @@ class ArkonDoubleHelixEngine:
             used_backend = "c11_avx2_i16_openmp"
         else:
             # Pure-NumPy bit-exact i16 fallback
-            crow_obs, ccol_obs, meta_obs = _encode_syndromes_numpy(s16.astype(np.int32), self.basis, compute_crc32=False)
+            s16_le = np.ascontiguousarray(s16, dtype="<i2") if verify_clean_crc32 else None
+            crow_obs, ccol_obs, meta_obs = _encode_syndromes_numpy(
+                s16.astype(np.int32), self.basis, compute_crc32=bool(verify_clean_crc32), crc_raw_view=s16_le
+            )
             d_row_all = ((crow_obs.astype(np.int64) - crow_c.astype(np.int64)) % GF23_PRIME).astype(np.uint32)
             d_col_all = ((ccol_obs.astype(np.int64) - ccol_c.astype(np.int64)) % GF23_PRIME).astype(np.uint32)
-            mm = np.any(d_row_all != 0, axis=-1) | np.any(d_col_all != 0, axis=-1) | np.any(meta_obs[..., :3] != meta_c[..., :3], axis=-1)
+            meta_end16 = 4 if verify_clean_crc32 else 3
+            mm = (
+                np.any(d_row_all != 0, axis=-1)
+                | np.any(d_col_all != 0, axis=-1)
+                | np.any(meta_obs[..., :meta_end16] != meta_c[..., :meta_end16], axis=-1)
+            )
             status = np.zeros((L, H), dtype=np.int32)
             coords = np.full((L, H, 2), -1, dtype=np.int32)
             flagged = np.argwhere(mm)
@@ -1820,7 +2003,7 @@ class ArkonDoubleHelixEngine:
                 head16 = s16[li, hi]
                 d_row, d_col = d_row_all[li, hi], d_col_all[li, hi]
                 u1, u2 = self.basis.u1[li, hi].astype(np.int64), self.basis.u2[li, hi].astype(np.int64)
-                tcrc = int(meta_c[li, hi, 3])
+                m_ref_lh = meta_c[li, hi]
                 nz_r, nz_c = np.flatnonzero(d_row), np.flatnonzero(d_col)
                 nnz_r, nnz_c = int(nz_r.size), int(nz_c.size)
                 r0 = int(nz_r[0]) if nnz_r == 1 else -1
@@ -1833,7 +2016,7 @@ class ArkonDoubleHelixEngine:
                     d = int(_sym_mod_p23_np(np.array((int(u2[c0]) * int(d_row[r0])) % GF23_PRIME)))
                     orig = np.int16(head16[r0, c0])
                     head16[r0, c0] = np.int16(int(orig) - d)
-                    if (zlib.crc32(np.ascontiguousarray(head16, dtype="<i2").tobytes()) & 0xFFFFFFFF) == tcrc:
+                    if _verify_head_candidate_i16_np(head16, m_ref_lh):
                         status[li, hi] = LESION_SINGLE_ELEMENT
                         continue
                     head16[r0, c0] = orig
@@ -1843,7 +2026,7 @@ class ArkonDoubleHelixEngine:
                         sv = head16[rc].copy()
                         dv = _sym_mod_p23_np(((int(u1[rc]) * d_col.astype(np.int64)) % GF23_PRIME).astype(np.uint32))
                         head16[rc] = (sv.astype(np.int32) - dv).astype(np.int16)
-                        if (zlib.crc32(np.ascontiguousarray(head16, dtype="<i2").tobytes()) & 0xFFFFFFFF) == tcrc:
+                        if _verify_head_candidate_i16_np(head16, m_ref_lh):
                             found_r = rc
                             break
                         head16[rc] = sv
@@ -1857,7 +2040,7 @@ class ArkonDoubleHelixEngine:
                         sv = head16[:, cc].copy()
                         dv = _sym_mod_p23_np(((int(u2[cc]) * d_row.astype(np.int64)) % GF23_PRIME).astype(np.uint32))
                         head16[:, cc] = (sv.astype(np.int32) - dv).astype(np.int16)
-                        if (zlib.crc32(np.ascontiguousarray(head16, dtype="<i2").tobytes()) & 0xFFFFFFFF) == tcrc:
+                        if _verify_head_candidate_i16_np(head16, m_ref_lh):
                             found_c = cc
                             break
                         head16[:, cc] = sv
@@ -1869,13 +2052,16 @@ class ArkonDoubleHelixEngine:
                     g1 = int(np.sum(u1 * d_row.astype(np.int64)) % GF23_PRIME)
                     g2 = int(np.sum(u2 * d_col.astype(np.int64)) % GF23_PRIME)
                     if g1 != 0 and g1 == g2:
+                        backup16 = head16.copy()
                         inv_g = pow(g1, GF23_PRIME - 2, GF23_PRIME)
                         dri_ig = (d_row.astype(np.int64) * inv_g) % GF23_PRIME
                         dm = _sym_mod_p23_np(((dri_ig[:, None] * d_col.astype(np.int64)[None, :]) % GF23_PRIME).astype(np.uint32))
-                        head16[:, :] = (head16.astype(np.int32) - dm).astype(np.int16)
-                        status[li, hi] = LESION_RANK1_HEAD
-                        coords[li, hi] = (-1, -1)
-                        continue
+                        head16[:, :] = (backup16.astype(np.int32) - dm).astype(np.int16)
+                        if _verify_head_candidate_i16_np(head16, m_ref_lh):
+                            status[li, hi] = LESION_RANK1_HEAD
+                            coords[li, hi] = (-1, -1)
+                            continue
+                        head16[:, :] = backup16
                 status[li, hi] = LESION_UNRECOVERABLE_HIGH_RANK
             used_backend = "numpy_vectorized_i16"
         lat_ms = (time.perf_counter() - t0) * 1000.0
@@ -1930,20 +2116,89 @@ class ArkonDoubleHelixEngine:
 # ==============================================================================
 
 
-def build_jax_double_helix_scanner_and_repairer(basis: Optional[AntiparallelWatsonCrickBasis] = None) -> Dict[str, Callable]:
+def _build_crc32_slicing4_and_chunk64_tables_np() -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Precomputes IEEE 802.3 reflected `CRC-32` (`0xEDB88320`) Slicing-by-4 LUT `[4, 256]` (`uint32`)
+    and 64-chunk (`64 x 256 B = 16,384 B/head`) `GF(2)` zero-shift operator LUT `[64, 4, 256]` (`uint32`),
+    enabling exact bit-for-bit `zlib.crc32` over `[32, 64, 64, 64]` (`32 MiB`) in `64` parallel steps on GPU/TPU!
+    """
+    t0 = np.empty((256,), dtype=np.uint32)
+    for i in range(256):
+        c = i
+        for _ in range(8):
+            c = (0xEDB88320 ^ (c >> 1)) if (c & 1) else (c >> 1)
+        t0[i] = np.uint32(c)
+    slicing4 = np.empty((4, 256), dtype=np.uint32)
+    slicing4[0] = t0
+    for s_idx in range(1, 4):
+        prev = slicing4[s_idx - 1]
+        slicing4[s_idx] = t0[prev & np.uint32(0xFF)] ^ (prev >> np.uint32(8))
+
+    # Linear operator advancing a 1-byte basis register through 256 zero bytes:
+    # Since F(c, 0^256) is F_2-linear in the 32 bits of c, precompute the 32 basis images for 256 zero bytes,
+    # then compose m_rem = (63 - m) applications for m in 0..63.
+    basis_256 = np.empty((32,), dtype=np.uint32)
+    for bit_b in range(32):
+        reg = int(1 << bit_b)
+        for _ in range(64):
+            reg = (
+                int(slicing4[3, reg & 0xFF])
+                ^ int(slicing4[2, (reg >> 8) & 0xFF])
+                ^ int(slicing4[1, (reg >> 16) & 0xFF])
+                ^ int(slicing4[0, (reg >> 24) & 0xFF])
+            )
+        basis_256[bit_b] = np.uint32(reg)
+
+    def _apply_zero256(vec_u32: np.ndarray) -> np.ndarray:
+        acc = np.zeros_like(vec_u32, dtype=np.uint32)
+        for b_i in range(32):
+            mask = ((vec_u32 >> np.uint32(b_i)) & np.uint32(1)) != np.uint32(0)
+            acc = np.where(mask, acc ^ basis_256[b_i], acc)
+        return acc
+
+    # Start at m = 63 (0 trailing zero-chunks -> identity) and step backwards m = 62..0!
+    chunk_shift = np.empty((64, 4, 256), dtype=np.uint32)
+    vals_256 = np.arange(256, dtype=np.uint32)
+    for byte_pos in range(4):
+        cur = (vals_256 << np.uint32(8 * byte_pos)).astype(np.uint32)
+        chunk_shift[63, byte_pos] = cur
+        for m_idx in range(62, -1, -1):
+            cur = _apply_zero256(cur)
+            chunk_shift[m_idx, byte_pos] = cur
+    return slicing4, chunk_shift
+
+
+def build_jax_double_helix_scanner_and_repairer(
+    basis: Optional[AntiparallelWatsonCrickBasis] = None,
+    *,
+    verify_clean_crc32: bool = False,
+    enable_x64: bool = True,
+) -> Dict[str, Callable]:
     """
     Builds fused `@jax.jit` HBM/VRAM-resident `Q14.18` (`int32` / `int64`) Double-Helix syndrome encoder
-    and `< 0.5 ms` in-VRAM Cauchy-Woodbury Cross-Hair self-repair kernel for `Tesla T4` GPU & `TPU v5e-1`.
+    and in-VRAM Cauchy-Woodbury Cross-Hair self-repair kernel for `Tesla T4` GPU & `TPU v5e-1`.
+    Enforces identical `4`-word (`128` stored bits: `m_row_p32, m_col_p32, m_mix_u32, crc32_head`) candidate
+    verification, `jax.lax.cond`-gated exhaustive 32-bit/513-wrap/64-row/64-col/Branch-4 fallback (`0` overhead
+    on clean or fast-repaired heads!), and CPU-identical `0..5` status codes as the `C11` and `NumPy` engines.
     """
     import jax
     import jax.numpy as jnp
 
-    jax.config.update("jax_enable_x64", True)
+    if enable_x64 and not bool(getattr(jax.config, "jax_enable_x64", False)):
+        jax.config.update("jax_enable_x64", True)
     bas = basis or get_canonical_watson_crick_basis()
     u1_dev = jax.device_put(jnp.asarray(bas.u1, dtype=jnp.int64))
     u2_dev = jax.device_put(jnp.asarray(bas.u2, dtype=jnp.int64))
     p23 = jnp.int64(GF23_PRIME)
     h23 = jnp.int64(GF23_HALF)
+    p32 = jnp.int64(GF32_PRIME)
+    wide_band = jnp.int64(64 * GF23_HALF)
+
+    slicing4_np, chunk_shift_np = _build_crc32_slicing4_and_chunk64_tables_np()
+    slicing4_dev = jax.device_put(jnp.asarray(slicing4_np, dtype=jnp.uint32))
+    chunk_shift_dev = jax.device_put(jnp.asarray(chunk_shift_np, dtype=jnp.uint32))
+    mix_tags_dev = jax.device_put(jnp.asarray(_MIX_TAGS_64X8X1_U32, dtype=jnp.uint32))
+    idx_1_64_dev = jax.device_put(jnp.arange(1, 65, dtype=jnp.int64))
 
     def _pow_mod_p23_jax(base_i64):
         """Vectorized Fermat modular inverse `base^(P23 - 2) mod P23` (`23` fixed unrolled steps)."""
@@ -1956,67 +2211,277 @@ def build_jax_double_helix_scanner_and_repairer(basis: Optional[AntiparallelWats
             b = jnp.mod(b * b, p23)
         return jnp.where(base_i64 == 0, jnp.int64(0), res)
 
-    @jax.jit
-    def encode_jax(s_q18_dev):
-        s64 = s_q18_dev.astype(jnp.int64)
-        crow = jnp.mod(jnp.einsum("lhij,lhj->lhi", s64, u2_dev), p23).astype(jnp.uint32)
-        ccol = jnp.mod(jnp.einsum("lhij,lhi->lhj", s64, u1_dev), p23).astype(jnp.uint32)
-        return crow, ccol
+    def _crc32_heads_jax(s_i32):
+        """Exact IEEE 802.3 `CRC-32` over `[L, H, 64, 64]` little-endian `int32` heads in 64 parallel steps."""
+        L_d, H_d = s_i32.shape[0], s_i32.shape[1]
+        words = s_i32.astype(jnp.uint32).reshape(L_d, H_d, 64, 64)
+        c_init = jnp.zeros((L_d, H_d, 64), dtype=jnp.uint32).at[:, :, 0].set(jnp.uint32(0xFFFFFFFF))
+
+        def _body(step_i, c_reg):
+            x = jnp.bitwise_xor(c_reg, words[:, :, :, step_i])
+            return (
+                slicing4_dev[3, x & jnp.uint32(0xFF)]
+                ^ slicing4_dev[2, (x >> jnp.uint32(8)) & jnp.uint32(0xFF)]
+                ^ slicing4_dev[1, (x >> jnp.uint32(16)) & jnp.uint32(0xFF)]
+                ^ slicing4_dev[0, (x >> jnp.uint32(24)) & jnp.uint32(0xFF)]
+            )
+
+        c_chunks = jax.lax.fori_loop(0, 64, _body, c_init)  # [L, H, 64]
+        m_idx = jnp.arange(64, dtype=jnp.int32)[None, None, :]
+        shifted = (
+            chunk_shift_dev[m_idx, 0, c_chunks & jnp.uint32(0xFF)]
+            ^ chunk_shift_dev[m_idx, 1, (c_chunks >> jnp.uint32(8)) & jnp.uint32(0xFF)]
+            ^ chunk_shift_dev[m_idx, 2, (c_chunks >> jnp.uint32(16)) & jnp.uint32(0xFF)]
+            ^ chunk_shift_dev[m_idx, 3, (c_chunks >> jnp.uint32(24)) & jnp.uint32(0xFF)]
+        )  # [L, H, 64]
+        # Exact 6-step binary XOR reduction across the 64 chunks
+        red = shifted
+        for half in (32, 16, 8, 4, 2, 1):
+            red = jnp.bitwise_xor(red[:, :, :half], red[:, :, half : 2 * half])
+        return jnp.bitwise_xor(red[:, :, 0], jnp.uint32(0xFFFFFFFF))
+
+    def _compute_meta4_jax(s_i32, include_crc: bool = True):
+        L_d, H_d = s_i32.shape[0], s_i32.shape[1]
+        s64 = s_i32.astype(jnp.int64)
+        r_sums = jnp.sum(s64, axis=-1)
+        c_sums = jnp.sum(s64, axis=-2)
+        m_row = jnp.mod(jnp.sum(r_sums * idx_1_64_dev[None, None, :], axis=-1), p32).astype(jnp.uint32)
+        m_col = jnp.mod(jnp.sum(c_sums * idx_1_64_dev[None, None, :], axis=-1), p32).astype(jnp.uint32)
+        su = s_i32.astype(jnp.uint32).reshape(L_d, H_d, 64, 8, 8)
+        m_mix = jnp.sum(jnp.bitwise_xor(su, mix_tags_dev[None, None]), axis=(-3, -2, -1), dtype=jnp.uint32)
+        crc = _crc32_heads_jax(s_i32) if include_crc else jnp.zeros((L_d, H_d), dtype=jnp.uint32)
+        return jnp.stack([m_row, m_col, m_mix, crc], axis=-1)
+
+    def _lift_q18_jax(s64_in, dm_u):
+        d_sym = jnp.where(dm_u > h23, dm_u - p23, dm_u)
+        cand1 = s64_in - d_sym
+        in_band1 = (cand1 >= -wide_band) & (cand1 <= wide_band)
+        s_mod = jnp.mod(s64_in - dm_u, p23)
+        cand2 = jnp.where(s_mod > h23, s_mod - p23, s_mod)
+        return jnp.where(dm_u == 0, s64_in, jnp.where(in_band1, cand1, cand2)).astype(jnp.int32)
 
     @jax.jit
-    def scan_and_repair_jax(s_q18_dev, crow_ref_dev, ccol_ref_dev):
-        s64 = s_q18_dev.astype(jnp.int64)
+    def encode_jax(s_q18_dev):
+        s_i32 = s_q18_dev.astype(jnp.int32)
+        s64 = s_i32.astype(jnp.int64)
+        crow = jnp.mod(jnp.einsum("lhij,lhj->lhi", s64, u2_dev), p23).astype(jnp.uint32)
+        ccol = jnp.mod(jnp.einsum("lhij,lhi->lhj", s64, u1_dev), p23).astype(jnp.uint32)
+        meta4 = _compute_meta4_jax(s_i32, include_crc=True)
+        return crow, ccol, meta4
+
+    @jax.jit
+    def encode_with_mix_jax(s_q18_dev):
+        crow, ccol, meta4 = encode_jax(s_q18_dev)
+        return crow, ccol, meta4[..., 2]
+
+    @jax.jit
+    def scan_and_repair_jax(s_q18_dev, crow_ref_dev, ccol_ref_dev, meta_ref_dev):
+        """
+        Mandatory `128`-bit (`meta_ref_dev`: `[L, H, 4]` `uint32` = `[m_row, m_col, m_mix, crc32]`) certified
+        `@jax.jit` scan & repair returning `(repaired_s, detected_mask, status_codes)` with CPU-identical `0..5` codes.
+        """
+        s_orig = s_q18_dev.astype(jnp.int32)
+        s64 = s_orig.astype(jnp.int64)
+        m_ref = meta_ref_dev.astype(jnp.uint32)
         crow_obs = jnp.mod(jnp.einsum("lhij,lhj->lhi", s64, u2_dev), p23)
         ccol_obs = jnp.mod(jnp.einsum("lhij,lhi->lhj", s64, u1_dev), p23)
+        meta_obs = _compute_meta4_jax(s_orig, include_crc=bool(verify_clean_crc32))
 
         d_row = jnp.mod(crow_obs - crow_ref_dev.astype(jnp.int64), p23)  # [L, H, 64]
         d_col = jnp.mod(ccol_obs - ccol_ref_dev.astype(jnp.int64), p23)  # [L, H, 64]
 
         nnz_r = jnp.sum(d_row != 0, axis=-1)  # [L, H]
         nnz_c = jnp.sum(d_col != 0, axis=-1)  # [L, H]
-        detected = (nnz_r > 0) | (nnz_c > 0)
+        meta_diff = jnp.any(meta_obs != m_ref, axis=-1) if verify_clean_crc32 else jnp.any(meta_obs[..., :3] != m_ref[..., :3], axis=-1)
+        detected = (nnz_r > 0) | (nnz_c > 0) | meta_diff
 
-        g1 = jnp.mod(jnp.sum(u1_dev * d_row, axis=-1), p23)  # [L, H]
+        g1 = jnp.mod(jnp.sum(u1_dev * d_row, axis=-1), p23)
+        g2 = jnp.mod(jnp.sum(u2_dev * d_col, axis=-1), p23)
+        rank1_consistent = (g1 != 0) & (g1 == g2)
         inv_g = _pow_mod_p23_jax(g1)
 
-        # Unified rank-1 / single-elem / row-burst / col-burst cross-hair delta mod P23
-        dri_ig = jnp.mod(d_row * inv_g[..., None], p23)
-        dm_rank1 = jnp.mod(dri_ig[..., :, None] * d_col[..., None, :], p23)
+        # Locate active row/col for single-element, standard bursts, AND zero-sum balanced bursts (`nnz_r==0` or `nnz_c==0`)
+        r_nonzero = jnp.argmax(d_row != 0, axis=-1)
+        c_nonzero = jnp.argmax(d_col != 0, axis=-1)
 
-        # Zero-sum row-burst & col-burst direct path when gamma == 0 (single active row/col)
-        r0_idx = jnp.argmax(d_row != 0, axis=-1)
-        c0_idx = jnp.argmax(d_col != 0, axis=-1)
+        d_m_row = jnp.mod(meta_obs[..., 0].astype(jnp.int64) - m_ref[..., 0].astype(jnp.int64), p32)
+        d_m_col = jnp.mod(meta_obs[..., 1].astype(jnp.int64) - m_ref[..., 1].astype(jnp.int64), p32)
+        d_col_sym = jnp.where(d_col > h23, d_col - p23, d_col)
+        d_row_sym = jnp.where(d_row > h23, d_row - p23, d_row)
+        sum_d_col_sym = jnp.sum(d_col_sym, axis=-1, keepdims=True)  # [L, H, 1]
+        sum_d_row_sym = jnp.sum(d_row_sym, axis=-1, keepdims=True)  # [L, H, 1]
+        pred_m_row = jnp.mod(idx_1_64_dev[None, None, :] * (u1_dev * sum_d_col_sym), p32)
+        pred_m_col = jnp.mod(idx_1_64_dev[None, None, :] * (u2_dev * sum_d_row_sym), p32)
+        r_zerosum = jnp.argmax(pred_m_row == d_m_row[..., None], axis=-1)
+        c_zerosum = jnp.argmax(pred_m_col == d_m_col[..., None], axis=-1)
+
+        r0_idx = jnp.where(nnz_r == 1, r_nonzero, r_zerosum)
+        c0_idx = jnp.where(nnz_c == 1, c_nonzero, c_zerosum)
+
         u1_r0 = jnp.take_along_axis(u1_dev, r0_idx[..., None], axis=-1)[..., 0]
         u2_c0 = jnp.take_along_axis(u2_dev, c0_idx[..., None], axis=-1)[..., 0]
-        row_mask = (jnp.arange(64)[None, None, :, None] == r0_idx[..., None, None])
-        col_mask = (jnp.arange(64)[None, None, None, :] == c0_idx[..., None, None])
+        row_mask = jnp.arange(64)[None, None, :, None] == r0_idx[..., None, None]
+        col_mask = jnp.arange(64)[None, None, None, :] == c0_idx[..., None, None]
+
         dm_row_direct = jnp.where(row_mask, jnp.mod(u1_r0[..., None, None] * d_col[..., None, :], p23), 0)
         dm_col_direct = jnp.where(col_mask, jnp.mod(u2_c0[..., None, None] * d_row[..., :, None], p23), 0)
+        dri_ig = jnp.mod(d_row * inv_g[..., None], p23)
+        dm_rank1 = jnp.where(
+            rank1_consistent[..., None, None],
+            jnp.mod(dri_ig[..., :, None] * d_col[..., None, :], p23),
+            0,
+        )
+
+        is_single = (nnz_r == 1) & (nnz_c == 1)
+        is_row_burst = ((nnz_r == 1) & (nnz_c >= 2)) | ((nnz_r == 0) & (nnz_c >= 1))
+        is_col_burst = ((nnz_c == 1) & (nnz_r >= 2)) | ((nnz_c == 0) & (nnz_r >= 1))
 
         dm = jnp.where(
-            (nnz_r == 1)[..., None, None] & (g1 == 0)[..., None, None],
+            (is_single | is_row_burst)[..., None, None],
             dm_row_direct,
+            jnp.where(is_col_burst[..., None, None], dm_col_direct, dm_rank1),
+        )
+        cand_s = jnp.where((~detected)[..., None, None], s_orig, _lift_q18_jax(s64, dm))
+
+        # Exact 32-bit single-bitflip fallback for MSB bit 30/31 flips at (r0, c0) outside wide_band
+        d_single_mod = jnp.mod(u2_c0 * jnp.take_along_axis(d_row, r0_idx[..., None], axis=-1)[..., 0], p23)
+        orig_rc_row = jnp.take_along_axis(s_orig, r0_idx[..., None, None], axis=-2)[..., 0, :]
+        orig_rc = jnp.take_along_axis(orig_rc_row, c0_idx[..., None], axis=-1)[..., 0]
+        base_mod = jnp.mod(orig_rc.astype(jnp.int64) - d_single_mod, p23)
+        bit_shifts = jnp.arange(32, dtype=jnp.uint32)[None, None, :]
+        flipped_u32 = jnp.bitwise_xor(orig_rc.astype(jnp.uint32)[..., None], jnp.uint32(1) << bit_shifts)
+        flipped_i32 = flipped_u32.astype(jnp.int32)
+        bit_match = jnp.mod(flipped_i32.astype(jnp.int64), p23) == base_mod[..., None]
+        best_bit = jnp.argmax(bit_match, axis=-1)
+        has_bit_match = jnp.any(bit_match, axis=-1)
+        bf_val = jnp.take_along_axis(flipped_i32, best_bit[..., None], axis=-1)[..., 0]
+
+        cand_meta = _compute_meta4_jax(cand_s, include_crc=True)
+        cand_ok = jnp.all(cand_meta == m_ref, axis=-1)
+
+        need_bf = detected & is_single & (~cand_ok) & has_bit_match
+        single_mask = row_mask & col_mask
+        cand_bf = jnp.where(need_bf[..., None, None] & single_mask, bf_val[..., None, None], cand_s)
+        bf_meta = _compute_meta4_jax(cand_bf, include_crc=True)
+        bf_ok = jnp.all(bf_meta == m_ref, axis=-1)
+
+        final_cand = jnp.where(need_bf[..., None, None], cand_bf, cand_s)
+        final_ok = jnp.where(need_bf, bf_ok, cand_ok)
+        fast_code = jnp.where(
+            is_single,
+            jnp.int32(LESION_SINGLE_ELEMENT),
             jnp.where(
-                (nnz_c == 1)[..., None, None] & (g1 == 0)[..., None, None],
-                dm_col_direct,
-                dm_rank1,
+                is_row_burst,
+                jnp.int32(LESION_ROW_BURST),
+                jnp.where(is_col_burst, jnp.int32(LESION_COL_BURST), jnp.int32(LESION_RANK1_HEAD)),
             ),
         )
 
-        d_sym = jnp.where(dm > h23, dm - p23, dm)
-        cand1 = s64 - d_sym
-        in_band1 = (cand1 >= -h23) & (cand1 <= h23)
-        s_mod = jnp.mod(s64 - dm, p23)
-        cand2 = jnp.where(s_mod > h23, s_mod - p23, s_mod)
-        far_tilde = (s64 < -h23) | (s64 > h23)
-        repaired_s = jnp.where(
-            (~detected)[..., None, None] | (dm == 0),
-            s64,
-            jnp.where(in_band1, cand1, jnp.where(far_tilde, cand2, cand1)),
-        ).astype(jnp.int32)
-        return repaired_s, detected
+        # `jax.lax.cond`-gated exhaustive C11-parity fallback (`0` runtime overhead when all heads are healthy
+        # or already certified by `final_ok`; guarantees 100% CPU-identical recovery on doubly-balanced
+        # `sum(delta)==0` row/col transpositions, 32-bit mod-P23 ties, `k in [-256..256]` wraps, & Branch-4 fallthrough!)
+        need_exhaustive = detected & (~final_ok)
 
-    return {"encode_jax": encode_jax, "scan_and_repair_jax": scan_and_repair_jax}
+        def _exhaustive_cpu_parity_fallback(carry_in):
+            cur_s, cur_ok, cur_code = carry_in
+            base_sym64 = jnp.where(base_mod > h23, base_mod - p23, base_mod)
+            r_grid = jnp.arange(64, dtype=jnp.int32)[None, None, :, None]
+            c_grid = jnp.arange(64, dtype=jnp.int32)[None, None, None, :]
+
+            # 1a. Branch 1 full 32-bit single-flip sweep (`b_bit = 0..31` in C11 ascending order)
+            def _bit_step(b_bit, st):
+                s_acc, ok_acc, cd_acc = st
+                act = detected & (~ok_acc) & is_single
+                bv = jnp.bitwise_xor(orig_rc.astype(jnp.uint32), jnp.uint32(1) << jnp.uint32(b_bit)).astype(jnp.int32)
+                mod_ok = jnp.mod(bv.astype(jnp.int64), p23) == base_mod
+                trial_s = jnp.where(single_mask, bv[..., None, None], s_orig)
+                hit = act & mod_ok & jnp.all(_compute_meta4_jax(trial_s, include_crc=True) == m_ref, axis=-1)
+                return (
+                    jnp.where(hit[..., None, None], trial_s, s_acc),
+                    ok_acc | hit,
+                    jnp.where(hit, jnp.int32(LESION_SINGLE_ELEMENT), cd_acc),
+                )
+
+            cur_s, cur_ok, cur_code = jax.lax.fori_loop(0, 32, _bit_step, (cur_s, cur_ok, cur_code))
+
+            # 1b. Branch 1 full 513-candidate congruent wrap sweep (`k = -256..+256` in C11 order)
+            def _wrap_step(k_idx, st):
+                s_acc, ok_acc, cd_acc = st
+                act = detected & (~ok_acc) & is_single
+                k64 = jnp.int64(k_idx) - jnp.int64(256)
+                try_v64 = base_sym64 + k64 * p23
+                in_i32 = (try_v64 >= jnp.int64(-2147483648)) & (try_v64 <= jnp.int64(2147483647))
+                try_i32 = jnp.clip(try_v64, -2147483648, 2147483647).astype(jnp.int32)
+                trial_s = jnp.where(single_mask, try_i32[..., None, None], s_orig)
+                hit = act & in_i32 & jnp.all(_compute_meta4_jax(trial_s, include_crc=True) == m_ref, axis=-1)
+                return (
+                    jnp.where(hit[..., None, None], trial_s, s_acc),
+                    ok_acc | hit,
+                    jnp.where(hit, jnp.int32(LESION_SINGLE_ELEMENT), cd_acc),
+                )
+
+            cur_s, cur_ok, cur_code = jax.lax.fori_loop(0, 513, _wrap_step, (cur_s, cur_ok, cur_code))
+
+            # 2. Branch 2 full 64-row sweep (`rc = 0..63`, covering doubly-balanced `sum(delta)==0` row transpositions)
+            def _row_step(rc_i, st):
+                s_acc, ok_acc, cd_acc = st
+                rc32 = jnp.int32(rc_i)
+                valid_rc = jnp.where(nnz_r == 1, r_nonzero == rc32, True)
+                act = detected & (~ok_acc) & is_row_burst & valid_rc
+                u1_rc = u1_dev[:, :, rc_i]  # [L, H]
+                dm_rc = jnp.where(r_grid == rc32, jnp.mod(u1_rc[..., None, None] * d_col[..., None, :], p23), 0)
+                trial_s = _lift_q18_jax(s64, dm_rc)
+                hit = act & jnp.all(_compute_meta4_jax(trial_s, include_crc=True) == m_ref, axis=-1)
+                return (
+                    jnp.where(hit[..., None, None], trial_s, s_acc),
+                    ok_acc | hit,
+                    jnp.where(hit, jnp.int32(LESION_ROW_BURST), cd_acc),
+                )
+
+            cur_s, cur_ok, cur_code = jax.lax.fori_loop(0, 64, _row_step, (cur_s, cur_ok, cur_code))
+
+            # 3. Branch 3 full 64-column sweep (`cc = 0..63`, covering doubly-balanced `sum(delta)==0` col transpositions)
+            def _col_step(cc_i, st):
+                s_acc, ok_acc, cd_acc = st
+                cc32 = jnp.int32(cc_i)
+                valid_cc = jnp.where(nnz_c == 1, c_nonzero == cc32, True)
+                act = detected & (~ok_acc) & is_col_burst & valid_cc
+                u2_cc = u2_dev[:, :, cc_i]  # [L, H]
+                dm_cc = jnp.where(c_grid == cc32, jnp.mod(u2_cc[..., None, None] * d_row[..., :, None], p23), 0)
+                trial_s = _lift_q18_jax(s64, dm_cc)
+                hit = act & jnp.all(_compute_meta4_jax(trial_s, include_crc=True) == m_ref, axis=-1)
+                return (
+                    jnp.where(hit[..., None, None], trial_s, s_acc),
+                    ok_acc | hit,
+                    jnp.where(hit, jnp.int32(LESION_COL_BURST), cd_acc),
+                )
+
+            cur_s, cur_ok, cur_code = jax.lax.fori_loop(0, 64, _col_step, (cur_s, cur_ok, cur_code))
+
+            # 4. Branch 4 Rank-1 Cross-Hair fallthrough (matches C11 fallthrough when Branches 1..3 reject)
+            act_r1 = detected & (~cur_ok) & (nnz_r >= 1) & (nnz_c >= 1) & rank1_consistent
+            trial_r1 = _lift_q18_jax(s64, dm_rank1)
+            hit_r1 = act_r1 & jnp.all(_compute_meta4_jax(trial_r1, include_crc=True) == m_ref, axis=-1)
+            cur_s = jnp.where(hit_r1[..., None, None], trial_r1, cur_s)
+            cur_ok = cur_ok | hit_r1
+            cur_code = jnp.where(hit_r1, jnp.int32(LESION_RANK1_HEAD), cur_code)
+            return (cur_s, cur_ok, cur_code)
+
+        final_cand, final_ok, proposed_code = jax.lax.cond(
+            jnp.any(need_exhaustive),
+            _exhaustive_cpu_parity_fallback,
+            lambda x: x,
+            (final_cand, final_ok, fast_code),
+        )
+        repaired_s = jnp.where((~detected)[..., None, None], s_orig, jnp.where(final_ok[..., None, None], final_cand, s_orig))
+        status_codes = jnp.where(
+            ~detected,
+            jnp.int32(LESION_NONE),
+            jnp.where(final_ok, proposed_code, jnp.int32(LESION_UNRECOVERABLE_HIGH_RANK)),
+        )
+        return repaired_s, detected, status_codes
+
+    return {"encode_jax": encode_jax, "encode_with_mix_jax": encode_with_mix_jax, "scan_and_repair_jax": scan_and_repair_jax}
 
 
 # ==============================================================================
@@ -2024,11 +2489,15 @@ def build_jax_double_helix_scanner_and_repairer(basis: Optional[AntiparallelWats
 # ==============================================================================
 
 
+DEFAULT_SM_GUARD_EPS: float = 1e-3
+DEFAULT_MAX_EXCISION_STEPS: int = 16
+
+
 @dataclasses.dataclass
 class DPLRTransitionRecord:
     """
     Compact per-token RWKV-7 DPLR transition descriptor (`5 x 64` scalars/head = `12.8x` smaller than
-    full `64 x 64` state cloning) + sparse near-singular witness (`|1 + b^T D^{-1} a| < 0.05`).
+    full `64 x 64` state cloning) + sparse near-singular witness (`|1 + b^T D^{-1} a| < sm_guard_eps`).
     """
 
     step_idx: int
@@ -2041,6 +2510,7 @@ class DPLRTransitionRecord:
     # Only populated for the <0.1% head-steps where `|1 + b^T D^{-1} a| < sm_guard_eps`
     singular_mask: Optional[np.ndarray] = None
     singular_sa_witness: Optional[np.ndarray] = None
+    sm_guard_eps: float = DEFAULT_SM_GUARD_EPS
 
 
 @dataclasses.dataclass(frozen=True)
@@ -2098,14 +2568,16 @@ def sherman_morrison_dplr_inverse_vec_np(
     d_dec: np.ndarray,
     a_vec: np.ndarray,
     b_vec: np.ndarray,
-    sm_guard_eps: float = 1e-3,
-) -> Tuple[np.ndarray, np.ndarray]:
+    sm_guard_eps: float = DEFAULT_SM_GUARD_EPS,
+    *,
+    return_singular_mask: bool = False,
+) -> Any:
     """
     Exact `O(D)` `3'<-5'` Antiparallel Adjoint Inverse Transition:
       `A_t = diag(d_t) + a_t b_t^T  =>  A_t^{-1} q = D_t^{-1} q - (D_t^{-1} a_t) (b_t^T D_t^{-1} q) / (1 + b_t^T D_t^{-1} a_t)`,
     normalized to `||q_t||_2 = sqrt(64)` via scalar `eta_t` so `p_t = S_t q_t = eta_t p_{t-1} + (k_t^T q_t) v_t`
     never overflows or underflows across arbitrary context lengths.
-    Returns `(q_t, eta_t)`.
+    Returns `(q_t, eta_t)` by default, or `(q_t, eta_t, near_singular_mask)` if `return_singular_mask=True`.
     """
     q64 = np.asarray(q_prev, dtype=np.float64)
     inv_d = 1.0 / np.maximum(np.asarray(d_dec, dtype=np.float64), 1e-7)
@@ -2115,20 +2587,27 @@ def sherman_morrison_dplr_inverse_vec_np(
     dinva = inv_d * a64
     dinvq = inv_d * q64
     denom = 1.0 + np.sum(b64 * dinva, axis=-1)  # [...]
-    safe_denom = np.where(np.abs(denom) >= sm_guard_eps, denom, np.where(denom >= 0.0, sm_guard_eps, -sm_guard_eps))
-    num_scalar = np.sum(b64 * dinvq, axis=-1) / safe_denom
+    norm_scale = 1.0 + np.linalg.norm(b64, axis=-1) * np.linalg.norm(dinva, axis=-1)
+    eff_eps = np.maximum(float(sm_guard_eps), 1e-12 * norm_scale)
+    near_singular = np.abs(denom) < eff_eps
+    safe_denom = np.where(~near_singular, denom, np.where(denom >= 0.0, eff_eps, -eff_eps))
+    raw_num = np.sum(b64 * dinvq, axis=-1) / safe_denom
+    # Never clip well-conditioned non-singular steps; only bound near-singular fallback lanes (which callers re-pin)!
+    num_scalar = np.where(near_singular, np.clip(raw_num, -1e6, 1e6), raw_num)
     raw_q = dinvq - dinva * num_scalar[..., None]
 
     norm_q = np.maximum(np.linalg.norm(raw_q, axis=-1), 1e-12)
     eta = 8.0 / norm_q  # sqrt(64) = 8.0
     q_next = raw_q * eta[..., None]
+    if return_singular_mask:
+        return q_next.astype(np.float32), eta.astype(np.float32), near_singular
     return q_next.astype(np.float32), eta.astype(np.float32)
 
 
 def sherman_morrison_excise_single_step_np(
     s_curr: np.ndarray,
     rec: DPLRTransitionRecord,
-    sm_guard_eps: float = 0.05,
+    sm_guard_eps: Optional[float] = None,
 ) -> Tuple[np.ndarray, int]:
     """
     Exact `3'<-5'` Antiparallel Sherman-Morrison Backward Step Excision (`MutL`):
@@ -2136,7 +2615,8 @@ def sherman_morrison_excise_single_step_np(
       without storing a `16 MiB` snapshot of `S_{t-1}`:
         `R_t = S_t - v_t k_t^T = S_{t-1} A_t`
         `S_{t-1} = R_t D_t^{-1} - ((R_t D_t^{-1} a_t) / (1 + b_t^T D_t^{-1} a_t)) (b_t^T D_t^{-1})`,
-      using the sparse singular-safe witness `sa_t = S_{t-1} a_t` whenever `|1 + b_t^T D_t^{-1} a_t| < sm_guard_eps`.
+      using the sparse singular-safe witness `sa_t = S_{t-1} a_t` whenever `|1 + b_t^T D_t^{-1} a_t| < rec.sm_guard_eps`.
+      Never clamps well-conditioned denominators; raises `ValueError` if a near-singular step lacks a recorded witness.
     """
     s64 = np.asarray(s_curr, dtype=np.float64)
     inv_d = 1.0 / np.maximum(rec.d_dec.astype(np.float64), 1e-7)
@@ -2149,15 +2629,28 @@ def sherman_morrison_excise_single_step_np(
     r_dinv = r_mat * inv_d[..., None, :]                       # [L, H, 64, 64]
     dinva = inv_d * a64                                        # [L, H, 64]
     denom = 1.0 + np.sum(b64 * dinva, axis=-1)                 # [L, H]
-    safe_denom = np.where(np.abs(denom) >= 1e-9, denom, 1e-9)
 
+    rec_eps = max(float(getattr(rec, "sm_guard_eps", DEFAULT_SM_GUARD_EPS)), 1e-12)
+    req_eps = rec_eps if sm_guard_eps is None else min(rec_eps, max(float(sm_guard_eps), 1e-12))
+    has_witness = rec.singular_mask is not None and rec.singular_sa_witness is not None
+    wit_mask = np.asarray(rec.singular_mask, dtype=bool) if has_witness else np.zeros_like(denom, dtype=bool)
+    unwitnessed_singular = (np.abs(denom) < req_eps) & (~wit_mask)
+    if np.any(unwitnessed_singular):
+        min_abs_d = float(np.min(np.abs(denom[unwitnessed_singular])))
+        raise ValueError(
+            f"Unwitnessed near-singular DPLR transition (min |1 + b^T D^-1 a| = {min_abs_d:.3e} < {req_eps:.3e}); "
+            "record singular_sa_witness at forward time to excise singular steps exactly."
+        )
+
+    # Non-witnessed heads satisfy |denom| >= req_eps > 0, so we divide by the exact un-clamped denom!
+    safe_denom = np.where(wit_mask, 1.0, denom)
     sa_sm = (r_mat @ dinva[..., None])[..., 0] / safe_denom[..., None]  # [L, H, 64]
     witness_used = 0
-    if rec.singular_mask is not None and rec.singular_sa_witness is not None and np.any(rec.singular_mask):
-        witness_used = int(np.sum(rec.singular_mask))
+    if has_witness and np.any(wit_mask):
+        witness_used = int(np.sum(wit_mask))
         sa_eff = np.empty_like(sa_sm)
         sa_eff[:] = sa_sm
-        sa_eff[rec.singular_mask] = rec.singular_sa_witness.astype(np.float64)
+        sa_eff[wit_mask] = rec.singular_sa_witness.astype(np.float64)  # type: ignore[union-attr]
     else:
         sa_eff = sa_sm
 
@@ -2178,7 +2671,8 @@ class ArkonDoubleHelixStreamSession:
         *,
         tau_muts: float = 0.015,
         max_history_steps: int = 128,
-        sm_guard_eps: float = 0.05,
+        max_excision_steps: int = DEFAULT_MAX_EXCISION_STEPS,
+        sm_guard_eps: float = DEFAULT_SM_GUARD_EPS,
         seed: int = 0x1420A4C048E11C05,
     ) -> None:
         s0 = np.asarray(initial_state_f32, dtype=np.float32, copy=True)
@@ -2188,6 +2682,7 @@ class ArkonDoubleHelixStreamSession:
         self.basis = get_canonical_watson_crick_basis(self.n_layers, self.n_heads, seed)
         self.tau_muts = float(tau_muts)
         self.max_history_steps = int(max_history_steps)
+        self.max_excision_steps = int(max_excision_steps)
         self.sm_guard_eps = float(sm_guard_eps)
 
         self.state_f32: np.ndarray = s0
@@ -2219,6 +2714,11 @@ class ArkonDoubleHelixStreamSession:
         If an incompatible `.arkplug` or rogue hallucination step injects an unauthorized perturbation
         (`rogue_state_override`), the autonomous complementary shadow strand exposes the parity mismatch!
         """
+        d_dec = np.asarray(d_dec, dtype=np.float32)
+        a_vec = np.asarray(a_vec, dtype=np.float32)
+        b_vec = np.asarray(b_vec, dtype=np.float32)
+        v_vec = np.asarray(v_vec, dtype=np.float32)
+        k_vec = np.asarray(k_vec, dtype=np.float32)
         prev_ccol = self.c_col_f32.copy()
         prev_prow = self.p_row_f32.copy()
         prev_qadj = self.q_adj_f32.copy()
@@ -2235,18 +2735,19 @@ class ArkonDoubleHelixStreamSession:
         ).astype(np.float32)
 
         # 2. Autonomous O(D) 3'<-5' antiparallel adjoint row shadow update via A_t^{-1}
-        inv_d = 1.0 / np.maximum(d_dec.astype(np.float64), 1e-7)
-        denom = 1.0 + np.sum(b_vec.astype(np.float64) * inv_d * a_vec.astype(np.float64), axis=-1)
-        near_sing = np.abs(denom) < self.sm_guard_eps
-
-        q_next, eta_t = sherman_morrison_dplr_inverse_vec_np(
-            self.q_adj_f32, d_dec, a_vec, b_vec, sm_guard_eps=1e-4
+        q_next, eta_t, near_sing = sherman_morrison_dplr_inverse_vec_np(
+            self.q_adj_f32, d_dec, a_vec, b_vec, sm_guard_eps=self.sm_guard_eps, return_singular_mask=True
         )
-        kq = np.sum(k_vec.astype(np.float64) * q_next.astype(np.float64), axis=-1, keepdims=True)
-        p_row_next = (
+        q_next_64 = q_next.astype(np.float64)
+        kq = np.sum(k_vec.astype(np.float64) * q_next_64, axis=-1, keepdims=True)
+        p_row_next_64 = (
             eta_t.astype(np.float64)[..., None] * self.p_row_f32.astype(np.float64)
             + kq * v_vec.astype(np.float64)
-        ).astype(np.float32)
+        )
+        # Scale-invariant norm restabilization preserves p_t == S_t @ q_t identically without float32 overflow
+        q_scale = np.maximum(np.linalg.norm(q_next_64, axis=-1, keepdims=True) / 8.0, 1e-12)
+        q_next = (q_next_64 / q_scale).astype(np.float32)
+        p_row_next = (p_row_next_64 / q_scale).astype(np.float32)
         # Re-pin any near-singular head (`< 0.1%` of head-steps) so adjoint shadow stays machine-exact
         if np.any(near_sing):
             q_next[near_sing] = self.basis.u2[near_sing].astype(np.float32)
@@ -2266,6 +2767,7 @@ class ArkonDoubleHelixStreamSession:
                 k_vec=np.asarray(k_vec, dtype=np.float32, copy=True),
                 singular_mask=near_sing.copy() if np.any(near_sing) else None,
                 singular_sa_witness=sa_t[near_sing].copy() if np.any(near_sing) else None,
+                sm_guard_eps=self.sm_guard_eps,
             )
             self._ring.append((rec, prev_ccol, prev_prow, prev_qadj))
             if len(self._ring) > self.max_history_steps:
@@ -2335,6 +2837,19 @@ class ArkonDoubleHelixStreamSession:
                     if abs(gamma) > 1e-6:
                         self.state_f32[li, hi] = (s_lh - np.outer(d_row, d_col) / gamma).astype(np.float32)
                         direct_heads += 1
+
+        # Count trailing turn steps first to enforce max_excision_steps numerical conditioning bound
+        n_pending = 0
+        for idx_rev in range(len(self._ring) - 1, -1, -1):
+            if self._ring[idx_rev][0].turn_id == int(turn_id):
+                n_pending += 1
+            else:
+                break
+        if n_pending > self.max_excision_steps:
+            raise ValueError(
+                f"Requested backward Sherman-Morrison excision of {n_pending} steps exceeds "
+                f"max_excision_steps={self.max_excision_steps} conditioning budget; roll back to last checkpoint strand."
+            )
 
         excised_steps = 0
         witness_fallbacks = 0
