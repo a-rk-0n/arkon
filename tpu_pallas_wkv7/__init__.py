@@ -494,3 +494,136 @@ for _sym1013 in (
 ):
     if _sym1013 not in __all__:
         __all__.append(_sym1013)
+
+# --- Arkon v1.0.14: Five Linear-Recurrence Mathematical Nodes (Qwen3.5 Zero-KV KDA/RWKV-7 Surgery, Q14.18 Trapezoidal Double-Cayley, TRM Latent Recursion, k=8 UTF-8 Byte Conv1D Ring & ARKSUP01 Dual-Layer Supra-Channel) ---
+from .arkon_dual_layer_suprachannel import (
+    ArkmemFactSlot,
+    DualLayerGenerationResult,
+    DualLayerStateForkDecoder,
+    SupraFormatMode,
+    SupraSignalDecision,
+    SupraSignalDetectorQ14_18,
+    compile_c11_suprasignal_lib,
+    compute_cross_isa_suprasignal_sha256,
+    cosine_similarity_q14_18,
+    cosine_similarity_q14_18_c11,
+    expand_surface_forms,
+    extract_supra_words_from_bitmask,
+    extract_supra_words_from_text,
+    float_to_q14_18,
+    format_direct_supraline,
+    isqrt_u64,
+    pack_arksup01_bitmask,
+    posthoc_skim_highlight,
+    q14_18_to_float,
+    reformat_dual_layer_result,
+    render_dual_layer_inspector_html,
+    simulate_copy_paste_to_notepad_txt,
+    unpack_arksup01_bitmask,
+    wrap_supra_word,
+)
+
+for _sym1014_np in (
+    "ArkmemFactSlot",
+    "DualLayerGenerationResult",
+    "DualLayerStateForkDecoder",
+    "SupraFormatMode",
+    "SupraSignalDecision",
+    "SupraSignalDetectorQ14_18",
+    "compile_c11_suprasignal_lib",
+    "compute_cross_isa_suprasignal_sha256",
+    "cosine_similarity_q14_18",
+    "cosine_similarity_q14_18_c11",
+    "expand_surface_forms",
+    "extract_supra_words_from_bitmask",
+    "extract_supra_words_from_text",
+    "float_to_q14_18",
+    "format_direct_supraline",
+    "isqrt_u64",
+    "pack_arksup01_bitmask",
+    "posthoc_skim_highlight",
+    "q14_18_to_float",
+    "reformat_dual_layer_result",
+    "render_dual_layer_inspector_html",
+    "simulate_copy_paste_to_notepad_txt",
+    "unpack_arksup01_bitmask",
+    "wrap_supra_word",
+):
+    if _sym1014_np not in __all__:
+        __all__.append(_sym1014_np)
+
+try:
+    from .arkon_qwen35_kda_surgery import (
+        DiscreteRosaVsaExactSocket,
+        Qwen35ArkdbProfile,
+        SurgicalQwen35DeltaLayer,
+        clopper_pearson_95_ci,
+        compute_qwen35_zero_kv_budget,
+        deinterleave_qwen35_q_and_gate_weights,
+        exact_mcnemar_pvalue,
+        holm_bonferroni_adjust,
+        mcnemar_fragility_index,
+        orthogonal_subhead_fold,
+        unfold_gqa_weight_to_heads,
+        wilson_95_ci,
+    )
+    from .arkon_trapezoidal_cayley_q14_18 import (
+        DifferentiableTrapCayleyWKV7Block,
+        apply_pairwise_rotation_cols_q18,
+        cayley_double_cos_sin_q18,
+        compile_c11_trapezoidal_cayley_lib,
+        run_deterministic_q18_benchmark_fingerprint,
+        sha256_int64_array,
+        step_trapezoidal_cayley_q18,
+        step_trapezoidal_cayley_q18_c11,
+        trunc_div_i64,
+        trunc_shr18_i64,
+    )
+    from .arkon_trm_latent_recursion import (
+        JevDifficultyGearGate,
+        LatentStateLoopTraceGuard,
+        TRMGearDecision,
+        TRMRecurrentCoreModel,
+    )
+    from .arkon_byte_conv1d_k8_rwkv7 import (
+        ByteLevelRWKV7Stack,
+        ByteRWKV7Layer,
+        CausalDepthwiseConv1dRing,
+        compute_conv1d_ring_buffer_bytes,
+    )
+    for _sym1014_pt in (
+        "DiscreteRosaVsaExactSocket",
+        "Qwen35ArkdbProfile",
+        "SurgicalQwen35DeltaLayer",
+        "clopper_pearson_95_ci",
+        "compute_qwen35_zero_kv_budget",
+        "deinterleave_qwen35_q_and_gate_weights",
+        "exact_mcnemar_pvalue",
+        "holm_bonferroni_adjust",
+        "mcnemar_fragility_index",
+        "orthogonal_subhead_fold",
+        "unfold_gqa_weight_to_heads",
+        "wilson_95_ci",
+        "DifferentiableTrapCayleyWKV7Block",
+        "apply_pairwise_rotation_cols_q18",
+        "cayley_double_cos_sin_q18",
+        "compile_c11_trapezoidal_cayley_lib",
+        "run_deterministic_q18_benchmark_fingerprint",
+        "sha256_int64_array",
+        "step_trapezoidal_cayley_q18",
+        "step_trapezoidal_cayley_q18_c11",
+        "trunc_div_i64",
+        "trunc_shr18_i64",
+        "JevDifficultyGearGate",
+        "LatentStateLoopTraceGuard",
+        "TRMGearDecision",
+        "TRMRecurrentCoreModel",
+        "ByteLevelRWKV7Stack",
+        "ByteRWKV7Layer",
+        "CausalDepthwiseConv1dRing",
+        "compute_conv1d_ring_buffer_bytes",
+    ):
+        if _sym1014_pt not in __all__:
+            __all__.append(_sym1014_pt)
+except (ImportError, ModuleNotFoundError):
+    pass

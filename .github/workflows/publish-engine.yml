@@ -27,7 +27,7 @@ jobs:
           p = pathlib.Path("pyproject.toml")
           t = p.read_text("utf-8")
           t = re.sub(r'^name\s*=.*', 'name = "a-rk-on-engine"', t, count=1, flags=re.M)
-          t = re.sub(r'^description\s*=.*', 'description = "Compatibility alias for arkond v1.0.13 (Arkon Tri-Engine systems toolkit for RWKV-7 by BlinkDL and Arkon-Zero). Prefer: pip install arkond."', t, count=1, flags=re.M)
+          t = re.sub(r'^description\s*=.*', 'description = "Compatibility alias for arkond v1.0.14 (Arkon Tri-Engine systems toolkit for RWKV-7 by BlinkDL and Arkon-Zero). Prefer: pip install arkond."', t, count=1, flags=re.M)
           p.write_text(t, "utf-8")
           PY
           python -m build

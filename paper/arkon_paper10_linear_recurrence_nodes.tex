@@ -1,0 +1,214 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{Surgical 100\% Zero-KV Hybrid Conversion (124.265$\times$ at 128K), Zero-Float \texttt{Q14.18} Exponential-Trapezoidal $2\times 2$ Double-Cayley Integrators, Zero-Token \texttt{TRM} Latent Recursion, $k=8$ UTF-8 Byte \texttt{Conv1D} Rings, and \texttt{ARKSUP01} Supra-Channels}\\[4pt]\large Arkon v1.0.14 --- Systems Preprint \#10 (\emph{Condensed Archival Companion Edition}; Full Unabbreviated Manuscript in Markdown \S\S1--8)\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Self-Deposited Preprint (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-20}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We release and verify across \texttt{Windows 11 ARM64}, \texttt{Linux x86\_64}, \texttt{Linux ARM64 (qemu-aarch64)}, and \texttt{NVIDIA Tesla T4} five open-source (\texttt{Apache-2.0}) mathematical subsystems for $O(1)$-state linear matrix-recurrent models in \texttt{Arkon v1.0.14}, reporting both positive results and upfront negative/boundary outcomes. Exact byte ratio for \texttt{Qwen3.5-4B} is $4{,}321{,}312{,}768 / 34{,}775{,}040 = 124.264782\ldots$ (\textbf{124.265$\times$} at 3 dp / \textbf{124.26$\times$} at 2 dp); all \texttt{W95}/\texttt{CP95} intervals are computed directly from integer $(k,n)$ prior to rounding. This LaTeX PDF is the condensed archival companion edition to the unabbreviated Markdown manuscript (\S\S1--8). Key results: (1) surgical conversion of \texttt{Qwen/Qwen3.5-4B-Base} (\texttt{1001bb4d826a52d1f399e183466143f4da7b741b}, \texttt{1.0+w} RMSNorm, 60 AdamW steps/layer) eliminating physical \texttt{past\_key\_values} (7,077,888 B $\to$ 0 B live; 124.265$\times$ on 4B, 124.177$\times$ on 9B, 62.526$\times$ on 35B-A3B $B=16$), 0.00000000 \texttt{float32} Layer-15 anchor drift (\texttt{mask=0}; soft floor \texttt{decay\_anchor $\ge$ 0.9995} under \texttt{mask=1}), 10/32 \texttt{Slice B} vs.\ 12/32 \texttt{Scalar GDN} ($p_{\text{Holm},10}=1.0000$), and 32/32 \texttt{ROSA+VSA Slice C} (\texttt{VSA-only} also 32/32, systems-assisted); (2) zero-float C11 \texttt{Q14.18} trapezoidal $2\times 2$ Double-Cayley rotations (no FP instructions detected by the specified regex filters across 4 audited \texttt{.o} objects, 0/2,097,153 for \texttt{x86\_64} and 0/2,097,153 for \texttt{ARM64 [qemu-aarch64]} on $|\tau|\le 4\cdot 2^{18}$, 4$\times$ \texttt{SHA-256} trajectory parity, 93.17$\times$ ODE error drop at $N=64$, \texttt{Task 2B} 27/128 $\to$ 101/128, descriptive $+54.69$ pp interaction, $p_{\text{Holm},10}=7.61\times 10^{-18}$); (3) \texttt{RWKV7-2.9B} \texttt{TRM} tick-latency profiling (0.3066 ms \texttt{Jev}, 4.21$\times$ tick latency ratio) alongside unprojected additive loopback 6/64 vs.\ 64/64 CoT (\texttt{NR \#4}); (4) $k=8$ UTF-8 byte \texttt{Conv1D} circular rings (28.0 KiB/layer at $C=2048$, \texttt{FP64} diff $1.33\times 10^{-15}$; \texttt{arm1a\_no\_delta} 4.0147 vs.\ 4.1454 $k=2$; \texttt{arm1b\_full} best Math 3-byte 6.7242); and (5) zero-float C11 \texttt{SupraSignalDetectorQ14\_18} + \texttt{ARKSUP01} (Python \texttt{SHA-256} + C11 \texttt{FNV-1a64}, 0/32 mismatches; 24/24 fuzz rejected, 0/16 \texttt{Slice D} detector false alarms, 1/16 unconditional strict trajectory match pending \texttt{NR \#9} rerun, 21/24 out-of-band [+0.0000 NLL] vs.\ 21/24 State-Fork vs.\ 0/24 HTML). Report \texttt{SHA-256}: \texttt{8480c85f8364367b0e14674a9b03cbd00f68001221637aa5adddce22a1ab486e}.
+\end{abstract}
+
+\section{Environment, Timing, Dual-ISA Zero-Float Gate \& Exact Bounds}
+Executed on \texttt{Tesla T4} (14912.7 MiB VRAM, CUDA 13.0), Linux \texttt{6.6.159+}, PyTorch \texttt{2.14.1+cu130}. Continuation script \texttt{209b\_finish\_v1014\_cleanroom.py} ran in \texttt{total\_cleanroom\_wall\_sec}=1844.27 s (reusing cached \texttt{cell1.json}/\texttt{cell2.json}); cumulative 4-cell compute sum is 2461.05 s. Local Windows reference leaves 3 Linux-C11 fields \texttt{null} (populated authoritatively in \texttt{gate\_dual\_isa\_zero\_float\_and\_4way\_parity}). C11 sources compiled with \texttt{-O3 -std=c11 -fno-fast-math -ffp-contract=off} and audited via \texttt{objdump -d} / \texttt{aarch64-linux-gnu-objdump -d} regex filters (\texttt{X86\_FP\_RX}/\texttt{ARM\_FP\_RX}, lines 486--517 of \texttt{209\_run\_v1014\_cleanroom\_verification.py}).
+\begin{table}[htbp]\centering\scriptsize
+\caption{Zero-float ISO C11 disassembly gate (4 individual \texttt{.o} objects), 4-way bitwise parity, and warm latencies.}
+\begin{tabular}{lcccc}
+\toprule
+Kernel / Parser & \texttt{x86\_64} Insns (FP) & \texttt{ARM64} Insns (FP) & Guarantee / Bound & Med/p95/p99 \\
+\midrule
+\texttt{hal\_trap\_cayley\_q14\_18.o} & 666 (0 hits) & 521 (0 hits) & 0/2,097,153 x86; 0/2,097,153 ARM; 4$\times$ SHA-256 & 1338.33/1949.28/2125.74 $\mu$s \\
+\texttt{hal\_suprasignal\_q14\_18.o} & 144 (0 hits) & 147 (0 hits) & Py SHA-256 / C11 FNV-1a64 (0/32); $2^{62}<\text{INT64\_MAX}$, $q\le 3$ & 246.574/293.976/331.974 $\mu$s \\
+\texttt{ARKSUP01} BIO Parser & --- & --- & 24/24 fuzz rejected & 0 false accepts \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Node 1: Surgical 100\% Zero-KV \texttt{Qwen/Qwen3.5-4B-Base}}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Analytical 128K (\texttt{seq\_len}=131,072) footprints (ratios from raw bytes; MiB=$2^{20}$ B display only; 4B/9B share hybrid KV+GDN width; 35B-A3B $B=1$ exact = 2591.40625 MiB [JSON ties-to-even 2591.4062]; live \texttt{past\_key\_values}: 7,077,888 B $\to$ 0 B at $T=216$).}
+\begin{tabular}{lcccccc}
+\toprule
+Profile & $B$ & Hybrid KV (MiB) & Hybrid State+KV (MiB) & Surgical KV (B) & Surgical \texttt{.arkdb} (MiB) & Reduction (3 dp) \\
+\midrule
+\texttt{Qwen3.5-4B-Base} & 1 & 4096.0 & 4121.125 & 0 & 33.1641 & \textbf{124.265$\times$} \\
+\texttt{Qwen3.5-4B-Base} & 16 & 65536.0 & 65938.0 & 0 & 530.625 & \textbf{124.265$\times$} \\
+\texttt{Qwen3.5-9B-Base} & 1 & 4096.0 & 4121.125 & 0 & 33.1875 & \textbf{124.177$\times$} \\
+\texttt{Qwen3.5-35B-A3B} (MoE) & 1 & 2560.0 & 2591.40625 (2591.4062) & 0 & 41.4453 & \textbf{62.526$\times$} \\
+\texttt{Qwen3.5-35B-A3B} (MoE) & 16 & 40960.0 & 41462.5 & 0 & 663.125 & \textbf{62.526$\times$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{Live \texttt{Qwen3.5-4B-Base} (\texttt{1.0+w} RMSNorm, 60 AdamW steps/layer [legacy key \texttt{distillation\_80steps\_sec}]); L15 step-0 cos Hadamard 0.2426 vs.\ naive 0.2451.}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Arm & Val Cos & \texttt{Slice A} ($n=48$) & \texttt{Slice B} ($n=32$) & \texttt{Slice C} ($n=32$) & \texttt{Slice D} NLL (Agree) \\
+\midrule
+\texttt{arm0\_hybrid\_kv} & 1.0000 & 45/48 (W95 [83.2, 97.9]\%, CP95 [82.8, 98.7]\%, pt 93.8\%) & 32/32 (W95 [89.3, 100.0]\%, CP95 [89.1, 100.0]\%, pt 100.0\%) & 32/32 (W95 [89.3, 100.0]\%, CP95 [89.1, 100.0]\%, pt 100.0\%) & 2.8883 (100.0\%) \\
+\texttt{arm1\_neg\_frozen} & 0.7809 & 18/48 (W95 [25.2, 51.6]\%, CP95 [24.0, 52.6]\%, pt 37.5\%) & 4/32 (W95 [5.0, 28.1]\%, CP95 [3.5, 29.0]\%, pt 12.5\%) & 7/32 (W95 [11.0, 38.8]\%, CP95 [9.3, 40.0]\%, pt 21.9\%) & 3.4324 (67.11\%) \\
+\texttt{arm1\_scalar\_gdn} & 0.8706 & 22/48 (W95 [32.6, 59.7]\%, CP95 [31.4, 60.8]\%, pt 45.8\%) & 12/32 (W95 [22.9, 54.7]\%, CP95 [21.1, 56.3]\%, pt 37.5\%) & 13/32 (W95 [25.5, 57.7]\%, CP95 [23.7, 59.4]\%, pt 40.6\%) & 3.2587 (77.63\%) \\
+\texttt{arm2 (Unmasked/ROSA=OFF)} & 0.8372 & 23/48 (W95 [34.5, 61.7]\%, CP95 [33.3, 62.8]\%, pt 47.9\%) & 10/32 (W95 [18.0, 48.6]\%, CP95 [16.1, 50.0]\%, pt 31.3\%) & 10/32 (W95 [18.0, 48.6]\%, CP95 [16.1, 50.0]\%, pt 31.3\%) & 3.3091 (76.32\%) \\
+\textbf{\texttt{arm2 (Gate/ROSA+VSA)}} & 0.8372 & --- & 10/32 (W95 [18.0, 48.6]\%, CP95 [16.1, 50.0]\%, pt 31.3\%) & \textbf{32/32 (W95 [89.3, 100.0]\%, CP95 [89.1, 100.0]\%, pt 100.0\%)} (32 decoys rej.; VSA-only: 32/32) & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+Layer-15 \texttt{float32} state drift computed as \texttt{(st\_us[:,:,:,96:]-st\_tp[:,:,:,96:]).abs().max().item()} (lines 2727--2730 of \texttt{209\_run\_v1014\_cleanroom\_verification.py}): \textbf{0.0} under \texttt{mask=0} vs.\ 0.71621 on \texttt{0:96}; under \texttt{mask=1}, soft floor \texttt{decay\_anchor $\ge$ 0.9995}.
+
+\section{Node 2: Trapezoidal Double-Cayley \texttt{Q14.18} $2\times 2$ GPU Factorial}
+\begin{table}[htbp]\centering\scriptsize
+\caption{5-arm $2\times 2$ GPU factorial (\texttt{Tesla T4}, $n=128$, \texttt{Task 2B} params 47,328--47,526 [$\pm 0.42\%$], descriptive interaction $(101-22-36+27)/128=+54.69$ pp); ODE $z'(t)=(-0.4+2.0i)z(t)+e^{0.5it}$ ($z(0)=0,t\in[0,2]$): ZOH \{0.1841769, 0.0912564, 0.045435, 0.0227896\} vs.\ Trap \{0.0117396, 0.0029783, 0.0007694, 0.0002446\}, halving $3.942\times$, $3.871\times$, $3.146\times$ (computed from displayed JSON errors; consistent with increasing \texttt{Q14.18} quantization effects), 93.17$\times$ drop at $N=64$.}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Arm & \texttt{Task 2A Mod-4} ($n=128$) & 2A NLL & \texttt{Task 2B Coupled} ($n=128$) & 2B NLL \\
+\midrule
+\texttt{zoh\_real} & 89/128 (W95 [61.1, 76.8]\%, CP95 [60.8, 77.4]\%, pt 69.5\%) & 0.7522 & 27/128 (W95 [14.9, 29.0]\%, CP95 [14.4, 29.2]\%, pt 21.1\%) & 1.442 \\
+\texttt{trap\_only\_real} & 124/128 (W95 [92.2, 98.8]\%, CP95 [92.2, 99.1]\%, pt 96.9\%) & 0.1506 & 22/128 (W95 [11.6, 24.7]\%, CP95 [11.1, 24.9]\%, pt 17.2\%) & 1.4565 \\
+\texttt{zoh\_cayley} & 128/128 (W95 [97.1, 100.0]\%, CP95 [97.2, 100.0]\%, pt 100.0\%) & 0.0004 & 36/128 (W95 [21.1, 36.5]\%, CP95 [20.5, 36.8]\%, pt 28.1\%) & 1.3887 \\
+\textbf{\texttt{trap\_cayley}} & \textbf{128/128 (W95 [97.1, 100.0]\%, CP95 [97.2, 100.0]\%, pt 100.0\%)} & \textbf{0.0017} & \textbf{101/128 (W95 [71.0, 85.1]\%, CP95 [70.8, 85.6]\%, pt 78.9\%)} & \textbf{0.5363} \\
+\texttt{random\_phase\_neg} & 33/128 (W95 [19.0, 34.0]\%, CP95 [18.5, 34.3]\%, pt 25.8\%) & 1.986 & 31/128 (W95 [17.6, 32.3]\%, CP95 [17.1, 32.6]\%, pt 24.2\%) & 1.8386 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Nodes 3, 4 \& 5: \texttt{TRM}, $k=8$ UTF-8 Byte \texttt{Conv1D} \& \texttt{ARKSUP01}}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Node 3 (\texttt{TRM}, $n=128$, $\tau_{k4}=5.4809$); live \texttt{RWKV7-2.9B} \texttt{Jev} median 0.3066 ms, silent \texttt{Core-8} 18.928 ms vs.\ full step 79.638 ms (4.21$\times$ tick latency ratio).}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Arm & Overall ($n=128$) & Easy 1-hop ($n=64$) & Hard 3-hop ($n=64$) & \texttt{<think>} & Ticks \\
+\midrule
+\texttt{arm0\_single\_pass\_k1} & 30/128 (W95 [16.9, 31.5]\%, CP95 [16.4, 31.7]\%, pt 23.4\%) & 24/64 (W95 [26.7, 49.7]\%, CP95 [25.7, 50.5]\%, pt 37.5\%) & 6/64 (W95 [4.4, 19.0]\%, CP95 [3.5, 19.3]\%, pt 9.4\%) & 0.0 & 1.0 \\
+\texttt{arm1\_neg\_frozen\_latent\_k4} & 30/128 (W95 [16.9, 31.5]\%, CP95 [16.4, 31.7]\%, pt 23.4\%) & 24/64 (W95 [26.7, 49.7]\%, CP95 [25.7, 50.5]\%, pt 37.5\%) & 6/64 (W95 [4.4, 19.0]\%, CP95 [3.5, 19.3]\%, pt 9.4\%) & 0.0 & 4.0 \\
+\texttt{arm2a\_mutating\_state} & 24/128 (W95 [12.9, 26.4]\%, CP95 [12.4, 26.6]\%, pt 18.8\%) & 14/64 (W95 [13.5, 33.4]\%, CP95 [12.5, 34.0]\%, pt 21.9\%) & 10/64 (W95 [8.7, 26.4]\%, CP95 [7.8, 26.9]\%, pt 15.6\%) & 0.0 & 4.0 \\
+\texttt{arm1\_eq\_audible\_cot\_1tok} & 64/128 (W95 [41.5, 58.5]\%, CP95 [41.0, 59.0]\%, pt 50.0\%) & 64/64 (W95 [94.3, 100.0]\%, CP95 [94.4, 100.0]\%, pt 100.0\%) & 0/64 (W95 [0.0, 5.7]\%, CP95 [0.0, 5.6]\%, pt 0.0\%) & 0.5 & 1.5 \\
+\textbf{\texttt{arm1\_full\_audible\_cot\_3tok}} & \textbf{128/128 (W95 [97.1, 100.0]\%, CP95 [97.2, 100.0]\%, pt 100.0\%)} & \textbf{64/64 (W95 [94.3, 100.0]\%, CP95 [94.4, 100.0]\%, pt 100.0\%)} & \textbf{64/64 (W95 [94.3, 100.0]\%, CP95 [94.4, 100.0]\%, pt 100.0\%)} & 1.5 & 2.5 \\
+\texttt{arm2b\_additive\_trm} & 27/128 (W95 [14.9, 29.0]\%, CP95 [14.4, 29.2]\%, pt 21.1\%) & 21/64 (W95 [22.6, 45.0]\%, CP95 [21.6, 45.7]\%, pt 32.8\%) & 6/64 (W95 [4.4, 19.0]\%, CP95 [3.5, 19.3]\%, pt 9.4\%) & 0.0 & 2.477 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{Node 4 ($|V|=256$ UTF-8, 0 13-gram overlap, \texttt{NR \#6}); ring vs.\ \texttt{F.conv1d} \texttt{FP64} diff $1.33\times 10^{-15}$, step-0 diff 0.0, 28.0 KiB/layer at $C=2048$.}
+\begin{tabular}{lcccccc}
+\toprule
+Arm & Best Val BPB (Step) & Test Overall & Cyrillic 2B & Math 3B & Code & Params \\
+\midrule
+\texttt{arm0\_token\_shift\_k2} & 3.7886 (80) & 4.1454 & 2.5984 & 6.9122 & 4.4861 & 889,600 \\
+\texttt{arm0\_neg\_conv1d\_k8\_frozen} & 4.0217 (60) & 4.4135 & 2.7418 & 6.9763 & 5.2811 & 888,064 \\
+\textbf{\texttt{arm1a\_conv1d\_k8\_no\_delta}} & 3.8214 (80) & \textbf{4.0147} & \textbf{2.5386} & 6.7529 & \textbf{4.3665} & 893,056 \\
+\texttt{arm1b\_conv1d\_k8\_full\_rwkv7} & 3.8814 (60) & 4.1812 & 2.7149 & \textbf{6.7242} & 4.6732 & 893,056 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{Node 5 (\texttt{RWKV7-2.9B}, $n=24$ paired); \texttt{Slice D} ($i\in\{0..15\}$) separate predicates: \texttt{false\_alarm(i):=sig.active} (0/16, line 2039, invariant to \texttt{NR \#9}) vs.\ unconditional \texttt{bit\_exact\_trajectory\_match(i)} (1/16, pending \texttt{NR \#9} rerun); round-trips 23/24 in-band \& 24/24 post-hoc.}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Arm & Primary & Notepad Survival & Joint Primary \& Notepad & NLL & ms \\
+\midrule
+\texttt{arm0\_single\_layer} & 22/24 (W95 [74.2, 97.7]\%, CP95 [73.0, 99.0]\%, pt 91.7\%) & 0/24 (W95 [0.0, 13.8]\%, CP95 [0.0, 14.2]\%, pt 0.0\%) & 0/24 (W95 [0.0, 13.8]\%, CP95 [0.0, 14.2]\%, pt 0.0\%) & 0.2916 & 2394.8 \\
+\texttt{arm1\_neg\_naive\_forced} & 4/24 (W95 [6.7, 35.9]\%, CP95 [4.7, 37.4]\%, pt 16.7\%) & 23/24 (W95 [79.8, 99.3]\%, CP95 [78.9, 99.9]\%, pt 95.8\%) & 3/24 (W95 [4.3, 31.0]\%, CP95 [2.7, 32.4]\%, pt 12.5\%) & 2.5736 & 2900.4 \\
+\texttt{arm1\_html\_b\_notepad} & 22/24 (W95 [74.2, 97.7]\%, CP95 [73.0, 99.0]\%, pt 91.7\%) & 0/24 (W95 [0.0, 13.8]\%, CP95 [0.0, 14.2]\%, pt 0.0\%) & 0/24 (W95 [0.0, 13.8]\%, CP95 [0.0, 14.2]\%, pt 0.0\%) & 2.5609 & 6148.9 \\
+\textbf{\texttt{arm2a\_state\_fork\_arksup01}} & 22/24 (W95 [74.2, 97.7]\%, CP95 [73.0, 99.0]\%, pt 91.7\%) & 23/24 (W95 [79.8, 99.3]\%, CP95 [78.9, 99.9]\%, pt 95.8\%) & \textbf{21/24 (W95 [69.0, 95.7]\%, CP95 [67.6, 97.3]\%, pt 87.5\%)} & 2.5609 & 6148.9 \\
+\textbf{\texttt{arm2b\_direct\_supraline}} & 22/24 (W95 [74.2, 97.7]\%, CP95 [73.0, 99.0]\%, pt 91.7\%) & 23/24 (W95 [79.8, 99.3]\%, CP95 [78.9, 99.9]\%, pt 95.8\%) & \textbf{21/24 (W95 [69.0, 95.7]\%, CP95 [67.6, 97.3]\%, pt 87.5\%)} & \textbf{0.2916} & \textbf{2395.0} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Fixed $m=10$ Holm--Bonferroni Multiplicity Ledger \& Negative Results}
+One-directional superiority Fragility Index (\texttt{FI}, \texttt{arkon\_qwen35\_kda\_surgery.py:725--738}): smallest $r\ge 0$ flipping $(b-r,c+r)$ so exact two-sided McNemar $p\ge 0.05$ (0 when $b\le c$ or $p\ge 0.05$).
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Hypothesis ID & $n$ & $(b, c)$ & Exact $p$ & $p_{\text{Holm},10}$ & One-Dir.\ \texttt{FI} \\
+\midrule
+\texttt{H1\_node1\_slice\_b\_origin\_gate\_vs\_scalar\_gdn\_n32} & 32 & (0, 2) & $0.5000$ & $\mathbf{1.0000}$ & 0 \\
+\texttt{H2\_node1\_slice\_c\_rosa\_vsa\_vs\_rosa\_off\_n32} & 32 & (22, 0) & $4.77\times 10^{-7}$ & $\mathbf{3.81\times 10^{-6}}$ & 6 \\
+\texttt{H3\_node1\_slice\_c\_rosa\_vsa\_vs\_scalar\_gdn\_n32} & 32 & (19, 0) & $3.81\times 10^{-6}$ & $\mathbf{2.29\times 10^{-5}}$ & 5 \\
+\texttt{H4\_node2\_task2a\_mod4\_trap\_cayley\_vs\_zoh\_real\_n128} & 128 & (39, 0) & $3.64\times 10^{-12}$ & $\mathbf{3.27\times 10^{-11}}$ & 13 \\
+\texttt{H5\_node2\_task2b\_coupled\_trap\_cayley\_vs\_zoh\_real\_n128} & 128 & (78, 4) & $7.61\times 10^{-19}$ & $\mathbf{7.61\times 10^{-18}}$ & 28 \\
+\texttt{H6\_node3\_hard3hop\_stationary\_trm\_vs\_k1\_n64} & 64 & (4, 4) & $1.0000$ & $\mathbf{1.0000}$ & 0 \\
+\texttt{H7\_node3\_hard3hop\_stationary\_trm\_vs\_mutating\_state\_n64} & 64 & (1, 5) & $0.2188$ & $\mathbf{0.6563}$ & 0 \\
+\texttt{H8\_node3\_hard3hop\_stationary\_trm\_vs\_1tok\_cot\_n64} & 64 & (6, 0) & $0.0313$ & $\mathbf{0.1250}$ & 1 \\
+\texttt{H9\_node5\_supra\_direct\_vs\_single\_layer\_n24} & 24 & (21, 0) & $9.54\times 10^{-7}$ & $\mathbf{6.68\times 10^{-6}}$ & 6 \\
+\texttt{H10\_node5\_supra\_state\_fork\_vs\_naive\_forced\_n24} & 24 & (18, 0) & $7.63\times 10^{-6}$ & $\mathbf{3.81\times 10^{-5}}$ & 5 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\noindent\textbf{NR \#1--\#9:} short 60-step \texttt{ROSA=OFF} recall/injection gap (\texttt{NR \#1}), beyond-window passkey retrieval is an intended socket use and remains unverified beyond tested horizons (\texttt{NR \#2}), uncalibrated $\tau=0.25$ KL=9.2637 (\texttt{NR \#3}), unprojected additive \texttt{TRM} 6/64 vs.\ 64/64 CoT + Easy drift 3.17152452 (\texttt{NR \#4}), untrained frozen loop KL=1.023 (\texttt{NR \#5}), small-N UTF-8 corpus tradeoff (\texttt{NR \#6}), in-band NLL trade-off (\texttt{NR \#7}), HTML Notepad stripping (\texttt{NR \#8}), and \texttt{Slice D} in-place \texttt{clone\_st(st\_a)} ordering bug at lines 2042--2043 of \texttt{209\_run\_v1014\_cleanroom\_verification.py} (\texttt{NR \#9}, \texttt{sig.active==False} computed at line 2039; rerun affects \texttt{bit\_exact\_trajectory\_match} only).
+
+\section{\texttt{Arkon vs.\ Corp} Open-Science Comparison (\texttt{Apache-2.0}, No License Fee)}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{p{3.3cm}p{6.4cm}p{5.8cm}}
+\toprule
+Criterion & \texttt{Arkon v1.0.14} (\texttt{Apache-2.0}, No License Fee; Compute Excl.) & Typical Closed-Weight Commercial AI APIs \\
+\midrule
+\textbf{1. Low-Level Mathematical Kernels \& Runtime Engines} & Arkon-authored released components (Apache-2.0): Rust + ISO C11 (0 FP regex hits in the 4 audited .o objects in Paper \#10; full-ELF check runs separately in release CI), Mojo 1.2 + MAX GPU, JAX Mosaic TPU Pallas, PyTorch, and all 5 v1.0.14 linear-recurrence modules. & Typically closed server-side binaries and proprietary inference stacks; users generally access a hosted REST API without kernel source code. \\
+\textbf{2. 128K Long-Context Memory Footprint \& Local Ownership} & Constant O(1) .arkdb state (16.5 MiB on 7.2B; Qwen3.5-4B Zero-KV surgery cuts analytical 128K state+KV 124.265x from 4,121.125 MiB to 33.1641 MiB, 0 B KV-cache) stored locally offline. & Context state is typically held on vendor cloud infrastructure, with usage commonly billed per input/output token or recurring tier. \\
+\textbf{3. Silent Latent Recursion (TRM) vs. Metered Reasoning Tokens} & Node 3 (arkon\_trm\_latent\_recursion.py): zero-token Jev router (0.3066 ms median on 2.9B) + silent Core-8 ticks (4.21x faster tick latency than a 65,536-vocab token step); unprojected additive-loop boundary disclosed upfront (6/64 vs 64/64 CoT, NR \#4). & In commercial reasoning APIs, hidden reasoning tokens are commonly billed as output tokens, and raw internal traces are frequently omitted or summarized. \\
+\textbf{4. Cross-ISA Bitwise Determinism (x86\_64 == ARM64) \& Auditability} & Fixed-point Q14.18 execution (bit-identical reported fixture outputs with algorithm-specific matching digests: Node 2: 4x SHA-256; Node 5: 2x Python SHA-256 + 2x C11 FNV-1a64, 0/32 mismatches), plus full 64-hex SHA-256 digests on artifacts and raw JSON logs. & Batched floating-point GPU cloud serving generally does not guarantee bitwise reproducibility across runs, batch compositions, or CPU ISAs. \\
+\textbf{5. Upfront Negative Results (NR) \& Failure Boundaries} & Preprints in our published CERN Zenodo series include an explicit Negative Results table (NR \#1..\#9 in v1.0.14, including our Slice D clone\_st ordering bug) plus raw JSON logs and Consilium audit outputs. & Commercial technical reports typically focus on headline benchmark aggregates; full per-seed JSON logs and executable failure-boundary harnesses are often withheld. \\
+\textbf{6. Local Sovereignty \& Independence from Account Access Changes} & Fully offline-capable local execution across publicly listed repositories and registries (see \#section-official-endpoints). Downloaded Apache-2.0 code stays usable regardless of subscription status (author-reported account event: Google revoked AI Ultra on 2026-12-18). & Cloud API availability depends on active vendor accounts, quotas, pricing policies, and provider-side access decisions. \\
+\textbf{7. Cost to Researchers, Engineers \& Businesses} & No license fee for the released Apache-2.0 code (compute and infrastructure costs excluded; zero telemetry, zero sign-up). Total self-funded project budget: \$350 (\$0 VC). & Closed commercial services typically rely on paid subscriptions or metered per-token API pricing (exact terms vary by vendor). \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{64-Hex \texttt{SHA-256} Provenance, AI-Assisted Audit \& Cost Ledger}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+\texttt{tools/arkon\_byte\_conv1d\_k8\_rwkv7.py} & \texttt{d3bcbcbd203fd38ad144040e84a0595c54224345a316ca26212ffc6dea481a3c} \\
+\texttt{tools/arkon\_dual\_layer\_suprachannel.py} & \texttt{3d5a6d973fff1ad3daa8ea31e02a97fca5dcc643cd5f993b2f4be13635a1f32b} \\
+\texttt{tools/arkon\_qwen35\_kda\_surgery.py} & \texttt{871c2aaf385b1a4627d604e884633d96ac0e61baa43370c8169ca09abb3574ca} \\
+\texttt{tools/arkon\_trapezoidal\_cayley\_q14\_18.py} & \texttt{fb702821e4ef3bee474d6d7ae5e75abd0d4a4e9ed9fe105b7b72d0d5b2c359a5} \\
+\texttt{tools/arkon\_trm\_latent\_recursion.py} & \texttt{08d7c256bf21c5cdd04a13695ea31dcee7fdbcc913420690ea7ff09fc2647beb} \\
+\texttt{scripts/209\_run\_v1014\_cleanroom\_verification.py} & \texttt{23fbcacdef0033252ba8c0881e83b122c18ff8a8a81c9b20aecd0830ca849796} \\
+\texttt{scripts/209b\_finish\_v1014\_cleanroom.py} & \texttt{cb7f505b674c9f9106deaefe2e39aadbae98be6be10ea0787a58acc7cd5aa29a} \\
+\texttt{results/arkon\_v1\_0\_14\_linear\_recurrence\_nodes\_cleanroom\_report.json} & \texttt{8480c85f8364367b0e14674a9b03cbd00f68001221637aa5adddce22a1ab486e} \\
+\texttt{RWKV7-G1n-2.9B .pth} & \texttt{2dc721a74989fd7944a3844436d9ba060b372e42c885b9778663365535904b32} \\
+\texttt{Qwen/Qwen3.5-4B-Base Commit SHA (40-hex)} & \texttt{1001bb4d826a52d1f399e183466143f4da7b741b} \\
+\texttt{Node 2 Q14.18 4-Way Trajectory} & \texttt{0dc9ae1959e7bd4cbc1b29074437c497f72ce719bd32acf9dc608965fdc1ecbb} \\
+\texttt{Node 4 UTF-8 TRAIN Corpus} & \texttt{58ac74c71eba73b5beb3d1b48c98f20300ef4f4c18ad375e59b77b9c30f429ce} \\
+\texttt{Node 4 UTF-8 VAL Corpus} & \texttt{f42bff416fa6dfb7a1d551ee0039e3aa40b10bdf4ea3dd41bd35eec9d4aac5be} \\
+\texttt{Node 4 UTF-8 TEST Corpus} & \texttt{998e3c271571b946a8f5b02f6e50175c4d0a821567683be4d3ef520188b59c64} \\
+\texttt{Node 5 SupraSignal 32-Case Cross-ISA} & \texttt{2e2a008ac1d73890a4a01763ca5bd2e7840a6a1bd4c7c958903657a317de87bd} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+Consilium audit (\texttt{Claude Opus 5.5}, \texttt{Claude Sonnet 5.5}, \texttt{Claude Sonnet 5}, \texttt{GPT-6.3 Astra}, \texttt{GPT-OSS-120B}, \texttt{GPT-5.4-Nano}, \texttt{Gemini 4 Hydrogen}, \texttt{Gemini 3 Flash}, \texttt{Gemini 3.1 Flash-Lite}, \texttt{Gemma 4 31B}, \texttt{Grok 4.7}; internal LLM defect audits, not academic peer review). \textbf{Total project spend:} \textbf{\$350 all-time} --- 100\% spent strictly on \texttt{AI Pro} and \texttt{AI Ultra} subscriptions (\texttt{AI Ultra} purchased 2026-12-13, two days before the initial 2026-12-15 release) to accelerate engineering and auditing (all work could also be built on free-tier models at slower turnaround). On \textbf{2026-12-18} (author-reported account event), Google unilaterally revoked the paid \texttt{AI Ultra} subscription, slowing subsequent release cadence. \textbf{\$0} dedicated server rentals, \textbf{\$0} paid hosting/advertising, \textbf{\$0} external investment --- 100\% self-funded. Prior preprints \#1--\#9: \texttt{10.5281/zenodo.25321036}--\texttt{25422380}.
+
+\begin{thebibliography}{6}
+\bibitem{peng2025rwkv7} B. Peng et al., ``RWKV-7 `Goose' with Expressive Dynamic State Evolution,'' \texttt{arXiv:2503.14456}, 2025.
+\bibitem{yang2025gdn} S. Yang et al., ``Gated Delta Networks: Improving Mamba2 with Delta Rule,'' ICLR 2025 (\texttt{arXiv:2412.06464}).
+\bibitem{qwen2026qwen35} Qwen Team, ``Qwen3.5 Hybrid Architecture (\texttt{Qwen/Qwen3.5-4B-Base}),'' Apache-2.0, 2026.
+\bibitem{cayley1846} A. Cayley, ``Sur quelques propri\'et\'es des d\'eterminants gauches,'' \emph{J. Reine Angew. Math.}, 32:119--123, 1846.
+\bibitem{kanerva2009} P. Kanerva, ``Hyperdimensional Computing,'' \emph{Cognitive Computation}, 1:139--159, 2009.
+\bibitem{mantush2026} M. Mantush, ``Prior Self-Deposited CERN Zenodo Preprints (\#1--\#9, not peer-reviewed by a journal or conference): \#1--25321036, \#2--25321394, \#3--25367892, \#4--25373011, \#5--25380821, \#6--25392895, \#7--25401816, \#8--25408520, \#9--25422380,'' CERN Zenodo, 2026.
+\end{thebibliography}
+
+\end{document}
