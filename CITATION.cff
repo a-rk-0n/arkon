@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, Qwen3.5 Zero-KV KDA/RWKV-7 Surgery, Q14.18 T
 title: "Arkon (Ark-On / a-rk-on): Open-Source Tri-Engine Linear Matrix-Recurrent Suite, Five Linear-Recurrence Mathematical Nodes (Qwen3.5 Zero-KV 124.26x, Q14.18 Trapezoidal Double-Cayley, TRM, k=8 UTF-8 Byte Conv1D, ARKSUP01 Supra-Channel), Arkon vs. Corp Open-Science Commitment & Full-ELF Zero-Float arkond v1.0.14"
 version: "1.0.14"
 date-released: "2026-12-20"
-doi: "10.5281/zenodo.25421745"
+doi: "10.5281/zenodo.25440172"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"

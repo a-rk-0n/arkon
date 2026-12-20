@@ -9,7 +9,7 @@
 
 ## 1. Official 18 Synchronized Arkon v1.0.14 Endpoints (Primary `a-rk-on` + Official Mirror `a-rk-0n` + Package Aliases)
 
-1. [CERN Zenodo — Arkon v1.0.14 Software Release](https://doi.org/10.5281/zenodo.25421745) (concept_doi_url=https://doi.org/10.5281/zenodo.25245857; api_verify_url=https://zenodo.org/api/records/25421745) — Immutable CERN Zenodo archival software snapshot for Arkon v1.0.14 (Concept DOI 10.5281/zenodo.25245857 always resolves to latest). / Постоянный архивный слепок ПО Arkon v1.0.14 в CERN Zenodo (Concept DOI 10.5281/zenodo.25245857 всегда ведёт на актуальный релиз).
+1. [CERN Zenodo — Arkon v1.0.14 Software Release](https://doi.org/10.5281/zenodo.25440172) (concept_doi_url=https://doi.org/10.5281/zenodo.25245857; api_verify_url=https://zenodo.org/api/records/25440172) — Immutable CERN Zenodo archival software snapshot for Arkon v1.0.14 (Concept DOI 10.5281/zenodo.25245857 always resolves to latest). / Постоянный архивный слепок ПО Arkon v1.0.14 в CERN Zenodo (Concept DOI 10.5281/zenodo.25245857 всегда ведёт на актуальный релиз).
 2. [CERN Zenodo — Arkon Systems Preprint #10 ( + Papers #3..#9)](https://doi.org/10.5281/zenodo.25422380) (api_verify_url=https://zenodo.org/api/records/25422380) — Official self-deposited CERN Zenodo scientific preprint #10 (PDF + LaTeX + Markdown + clean-room JSON + Consilium logs). / Официальная научная публикация Статьи №10 в CERN Zenodo (PDF + LaTeX + Markdown + JSON-отчёт + логи консилиума).
 3. [GitHub — a-rk-on/arkon (Primary Canonical Repository)](https://github.com/a-rk-on/arkon) (release_url=https://github.com/a-rk-on/arkon/releases/tag/v1.0.14; api_verify_url=https://api.github.com/repos/a-rk-on/arkon/releases/tags/v1.0.14) — Primary canonical source repository for Arkon, GitHub Actions OIDC builds, Dual-ISA arkond binaries, and SHA256SUMS.txt. / Главный канонический репозиторий исходного кода Arkon, сборки GitHub Actions OIDC, бинарников arkond (x86_64/ARM64) и SHA256SUMS.txt.
 4. [GitHub — a-rk-0n/arkon (Official Resilience Mirror)](https://github.com/a-rk-0n/arkon) (release_url=https://github.com/a-rk-0n/arkon/releases/tag/v1.0.14; api_verify_url=https://api.github.com/repos/a-rk-0n/arkon/releases/tags/v1.0.14) — Official resilience & anti-typosquatting mirror on GitHub under our secondary organization a-rk-0n (with digit zero). / Наше официальное резервное зеркало на GitHub (организация a-rk-0n через цифру 0) для отказоустойчивости и защиты от подмены имён.
@@ -30,7 +30,7 @@
 
 ## 2. Official CERN Zenodo DOI Ledger (Concept DOI vs Pinned Version/Preprint DOI)
 
-- Arkon Software Suite: Concept DOI https://doi.org/10.5281/zenodo.25245857 | Current v1.0.14 DOI https://doi.org/10.5281/zenodo.25421745
+- Arkon Software Suite: Concept DOI https://doi.org/10.5281/zenodo.25245857 | Current v1.0.14 DOI https://doi.org/10.5281/zenodo.25440172
 - Systems Preprint #10 (v1.0.14 Zero-KV Qwen3.5 Hybrid Surgery, Q14.18 Trapezoidal Double-Cayley, TRM Latent Recursion, k=8 UTF-8 Byte Conv1D & ARKSUP01 Supra-Channel): https://doi.org/pending-zenodo-mint
 - Systems Preprint #9 (v1.0.13 Permuted Kronecker-CSR, 4-Skill Duon, Base45 QR .arkseed & Double-Helix .arkdb): https://doi.org/10.5281/zenodo.25422380
 - Systems Preprint #8 (v1.0.12 Full-ELF Zero-Float arkond, ARKTPN01, Conflict-DAG & ISRC): https://doi.org/10.5281/zenodo.25408520
