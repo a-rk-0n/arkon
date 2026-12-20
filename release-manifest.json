@@ -158,7 +158,7 @@
       "filename": "Arkon_Paper10_ZeroKV_Hybrid_Surgery_Trapezoidal_Cayley_TRM_ByteConv_and_SupraChannel_v1_0_14.pdf",
       "bytes": 585356,
       "sha256": "de6393216fd1af326d8d56586af4f36d4f54c382cc5c23b778b0f84e711c07f4",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25441910",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper10_ZeroKV_Hybrid_Surgery_Trapezoidal_Cayley_TRM_ByteConv_and_SupraChannel_v1_0_14.pdf"
     }
   },
@@ -289,7 +289,9 @@
     "arkon_v1_0_12_doi": "10.5281/zenodo.25407823",
     "paper_9_permuted_kronecker_duon_arkseed_double_helix_concept_doi": "10.5281/zenodo.25422379",
     "paper_9_permuted_kronecker_duon_arkseed_double_helix_preprint_doi": "10.5281/zenodo.25422380",
-    "arkon_v1_0_13_doi": "10.5281/zenodo.25421745"
+    "arkon_v1_0_13_doi": "10.5281/zenodo.25421745",
+    "paper_10_linear_recurrence_mathematical_nodes_concept_doi": "10.5281/zenodo.25441909",
+    "paper_10_linear_recurrence_mathematical_nodes_preprint_doi": "10.5281/zenodo.25441910"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -717,8 +719,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Systems Preprint #10 ( + Papers #3..#9)",
-        "url": "https://doi.org/10.5281/zenodo.25422380",
-        "api_verify_url": "https://zenodo.org/api/records/25422380",
+        "url": "https://doi.org/10.5281/zenodo.25441910",
+        "api_verify_url": "https://zenodo.org/api/records/25441910",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная научная публикация Статьи №10 в CERN Zenodo (PDF + LaTeX + Markdown + JSON-отчёт 5 новых узлов линейной рекуррентности + логи консилиума).",
         "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #10 (PDF + LaTeX + Markdown + clean-room JSON of 5 linear-recurrence nodes + Consilium logs)."
@@ -939,8 +941,8 @@
       "markdown": "docs/Arkon_Paper10_ZeroKV_Hybrid_Surgery_Trapezoidal_Cayley_TRM_ByteConv_and_SupraChannel.md",
       "latex": "paper/arkon_paper10_linear_recurrence_nodes.tex",
       "pdf": "paper/Arkon_Paper10_ZeroKV_Hybrid_Surgery_Trapezoidal_Cayley_TRM_ByteConv_and_SupraChannel_v1_0_14.pdf",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25441909",
+      "zenodo_preprint_doi": "10.5281/zenodo.25441910",
       "consilium_audit_verdict": "9.71 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited across source-code & manuscript rounds by a multi-vendor LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },

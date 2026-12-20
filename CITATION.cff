@@ -11,3 +11,28 @@ authors:
   - family-names: "Mantush"
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25441910"
+    description: "Arkon Systems Paper #10 CERN Zenodo Preprint (v1.0.14)"
+  - type: doi
+    value: "10.5281/zenodo.25422380"
+    description: "Arkon Systems Paper #9 CERN Zenodo Preprint (v1.0.13)"
+  - type: doi
+    value: "10.5281/zenodo.25408520"
+    description: "Arkon Systems Paper #8 CERN Zenodo Preprint (v1.0.12)"
+  - type: doi
+    value: "10.5281/zenodo.25401816"
+    description: "Arkon Systems Paper #7 CERN Zenodo Preprint (v1.0.11)"
+  - type: doi
+    value: "10.5281/zenodo.25392895"
+    description: "Arkon Systems Paper #6 CERN Zenodo Preprint (v1.0.10)"
+  - type: doi
+    value: "10.5281/zenodo.25380821"
+    description: "Arkon Systems Paper #5 CERN Zenodo Preprint (v1.0.9)"
+  - type: doi
+    value: "10.5281/zenodo.25373011"
+    description: "Arkon Systems Paper #4 CERN Zenodo Preprint (v1.0.8)"
+  - type: doi
+    value: "10.5281/zenodo.25367892"
+    description: "Arkon Systems Paper #3 CERN Zenodo Preprint (v1.0.7)"
