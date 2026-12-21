@@ -1,0 +1,1048 @@
+{
+  "customop_load_sec": 5.176,
+  "gpu_name": "Tesla T4",
+  "t4_peak_hbm_gbs": 320.0,
+  "matrices": {
+    "tile_1024x4096": {
+      "fp16_mib": 8.0,
+      "int8_mib": 4.0,
+      "arktpn01_mib": 1.012,
+      "compression_vs_fp16_x": 7.907,
+      "compression_vs_int8_x": 3.954,
+      "runs": {
+        "sp75_M1": {
+          "c11_avx2_batch_ms": 0.3271,
+          "c11_avx2_tok_ms": 0.3271,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.7839,
+            "ci95": [
+              0.7452,
+              0.905
+            ],
+            "tok_ms": 0.7839,
+            "speedup_vs_avx2_x": 0.42,
+            "eff_unique_panel_gbs": 1.3
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.6824,
+            "ci95": [
+              0.6212,
+              0.6982
+            ],
+            "tok_ms": 0.6824,
+            "speedup_vs_avx2_x": 0.48,
+            "eff_unique_panel_gbs": 1.4
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.4615,
+            "ci95": [
+              0.4492,
+              0.4718
+            ],
+            "tok_ms": 0.4615,
+            "speedup_vs_avx2_x": 0.71,
+            "eff_unique_panel_gbs": 2.1
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.4649,
+            "ci95": [
+              0.4269,
+              0.4876
+            ],
+            "tok_ms": 0.4649,
+            "speedup_vs_avx2_x": 0.7,
+            "eff_unique_panel_gbs": 2.1
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.4341,
+            "ci95": [
+              0.4015,
+              0.4547
+            ],
+            "tok_ms": 0.4341,
+            "speedup_vs_avx2_x": 0.75,
+            "eff_unique_panel_gbs": 2.3
+          },
+          "pytorch_fp16": {
+            "batch_ms": 0.0676,
+            "ci95": [
+              0.0644,
+              0.0717
+            ],
+            "tok_ms": 0.0676,
+            "eff_w_gbs_unique": 115.6
+          },
+          "best_kernel": "arktpn_v9_dp4a_8super_mreuse",
+          "best_batch_ms": 0.4341,
+          "best_gpu_vs_fp16_x": 0.16,
+          "best_gpu_vs_avx2_x": 0.75
+        },
+        "sp75_M8": {
+          "c11_avx2_batch_ms": 1.1499,
+          "c11_avx2_tok_ms": 0.1437,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.5025,
+            "ci95": [
+              0.4968,
+              0.5138
+            ],
+            "tok_ms": 0.0628,
+            "speedup_vs_avx2_x": 2.29,
+            "eff_unique_panel_gbs": 2.0
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.7145,
+            "ci95": [
+              0.619,
+              0.7215
+            ],
+            "tok_ms": 0.0893,
+            "speedup_vs_avx2_x": 1.61,
+            "eff_unique_panel_gbs": 1.4
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.9381,
+            "ci95": [
+              0.9135,
+              0.9445
+            ],
+            "tok_ms": 0.1173,
+            "speedup_vs_avx2_x": 1.23,
+            "eff_unique_panel_gbs": 1.1
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.563,
+            "ci95": [
+              0.5504,
+              0.5885
+            ],
+            "tok_ms": 0.0704,
+            "speedup_vs_avx2_x": 2.04,
+            "eff_unique_panel_gbs": 1.8
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.4977,
+            "ci95": [
+              0.4928,
+              0.5078
+            ],
+            "tok_ms": 0.0622,
+            "speedup_vs_avx2_x": 2.31,
+            "eff_unique_panel_gbs": 2.0
+          },
+          "pytorch_fp16": {
+            "batch_ms": 0.0819,
+            "ci95": [
+              0.0803,
+              0.085
+            ],
+            "tok_ms": 0.0102,
+            "eff_w_gbs_unique": 95.4
+          },
+          "best_kernel": "arktpn_v9_dp4a_8super_mreuse",
+          "best_batch_ms": 0.4977,
+          "best_gpu_vs_fp16_x": 0.16,
+          "best_gpu_vs_avx2_x": 2.31
+        }
+      }
+    },
+    "rwkv7_7b2_ffn_4096x16384": {
+      "fp16_mib": 128.0,
+      "int8_mib": 64.0,
+      "arktpn01_mib": 15.031,
+      "compression_vs_fp16_x": 8.516,
+      "compression_vs_int8_x": 4.258,
+      "runs": {
+        "sp0_M1": {
+          "c11_avx2_batch_ms": 7.7665,
+          "c11_avx2_tok_ms": 7.7665,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 1.7567,
+            "ci95": [
+              1.7542,
+              1.7692
+            ],
+            "tok_ms": 1.7567,
+            "speedup_vs_avx2_x": 4.42,
+            "eff_unique_panel_gbs": 8.4
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 1.8523,
+            "ci95": [
+              1.7707,
+              1.9701
+            ],
+            "tok_ms": 1.8523,
+            "speedup_vs_avx2_x": 4.19,
+            "eff_unique_panel_gbs": 7.9
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.6103,
+            "ci95": [
+              1.5488,
+              1.6376
+            ],
+            "tok_ms": 1.6103,
+            "speedup_vs_avx2_x": 4.82,
+            "eff_unique_panel_gbs": 9.1
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.7405,
+            "ci95": [
+              0.7361,
+              0.7518
+            ],
+            "tok_ms": 0.7405,
+            "speedup_vs_avx2_x": 10.49,
+            "eff_unique_panel_gbs": 19.8
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.6606,
+            "ci95": [
+              0.6458,
+              0.6791
+            ],
+            "tok_ms": 0.6606,
+            "speedup_vs_avx2_x": 11.76,
+            "eff_unique_panel_gbs": 22.2
+          },
+          "pytorch_fp16": {
+            "batch_ms": 0.594,
+            "ci95": [
+              0.5919,
+              0.6004
+            ],
+            "tok_ms": 0.594,
+            "eff_w_gbs_unique": 210.4
+          },
+          "best_kernel": "arktpn_v9_dp4a_8super_mreuse",
+          "best_batch_ms": 0.6606,
+          "best_gpu_vs_fp16_x": 0.9,
+          "best_gpu_vs_avx2_x": 11.76
+        },
+        "sp0_M8": {
+          "c11_avx2_batch_ms": 37.891,
+          "c11_avx2_tok_ms": 4.7364,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 4.0567,
+            "ci95": [
+              4.0253,
+              4.283
+            ],
+            "tok_ms": 0.5071,
+            "speedup_vs_avx2_x": 9.34,
+            "eff_unique_panel_gbs": 3.6
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 3.3852,
+            "ci95": [
+              3.3789,
+              3.4012
+            ],
+            "tok_ms": 0.4232,
+            "speedup_vs_avx2_x": 11.19,
+            "eff_unique_panel_gbs": 4.3
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 3.0847,
+            "ci95": [
+              3.0744,
+              3.1309
+            ],
+            "tok_ms": 0.3856,
+            "speedup_vs_avx2_x": 12.28,
+            "eff_unique_panel_gbs": 4.8
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.7314,
+            "ci95": [
+              1.7251,
+              1.737
+            ],
+            "tok_ms": 0.2164,
+            "speedup_vs_avx2_x": 21.88,
+            "eff_unique_panel_gbs": 8.5
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 2.6337,
+            "ci95": [
+              2.5256,
+              2.717
+            ],
+            "tok_ms": 0.3292,
+            "speedup_vs_avx2_x": 14.39,
+            "eff_unique_panel_gbs": 5.6
+          },
+          "pytorch_fp16": {
+            "batch_ms": 0.7025,
+            "ci95": [
+              0.6996,
+              0.7073
+            ],
+            "tok_ms": 0.0878,
+            "eff_w_gbs_unique": 177.9
+          },
+          "best_kernel": "arktpn_v8_dp4a_4super_mreuse",
+          "best_batch_ms": 1.7314,
+          "best_gpu_vs_fp16_x": 0.41,
+          "best_gpu_vs_avx2_x": 21.88
+        },
+        "sp50_M1": {
+          "c11_avx2_batch_ms": 5.6938,
+          "c11_avx2_tok_ms": 5.6938,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 1.3674,
+            "ci95": [
+              1.3538,
+              1.3745
+            ],
+            "tok_ms": 1.3674,
+            "speedup_vs_avx2_x": 4.16,
+            "eff_unique_panel_gbs": 10.7
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 1.2524,
+            "ci95": [
+              1.2398,
+              1.2827
+            ],
+            "tok_ms": 1.2524,
+            "speedup_vs_avx2_x": 4.55,
+            "eff_unique_panel_gbs": 11.7
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.15,
+            "ci95": [
+              1.135,
+              1.16
+            ],
+            "tok_ms": 1.15,
+            "speedup_vs_avx2_x": 4.95,
+            "eff_unique_panel_gbs": 12.8
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.7279,
+            "ci95": [
+              0.7232,
+              0.7596
+            ],
+            "tok_ms": 0.7279,
+            "speedup_vs_avx2_x": 7.82,
+            "eff_unique_panel_gbs": 20.2
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.553,
+            "ci95": [
+              0.5468,
+              0.5826
+            ],
+            "tok_ms": 0.553,
+            "speedup_vs_avx2_x": 10.3,
+            "eff_unique_panel_gbs": 26.5
+          },
+          "pytorch_fp16": {
+            "batch_ms": 0.5522,
+            "ci95": [
+              0.5509,
+              0.5548
+            ],
+            "tok_ms": 0.5522,
+            "eff_w_gbs_unique": 226.4
+          },
+          "best_kernel": "arktpn_v9_dp4a_8super_mreuse",
+          "best_batch_ms": 0.553,
+          "best_gpu_vs_fp16_x": 1.0,
+          "best_gpu_vs_avx2_x": 10.3
+        },
+        "sp50_M8": {
+          "c11_avx2_batch_ms": 36.6345,
+          "c11_avx2_tok_ms": 4.5793,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 2.2352,
+            "ci95": [
+              2.229,
+              2.2684
+            ],
+            "tok_ms": 0.2794,
+            "speedup_vs_avx2_x": 16.39,
+            "eff_unique_panel_gbs": 6.6
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 1.9116,
+            "ci95": [
+              1.8905,
+              1.9243
+            ],
+            "tok_ms": 0.2389,
+            "speedup_vs_avx2_x": 19.16,
+            "eff_unique_panel_gbs": 7.7
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 2.417,
+            "ci95": [
+              2.4106,
+              2.4267
+            ],
+            "tok_ms": 0.3021,
+            "speedup_vs_avx2_x": 15.16,
+            "eff_unique_panel_gbs": 6.1
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.3801,
+            "ci95": [
+              1.3772,
+              1.4107
+            ],
+            "tok_ms": 0.1725,
+            "speedup_vs_avx2_x": 26.54,
+            "eff_unique_panel_gbs": 10.6
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.2631,
+            "ci95": [
+              1.258,
+              1.2742
+            ],
+            "tok_ms": 0.1579,
+            "speedup_vs_avx2_x": 29.0,
+            "eff_unique_panel_gbs": 11.6
+          },
+          "pytorch_fp16": {
+            "batch_ms": 0.6062,
+            "ci95": [
+              0.6008,
+              0.6172
+            ],
+            "tok_ms": 0.0758,
+            "eff_w_gbs_unique": 206.2
+          },
+          "best_kernel": "arktpn_v9_dp4a_8super_mreuse",
+          "best_batch_ms": 1.2631,
+          "best_gpu_vs_fp16_x": 0.48,
+          "best_gpu_vs_avx2_x": 29.0
+        },
+        "sp75_M1": {
+          "c11_avx2_batch_ms": 4.3695,
+          "c11_avx2_tok_ms": 4.3695,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.6358,
+            "ci95": [
+              0.6266,
+              0.6571
+            ],
+            "tok_ms": 0.6358,
+            "speedup_vs_avx2_x": 6.87,
+            "eff_unique_panel_gbs": 23.1
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.6208,
+            "ci95": [
+              0.6152,
+              0.6582
+            ],
+            "tok_ms": 0.6208,
+            "speedup_vs_avx2_x": 7.04,
+            "eff_unique_panel_gbs": 23.6
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.5751,
+            "ci95": [
+              0.5548,
+              0.5918
+            ],
+            "tok_ms": 0.5751,
+            "speedup_vs_avx2_x": 7.6,
+            "eff_unique_panel_gbs": 25.5
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.4802,
+            "ci95": [
+              0.4703,
+              0.4851
+            ],
+            "tok_ms": 0.4802,
+            "speedup_vs_avx2_x": 9.1,
+            "eff_unique_panel_gbs": 30.6
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.4454,
+            "ci95": [
+              0.4396,
+              0.4607
+            ],
+            "tok_ms": 0.4454,
+            "speedup_vs_avx2_x": 9.81,
+            "eff_unique_panel_gbs": 33.0
+          },
+          "pytorch_fp16": {
+            "batch_ms": 0.543,
+            "ci95": [
+              0.5412,
+              0.5556
+            ],
+            "tok_ms": 0.543,
+            "eff_w_gbs_unique": 230.2
+          },
+          "best_kernel": "arktpn_v9_dp4a_8super_mreuse",
+          "best_batch_ms": 0.4454,
+          "best_gpu_vs_fp16_x": 1.22,
+          "best_gpu_vs_avx2_x": 9.81
+        },
+        "sp75_M8": {
+          "c11_avx2_batch_ms": 23.3765,
+          "c11_avx2_tok_ms": 2.9221,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 1.0486,
+            "ci95": [
+              1.041,
+              1.0662
+            ],
+            "tok_ms": 0.1311,
+            "speedup_vs_avx2_x": 22.29,
+            "eff_unique_panel_gbs": 14.0
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 1.1884,
+            "ci95": [
+              1.0038,
+              1.2111
+            ],
+            "tok_ms": 0.1485,
+            "speedup_vs_avx2_x": 19.67,
+            "eff_unique_panel_gbs": 12.4
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.5349,
+            "ci95": [
+              1.5288,
+              1.5512
+            ],
+            "tok_ms": 0.1919,
+            "speedup_vs_avx2_x": 15.23,
+            "eff_unique_panel_gbs": 9.6
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.9396,
+            "ci95": [
+              0.9364,
+              0.9835
+            ],
+            "tok_ms": 0.1174,
+            "speedup_vs_avx2_x": 24.88,
+            "eff_unique_panel_gbs": 15.6
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.2599,
+            "ci95": [
+              1.2433,
+              1.2896
+            ],
+            "tok_ms": 0.1575,
+            "speedup_vs_avx2_x": 18.55,
+            "eff_unique_panel_gbs": 11.7
+          },
+          "pytorch_fp16": {
+            "batch_ms": 0.6122,
+            "ci95": [
+              0.6093,
+              0.627
+            ],
+            "tok_ms": 0.0765,
+            "eff_w_gbs_unique": 204.2
+          },
+          "best_kernel": "arktpn_v8_dp4a_4super_mreuse",
+          "best_batch_ms": 0.9396,
+          "best_gpu_vs_fp16_x": 0.65,
+          "best_gpu_vs_avx2_x": 24.88
+        },
+        "sp90_M1": {
+          "c11_avx2_batch_ms": 3.9634,
+          "c11_avx2_tok_ms": 3.9634,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.5629,
+            "ci95": [
+              0.5516,
+              0.5852
+            ],
+            "tok_ms": 0.5629,
+            "speedup_vs_avx2_x": 7.04,
+            "eff_unique_panel_gbs": 26.1
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.5546,
+            "ci95": [
+              0.5454,
+              0.5664
+            ],
+            "tok_ms": 0.5546,
+            "speedup_vs_avx2_x": 7.15,
+            "eff_unique_panel_gbs": 26.5
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.4575,
+            "ci95": [
+              0.4397,
+              0.4829
+            ],
+            "tok_ms": 0.4575,
+            "speedup_vs_avx2_x": 8.66,
+            "eff_unique_panel_gbs": 32.1
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.4444,
+            "ci95": [
+              0.4246,
+              0.4662
+            ],
+            "tok_ms": 0.4444,
+            "speedup_vs_avx2_x": 8.92,
+            "eff_unique_panel_gbs": 33.0
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.4357,
+            "ci95": [
+              0.4206,
+              0.4591
+            ],
+            "tok_ms": 0.4357,
+            "speedup_vs_avx2_x": 9.1,
+            "eff_unique_panel_gbs": 33.7
+          },
+          "pytorch_fp16": {
+            "batch_ms": 0.5567,
+            "ci95": [
+              0.5449,
+              0.5594
+            ],
+            "tok_ms": 0.5567,
+            "eff_w_gbs_unique": 224.5
+          },
+          "best_kernel": "arktpn_v9_dp4a_8super_mreuse",
+          "best_batch_ms": 0.4357,
+          "best_gpu_vs_fp16_x": 1.28,
+          "best_gpu_vs_avx2_x": 9.1
+        },
+        "sp90_M8": {
+          "c11_avx2_batch_ms": 14.5853,
+          "c11_avx2_tok_ms": 1.8232,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.6861,
+            "ci95": [
+              0.6756,
+              0.7087
+            ],
+            "tok_ms": 0.0858,
+            "speedup_vs_avx2_x": 21.26,
+            "eff_unique_panel_gbs": 21.4
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.6402,
+            "ci95": [
+              0.6301,
+              0.6585
+            ],
+            "tok_ms": 0.08,
+            "speedup_vs_avx2_x": 22.78,
+            "eff_unique_panel_gbs": 22.9
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.2088,
+            "ci95": [
+              1.19,
+              1.2345
+            ],
+            "tok_ms": 0.1511,
+            "speedup_vs_avx2_x": 12.07,
+            "eff_unique_panel_gbs": 12.1
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.7984,
+            "ci95": [
+              0.7852,
+              0.8394
+            ],
+            "tok_ms": 0.0998,
+            "speedup_vs_avx2_x": 18.27,
+            "eff_unique_panel_gbs": 18.4
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.9612,
+            "ci95": [
+              0.9513,
+              0.9714
+            ],
+            "tok_ms": 0.1202,
+            "speedup_vs_avx2_x": 15.17,
+            "eff_unique_panel_gbs": 15.3
+          },
+          "pytorch_fp16": {
+            "batch_ms": 0.6271,
+            "ci95": [
+              0.6082,
+              0.6309
+            ],
+            "tok_ms": 0.0784,
+            "eff_w_gbs_unique": 199.3
+          },
+          "best_kernel": "arktpn_v6_dp4a_nosmem_2d",
+          "best_batch_ms": 0.6402,
+          "best_gpu_vs_fp16_x": 0.98,
+          "best_gpu_vs_avx2_x": 22.78
+        }
+      }
+    },
+    "large_ffn_8192x16384": {
+      "fp16_mib": 256.0,
+      "int8_mib": 128.0,
+      "arktpn01_mib": 30.062,
+      "compression_vs_fp16_x": 8.516,
+      "compression_vs_int8_x": 4.258,
+      "runs": {
+        "sp0_M1": {
+          "c11_avx2_batch_ms": 17.2195,
+          "c11_avx2_tok_ms": 17.2195,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 2.1042,
+            "ci95": [
+              2.0943,
+              2.1186
+            ],
+            "tok_ms": 2.1042,
+            "speedup_vs_avx2_x": 8.18,
+            "eff_unique_panel_gbs": 14.0
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 1.7546,
+            "ci95": [
+              1.7372,
+              1.7705
+            ],
+            "tok_ms": 1.7546,
+            "speedup_vs_avx2_x": 9.81,
+            "eff_unique_panel_gbs": 16.7
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.5589,
+            "ci95": [
+              1.5431,
+              1.6014
+            ],
+            "tok_ms": 1.5589,
+            "speedup_vs_avx2_x": 11.05,
+            "eff_unique_panel_gbs": 18.8
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.1633,
+            "ci95": [
+              1.1026,
+              1.2887
+            ],
+            "tok_ms": 1.1633,
+            "speedup_vs_avx2_x": 14.8,
+            "eff_unique_panel_gbs": 25.2
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.9942,
+            "ci95": [
+              0.9738,
+              1.0086
+            ],
+            "tok_ms": 0.9942,
+            "speedup_vs_avx2_x": 17.32,
+            "eff_unique_panel_gbs": 29.5
+          },
+          "pytorch_fp16": {
+            "batch_ms": 1.0862,
+            "ci95": [
+              1.0826,
+              1.0955
+            ],
+            "tok_ms": 1.0862,
+            "eff_w_gbs_unique": 230.2
+          },
+          "best_kernel": "arktpn_v9_dp4a_8super_mreuse",
+          "best_batch_ms": 0.9942,
+          "best_gpu_vs_fp16_x": 1.09,
+          "best_gpu_vs_avx2_x": 17.32
+        },
+        "sp0_M8": {
+          "c11_avx2_batch_ms": 75.498,
+          "c11_avx2_tok_ms": 9.4372,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 6.139,
+            "ci95": [
+              5.4158,
+              7.4134
+            ],
+            "tok_ms": 0.7674,
+            "speedup_vs_avx2_x": 12.3,
+            "eff_unique_panel_gbs": 4.8
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 5.8576,
+            "ci95": [
+              5.8519,
+              5.8695
+            ],
+            "tok_ms": 0.7322,
+            "speedup_vs_avx2_x": 12.89,
+            "eff_unique_panel_gbs": 5.0
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 3.3666,
+            "ci95": [
+              3.3436,
+              3.4735
+            ],
+            "tok_ms": 0.4208,
+            "speedup_vs_avx2_x": 22.43,
+            "eff_unique_panel_gbs": 8.7
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 2.8757,
+            "ci95": [
+              2.8655,
+              2.8863
+            ],
+            "tok_ms": 0.3595,
+            "speedup_vs_avx2_x": 26.25,
+            "eff_unique_panel_gbs": 10.2
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 4.551,
+            "ci95": [
+              4.5429,
+              4.5616
+            ],
+            "tok_ms": 0.5689,
+            "speedup_vs_avx2_x": 16.59,
+            "eff_unique_panel_gbs": 6.5
+          },
+          "pytorch_fp16": {
+            "batch_ms": 1.1677,
+            "ci95": [
+              1.1627,
+              1.1796
+            ],
+            "tok_ms": 0.146,
+            "eff_w_gbs_unique": 214.1
+          },
+          "best_kernel": "arktpn_v8_dp4a_4super_mreuse",
+          "best_batch_ms": 2.8757,
+          "best_gpu_vs_fp16_x": 0.41,
+          "best_gpu_vs_avx2_x": 26.25
+        },
+        "sp75_M1": {
+          "c11_avx2_batch_ms": 11.8455,
+          "c11_avx2_tok_ms": 11.8455,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.8064,
+            "ci95": [
+              0.7939,
+              0.8385
+            ],
+            "tok_ms": 0.8064,
+            "speedup_vs_avx2_x": 14.69,
+            "eff_unique_panel_gbs": 36.4
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 0.7975,
+            "ci95": [
+              0.7901,
+              0.8437
+            ],
+            "tok_ms": 0.7975,
+            "speedup_vs_avx2_x": 14.85,
+            "eff_unique_panel_gbs": 36.8
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.697,
+            "ci95": [
+              0.6797,
+              0.7327
+            ],
+            "tok_ms": 0.697,
+            "speedup_vs_avx2_x": 17.0,
+            "eff_unique_panel_gbs": 42.1
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.6549,
+            "ci95": [
+              0.6436,
+              0.6652
+            ],
+            "tok_ms": 0.6549,
+            "speedup_vs_avx2_x": 18.09,
+            "eff_unique_panel_gbs": 44.8
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 0.7367,
+            "ci95": [
+              0.67,
+              0.7777
+            ],
+            "tok_ms": 0.7367,
+            "speedup_vs_avx2_x": 16.08,
+            "eff_unique_panel_gbs": 39.9
+          },
+          "pytorch_fp16": {
+            "batch_ms": 1.0773,
+            "ci95": [
+              1.0732,
+              1.0805
+            ],
+            "tok_ms": 1.0773,
+            "eff_w_gbs_unique": 232.1
+          },
+          "best_kernel": "arktpn_v8_dp4a_4super_mreuse",
+          "best_batch_ms": 0.6549,
+          "best_gpu_vs_fp16_x": 1.64,
+          "best_gpu_vs_avx2_x": 18.09
+        },
+        "sp75_M8": {
+          "c11_avx2_batch_ms": 43.0111,
+          "c11_avx2_tok_ms": 5.3764,
+          "arktpn_v5_u32_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 2.1923,
+            "ci95": [
+              2.1214,
+              2.2084
+            ],
+            "tok_ms": 0.274,
+            "speedup_vs_avx2_x": 19.62,
+            "eff_unique_panel_gbs": 13.4
+          },
+          "arktpn_v6_dp4a_nosmem_2d": {
+            "diff_bits": 0,
+            "batch_ms": 1.8835,
+            "ci95": [
+              1.8184,
+              1.9012
+            ],
+            "tok_ms": 0.2354,
+            "speedup_vs_avx2_x": 22.84,
+            "eff_unique_panel_gbs": 15.6
+          },
+          "arktpn_v7_dp4a_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 2.2116,
+            "ci95": [
+              2.1988,
+              2.2195
+            ],
+            "tok_ms": 0.2764,
+            "speedup_vs_avx2_x": 19.45,
+            "eff_unique_panel_gbs": 13.3
+          },
+          "arktpn_v8_dp4a_4super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 1.3312,
+            "ci95": [
+              1.3028,
+              1.3743
+            ],
+            "tok_ms": 0.1664,
+            "speedup_vs_avx2_x": 32.31,
+            "eff_unique_panel_gbs": 22.1
+          },
+          "arktpn_v9_dp4a_8super_mreuse": {
+            "diff_bits": 0,
+            "batch_ms": 2.0879,
+            "ci95": [
+              2.0336,
+              2.1284
+            ],
+            "tok_ms": 0.261,
+            "speedup_vs_avx2_x": 20.6,
+            "eff_unique_panel_gbs": 14.1
+          },
+          "pytorch_fp16": {
+            "batch_ms": 1.1578,
+            "ci95": [
+              1.1552,
+              1.1735
+            ],
+            "tok_ms": 0.1447,
+            "eff_w_gbs_unique": 215.9
+          },
+          "best_kernel": "arktpn_v8_dp4a_4super_mreuse",
+          "best_batch_ms": 1.3312,
+          "best_gpu_vs_fp16_x": 0.87,
+          "best_gpu_vs_avx2_x": 32.31
+        }
+      }
+    }
+  },
+  "measured_t4_copy_gbs_64mib": 219.2,
+  "schema": "arkon_v1_0_21_arktpn01_dp4a_mreuse_v1",
+  "mojo_version": "1.3.0",
+  "max_version": "26.8.0",
+  "colab_token_used": "colab_token_9.json",
+  "total_wall_sec": 605.14
+}

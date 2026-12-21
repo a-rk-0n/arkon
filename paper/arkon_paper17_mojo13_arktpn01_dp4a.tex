@@ -1,0 +1,86 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.68in]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\title{Zero-SMEM SWAR \texttt{dp4a} Ternary \texttt{ARKTPN01} (1.60 bpw), Super-Chunk Split-K, and \texttt{Mojo 1.3.0 + MAX 26.8.0} Migration for \texttt{WKV-7}}
+\author{Mike Mantush (\texttt{a-rk-on} / \texttt{a-rk-0n}) --- Arkon v1.0.21, Preprint \#17}
+\date{2026-12-21}
+\begin{document}
+\maketitle
+\begin{abstract}
+We migrate \texttt{Arkon}'s recurrent \texttt{WKV-7} ($D\in\{64,128,256\}$) and bit-exact 1.60\,bpw Base-3 ternary \texttt{ARKTPN01} kernels to \texttt{Mojo 1.3.0 (421b1046) + MAX 26.8.0} on a single \texttt{NVIDIA Tesla T4} (\texttt{sm\_75}). We document three undocumented \texttt{MAX 26.8} breaking API changes, measure a 43.2\% faster \texttt{CustomOpLibrary} load (8.185 $\to$ 4.649\,s), eliminate an initial $+11.1\%$ \texttt{D=128} regression via \texttt{alignment=16} ($-15.88\%$, $p_{\text{Holm},3}=6.549e-137$, diff $=0.0$), and add a dynamic-SMEM \texttt{WKV-7 D=256} kernel (13.9711\,ms, max err $2.01e-09$ vs \texttt{FP64}). For \texttt{ARKTPN01}, removing backfired 16\,KiB SMEM staging and combining carry-free SWAR Base-3 unpacking, PTX \texttt{dp4a.u32.s32}, $\operatorname{lcm}(20,32)=160$ super-chunk Split-K, and single-read $M$-reuse achieves 142/142 zero-LSB checks vs \texttt{C11 AVX2} and beats \texttt{cuBLAS FP16} at 8.52$\times$ less VRAM: \texttt{8192$\times$16384 sp0 M=1} 0.9942 vs 1.0862\,ms (1.09$\times$) and \texttt{sp75 M=1} 0.6549\,ms (1.64$\times$ vs \texttt{FP16}, 18.09$\times$ vs \texttt{AVX2}). Author-reported until independently replicated.
+\end{abstract}
+
+\section{\texttt{WKV-7} Paired \texttt{AB/BA} Alignment Ablation (\texorpdfstring{$n=150$}{n=150}/shape)}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Paired \texttt{align=1} vs \texttt{align=16} CUDA-event medians (ms) on \texttt{Tesla T4}, diff $=0.0$.}\label{tab:wkv}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Shape & \texttt{al1} & \texttt{al16} & $\Delta$ (\%) & $p_{\text{Holm},3}$ \\
+\midrule
+\texttt{d64\_B1\_T512} & 1.5014 & \textbf{1.3692} & -8.77\% & 1.94e-21 \\
+\texttt{d64\_B4\_T512} & 3.1926 & \textbf{3.0316} & -5.31\% & 5.94e-37 \\
+\texttt{d128\_B1\_T512} & 1.8647 & \textbf{1.5890} & -15.88\% & 6.55e-137 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Zero-SMEM SWAR \texttt{dp4a} \texttt{ARKTPN01} vs \texttt{C11 AVX2} and \texttt{cuBLAS FP16}}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Kernel-only medians (ms) on \texttt{Tesla T4} (FP16 baseline excludes CPU activation quantization).}\label{tab:dp4a}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+Matrix & Config & AVX2 & Best Mojo 1.3 & FP16 & vs AVX2 & vs FP16 & LSB \\
+\midrule
+\texttt{1024x4096} & \texttt{sp75\_M1} & 0.3271 & \textbf{0.4341} (v9\_dp4a\_8super) & 0.0676 & 0.75$\times$ & \textbf{0.16$\times$} & 0 \\
+\texttt{1024x4096} & \texttt{sp75\_M8} & 1.1499 & \textbf{0.4977} (v9\_dp4a\_8super) & 0.0819 & 2.31$\times$ & \textbf{0.16$\times$} & 0 \\
+\texttt{4096x16384} & \texttt{sp0\_M1} & 7.7665 & \textbf{0.6606} (v9\_dp4a\_8super) & 0.5940 & 11.76$\times$ & \textbf{0.90$\times$} & 0 \\
+\texttt{4096x16384} & \texttt{sp0\_M8} & 37.8910 & \textbf{1.7314} (v8\_dp4a\_4super) & 0.7025 & 21.88$\times$ & \textbf{0.41$\times$} & 0 \\
+\texttt{4096x16384} & \texttt{sp50\_M1} & 5.6938 & \textbf{0.5530} (v9\_dp4a\_8super) & 0.5522 & 10.30$\times$ & \textbf{1.00$\times$} & 0 \\
+\texttt{4096x16384} & \texttt{sp50\_M8} & 36.6345 & \textbf{1.2631} (v9\_dp4a\_8super) & 0.6062 & 29.00$\times$ & \textbf{0.48$\times$} & 0 \\
+\texttt{4096x16384} & \texttt{sp75\_M1} & 4.3695 & \textbf{0.4454} (v9\_dp4a\_8super) & 0.5430 & 9.81$\times$ & \textbf{1.22$\times$} & 0 \\
+\texttt{4096x16384} & \texttt{sp75\_M8} & 23.3765 & \textbf{0.9396} (v8\_dp4a\_4super) & 0.6122 & 24.88$\times$ & \textbf{0.65$\times$} & 0 \\
+\texttt{4096x16384} & \texttt{sp90\_M1} & 3.9634 & \textbf{0.4357} (v9\_dp4a\_8super) & 0.5567 & 9.10$\times$ & \textbf{1.28$\times$} & 0 \\
+\texttt{4096x16384} & \texttt{sp90\_M8} & 14.5853 & \textbf{0.6402} (v6\_dp4a) & 0.6271 & 22.78$\times$ & \textbf{0.98$\times$} & 0 \\
+\texttt{8192x16384} & \texttt{sp0\_M1} & 17.2195 & \textbf{0.9942} (v9\_dp4a\_8super) & 1.0862 & 17.32$\times$ & \textbf{1.09$\times$} & 0 \\
+\texttt{8192x16384} & \texttt{sp0\_M8} & 75.4980 & \textbf{2.8757} (v8\_dp4a\_4super) & 1.1677 & 26.25$\times$ & \textbf{0.41$\times$} & 0 \\
+\texttt{8192x16384} & \texttt{sp75\_M1} & 11.8455 & \textbf{0.6549} (v8\_dp4a\_4super) & 1.0773 & 18.09$\times$ & \textbf{1.64$\times$} & 0 \\
+\texttt{8192x16384} & \texttt{sp75\_M8} & 43.0111 & \textbf{1.3312} (v8\_dp4a\_4super) & 1.1578 & 32.31$\times$ & \textbf{0.87$\times$} & 0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Negative Results \& Honest Boundaries}
+(1) Dynamic 16\,KiB SMEM staging hurt \texttt{M=1} by 1.47--2.50$\times$ vs zero-SMEM \texttt{v1\_naive}. (2) On \texttt{1024$\times$4096 sp75 M=1}, \texttt{C11 AVX2} (0.3271\,ms) beats GPU (0.4341\,ms). (3) Naive Mojo CPU \texttt{ARKTPN01} is 7.7--20.8$\times$ slower than \texttt{C11 AVX2}. (4) \texttt{comptime external\_call} rejects \texttt{int32\_t} ABI (requires 64-bit ints/pointers); \texttt{max export} requires \texttt{max[serve]}. (5) \texttt{ARKTPN01} reaches 29.5\,GB/s unique panel read ($\sim$13.5\% of 219.2\,GB/s copy), remaining unpack-bound.
+
+\section{Verified 64-Hex \texttt{SHA-256} Provenance}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Full 64-hex lowercase \texttt{SHA-256} digests.}\label{tab:sha}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & \texttt{SHA-256} \\
+\midrule
+\texttt{mojo\_1\_3\_vs\_1\_2\_and\_arktpn01\_t4\_report.json} & \texttt{d977d8dc08f3dcd741031c2a56b2a2fe8b5bd8a23260da3382346b5ee5c38356} \\
+\texttt{arktpn01\_gpu\_opt\_and\_wkv7\_d128\_d256\_mojo13\_t4.json} & \texttt{7422cf8f6dcdb6a7ca02df9ff7dfefe41751279b3f54bca91215b2a83466e220} \\
+\texttt{arktpn01\_nosmem\_dp4a\_mreuse\_mojo13\_t4.json} & \texttt{8ffcc045eba0c963f2759c7eb34371304110f639a56726e5586ec80daccba263} \\
+\texttt{wkv7\_ops\_v13.mojo} & \texttt{8f467b6d358e4b99021ce633789623d68cba72ad98fecd7e93c1b2422d9dcfa2} \\
+\texttt{arktpn01\_ops\_v13.mojo} & \texttt{e65b4ffb6ca5585bddc79e30a5daa1cc2ef27ef4264a686bddfed69ed41f6d19} \\
+\texttt{hal\_openset\_panel\_q14\_18.c} & \texttt{f7b1e567796ab18c4e27d006870a696c7dcb73f049977a205393c0e89d60a6b6} \\
+\texttt{238\_benchmark\_mojo\_1\_3\_vs\_1\_2\_and\_arktpn01\_t4.py} & \texttt{88e4dc4333e925e0f7938473754a146786877e9f4dfd577b41cb552bffeb889f} \\
+\texttt{239\_arktpn01\_gpu\_opt\_and\_wkv7\_d128\_d256\_mojo13\_t4.py} & \texttt{9a58d3a42477554f722073494cf8ca2da7378d3944ca1b747169a53d9a2876a5} \\
+\texttt{239b\_run\_arktpn01\_gpu\_ladder\_only.py} & \texttt{bf4d2e3d918345417ff631a67f891870f760b74e66713ece92f0ed6edb936466} \\
+\texttt{239c\_arktpn01\_nosmem\_dp4a\_mreuse\_t4.py} & \texttt{bfed481d29172a5f73259f97a3c089324596a484d62d30612c51183ce622be0b} \\
+\texttt{arkon\_v1\_0\_21\_paper17\_exact\_ci\_audit.json} & \texttt{7ba56147f8eb2ac3acfcb6c1196626a1d98a189a752bd6c4ffb4f3d429f666de} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\noindent\textbf{Cost (author-reported subscriptions):} \$350 all-time; \$0 rented dedicated servers, \$0 ads, \$0 external investment.
+\end{document}

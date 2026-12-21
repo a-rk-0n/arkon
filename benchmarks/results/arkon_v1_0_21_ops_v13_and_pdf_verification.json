@@ -1,0 +1,27 @@
+{
+  "ops_v13": {
+    "customop_load_sec": 6.272,
+    "gpu_name": "Tesla T4",
+    "wkv7_d64_max_err_y": 1.2322182874752174e-09,
+    "wkv7_d64_max_err_s": 1.1075701779328373e-09,
+    "wkv7_d128_max_err_y": 1.3632345547548441e-09,
+    "wkv7_d128_max_err_s": 9.314311882543946e-10,
+    "wkv7_d256_max_err_y": 3.4875944562862138e-09,
+    "wkv7_d256_max_err_s": 1.5446480795822115e-09,
+    "wkv7_step_finite": true,
+    "arktpn01_gemm_q16_portable_M1_diff_bits": 0,
+    "arktpn01_gemm_q16_dp4a_M1_diff_bits": 0,
+    "arktpn01_gemm_q16_portable_M8_diff_bits": 0,
+    "arktpn01_gemm_q16_dp4a_M8_diff_bits": 0
+  },
+  "pdf": {
+    "bytes": 213687,
+    "pages": 1,
+    "overfull_hbox": 0,
+    "undefined_refs": 0,
+    "filename": "Arkon_Paper17_Mojo13_MAX268_WKV7_D256_and_DP4A_ARKTPN01_v1_0_21.pdf",
+    "sha256": "04e97903cda9fb5ce443702d6b620e6e3aff823ac12897257811f9382471e15c"
+  },
+  "colab_token_used": "colab_token_9.json",
+  "total_wall_sec": 491.02
+}

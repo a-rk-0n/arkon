@@ -1,0 +1,216 @@
+{
+  "env_v12": {
+    "mode": "v12",
+    "mojo_version": "Mojo 1.2.0 (2016d0cd)",
+    "max_version": "26.7.0",
+    "torch_version": "2.14.1+cu130",
+    "gpu_name": "Tesla T4",
+    "cpu_build_rc": 0,
+    "cpu_build_sec": 18.699,
+    "cpu_build_stderr_tail": "/tmp/mojo13_bench/src12/mojo_wkv7/rwkv7_native_cpu.mojo:2218:20: warning: assignment to 'n_prompt' was never used; assign to '_' instead?\n    var n_prompt = 0\n                   ^\n",
+    "cpu_binary_bytes": 368624,
+    "cpu_selftest": {
+      "status": "ok",
+      "engine": "rwkv7_native_cpu",
+      "version": "1.0.7",
+      "exact_q8_zeroskip_diff": 0.0,
+      "exact_q4_zeroskip_diff": 0.0,
+      "q8_act_quant_max_diff": 0.29252052,
+      "wkv7_simd8_vs_fp64_max_err": 2.236270124633677e-08,
+      "elapsed_ms": 0.122755
+    },
+    "wkv_customop_load_sec": 8.185,
+    "wkv7_benchmarks": {
+      "d64_B1_T512": {
+        "median_ms": 2.3318,
+        "p10_ms": 2.297,
+        "mean_ms": 2.3727,
+        "first_jit_call_sec": 28.518
+      },
+      "d64_B4_T512": {
+        "median_ms": 5.4252,
+        "p10_ms": 5.393,
+        "mean_ms": 5.4275,
+        "first_jit_call_sec": 27.555
+      },
+      "d128_B1_T512": {
+        "median_ms": 3.1841,
+        "p10_ms": 3.1519,
+        "mean_ms": 3.1973,
+        "first_jit_call_sec": 26.919
+      },
+      "step_d64_B1_H64": {
+        "median_ms": 0.5591,
+        "p10_ms": 0.3725,
+        "mean_ms": 0.5279,
+        "first_jit_call_sec": 25.37
+      }
+    }
+  },
+  "env_v13": {
+    "mode": "v13_wkv7",
+    "mojo_version": "Mojo 1.3.0 (421b1046)",
+    "max_version": "26.8.0",
+    "torch_version": "2.14.1+cu130",
+    "gpu_name": "Tesla T4",
+    "unmodified_v12_cpu_on_13_rc": 0,
+    "unmodified_v12_cpu_on_13_warnings_head": "/tmp/mojo13_bench/src12/mojo_wkv7/rwkv7_native_cpu.mojo:43:40: warning: use `Layout(length=...)` instead\n    var slot = alloc(Layout[RawBytePtr](count=1)).unsafe_leak()\n                     ~~~~~~~~~~~~~~~~~~^~~~~~~~~\n<unknown>:0: note: '__init__' declared here\n/tmp/mojo13_bench/src12/mojo_wkv7/rwkv7_native_cpu.mojo:91:34: warning: use `Layout(length=...)` instead\n    var buf = alloc(Layout[UInt8](count=fsize)).unsafe_leak()\n                    ~~~~~~~~~~~~~^~~~~~~~~~~~~\n<unknown>:0: note: '__init__' declared here\n/tmp/mojo13_bench/src12/mojo_wkv7/rwkv7_native_cpu.mojo:1827:40: warning: use `Layout(length=...)` instead\n    var trie_next = alloc(Layout[Int32](count=max_nodes * 256)).unsafe_leak()\n                          ~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~\n<unknown>:0: note: '__init__' declared here",
+    "unmodified_v12_gpu_on_26_8_ok": false,
+    "unmodified_v12_gpu_on_26_8_err_head": [
+      "Error compiling Mojo at /tmp/mojo13_bench/src12/mojo_wkv7/operations. Command: precompile /tmp/mojo13_bench/src12/mojo_wkv7/operations -o /tmp/.modular_0/mojo_pkg/.staging.1356/mojo_pkg_cf263c14793b2d675fc951e6584e2095.mojoc",
+      "",
+      "/tmp/mojo13_bench/src12/mojo_wkv7/operations/wkv7_ops.mojo:51:42: warning: use `Layout(length=...)` instead",
+      "    var decay_ptr = alloc(Layout[Float32](count=bh_total * t_len * 64)).unsafe_leak()",
+      "                          ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+      "<unknown>:0: note: '__init__' declared here"
+    ],
+    "cpu_build_rc": 0,
+    "cpu_build_sec": 19.148,
+    "cpu_build_stderr_tail": "jo_wkv7/rwkv7_native_cpu.mojo:2284:39: warning: use `Layout(length=...)` instead\n    var logits = alloc(Layout[Float32](count=vocab_size)).unsafe_leak()\n                       ~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~\n<unknown>:0: note: '__init__' declared here\n/tmp/mojo13_bench/src13/mojo_wkv7/rwkv7_native_cpu.mojo:2285:43: warning: use `Layout(length=...)` instead\n    var active_g_buf = alloc(Layout[Int32](count=max_ng)).unsafe_leak()\n                             ~~~~~~~~~~~~~^~~~~~~~~~~~~~\n<unknown>:0: note: '__init__' declared here\n/tmp/mojo13_bench/src13/mojo_wkv7/rwkv7_native_cpu.mojo:2286:46: warning: use `Layout(length=...)` instead\n    var active_mask_buf = alloc(Layout[UInt8](count=max_ng)).unsafe_leak()\n                                ~~~~~~~~~~~~~^~~~~~~~~~~~~~\n<unknown>:0: note: '__init__' declared here\n/tmp/mojo13_bench/src13/mojo_wkv7/rwkv7_native_cpu.mojo:2217:20: warning: assignment to 'n_prompt' was never used; assign to '_' instead?\n    var n_prompt = 0\n                   ^\n",
+    "cpu_binary_bytes": 358624,
+    "cpu_selftest": {
+      "status": "ok",
+      "engine": "rwkv7_native_cpu",
+      "version": "1.0.7",
+      "exact_q8_zeroskip_diff": 0.0,
+      "exact_q4_zeroskip_diff": 0.0,
+      "q8_act_quant_max_diff": 0.29252052,
+      "wkv7_simd8_vs_fp64_max_err": 2.236270124633677e-08,
+      "elapsed_ms": 0.203965
+    },
+    "wkv_customop_load_sec": 4.649,
+    "wkv7_benchmarks": {
+      "d64_B1_T512": {
+        "median_ms": 2.3638,
+        "p10_ms": 2.3416,
+        "mean_ms": 2.4282,
+        "first_jit_call_sec": 22.448
+      },
+      "d64_B4_T512": {
+        "median_ms": 5.6644,
+        "p10_ms": 5.6422,
+        "mean_ms": 5.662,
+        "first_jit_call_sec": 20.893
+      },
+      "d128_B1_T512": {
+        "median_ms": 3.5369,
+        "p10_ms": 3.5287,
+        "mean_ms": 3.5557,
+        "first_jit_call_sec": 19.207
+      },
+      "step_d64_B1_H64": {
+        "median_ms": 0.5734,
+        "p10_ms": 0.4461,
+        "mean_ms": 0.5683,
+        "first_jit_call_sec": 19.824
+      }
+    },
+    "v13_vs_v12_max_abs_diff": {
+      "d64_B1_T512_y": 0.0,
+      "d64_B1_T512_s": 0.0,
+      "d64_B4_T512_y": 0.0,
+      "d64_B4_T512_s": 0.0,
+      "d128_B1_T512_y": 0.0,
+      "d128_B1_T512_s": 0.0,
+      "step_y": 0.0
+    },
+    "mojo_1_3_probes": {
+      "enum_union_guard_typed_except_abi_c": {
+        "rc": 0,
+        "stdout": "LANG13_OK 2 64 42 42",
+        "stderr_tail": "/tmp/mojo13_bench/probe_lang13.mojo:47:5: warning: unreachable 'except' clause\n    except as _:\n    ^\n/tmp/mojo13_bench/probe_lang13.mojo:32:16: warning: assignment to 'bits' was never used; assign to '_' instead?\n    var bits = 0\n               ^\n/tmp/mojo13_bench/probe_lang13.mojo:37:14: warning: assignment to 'sz' was never used; assign to '_' instead?\n    var sz = 0\n             ^\n"
+      },
+      "interior_origin_compile_reject": {
+        "rejected_at_compile_time": true,
+        "rc": 1,
+        "stderr_head": "/tmp/mojo13_bench/probe_interior_origin.mojo:8:11: error: use of invalidated interior reference 'xs[\"element\"]'\n    print(p[])\n          ^\n/tmp/mojo13_bench/probe_interior_origin.mojo:7:14: note: origin was invalidated here\n    xs.append(40)\n             ^\n/usr/local/bin/mojo: error: failed to run the pass manager\n"
+      },
+      "comptime_external_call_interpreter_libs": {
+        "rc": 1,
+        "stdout": "",
+        "stderr_tail": "t<()> {  }, 0} } } }\nMojo/stdlib/std/ffi/__init__.mojo:1272:14: note: failed to interpret operation pop.external_call{expandPackOperandIdx: 0 : index, func: \"arkon_ct_magic\" : !kgen.string}(#kgen.struct<2> : !kgen.struct<(scalar<si32>)>)\nMojo/stdlib/std/ffi/__init__.mojo:1272:14: note: cannot call 'arkon_ct_magic' at compile time: it must not be variadic, take at most 6 pointers or 64-bit integers, and return a 64-bit integer or nothing\n/usr/local/bin/mojo: error: failed to run the pass manager\n"
+      },
+      "comptime_external_call_interp_only": {
+        "rc": 1,
+        "stdout": "",
+        "stderr_tail": "t<()> {  }, 0} } } }\nMojo/stdlib/std/ffi/__init__.mojo:1272:14: note: failed to interpret operation pop.external_call{expandPackOperandIdx: 0 : index, func: \"arkon_ct_magic\" : !kgen.string}(#kgen.struct<2> : !kgen.struct<(scalar<si32>)>)\nMojo/stdlib/std/ffi/__init__.mojo:1272:14: note: cannot call 'arkon_ct_magic' at compile time: it must not be variadic, take at most 6 pointers or 64-bit integers, and return a 64-bit integer or nothing\n/usr/local/bin/mojo: error: failed to run the pass manager\n"
+      },
+      "max268_launch_config_mojo_import": {
+        "rc": 0,
+        "stderr_tail": ""
+      },
+      "max_26_8_python_api": {
+        "max.nn.Module": true,
+        "max.tensor.Tensor": true,
+        "max.functional.*": true,
+        "max_cli_path": "/usr/local/bin/max",
+        "max_export_cli": false,
+        "max_export_err_tail": "t-packages/max/_entrypoints/pipelines.py\", line 233, in configure_telemetry\n    from max.serve.config import Settings\n  File \"/usr/local/lib/python3.13/dist-packages/max/serve/config.py\", line 25, in <module>\n    from pydantic_settings import BaseSettings, SettingsConfigDict\nModuleNotFoundError: No module named 'pydantic_settings'\nTo use the `max export` command, install the `max[serve]` package.\n"
+      }
+    },
+    "arktpn01_mojo13": {
+      "customop_load_sec": 5.482,
+      "tile_1024x4096": {
+        "int8_mib": 4.0,
+        "arktpn01_mib": 1.012,
+        "compression_x": 3.954,
+        "M1": {
+          "diff_bits_mojo_cpu_vs_c11": 0,
+          "diff_bits_mojo_gpu_vs_c11": 0,
+          "c11_scalar_tok_us": 846.0,
+          "c11_avx2_tok_us": 261.8,
+          "mojo13_cpu_tok_us": 5441.3,
+          "mojo13_gpu_t4_tok_ms": 0.5967,
+          "mojo13_gpu_t4_batch_ms": 0.5967,
+          "pytorch_fp16_t4_tok_ms": 0.0669,
+          "pytorch_fp16_t4_batch_ms": 0.0669,
+          "gpu_speedup_vs_c11_avx2_x": 0.44
+        },
+        "M8": {
+          "diff_bits_mojo_cpu_vs_c11": 0,
+          "diff_bits_mojo_gpu_vs_c11": 0,
+          "c11_scalar_tok_us": 482.4,
+          "c11_avx2_tok_us": 140.6,
+          "mojo13_cpu_tok_us": 2025.6,
+          "mojo13_gpu_t4_tok_ms": 0.3088,
+          "mojo13_gpu_t4_batch_ms": 2.4707,
+          "pytorch_fp16_t4_tok_ms": 0.0103,
+          "pytorch_fp16_t4_batch_ms": 0.0824,
+          "gpu_speedup_vs_c11_avx2_x": 0.46
+        }
+      },
+      "rwkv7_7b2_ffn_4096x16384": {
+        "int8_mib": 64.0,
+        "arktpn01_mib": 15.031,
+        "compression_x": 4.258,
+        "M1": {
+          "diff_bits_mojo_cpu_vs_c11": 0,
+          "diff_bits_mojo_gpu_vs_c11": 0,
+          "c11_scalar_tok_us": 10948.8,
+          "c11_avx2_tok_us": 3992.2,
+          "mojo13_cpu_tok_us": 30724.2,
+          "mojo13_gpu_t4_tok_ms": 1.3917,
+          "mojo13_gpu_t4_batch_ms": 1.3917,
+          "pytorch_fp16_t4_tok_ms": 0.5891,
+          "pytorch_fp16_t4_batch_ms": 0.5891,
+          "gpu_speedup_vs_c11_avx2_x": 2.87
+        },
+        "M8": {
+          "diff_bits_mojo_cpu_vs_c11": 0,
+          "diff_bits_mojo_gpu_vs_c11": 0,
+          "c11_scalar_tok_us": 8938.0,
+          "c11_avx2_tok_us": 2829.1,
+          "mojo13_cpu_tok_us": 31619.0,
+          "mojo13_gpu_t4_tok_ms": 0.7991,
+          "mojo13_gpu_t4_batch_ms": 6.3926,
+          "pytorch_fp16_t4_tok_ms": 0.0778,
+          "pytorch_fp16_t4_batch_ms": 0.6226,
+          "gpu_speedup_vs_c11_avx2_x": 3.54
+        }
+      }
+    }
+  },
+  "elapsed_remote_sec": 540.47,
+  "total_wall_sec": 541.45,
+  "colab_token_used": "colab_token_9.json"
+}

@@ -1,0 +1,1094 @@
+{
+  "schema": "arkon_v1_0_21_mojo13_study_v1",
+  "mojo_version": "1.3.0",
+  "max_version": "26.8.0",
+  "colab_token_used": "colab_token_9.json",
+  "total_wall_sec": 708.58,
+  "wkv7_study": {
+    "gpu_name": "Tesla T4",
+    "sm": [
+      7,
+      5
+    ],
+    "wkv_opt_load_sec": 6.493,
+    "wkv7_alignment_ab": {
+      "d64_B1_T512": {
+        "al1": {
+          "median_ms": 1.5014,
+          "mean_ms": 1.6136,
+          "ci95_lo_ms": 1.4798,
+          "ci95_hi_ms": 1.5193,
+          "n": 150
+        },
+        "al16": {
+          "median_ms": 1.3692,
+          "mean_ms": 1.4658,
+          "ci95_lo_ms": 1.2253,
+          "ci95_hi_ms": 1.3996,
+          "n": 150
+        },
+        "diff_al16_minus_al1": {
+          "median_ms": -0.1316,
+          "mean_ms": -0.1478,
+          "ci95_lo_ms": -0.1527,
+          "ci95_hi_ms": -0.1147,
+          "n": 150
+        },
+        "paired_z": -9.508,
+        "p_two": 1.943e-21,
+        "max_abs_diff_al1_vs_al16": 0.0,
+        "p_holm": 1.943e-21
+      },
+      "d64_B4_T512": {
+        "al1": {
+          "median_ms": 3.1926,
+          "mean_ms": 3.5832,
+          "ci95_lo_ms": 3.1846,
+          "ci95_hi_ms": 3.2053,
+          "n": 150
+        },
+        "al16": {
+          "median_ms": 3.0316,
+          "mean_ms": 3.3607,
+          "ci95_lo_ms": 3.0201,
+          "ci95_hi_ms": 3.0393,
+          "n": 150
+        },
+        "diff_al16_minus_al1": {
+          "median_ms": -0.1694,
+          "mean_ms": -0.2225,
+          "ci95_lo_ms": -0.1793,
+          "ci95_hi_ms": -0.1649,
+          "n": 150
+        },
+        "paired_z": -12.754,
+        "p_two": 2.971e-37,
+        "max_abs_diff_al1_vs_al16": 0.0,
+        "p_holm": 5.942e-37
+      },
+      "d128_B1_T512": {
+        "al1": {
+          "median_ms": 1.8647,
+          "mean_ms": 2.2438,
+          "ci95_lo_ms": 1.851,
+          "ci95_hi_ms": 1.8888,
+          "n": 150
+        },
+        "al16": {
+          "median_ms": 1.589,
+          "mean_ms": 1.886,
+          "ci95_lo_ms": 1.5708,
+          "ci95_hi_ms": 1.6042,
+          "n": 150
+        },
+        "diff_al16_minus_al1": {
+          "median_ms": -0.2962,
+          "mean_ms": -0.3578,
+          "ci95_lo_ms": -0.3041,
+          "ci95_hi_ms": -0.2877,
+          "n": 150
+        },
+        "paired_z": -24.949,
+        "p_two": 2.183e-137,
+        "max_abs_diff_al1_vs_al16": 0.0,
+        "p_holm": 6.549e-137
+      }
+    },
+    "wkv7_d256_dyn_smem": {
+      "shape": "B=1,H=16,T=512,D=256",
+      "shared_mem_bytes": 5120,
+      "grid_dim": [
+        16,
+        4
+      ],
+      "block_dim": 256,
+      "first_jit_sec": 22.361,
+      "max_abs_err_y_vs_fp64_T64": 2.0118401736213265e-09,
+      "max_abs_err_s_vs_fp64_T64": 1.3367319222010177e-09,
+      "timing": {
+        "median_ms": 13.9711,
+        "mean_ms": 14.0513,
+        "ci95_lo_ms": 13.9642,
+        "ci95_hi_ms": 13.9788,
+        "n": 150
+      }
+    }
+  },
+  "arktpn01_gpu_ladder": {
+    "customop_load_sec": 5.59,
+    "t4_peak_hbm_gbs": 320.0,
+    "matrices": {
+      "tile_1024x4096": {
+        "fp16_mib": 8.0,
+        "int8_mib": 4.0,
+        "arktpn01_mib": 1.012,
+        "compression_vs_fp16_x": 7.907,
+        "compression_vs_int8_x": 3.954,
+        "runs": {
+          "sp0_M1": {
+            "c11_avx2_batch_ms": 0.5506,
+            "c11_avx2_tok_ms": 0.5506,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 1.0856,
+              "ci95": [
+                0.8875,
+                1.1238
+              ],
+              "tok_ms": 1.0856,
+              "speedup_vs_avx2_x": 0.51,
+              "eff_panel_gbs_per_tok": 0.9
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.8202,
+              "ci95": [
+                0.753,
+                0.9498
+              ],
+              "tok_ms": 0.8202,
+              "speedup_vs_avx2_x": 0.67,
+              "eff_panel_gbs_per_tok": 1.2
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.7262,
+              "ci95": [
+                0.7174,
+                0.7604
+              ],
+              "tok_ms": 0.7262,
+              "speedup_vs_avx2_x": 0.76,
+              "eff_panel_gbs_per_tok": 1.4
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.7056,
+              "ci95": [
+                0.6887,
+                0.7229
+              ],
+              "tok_ms": 0.7056,
+              "speedup_vs_avx2_x": 0.78,
+              "eff_panel_gbs_per_tok": 1.4
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.0696,
+              "ci95": [
+                0.066,
+                0.0801
+              ],
+              "tok_ms": 0.0696,
+              "eff_w_gbs_unique": 112.2
+            },
+            "best_gpu_vs_fp16_x": 0.1
+          },
+          "sp0_M8": {
+            "c11_avx2_batch_ms": 2.7137,
+            "c11_avx2_tok_ms": 0.3392,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 4.102,
+              "ci95": [
+                4.0806,
+                4.1673
+              ],
+              "tok_ms": 0.5128,
+              "speedup_vs_avx2_x": 0.66,
+              "eff_panel_gbs_per_tok": 1.9
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.7465,
+              "ci95": [
+                0.7332,
+                0.7564
+              ],
+              "tok_ms": 0.0933,
+              "speedup_vs_avx2_x": 3.64,
+              "eff_panel_gbs_per_tok": 10.6
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 1.0491,
+              "ci95": [
+                1.0398,
+                1.0739
+              ],
+              "tok_ms": 0.1311,
+              "speedup_vs_avx2_x": 2.59,
+              "eff_panel_gbs_per_tok": 7.5
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 1.0316,
+              "ci95": [
+                1.0196,
+                1.0523
+              ],
+              "tok_ms": 0.129,
+              "speedup_vs_avx2_x": 2.63,
+              "eff_panel_gbs_per_tok": 7.7
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.1045,
+              "ci95": [
+                0.1005,
+                0.1092
+              ],
+              "tok_ms": 0.0131,
+              "eff_w_gbs_unique": 74.8
+            },
+            "best_gpu_vs_fp16_x": 0.14
+          },
+          "sp75_M1": {
+            "c11_avx2_batch_ms": 0.3562,
+            "c11_avx2_tok_ms": 0.3562,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 0.6669,
+              "ci95": [
+                0.5891,
+                0.6918
+              ],
+              "tok_ms": 0.6669,
+              "speedup_vs_avx2_x": 0.53,
+              "eff_panel_gbs_per_tok": 1.5
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.4925,
+              "ci95": [
+                0.488,
+                0.5059
+              ],
+              "tok_ms": 0.4925,
+              "speedup_vs_avx2_x": 0.72,
+              "eff_panel_gbs_per_tok": 2.0
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.5101,
+              "ci95": [
+                0.5041,
+                0.5283
+              ],
+              "tok_ms": 0.5101,
+              "speedup_vs_avx2_x": 0.7,
+              "eff_panel_gbs_per_tok": 1.9
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.4761,
+              "ci95": [
+                0.4729,
+                0.48
+              ],
+              "tok_ms": 0.4761,
+              "speedup_vs_avx2_x": 0.75,
+              "eff_panel_gbs_per_tok": 2.1
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.0655,
+              "ci95": [
+                0.0635,
+                0.0686
+              ],
+              "tok_ms": 0.0655,
+              "eff_w_gbs_unique": 119.3
+            },
+            "best_gpu_vs_fp16_x": 0.14
+          },
+          "sp75_M8": {
+            "c11_avx2_batch_ms": 1.2528,
+            "c11_avx2_tok_ms": 0.1566,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 2.4836,
+              "ci95": [
+                2.4646,
+                2.5106
+              ],
+              "tok_ms": 0.3105,
+              "speedup_vs_avx2_x": 0.5,
+              "eff_panel_gbs_per_tok": 3.2
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.509,
+              "ci95": [
+                0.4995,
+                0.5189
+              ],
+              "tok_ms": 0.0636,
+              "speedup_vs_avx2_x": 2.46,
+              "eff_panel_gbs_per_tok": 15.5
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.5913,
+              "ci95": [
+                0.5807,
+                0.6011
+              ],
+              "tok_ms": 0.0739,
+              "speedup_vs_avx2_x": 2.12,
+              "eff_panel_gbs_per_tok": 13.4
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.7646,
+              "ci95": [
+                0.739,
+                0.9384
+              ],
+              "tok_ms": 0.0956,
+              "speedup_vs_avx2_x": 1.64,
+              "eff_panel_gbs_per_tok": 10.3
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.0813,
+              "ci95": [
+                0.0799,
+                0.0821
+              ],
+              "tok_ms": 0.0102,
+              "eff_w_gbs_unique": 96.1
+            },
+            "best_gpu_vs_fp16_x": 0.16
+          }
+        }
+      },
+      "rwkv7_7b2_ffn_4096x16384": {
+        "fp16_mib": 128.0,
+        "int8_mib": 64.0,
+        "arktpn01_mib": 15.031,
+        "compression_vs_fp16_x": 8.516,
+        "compression_vs_int8_x": 4.258,
+        "runs": {
+          "sp0_M1": {
+            "c11_avx2_batch_ms": 7.7417,
+            "c11_avx2_tok_ms": 7.7417,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 2.544,
+              "ci95": [
+                2.5251,
+                2.586
+              ],
+              "tok_ms": 2.544,
+              "speedup_vs_avx2_x": 3.04,
+              "eff_panel_gbs_per_tok": 5.8
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 3.7477,
+              "ci95": [
+                3.7323,
+                3.7684
+              ],
+              "tok_ms": 3.7477,
+              "speedup_vs_avx2_x": 2.07,
+              "eff_panel_gbs_per_tok": 3.9
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 5.4687,
+              "ci95": [
+                5.4576,
+                5.4761
+              ],
+              "tok_ms": 5.4687,
+              "speedup_vs_avx2_x": 1.42,
+              "eff_panel_gbs_per_tok": 2.7
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 3.8695,
+              "ci95": [
+                3.8449,
+                4.1227
+              ],
+              "tok_ms": 3.8695,
+              "speedup_vs_avx2_x": 2.0,
+              "eff_panel_gbs_per_tok": 3.8
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.554,
+              "ci95": [
+                0.553,
+                0.5707
+              ],
+              "tok_ms": 0.554,
+              "eff_w_gbs_unique": 225.6
+            },
+            "best_gpu_vs_fp16_x": 0.22
+          },
+          "sp0_M8": {
+            "c11_avx2_batch_ms": 42.1066,
+            "c11_avx2_tok_ms": 5.2633,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 18.1396,
+              "ci95": [
+                18.122,
+                18.1513
+              ],
+              "tok_ms": 2.2675,
+              "speedup_vs_avx2_x": 2.32,
+              "eff_panel_gbs_per_tok": 6.5
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 9.638,
+              "ci95": [
+                9.5747,
+                9.6832
+              ],
+              "tok_ms": 1.2047,
+              "speedup_vs_avx2_x": 4.37,
+              "eff_panel_gbs_per_tok": 12.2
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 13.9327,
+              "ci95": [
+                13.838,
+                14.0383
+              ],
+              "tok_ms": 1.7416,
+              "speedup_vs_avx2_x": 3.02,
+              "eff_panel_gbs_per_tok": 8.4
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 8.4563,
+              "ci95": [
+                8.4048,
+                16.9828
+              ],
+              "tok_ms": 1.057,
+              "speedup_vs_avx2_x": 4.98,
+              "eff_panel_gbs_per_tok": 13.9
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.6053,
+              "ci95": [
+                0.6021,
+                0.6103
+              ],
+              "tok_ms": 0.0757,
+              "eff_w_gbs_unique": 206.5
+            },
+            "best_gpu_vs_fp16_x": 0.07
+          },
+          "sp50_M1": {
+            "c11_avx2_batch_ms": 6.8359,
+            "c11_avx2_tok_ms": 6.8359,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 1.0174,
+              "ci95": [
+                0.9908,
+                1.0284
+              ],
+              "tok_ms": 1.0174,
+              "speedup_vs_avx2_x": 6.72,
+              "eff_panel_gbs_per_tok": 14.4
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 1.3715,
+              "ci95": [
+                1.3597,
+                1.3798
+              ],
+              "tok_ms": 1.3715,
+              "speedup_vs_avx2_x": 4.98,
+              "eff_panel_gbs_per_tok": 10.7
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 1.8046,
+              "ci95": [
+                1.7905,
+                1.8174
+              ],
+              "tok_ms": 1.8046,
+              "speedup_vs_avx2_x": 3.79,
+              "eff_panel_gbs_per_tok": 8.1
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 1.3288,
+              "ci95": [
+                1.3043,
+                1.3353
+              ],
+              "tok_ms": 1.3288,
+              "speedup_vs_avx2_x": 5.14,
+              "eff_panel_gbs_per_tok": 11.0
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.5756,
+              "ci95": [
+                0.5693,
+                0.5878
+              ],
+              "tok_ms": 0.5756,
+              "eff_w_gbs_unique": 217.2
+            },
+            "best_gpu_vs_fp16_x": 0.57
+          },
+          "sp50_M8": {
+            "c11_avx2_batch_ms": 42.8468,
+            "c11_avx2_tok_ms": 5.3559,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 5.8257,
+              "ci95": [
+                5.8201,
+                5.8739
+              ],
+              "tok_ms": 0.7282,
+              "speedup_vs_avx2_x": 7.35,
+              "eff_panel_gbs_per_tok": 20.2
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 5.1024,
+              "ci95": [
+                5.0911,
+                5.1525
+              ],
+              "tok_ms": 0.6378,
+              "speedup_vs_avx2_x": 8.4,
+              "eff_panel_gbs_per_tok": 23.0
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 9.1861,
+              "ci95": [
+                9.1631,
+                9.2387
+              ],
+              "tok_ms": 1.1483,
+              "speedup_vs_avx2_x": 4.66,
+              "eff_panel_gbs_per_tok": 12.8
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 5.65,
+              "ci95": [
+                5.6416,
+                5.6763
+              ],
+              "tok_ms": 0.7063,
+              "speedup_vs_avx2_x": 7.58,
+              "eff_panel_gbs_per_tok": 20.8
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.6033,
+              "ci95": [
+                0.6003,
+                0.6099
+              ],
+              "tok_ms": 0.0754,
+              "eff_w_gbs_unique": 207.2
+            },
+            "best_gpu_vs_fp16_x": 0.12
+          },
+          "sp75_M1": {
+            "c11_avx2_batch_ms": 5.4716,
+            "c11_avx2_tok_ms": 5.4716,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 0.86,
+              "ci95": [
+                0.8327,
+                0.923
+              ],
+              "tok_ms": 0.86,
+              "speedup_vs_avx2_x": 6.36,
+              "eff_panel_gbs_per_tok": 17.1
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.9891,
+              "ci95": [
+                0.9867,
+                1.0132
+              ],
+              "tok_ms": 0.9891,
+              "speedup_vs_avx2_x": 5.53,
+              "eff_panel_gbs_per_tok": 14.8
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 1.2735,
+              "ci95": [
+                1.2545,
+                1.2987
+              ],
+              "tok_ms": 1.2735,
+              "speedup_vs_avx2_x": 4.3,
+              "eff_panel_gbs_per_tok": 11.5
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.9614,
+              "ci95": [
+                0.9392,
+                0.9961
+              ],
+              "tok_ms": 0.9614,
+              "speedup_vs_avx2_x": 5.69,
+              "eff_panel_gbs_per_tok": 15.3
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.5468,
+              "ci95": [
+                0.5426,
+                0.5605
+              ],
+              "tok_ms": 0.5468,
+              "eff_w_gbs_unique": 228.6
+            },
+            "best_gpu_vs_fp16_x": 0.64
+          },
+          "sp75_M8": {
+            "c11_avx2_batch_ms": 24.2364,
+            "c11_avx2_tok_ms": 3.0295,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 4.301,
+              "ci95": [
+                4.2901,
+                4.3343
+              ],
+              "tok_ms": 0.5376,
+              "speedup_vs_avx2_x": 5.64,
+              "eff_panel_gbs_per_tok": 27.3
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 3.4139,
+              "ci95": [
+                3.3973,
+                3.4325
+              ],
+              "tok_ms": 0.4267,
+              "speedup_vs_avx2_x": 7.1,
+              "eff_panel_gbs_per_tok": 34.4
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 5.7998,
+              "ci95": [
+                5.7838,
+                5.8195
+              ],
+              "tok_ms": 0.725,
+              "speedup_vs_avx2_x": 4.18,
+              "eff_panel_gbs_per_tok": 20.2
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 3.5969,
+              "ci95": [
+                3.4837,
+                3.608
+              ],
+              "tok_ms": 0.4496,
+              "speedup_vs_avx2_x": 6.74,
+              "eff_panel_gbs_per_tok": 32.6
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.6054,
+              "ci95": [
+                0.6022,
+                0.6085
+              ],
+              "tok_ms": 0.0757,
+              "eff_w_gbs_unique": 206.5
+            },
+            "best_gpu_vs_fp16_x": 0.18
+          },
+          "sp90_M1": {
+            "c11_avx2_batch_ms": 4.3549,
+            "c11_avx2_tok_ms": 4.3549,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 0.6977,
+              "ci95": [
+                0.6694,
+                0.7643
+              ],
+              "tok_ms": 0.6977,
+              "speedup_vs_avx2_x": 6.24,
+              "eff_panel_gbs_per_tok": 21.0
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.7387,
+              "ci95": [
+                0.7302,
+                0.7828
+              ],
+              "tok_ms": 0.7387,
+              "speedup_vs_avx2_x": 5.9,
+              "eff_panel_gbs_per_tok": 19.9
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.8894,
+              "ci95": [
+                0.8748,
+                0.903
+              ],
+              "tok_ms": 0.8894,
+              "speedup_vs_avx2_x": 4.9,
+              "eff_panel_gbs_per_tok": 16.5
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 0.6794,
+              "ci95": [
+                0.67,
+                0.7127
+              ],
+              "tok_ms": 0.6794,
+              "speedup_vs_avx2_x": 6.41,
+              "eff_panel_gbs_per_tok": 21.6
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.5468,
+              "ci95": [
+                0.5441,
+                0.5557
+              ],
+              "tok_ms": 0.5468,
+              "eff_w_gbs_unique": 228.6
+            },
+            "best_gpu_vs_fp16_x": 0.8
+          },
+          "sp90_M8": {
+            "c11_avx2_batch_ms": 14.4806,
+            "c11_avx2_tok_ms": 1.8101,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 3.2465,
+              "ci95": [
+                3.2244,
+                3.3004
+              ],
+              "tok_ms": 0.4058,
+              "speedup_vs_avx2_x": 4.46,
+              "eff_panel_gbs_per_tok": 36.2
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 2.271,
+              "ci95": [
+                2.2641,
+                2.2866
+              ],
+              "tok_ms": 0.2839,
+              "speedup_vs_avx2_x": 6.38,
+              "eff_panel_gbs_per_tok": 51.7
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 3.4858,
+              "ci95": [
+                3.473,
+                3.503
+              ],
+              "tok_ms": 0.4357,
+              "speedup_vs_avx2_x": 4.15,
+              "eff_panel_gbs_per_tok": 33.7
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 2.0758,
+              "ci95": [
+                2.058,
+                2.1082
+              ],
+              "tok_ms": 0.2595,
+              "speedup_vs_avx2_x": 6.98,
+              "eff_panel_gbs_per_tok": 56.6
+            },
+            "pytorch_fp16": {
+              "batch_ms": 0.6021,
+              "ci95": [
+                0.6001,
+                0.6083
+              ],
+              "tok_ms": 0.0753,
+              "eff_w_gbs_unique": 207.6
+            },
+            "best_gpu_vs_fp16_x": 0.29
+          }
+        }
+      },
+      "large_ffn_8192x16384": {
+        "fp16_mib": 256.0,
+        "int8_mib": 128.0,
+        "arktpn01_mib": 30.062,
+        "compression_vs_fp16_x": 8.516,
+        "compression_vs_int8_x": 4.258,
+        "runs": {
+          "sp0_M1": {
+            "c11_avx2_batch_ms": 28.7872,
+            "c11_avx2_tok_ms": 28.7872,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 2.6004,
+              "ci95": [
+                2.5705,
+                2.6186
+              ],
+              "tok_ms": 2.6004,
+              "speedup_vs_avx2_x": 11.07,
+              "eff_panel_gbs_per_tok": 11.3
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 5.7522,
+              "ci95": [
+                5.739,
+                5.7736
+              ],
+              "tok_ms": 5.7522,
+              "speedup_vs_avx2_x": 5.0,
+              "eff_panel_gbs_per_tok": 5.1
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 8.9873,
+              "ci95": [
+                8.9749,
+                9.0055
+              ],
+              "tok_ms": 8.9873,
+              "speedup_vs_avx2_x": 3.2,
+              "eff_panel_gbs_per_tok": 3.3
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 5.6934,
+              "ci95": [
+                5.6773,
+                5.7223
+              ],
+              "tok_ms": 5.6934,
+              "speedup_vs_avx2_x": 5.06,
+              "eff_panel_gbs_per_tok": 5.2
+            },
+            "pytorch_fp16": {
+              "batch_ms": 1.0875,
+              "ci95": [
+                1.0824,
+                1.0971
+              ],
+              "tok_ms": 1.0875,
+              "eff_w_gbs_unique": 229.9
+            },
+            "best_gpu_vs_fp16_x": 0.42
+          },
+          "sp0_M8": {
+            "c11_avx2_batch_ms": 83.5349,
+            "c11_avx2_tok_ms": 10.4419,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 18.3478,
+              "ci95": [
+                18.2805,
+                18.372
+              ],
+              "tok_ms": 2.2935,
+              "speedup_vs_avx2_x": 4.55,
+              "eff_panel_gbs_per_tok": 12.8
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 14.7736,
+              "ci95": [
+                14.7013,
+                17.0367
+              ],
+              "tok_ms": 1.8467,
+              "speedup_vs_avx2_x": 5.65,
+              "eff_panel_gbs_per_tok": 15.9
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 27.5608,
+              "ci95": [
+                27.4239,
+                27.6406
+              ],
+              "tok_ms": 3.4451,
+              "speedup_vs_avx2_x": 3.03,
+              "eff_panel_gbs_per_tok": 8.5
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 16.9089,
+              "ci95": [
+                16.8131,
+                16.942
+              ],
+              "tok_ms": 2.1136,
+              "speedup_vs_avx2_x": 4.94,
+              "eff_panel_gbs_per_tok": 13.9
+            },
+            "pytorch_fp16": {
+              "batch_ms": 1.1942,
+              "ci95": [
+                1.1776,
+                1.2042
+              ],
+              "tok_ms": 0.1493,
+              "eff_w_gbs_unique": 209.3
+            },
+            "best_gpu_vs_fp16_x": 0.08
+          },
+          "sp75_M1": {
+            "c11_avx2_batch_ms": 18.3809,
+            "c11_avx2_tok_ms": 18.3809,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 1.1515,
+              "ci95": [
+                0.9198,
+                1.4368
+              ],
+              "tok_ms": 1.1515,
+              "speedup_vs_avx2_x": 15.96,
+              "eff_panel_gbs_per_tok": 25.5
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 1.582,
+              "ci95": [
+                1.5068,
+                1.6768
+              ],
+              "tok_ms": 1.582,
+              "speedup_vs_avx2_x": 11.62,
+              "eff_panel_gbs_per_tok": 18.6
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 1.9923,
+              "ci95": [
+                1.946,
+                2.1586
+              ],
+              "tok_ms": 1.9923,
+              "speedup_vs_avx2_x": 9.23,
+              "eff_panel_gbs_per_tok": 14.7
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 1.5485,
+              "ci95": [
+                1.5052,
+                1.5644
+              ],
+              "tok_ms": 1.5485,
+              "speedup_vs_avx2_x": 11.87,
+              "eff_panel_gbs_per_tok": 19.0
+            },
+            "pytorch_fp16": {
+              "batch_ms": 1.0879,
+              "ci95": [
+                1.0813,
+                1.0937
+              ],
+              "tok_ms": 1.0879,
+              "eff_w_gbs_unique": 229.8
+            },
+            "best_gpu_vs_fp16_x": 0.94
+          },
+          "sp75_M8": {
+            "c11_avx2_batch_ms": 76.7479,
+            "c11_avx2_tok_ms": 9.5935,
+            "arktpn_v1_naive": {
+              "diff_bits": 0,
+              "batch_ms": 4.5724,
+              "ci95": [
+                4.3751,
+                4.6292
+              ],
+              "tok_ms": 0.5716,
+              "speedup_vs_avx2_x": 16.79,
+              "eff_panel_gbs_per_tok": 51.4
+            },
+            "arktpn_v2_u32_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 6.6974,
+              "ci95": [
+                6.6825,
+                6.7187
+              ],
+              "tok_ms": 0.8372,
+              "speedup_vs_avx2_x": 11.46,
+              "eff_panel_gbs_per_tok": 35.1
+            },
+            "arktpn_v3_subwarp4_smem_2d": {
+              "diff_bits": 0,
+              "batch_ms": 11.3776,
+              "ci95": [
+                11.3549,
+                11.3868
+              ],
+              "tok_ms": 1.4222,
+              "speedup_vs_avx2_x": 6.75,
+              "eff_panel_gbs_per_tok": 20.6
+            },
+            "arktpn_v4_subwarp4_2pan_2d": {
+              "diff_bits": 0,
+              "batch_ms": 7.0313,
+              "ci95": [
+                6.9632,
+                7.0953
+              ],
+              "tok_ms": 0.8789,
+              "speedup_vs_avx2_x": 10.92,
+              "eff_panel_gbs_per_tok": 33.4
+            },
+            "pytorch_fp16": {
+              "batch_ms": 1.1756,
+              "ci95": [
+                1.1716,
+                1.1795
+              ],
+              "tok_ms": 0.1469,
+              "eff_w_gbs_unique": 212.7
+            },
+            "best_gpu_vs_fp16_x": 0.26
+          }
+        }
+      }
+    },
+    "measured_t4_copy_gbs_64mib": 219.6,
+    "wall_sec_239b": 519.29,
+    "colab_token_239b": "colab_token_9.json"
+  },
+  "extra_probes": {
+    "comptime_external_call_int64": {
+      "rc": 0,
+      "stdout": "COMPTIME_EXT64_OK 493",
+      "stderr_tail": ""
+    },
+    "max_export_after_pydantic_settings": {
+      "pip_rc": 0,
+      "rc": 1,
+      "stdout_head": "",
+      "stderr_tail": ", line 39, in <module>\n    from max.support._telemetry import (\n    ...<4 lines>...\n    )\n  File \"/usr/local/lib/python3.13/dist-packages/max/support/_telemetry.py\", line 33, in <module>\n    from opentelemetry.exporter.prometheus import PrometheusMetricReader\nModuleNotFoundError: No module named 'opentelemetry.exporter.prometheus'\nTo use the `max export` command, install the `max[serve]` package.\n"
+    }
+  }
+}

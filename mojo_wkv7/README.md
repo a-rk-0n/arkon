@@ -29,3 +29,7 @@ python mojo_wkv7/export_mojow.py --pth rwkv7-g1d-0.1b-20260129-ctx8192.pth --voc
 - **Empirically Benchmarked (`Arkon v1.0.7`)**: `NVIDIA Turing` (`Tesla T4 sm_75`, `CUDA 13.0`) + `Intel Xeon x86_64` (`AVX2 + FMA`, `Ubuntu Linux`).
 - **Toolchain-Supported Targets (`Mojo 1.2.0 + MAX 26.7.0`)**: `NVIDIA Ampere / Ada / Hopper / Blackwell` (`RTX 30xx/40xx/50xx`, `L4`, `A100`, `H100`, `B200`), `AMD CDNA2/CDNA3 + RDNA3/RDNA4` (`MI250X/MI300X`, `RX 7900 XTX` via `ROCm 6+` on Linux), `x86_64 AVX2/AVX-512` Linux/WSL2 CPUs, `Apple Silicon M1/M2/M3/M4` (`macOS 14+ arm64 NEON`), and `Linux ARM64 / aarch64` (`Graviton`, `Ampere Altra`, `Grace`, `Raspberry Pi 5`).
 - **Explicit Platform Limits**: Requires Modular shared runtime libraries (`libKGENCompilerRTShared.so`); on Windows requires `WSL2` (for native non-WSL `Windows 11 x64 / ARM64`, zero-float cross-ISA bit-determinism, or air-gapped `libc`-only deployment, use **Engine I: `arkond`**; for Google Cloud `TPU v5e / v6e / v5p`, use **Engine III: `tpu_pallas_wkv7`**).
+
+## Additive `Mojo 1.3.0 + MAX 26.8.0` Package (`Arkon v1.0.21`)
+
+See [`mojo_wkv7/operations_v13/README.md`](operations_v13/README.md) for the non-breaking `Mojo 1.3 + MAX 26.8` operator suite (`alignment=16` `WKV-7 D=64/128`, dynamic-SMEM `D=256`, and `0 LSB` SWAR `dp4a.u32.s32` `ARKTPN01`). Legacy `mojo_wkv7/operations/` remains unchanged for `Mojo 1.2 + MAX 26.7`.

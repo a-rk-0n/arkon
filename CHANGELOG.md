@@ -4,6 +4,12 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.21] — 2026-12-21 UTC (`Arkon v1.0.21: Mojo 1.3.0 + MAX 26.8.0, WKV-7 D=256 & Zero-SMEM SWAR dp4a ARKTPN01`)
+
+- **Additive Operator Package (`mojo_wkv7/operations_v13/`, legacy `operations/` untouched):** Fixes all 3 undocumented `MAX 26.8.0` breaking changes (`ctx: DeviceContext`, `Some[Input/Output & Tensor] + TileTensorable`, non-capturing `thin` `enqueue_function`); `CustomOpLibrary` load **`8.185 → 4.649 s` (`-43.2%`)**, `rwkv7_native_cpu` ELF **`368,624 → 358,624 B` (`-2.71%`)**.
+- **`WKV-7` `alignment=16` & Dynamic-SMEM `D=256` (`Tesla T4`, `n=150` `AB/BA`):** `D=64 B=1` `-8.77%`, `D=64 B=4` `-5.31%`, `D=128 B=1` **`-15.88%`** (`0.0` diff, `p_Holm=6.549e-137`); `D=256` (`5120 B` SMEM, `grid=(16,4), block=256`) **`13.9711 ms`** (`err_y=2.01e-09` vs `FP64`).
+- **Zero-SMEM SWAR `dp4a.u32.s32` `ARKTPN01` (`142/142` `0 LSB` vs `C11 AVX2`):** `8192x16384 sp0 M=1` **`0.9942 ms`** (**`1.09x` vs `cuBLAS FP16`** at `8.52x` less VRAM), `sp75 M=1` **`0.6549 ms`** (**`1.64x` vs `FP16`**, `18.09x` vs `AVX2`), `sp75 M=8` **`32.31x` vs `AVX2`**. Honest limits: `16 KiB` SMEM staging hurt `M=1` `1.47x–2.50x`; `C11 AVX2` wins `1024x4096 sp75 M=1` (`0.3271 vs 0.4341 ms`); `FP16` baseline excludes CPU activation quantization.
+
 ## [1.0.20] — 2026-12-21 UTC (`Arkon v1.0.20: Zero-AdamW Ridge-Only Ablation — Removing AdamW Fixes Drift, Not Recall`)
 
 - **Follow-Up Ablation to Preprint #15 (`10.5281/zenodo.25503399`):** `adamw_steps_total = 0`, `40` held-out Ridge CV fits (`λ ∈ {0.01, 0.1, 1.0, 10.0, 100.0}`, identical `suite_sha256`, `0` NVMe spill, pure-neural `5`-arm design with no `rfind` proxy).

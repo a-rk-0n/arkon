@@ -1,0 +1,58 @@
+{
+  "schema_version": "arkon_v1_0_21_paper17_exact_ci_audit_1.0",
+  "release_version": "1.0.21",
+  "paper_number": 17,
+  "release_date_utc": "2026-12-21",
+  "toolchain_baseline": "Mojo 1.2.0 (2016d0cd) + MAX 26.7.0",
+  "toolchain_target": "Mojo 1.3.0 (421b1046) + MAX 26.8.0",
+  "gpu_name": "Tesla T4",
+  "sm": [
+    7,
+    5
+  ],
+  "rounding_policy": "Decimal ROUND_HALF_UP",
+  "total_zero_lsb_checks_passed": 142,
+  "zero_lsb_breakdown": {
+    "s238": 8,
+    "s239b_smem_ladder": 64,
+    "s239c_dp4a_ladder": 70
+  },
+  "wkv7_v13_vs_v12_max_abs_diff_all_7": 0.0,
+  "wkv7_alignment_16_vs_1_all_diff_zero": true,
+  "wkv7_alignment_ab_pct": {
+    "d64_B1_T512": -8.77,
+    "d64_B4_T512": -5.31,
+    "d128_B1_T512": -15.88
+  },
+  "wkv7_d256_max_abs_err_y_vs_fp64_T64": 2.0118401736213265e-09,
+  "wkv7_d256_max_abs_err_s_vs_fp64_T64": 1.3367319222010177e-09,
+  "measured_t4_copy_gbs_64mib": 219.2,
+  "headline_arktpn01_vs_fp16_x": {
+    "8192x16384_sp0_M1_v9": 1.09,
+    "8192x16384_sp75_M1_v8": 1.64,
+    "4096x16384_sp50_M1_v9": 1.0,
+    "4096x16384_sp75_M1_v9": 1.22,
+    "4096x16384_sp90_M1_v9": 1.28,
+    "1024x4096_sp75_M1_v9_negative": 0.16
+  },
+  "headline_arktpn01_vs_c11_avx2_x": {
+    "8192x16384_sp75_M8_v8": 32.31,
+    "4096x16384_sp50_M8_v9": 29.0,
+    "4096x16384_sp75_M8_v8": 24.88,
+    "4096x16384_sp90_M8_v6": 22.78,
+    "8192x16384_sp0_M1_v9": 17.32,
+    "1024x4096_sp75_M1_v9_negative": 0.75
+  },
+  "sha256_provenance": {
+    "results/sprint3_live/mojo_1_3_vs_1_2_and_arktpn01_t4_report.json": "d977d8dc08f3dcd741031c2a56b2a2fe8b5bd8a23260da3382346b5ee5c38356",
+    "results/sprint3_live/arktpn01_gpu_opt_and_wkv7_d128_d256_mojo13_t4.json": "7422cf8f6dcdb6a7ca02df9ff7dfefe41751279b3f54bca91215b2a83466e220",
+    "results/sprint3_live/arktpn01_nosmem_dp4a_mreuse_mojo13_t4.json": "8ffcc045eba0c963f2759c7eb34371304110f639a56726e5586ec80daccba263",
+    "mojo_wkv7/operations_v13/wkv7_ops_v13.mojo": "8f467b6d358e4b99021ce633789623d68cba72ad98fecd7e93c1b2422d9dcfa2",
+    "mojo_wkv7/operations_v13/arktpn01_ops_v13.mojo": "e65b4ffb6ca5585bddc79e30a5daa1cc2ef27ef4264a686bddfed69ed41f6d19",
+    "arkond_native/src/hal_openset_panel_q14_18.c": "f7b1e567796ab18c4e27d006870a696c7dcb73f049977a205393c0e89d60a6b6",
+    "scripts/238_benchmark_mojo_1_3_vs_1_2_and_arktpn01_t4.py": "88e4dc4333e925e0f7938473754a146786877e9f4dfd577b41cb552bffeb889f",
+    "scripts/239_arktpn01_gpu_opt_and_wkv7_d128_d256_mojo13_t4.py": "9a58d3a42477554f722073494cf8ca2da7378d3944ca1b747169a53d9a2876a5",
+    "scripts/239b_run_arktpn01_gpu_ladder_only.py": "bf4d2e3d918345417ff631a67f891870f760b74e66713ece92f0ed6edb936466",
+    "scripts/239c_arktpn01_nosmem_dp4a_mreuse_t4.py": "bfed481d29172a5f73259f97a3c089324596a484d62d30612c51183ce622be0b"
+  }
+}
