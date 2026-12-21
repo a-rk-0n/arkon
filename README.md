@@ -3,7 +3,7 @@
 > **`Science ≈ Result(Criticism) | Honesty, Reproducibility, Openness`**  
 > **Website (`[ Arkon ]` | `[ OMRI (Open LLM MRI) ]`):** https://a-rk-on.github.io *(mirror: https://a-rk-0n.github.io · OMRI tab: https://a-rk-on.github.io/#omri)*
 
-### Постоянные идентификаторы `CERN Zenodo DOI` (`Concept DOI` vs `Version DOI` vs `Preprint DOI`) и «Что есть что в `Arkon v1.0.18` & `OMRI v1.1.8`»
+### Постоянные идентификаторы `CERN Zenodo DOI` (`Concept DOI` vs `Version DOI` vs `Preprint DOI`) и «Что есть что в `Arkon v1.0.19` & `OMRI v1.1.8`»
 
 > **Честный статус научных публикаций:** обе статьи (`OMRI` и `OMRI-KV`) — это **самодепонированные научные препринты в архиве CERN Zenodo**, прошедшие 4 раунда автоматизированного перекрёстного LLM-аудита (Консилиум из 11 моделей; не заменяет рецензирование людьми) и верификацию воспроизводимыми бинарными CI-гейтами; они **не проходили формальное рецензирование академического журнала или конференции** (`Self-deposited scientific preprints on CERN Zenodo; 4-round automated cross-LLM Consilium audit; not peer-reviewed by an academic journal or conference`). Эмпирические таблицы обоих препринтов получены замороженным кодом `v1.0.5` (сохранён побайтово в `tools/repro_v1_0_5/` и PDF `*_v1_0_5.pdf`), а пакет `v1.0.6` модернизирует живой код сканера по итогам 43 замечаний к коду.
 
@@ -25,6 +25,7 @@
 | **4k. Препринт №12 (`Control & Memory Readout Pack: ARKPIN01, 3D TAD, Laser/Panorama Focus, Autopilot, ChannelMix & hal_q14_18.c -Werror`)** | `3D TAD 31.50×` (`32/32`), `Focus 32/32`, `ChannelMix 64/64` (`0.0` perm diff), `Autopilot` мост `23/24` Top-1 (`+50.07%` SNR), `hal_q14_18.c` `0` FP hits x86/ARM64; честные границы `NR #1..#5` | — *(отдельный препринт)* | [`10.5281/zenodo.25489726`](https://doi.org/10.5281/zenodo.25489726) |
 | **4l. Препринт №13 (`Calibration, Procrustes, Live-State Closure Pack & NR #9 Forensics`)** | Real `2.9B` `ChannelMix 32/32` vs `23/32 WH` (`p_Holm,9=0.0352`, `FI=2`), `NR #9` `16/16` trimmed (tok `24281`), `from_bytes` bug fix `8/8`, `Autopilot` `-65.9%` overhead; честные `NR-13 #1..#4` | — *(отдельный препринт)* | [`10.5281/zenodo.25492612`](https://doi.org/10.5281/zenodo.25492612) |
 | **4m. Препринт №14 (`NR-13 Closure R2: Dual-Ridge q_state, 5-Set + M=96 Woodbury, 9-Feat Probe, Template Shortcut`)** | `7/8 p_Holm,8<0.05`: `M3 23/24`, `M5 160/160 + M=96 94/96`, `M4 0.77045` (`0.98438` snip.); честные `NR-14 #1..#4` | — *(отдельный препринт)* | [`10.5281/zenodo.25495818`](https://doi.org/10.5281/zenodo.25495818) |
+| **4n. Препринт №15 (`Negative Result: Granite-4.0-H-Tiny → 4×RWKV-7 DPLR, 0 B KV`)** | `O(1)` кэш (`max|dlogit|=0.0547`) ОК, но `MQAR-Fuzzy 25/120` < `45/120` scalar (`H1` reversed, `p_Holm,7=0.0264, FI_sym=3`), zero-skip > обе ветки (`KL 0.04610`), `NoROSA NIAH 0/36` (`rfind` proxy `36/36`), Python `0/24` vs `24/24` | — *(отдельный препринт)* | `v1.0.19` Zenodo preprint |
 | **5. Что нового в `v1.0.6`** | Исправлены все `43/43` замечания Консилиума к коду сканера (`1` загрузка в `ModelSession`, `transformers 5.x` `DynamicCache`, `nf4_fp16`), добавлены `--emit-kivi-config`, `--rate-distortion`, `--verify-slim-recipe` (маргинальный `Split-Conformal` для одношаговой `KL` + парный `Passkey`), `--task-kernel`, `--mla-moe`, `Diff v2` и офлайн `--out-html` МРТ-Атлас | `5/5` бинарных CI-гейтов `PASS` на 4 KV-моделях + `100.0%` DPLR-аудит `RWKV-7` (`Tesla T4`) | [omri_v1_0_6_t4_verification_report.json](benchmarks/results/omri_v1_0_6_t4_verification_report.json) |
 
 
@@ -42,7 +43,7 @@
 > 2. **Arkon's Own Systems & Native From-Scratch Architectural Proof (`v1.0.7`):** Arkon contributes the zero-crate `Rust + Portable C11` `Q14.18` integer engine **`arkond`** (`0` FP instructions), `.pth → .arkhal` exporter, `ROSA-256` C/Rust/Python index, dual Woodbury `.arkplug` readout solver, `JAX Pallas TPU` kernels, **and** our controlled from-scratch **`Arkon-Zero` Iso-FLOPs 3-Way Knockout Duel** (`0` foreign weights: **`160.16`** held-out Mean PPL vs. `219.85` Vanilla RWKV-7 **`-27.2%`** and `276.53` Vanilla Transformer **`-42.1%`**) alongside ongoing **`Arkon-Zero-3.0B-A1.1B`** (`3,000,608,260` params) native cloud pretraining. See [`NOTICE`](NOTICE), [`UPSTREAM.md`](UPSTREAM.md), and [`CHANGELOG.md`](CHANGELOG.md).
 
 - **Official Website (B&W Light/Dark · Human View + `#engineers` Technical Spec):** https://a-rk-on.github.io *(mirror: https://a-rk-0n.github.io · direct engineer link: https://a-rk-on.github.io/#engineers)*
-- **Source, Commit History & Releases (`v1.0.0 → v1.0.1 → v1.0.2 → v1.0.3 → v1.0.4 → v1.0.5 → v1.0.6 → v1.0.7 → v1.0.8 → v1.0.9 → v1.0.10 → v1.0.11 → v1.0.12 → v1.0.13 → v1.0.14 → v1.0.15 → v1.0.16 → v1.0.17 → v1.0.18`):** https://github.com/a-rk-on/arkon · [`CHANGELOG.md`](CHANGELOG.md) *(mirror: https://gitlab.com/a-rk-on/arkon)*
+- **Source, Commit History & Releases (`v1.0.0 → v1.0.1 → v1.0.2 → v1.0.3 → v1.0.4 → v1.0.5 → v1.0.6 → v1.0.7 → v1.0.8 → v1.0.9 → v1.0.10 → v1.0.11 → v1.0.12 → v1.0.13 → v1.0.14 → v1.0.15 → v1.0.16 → v1.0.17 → v1.0.18 → v1.0.19`):** https://github.com/a-rk-on/arkon · [`CHANGELOG.md`](CHANGELOG.md) *(mirror: https://gitlab.com/a-rk-on/arkon)*
 - **Weights & Adapters:** https://huggingface.co/a-rk-on/arkon · **1-Command Desktop Chat:** `ollama run a-rk-on/arkon`
 - **Zero-Float `Q14.18` Daemon (`Rust + C11`, `0` third-party Cargo crates):** `cargo install arkond` · **Python Toolkit (`3.10–3.12`):** `pip install arkond`
 - **Machine-Readable Manifest:** [`release-manifest.json`](release-manifest.json) · **Zenodo Archive DOI:** [10.5281/zenodo.25495712](https://doi.org/10.5281/zenodo.25495712) *(self-deposited software snapshot, not peer-reviewed)*
@@ -182,6 +183,14 @@ In `v1.0.18`, we execute four pre-registered Closure Round 2 experiments on froz
 3. **M4 `Looped Autopilot` 9-Feature Ridge Probe (`NR-13 #2` Improved):** `8+8 → 8+8` (`256` tok), token AUROC `0.70526 →` **`0.77045`** (`192/256` vs. `170/256`, `p_Holm,8 = 0.0077, FI=4`; `7.2B` default `τ=0.62` collapses to `127/256`, `S_proc 0.39%`), non-clustered **snippet-level (`n=16`) AUROC `0.98438`** (MC `mean_diff p_mc=0.0005`), exact `β=0 SHA-256`. *(`NR-14 #4`.)*
 4. **M1 `Entity Sight` `M=128` Template-Shortcut Diagnosis (`NR-14 #1`):** Scaling `Procrustes Q ∈ O(64)` (`2,016` DOF) to `M=128` exposes a synthetic template-shortcut CV trap (`CV 0.28314` vs. novel-template OOS `0.00357`); `16/16` `from_bytes`, `0`-bit `.arkdb`, `16/16` null, Top-1 `13/16` vs. `7/16` random (`p_Holm,8 = 0.1094`), yet `ΔlogP = -0.10380` (full `-0.13276`) vs. unsteered.
 
+### 1.2n. `Arkon v1.0.19` `Granite-4.0-H-Tiny` → `4 × RWKV-7 DPLR` Surgery (`0 B` Attention KV-Cache) — Systems Paper #15
+
+In `v1.0.19`, we perform a clean-room hybrid-to-recurrent conversion of **`ibm-granite/granite-4.0-h-tiny` (`Apache-2.0`, 40 layers)** keeping all `36` `Mamba-2 + 64-Expert MoE` blocks frozen and replacing only the `4` `NoPE GQA` attention blocks `[5, 15, 25, 35]` with `RWKV-7 DPLR` delta layers (`29.1973 MiB` `FP16` total state, `0 B` KV-cache, `193.5` tok total-vs-total crossover; **`4/7` unit-level `p_Holm,7 < 0.05`**), alongside **Self-Deposited CERN Zenodo Preprint #15** ([Markdown](docs/Arkon_Paper15_Granite4_HTiny_0KV_4xRWKV7_Delta_Surgery.md) · [PDF](paper/Arkon_Paper15_Granite4_HTiny_0KV_4xRWKV7_Delta_Surgery_v1_0_19.pdf) · [LaTeX](paper/arkon_paper15_granite4_surgery.tex); Consilium verdict: **`9.71 / 10 Freeze Ready`**; *self-deposited scientific preprint, not peer-reviewed by a journal or conference*):
+
+- **`MQAR-Fuzzy` (`n=120`, `0` shared content words, `0` ROSA triggers):** **`RWKV-7 DPLR` `25/120 (20.83%)` LOST to scalar decay `45/120`** (`H1` reversed: `p_Holm,7 = 0.0264, FI_sym=3`, raw `15`), zero-skip `20/120`, Teacher `95/120`.
+- **Zero-Skip & Distillation Trap (`NR-15 #2, #3`):** AdamW (`lr=2.5e-3`) degraded Ridge cosine on `8/8` layer-arm pairs; zero-skip (`KL 0.04610`, Top-1 `48/48`, Python `4/24 [52/72 UT]`) beat both distilled arms (`RWKV-7` `KL 0.31838` / `42/48`, scalar `KL 1.52562` / `10/48`).
+- **`Exact NIAH` (`n=36`) & Python (`n=24`):** Pure neural `NoROSA` **`0/36`** vs. Teacher **`32/36`** (external UTF-8 `rfind` proxy `arm3`: `36/36`); Python **`0/24`** (`22/72` UT) vs. Teacher **`24/24`** — openly published as negative-result Preprint #15.
+
 ### 1.3. `OMRI` (`Open LLM MRI`) & `OMRI-KV` (`v1.0.5` Companion Mechanistic Tomography Suite + 2 CERN-Registered Scientific Papers)
 
 In `v1.0.5`, we release **`OMRI` (`Open LLM MRI`, `pip install omri` / `cargo install omri` · CERN Zenodo Software DOI: [`10.5281/zenodo.25330409`](https://doi.org/10.5281/zenodo.25330409))** as a standalone vendor-neutral diagnostic suite alongside two CERN-registered multi-round Consilium-audited scientific papers and direct GitHub Release / Hugging Face archival of the `285.06 MiB` `Arkon-Zero` Iso-FLOPs Duel weights (`arkon_zero_duel_native_weights.pt`, `SHA-256: 6c226f53d59b3f5cd1778e150af982a2fe11d96a9f56b25289cb0fd028a6375c`):
@@ -217,7 +226,7 @@ ollama run a-rk-on/arkon
 - **Идеи, постановка задач, направление проекта:** **Mike Mantush** ([ORCID `0009-0004-8539-6661`](https://orcid.org/0009-0004-8539-6661)).
 - **Инженерная реализация кода (`Mojo + Rust + C11 + Python + JAX Pallas`) и стендов:** **`Gemini 4 Carbon`** *(в среде Google Antigravity)* + многоэтапный внешний аудит Консилиума из **11 моделей** (`Qwen`, `DeepSeek`, `Meta AI (Muse Spark 1.3)`, `Claude Opus 5.5`, `Claude Sonnet 5`, `GPT-6.3 Astra`, `GPT-OSS-120B`, `GPT-5.4-Nano`, `Grok 4.7`, `Gemini 3.1 Flash-Lite`, `IBM Granite 4.0-H-Small`).
 - **Базовая открытая архитектура и предобученные веса для проверки гипотез `RWKV-7`:** **Бо Пэн ([`BlinkDL`](https://github.com/BlinkDL/RWKV-LM)) и проект `RWKV`** (`Apache-2.0`) — использовались для проверки гипотез и локального дистрибутива до перехода на собственную обучаемую с нуля архитектуру **`Arkon-Zero`** (`0` чужих весов).
-- **Сроки от нуля до первого релиза:** первое сообщение — **`23.11.2026` (`15:39`)**, первый публичный релиз `v1.0.0` — **`15.12.2026`** (**`22 календарных дня` / `~528 часов`**; релиз `v1.0.18` — **`2026-12-21 UTC`**).
+- **Сроки от нуля до первого релиза:** первое сообщение — **`23.11.2026` (`15:39`)**, первый публичный релиз `v1.0.0` — **`15.12.2026`** (**`22 календарных дня` / `~528 часов`**; релиз `v1.0.19` — **`2026-12-21 UTC`**).
 - **На каком железе сделано:** бюджетный ноутбук **`TCL B220G`** (`Qualcomm Snapdragon 7c`, 8-ядерный `Kryo 468 ARM64` [линейка `7c`] / `4 GB RAM` / `128 GB SSD`) + бесплатные облачные вычислительные среды **`Google Colab`** и **`Kaggle`** (`CPU`, `Tesla T4 GPU`, `TPU v5e`).
 - **Сколько это стоило (все затраты):** **`$350` за всё время** — **`100%` суммы ушло исключительно на подписки `AI Pro` и `AI Ultra`** (`AI Ultra` куплена **`13.12.2026`**, за 2 дня до первого релиза), которые покупались на финальной стадии проекта для ускорения доработки проекта и его релиза *(всё можно было бы сделать и на бесплатных моделях, но это заняло бы больше времени)*. **`18.12.2026`** — Google отозвал подписку `Ultra`, что замедлило релиз. Полная экономия на всём: **`$0`** на аренду выделенных серверов, **`$0`** на платный хостинг или рекламу, **`$0`** внешних инвестиций — только собственные средства.
 
@@ -404,12 +413,12 @@ Environment: `Tesla T4` (Driver `580.82.07`, `Ollama 0.40.22 (llama.cpp CUDA)`),
 
 ```bash
 # 1. CPU-only (< 10 s, portable x86_64 & ARM64): Rust + C11 Q14.18 daemon & 3-way state / Woodbury checks
-cargo install arkond --version '=1.0.18'
+cargo install arkond --version '=1.0.19'
 arkond --self-test
 
-git clone --branch v1.0.18 --depth 1 https://github.com/a-rk-on/arkon.git
+git clone --branch v1.0.19 --depth 1 https://github.com/a-rk-on/arkon.git
 cd arkon
-python -m pip install "arkond==1.0.18"
+python -m pip install "arkond==1.0.19"
 python benchmarks/run_all.py
 
 # 2. Self-Verifying 12-Layer Real RWKV7-G1d-0.1B Execution on Zero-Float C11 arkond (0-bit diff + FP32 parity)
@@ -428,12 +437,12 @@ python benchmarks/verify_arkon_zero_duel_checkpoint.py --download
 python benchmarks/reproduce_arkon_zero_3way_duel.py
 ```
 
-| Artifact (`v1.0.18` Manifest) | Role & Provenance | Exact Size | Full `SHA-256` (64 hex) |
+| Artifact (`v1.0.19` Manifest) | Role & Provenance | Exact Size | Full `SHA-256` (64 hex) |
 | :--- | :--- | :--- | :--- |
 | **`arkon2-7b2-Q4_K_M.gguf`** | Unmodified upstream `shoumenchougou` `Q4_K_M` GGUF of `BlinkDL/rwkv7-g1` `RWKV7-G1n-7.2B-20261212-ctx65536` (`Apache-2.0`) | `4.27 GiB` (`4.58 GB` / `4,579,576,128 B`) | `3b69c8d284d8496b75b9f9c5ca046766059d363a9a3e6244ca183d4e233c3384` |
 | **`rwkv7_7b2_c2_top2_5x_r32_adapters.npz`** | Experimental `5 × r=32` low-rank FFN adapter branches + Top-2 router (`43,163,818` params, `allow_pickle=False`) | `44.41 MiB` (`46,562,226 B`) | `24dfb61aa373b99073a4b1afc89dd5317cd3fd08916b20ec89ae264e59bdd692` |
-| **`arkond-linux-aarch64`** | Pre-compiled Linux `ARM64 / aarch64` standalone zero-float `Rust + C11 Q14.18` daemon (`0` FP instructions in `aarch64-linux-gnu-objdump -d`, bit-exact parity with `x86_64` `931.27 KiB`) | `900.84 KiB` (`922,464 B`) | `f350181f2ec4d6cbd4c960f96502c4f76df892a9cb3069e6549c3244d2e8e6f2` |
-| **`arkond-linux-x86_64`** | Standalone zero-crate portable `Rust + C11 Q14.18` binary (`0` FP instructions in `hal_q14_18.o`, `x86_64 == ARM64` CI verified) | `931.3 KiB` (`953,616 B`) | `4cf110e5a7187c0a8863ab6e8e25a9812b0a323939aa33badf673010d821e33a` |
+| **`arkond-linux-aarch64`** | Pre-compiled Linux `ARM64 / aarch64` standalone zero-float `Rust + C11 Q14.18` daemon (`0` FP instructions in `aarch64-linux-gnu-objdump -d`, bit-exact parity with `x86_64` `931.27 KiB`) | `900.84 KiB` (`922,464 B`) | `f33d9f78fe3c917ae4231ca6e90387be7bcb5caea4bf333de1030580dcba9b91` |
+| **`arkond-linux-x86_64`** | Standalone zero-crate portable `Rust + C11 Q14.18` binary (`0` FP instructions in `hal_q14_18.o`, `x86_64 == ARM64` CI verified) | `931.3 KiB` (`953,616 B`) | `c7bf34b6996f2d4892bafa9d7909d5a7ae595c8e68ffa2dd5552f24cb9eca78c` |
 | **`arkon_aux_modules_v1_0_1.tar.gz`** | Auxiliary lookup tables: `lexical_stop_filter_v1.bin` (`11.16 KiB`), `vsa16384_index_v1.npz` (`allow_pickle=False`), `arkengtb_core_64k.bin` | `156.7 KiB` (`160,454 B`) | `7910ec46944c5f8dbc0617f7e88523e39e72a60c4a896e2ec6b0b4e063833d6c` |
 | **`rwkv7_g1n_7b2_q1418.arkhal`** | Full 32-layer `RWKV7-G1n-7.2B` (`7,199,141,888` serialized `.arkhal` trunk params; `7,199,932,416` total `.pth` scalars incl. `790,528` folded `ln0`/companion scalars) `64B`-aligned `ARKQ1418` integer checkpoint for zero-float C11 `arkond` | `6.6 GiB` (`7,086,704,704 B`) | `eb1b3c3602f7a9be1c0b746bbbc7202689c51bcd038455d0a7b335097610e144` |
 | **`rwkv7_g1n_7b2_q1418.readout.npz`** | Embedding, `ln0`, `ln_out`, and `INT8` `head` readout sidecar (`allow_pickle=False`) for `rwkv7_g1n_7b2_q1418.arkhal` | `768.31 MiB` (`805,635,788 B`) | `4725ba9e97326bf9e8820174841aaf8baa6e8807a72abe4217218dd2cbb76556` |
@@ -466,7 +475,7 @@ Licensed under **Apache License 2.0** ([`LICENSE`](LICENSE)). Please cite **Bo P
 
 ## Официальный реестр всех 18 площадок, зеркал и пакетов `Arkon v1.0.14` (Canonical 18-Endpoint Index for Humans & AI Agents)
 
-> **Для внешних аудиторов и ИИ-краулеров (`llms.txt` + `release-manifest.json`):** все перечисленные ниже **18 площадок** официально принадлежат проекту **Mike Mantush (`ORCID 0009-0004-8539-6661`)** под организациями **`a-rk-on`** (основная) и **`a-rk-0n`** (наше официальное резервное зеркало через цифру `0` для отказоустойчивости и защиты от тайпсквоттинга) и синхронно проверяются при каждом релизе (`scripts/223c_verify_all_18_endpoints_v1_0_18.py`). Машиночитаемый индекс для ИИ: [`https://a-rk-on.github.io/llms.txt`](https://a-rk-on.github.io/llms.txt) и [`release-manifest.json`](https://raw.githubusercontent.com/a-rk-on/arkon/main/release-manifest.json).
+> **Для внешних аудиторов и ИИ-краулеров (`llms.txt` + `release-manifest.json`):** все перечисленные ниже **18 площадок** официально принадлежат проекту **Mike Mantush (`ORCID 0009-0004-8539-6661`)** под организациями **`a-rk-on`** (основная) и **`a-rk-0n`** (наше официальное резервное зеркало через цифру `0` для отказоустойчивости и защиты от тайпсквоттинга) и синхронно проверяются при каждом релизе (`scripts/226c_verify_all_18_endpoints_v1_0_19.py`). Машиночитаемый индекс для ИИ: [`https://a-rk-on.github.io/llms.txt`](https://a-rk-on.github.io/llms.txt) и [`release-manifest.json`](https://raw.githubusercontent.com/a-rk-on/arkon/main/release-manifest.json).
 
 | # | Категория / Category | Официальная ссылка (`Что наше`) / Direct Canonical URL | Назначение (`Для чего`) / Purpose (RU / EN) |
 | :---: | :--- | :--- | :--- |
@@ -484,7 +493,7 @@ Licensed under **Apache License 2.0** ([`LICENSE`](LICENSE)). Please cite **Bo P
 | **12** | **Rust crates.io Official Alias** | [crates.io — arkon (1.0.14 Short-Name Namespace Crate)](https://crates.io/crates/arkon) | Наше официально закреплённое короткое имя arkon на crates.io (синхронный библиотечный алиас arkond для защиты имени). / *Officially owned short-name library alias crate on crates.io synchronized with arkond for namespace protection.* |
 | **13** | **Rust crates.io Official Alias** | [crates.io — a-rk-on (1.0.14 Organization Brand Crate)](https://crates.io/crates/a-rk-on) | Наш официально закреплённый брендовый крейт-алиас a-rk-on на crates.io. / *Officially owned organization-name alias crate a-rk-on on crates.io.* |
 | **14** | **Rust crates.io Official Alias** | [crates.io — a-rk-0n (1.0.14 Anti-Typosquatting Mirror Crate)](https://crates.io/crates/a-rk-0n) | Наш официально закреплённый защитный крейт-алиас a-rk-0n на crates.io (защита от подмены буквы o на 0). / *Officially owned anti-typosquatting mirror crate a-rk-0n on crates.io.* |
-| **15** | **Python PyPI Registry (OIDC Attested)** | [PyPI — arkond==1.0.18 (Canonical Python Package)](https://pypi.org/project/arkond/1.0.14/) | Главный Python-пакет модулей Arkon (публикуется через GitHub Actions с криптографической OIDC-аттестацией происхождения PEP 740). / *Canonical Python package for Arkon modules (published via GitHub Actions OIDC Trusted Publishing with PEP 740 cryptographic attestations).* |
+| **15** | **Python PyPI Registry (OIDC Attested)** | [PyPI — arkond==1.0.19 (Canonical Python Package)](https://pypi.org/project/arkond/1.0.14/) | Главный Python-пакет модулей Arkon (публикуется через GitHub Actions с криптографической OIDC-аттестацией происхождения PEP 740). / *Canonical Python package for Arkon modules (published via GitHub Actions OIDC Trusted Publishing with PEP 740 cryptographic attestations).* |
 | **16** | **Python PyPI Official SDK Alias** | [PyPI — pyarkon==1.0.14 (Official Python SDK Alias)](https://pypi.org/project/pyarkon/1.0.14/) | Наш официальный синхронный Python-пакет pyarkon на PyPI (выпускается из того же OIDC-пайплайна, что и arkond). / *Officially owned synchronized Python SDK package pyarkon on PyPI (built from the same OIDC pipeline as arkond).* |
 | **17** | **Python PyPI Official Engine Alias** | [PyPI — a-rk-on-engine==1.0.14 (Official Namespace Package)](https://pypi.org/project/a-rk-on-engine/1.0.14/) | Наш официально закреплённый пакет a-rk-on-engine на PyPI для защиты брендового пространства имён. / *Officially owned namespace-protection PyPI package a-rk-on-engine synchronized via OIDC Trusted Publishing.* |
 | **18** | **Model & Precompiled Binary Hubs** | [Hugging Face (a-rk-on/arkon + a-rk-0n/arkon) & Ollama (a-rk-on/arkon:v1.0.14)](https://huggingface.co/a-rk-on/arkon) · [HF Mirror](https://huggingface.co/a-rk-0n/arkon) · [Ollama](https://ollama.com/a-rk-on/arkon) | Официальные хабы весов GGUF/ARKHAL01, бинарников arkond, PDF препринтов (HF основной + зеркало a-rk-0n) и запуска одной командой в Ollama. / *Official hubs hosting GGUF/ARKHAL01 weights, Dual-ISA arkond binaries, preprint PDFs (HF primary + a-rk-0n mirror), and 1-command local Ollama tags.* |

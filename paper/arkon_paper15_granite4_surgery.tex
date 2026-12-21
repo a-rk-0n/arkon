@@ -1,0 +1,91 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{Negative Result \& Clean-Room Audit of Layerwise \texttt{Granite-4.0-H-Tiny} $\to$ 4$\times$\texttt{RWKV-7 DPLR} Surgery}\\[4pt]\large Arkon v1.0.19 --- Systems Preprint \#15 (\emph{Condensed Archival Companion Edition}; Full Manuscript in Markdown \S\S1--7)\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Self-Deposited Preprint (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-21}
+\begin{document}
+\maketitle
+\begin{abstract}
+We convert open-weight \texttt{ibm-granite/granite-4.0-h-tiny} (\texttt{Apache-2.0}, 36 frozen \texttt{Mamba-2 + 64-Expert MoE} + 4 \texttt{NoPE GQA} blocks at [5, 15, 25, 35]) into a 0~B attention KV-cache architecture (29.1973~MiB \texttt{FP16} total state; measured \texttt{DynamicCache} = analytical 4/8/16/32~MiB; crossovers 193.5 / 3,737.25~tok; JSON records \texttt{fast\_student\_o1\_cache\_enabled=true}, stdout log reports \texttt{max|dlogit|=0.0547}; remote wall 2764.89~s on 1$\times$\texttt{Tesla T4}; 64-hex \texttt{SHA-256}: \nolinkurl{35a39cdf74027df16b0236977e1acf52c5f88534c8ce7c0da0964e772eae28d6}). \textbf{End-to-end evaluation refutes naive $T=128$ layerwise MSE/cosine AdamW ($lr=2.5\times 10^{-3}$) surgery:} AdamW degraded closed-form Ridge cosine on \textbf{8/8 layer-arm pairs} (delta 0.988204--0.997452, scalar 0.946038--0.992529; e.g., L15 scalar 0.998414$\to$0.946038, L35 delta 0.999199$\to$0.988204). On \texttt{MQAR-Fuzzy} ($n=120$, 0 ROSA triggers), \texttt{RWKV-7 DPLR} scored \textbf{25/120 (20.83\%, stale=0, 95 other)} --- \textbf{significantly worse than scalar decay \texttt{arm1} (45/120, 37.50\%)} (\texttt{H1} two-sided, reversed: $b=15,c=35,p_{\text{Holm},7}=0.0264$, unadj.\ FI$_{\text{sym}}=3$, Holm FI=1, raw=15), NS vs.\ zero-skip 20/120, and far below Teacher 95/120. Zero-skip (\texttt{arm0\_neg}) outperformed both distilled arms on \texttt{Slice D} KL (0.04610 vs.\ 0.31838 / 1.52562~nats; Top-1 48/48 vs.\ 42/48 / 10/48; exploratory \texttt{E4} reversed $p=0.0313$, unadj.\ FI$_{\text{sym}}=1$). In consistent arm order (Teacher $\to$ zero-skip $\to$ scalar \texttt{arm1} $\to$ delta \texttt{arm2}), Python ($n=24$, 72 UT) yielded 24/24 [72/72] $\to$ 4/24 [52/72] $\to$ 0/24 [9/72] $\to$ 0/24 [22/72]. Pure-neural \texttt{NoROSA} \texttt{Exact NIAH} scored 0/36 (external UTF-8 \texttt{rfind} retrieval control \texttt{arm3}: 36/36, not a neural model capability). All negative findings (\texttt{NR-15 \#1..\#6}) and author-reported subscription spend (\$350 total; unverified author-reported Google revocation 2026-12-18) are disclosed upfront.
+\end{abstract}
+
+\section{Five-Arm Evaluation Summary}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Arm & \texttt{Exact NIAH} (36) & \texttt{MQAR-Fuzzy} (120) & Python (24 / 72 UT) & \texttt{Slice D} KL / T1 (48) \\
+\midrule
+\texttt{arm0\_teacher\_kv} & 32/36 (88.89\%) & 95/120 (79.17\%) & 24/24 (72/72) & 0.00000 / 48/48 \\
+\texttt{arm0\_neg\_skip\_wo\_zero} & 0/36 (0.00\%) & 20/120 (16.67\%) & 4/24 (52/72) & 0.04610 / 48/48 \\
+\texttt{arm1\_mamba\_scalar\_a0} & 0/36 (0.00\%) & 45/120 (37.50\%) & 0/24 (9/72) & 1.52562 / 10/48 \\
+\texttt{arm2\_rwkv7\_delta\_norosa} & 0/36 (0.00\%) & 25/120 (20.83\%) & 0/24 (22/72) & 0.31838 / 42/48 \\
+\texttt{arm3\_rwkv7\_delta\_rosa256} & 36/36 (100.00\%) & 25/120 (20.83\%) & 0/24 (22/72) & 0.31838 / 42/48 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Layerwise Ridge $\to$ AdamW Degradation Audit}
+\begin{table}[htbp]\centering\scriptsize
+\begin{tabular}{lccc}
+\toprule
+Layer & Extra $\Delta$ Params & Scalar ($a_t=0$) Ridge $\to$ AdamW cos & \texttt{RWKV-7 DPLR} Ridge $\to$ AdamW cos \\
+\midrule
+\texttt{layer\_5} & +4,596 & 0.997149 $\to$ 0.992529 & 0.999616 $\to$ 0.997452 \\
+\texttt{layer\_15} & +4,596 & 0.998414 $\to$ 0.946038 & 0.998433 $\to$ 0.991571 \\
+\texttt{layer\_25} & +4,596 & 0.998981 $\to$ 0.989555 & 0.999035 $\to$ 0.990145 \\
+\texttt{layer\_35} & +4,596 & 0.99888 $\to$ 0.966261 & 0.999199 $\to$ 0.988204 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fixed $m=7$ Two-Sided Exact McNemar Holm--Bonferroni Ledger}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Hypothesis ID & $n$ & $(b,c)$ & Two-Sided Exact $p$ & $p_{\text{Holm},7}$ & \texttt{FI}$_{\text{sym}}$ \\
+\midrule
+\texttt{H1\_mqar\_rwkv7\_vs\_mamba\_scalar\_n120} & 120 & (15, 35) & $0.0066$ & $0.0264$ & 3* \\
+\texttt{H2\_mqar\_rwkv7\_vs\_skip\_neg\_n120} & 120 & (15, 10) & $0.4244$ & $0.4244$ & 0 \\
+\texttt{H3\_mqar\_teacher\_vs\_rwkv7\_n120} & 120 & (70, 0) & $1.69\times 10^{-21}$ & $1.19\times 10^{-20}$ & 27 \\
+\texttt{H4\_niah\_rosa\_vs\_norosa\_n36} & 36 & (36, 0) & $2.91\times 10^{-11}$ & $1.75\times 10^{-10}$ & 12 \\
+\texttt{H5\_niah\_rosa\_vs\_teacher\_n36} & 36 & (4, 0) & $0.1250$ & $0.3750$ & 0 \\
+\texttt{H6\_sd\_top1\_rwkv7\_vs\_mamba\_scalar\_n48} & 48 & (33, 1) & $4.07\times 10^{-9}$ & $2.04\times 10^{-8}$ & 10 \\
+\texttt{H7\_py\_rwkv7\_vs\_skip\_neg\_n24} & 24 & (0, 4) & $0.1250$ & $0.3750$ & 0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+{\noindent\scriptsize *Unadjusted $\alpha=0.05$ reversal fragility; for reversed \texttt{H1} ($b=15,c=35$), immutable raw JSON recorded one-sided \texttt{FI}=15, symmetric unadj.\ \texttt{FI}$_{\text{sym}}=3$, and Holm-adjusted \texttt{FI}=1.}
+
+\section{Verified 64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+\texttt{Clean-room JSON report (arkon\_v1\_0\_19\_granite4\_surgery\_cleanroom\_report.json)} & \nolinkurl{35a39cdf74027df16b0236977e1acf52c5f88534c8ce7c0da0964e772eae28d6} \\
+\texttt{Harness script (scripts/224\_run\_v1019\_granite4\_surgery\_cleanroom.py)} & \nolinkurl{04c2219c6f80dbb1749cbf77747cd7a00b1d03f2b2c99e8740567181cd355676} \\
+\texttt{Single-T4 runner (scripts/224b\_run\_v1019\_granite4\_surgery\_colab\_t4.py)} & \nolinkurl{a79ae13170ff79f9224af807c575395ea8bc23710f48fbbea272a53f5536754c} \\
+\texttt{Exact-CI \& FI\_sym audit JSON (arkon\_v1\_0\_19\_paper15\_exact\_ci\_audit.json)} & \nolinkurl{d99fc2223dd36878a04ee962abf681e69b42c1766c58f61c82580a1562a95764} \\
+\texttt{tools/arkon\_granite4\_nope\_surgery.py (Apache-2.0)} & \nolinkurl{f10f5ded94338597f0a059e563d221261b3f414aaec283aaa094786edd9e1d8a} \\
+\texttt{Exported 4-layer weights (arkon\_granite4\_htiny\_4rwkv7\_delta\_layers.safetensors, 75,600,024 B)} & \nolinkurl{44438cbb5904a05d7437addc4ebddff62b34cde45e919ec412b3f4c0766dac6e} \\
+\texttt{cal\_64 suite prompt SHA-256} & \nolinkurl{2a782e6965ccac2e507ad1b49ab07eb495d9cd526f2296ba7b12f96ae88c19f8} \\
+\texttt{niah\_36 suite prompt SHA-256} & \nolinkurl{982a5ddaa8f5f08630c03864c6709c76621701fc9c414dc260b406163b580ff6} \\
+\texttt{mqar\_120 suite prompt SHA-256} & \nolinkurl{c97fc4e19e5f7dac54e22eec028cf618e8cdc44613b87cb134fc1db2f41a0881} \\
+\texttt{py\_24 suite prompt SHA-256} & \nolinkurl{720571a486d90b121de5ab80ee69f4adcf9ba467d3380ea3fcb2a7c0adb5253f} \\
+\texttt{slice\_d\_48 suite prompt SHA-256} & \nolinkurl{2b0d271d03907a083dc75b9ba1b38380028d8d4f198fe49fe98d9366b3969a02} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Cost (author-reported subscription expenditure, not measured cloud experiment cost):} \$350 all-time (100\% spent on AI Pro / AI Ultra subscriptions; AI Ultra purchased 2026-12-13, two days before v1.0.0; unverified author-reported Google subscription revocation 2026-12-18 slowed subsequent releases). \$0 rented dedicated servers, \$0 paid hosting or ads, \$0 external investment.
+\end{document}

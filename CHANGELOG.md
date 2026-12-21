@@ -4,6 +4,11 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.19] — 2026-12-21 UTC (`Arkon v1.0.19: Honest Negative-Result Audit — Granite-4.0-H-Tiny → 4×RWKV-7 DPLR, 0 B KV-Cache`)
+
+- **Surgical Converter (`tools/arkon_granite4_nope_surgery.py`, exported in `python/arkon/`):** Keeps `36` `Mamba-2 + 64-Expert MoE` layers frozen and replaces `4` `NoPE GQA` attention blocks `[5, 15, 25, 35]` (`29.1973 MiB` `FP16` total state, `0 B` KV-cache, `193.5` tok crossover, `O(1)` cache parity `max|dlogit| = 0.0547`).
+- **Honest Negative Result (`NR-15 #1..#6`):** AdamW (`lr=2.5e-3`) degraded Ridge cosine on `8/8` pairs; **`MQAR-Fuzzy` (`n=120`)** `RWKV-7` **`25/120` < scalar `45/120`** (`H1` reversed: `p_Holm,7=0.0264, FI_sym=3`, raw `15`); zero-skip (`KL 0.04610`, `48/48`, Python `4/24`) beat both distilled arms (`RWKV-7` `KL 0.31838`, scalar `KL 1.52562`); pure-neural `NoROSA NIAH` `0/36` (external `rfind` proxy `36/36`); Python `0/24` (`22/72` UT) vs. Teacher `24/24`.
+
 ## [1.0.18] — 2026-12-21 UTC (`Arkon v1.0.18: NR-13 #1..#4 Closure Round 2 — 7/8 p_Holm,8 < 0.05`)
 
 - **Closure #2 (`M3 Dynamic Focus`, `NR-13 #3` Closed):** Closed-form `48×48` Dual Ridge pure `q_state` (`0.18 ms`, `λ=0.05`, `0` char `13`-g overlap) jumps **`4/24 → 23/24 (95.83%)`** (`p_Holm,8 = 6.29e-5, FI=5`, scope-level `n=12` sign `p=0.0117`), hybrid `24/24`, live `Zero-Harm 16/16` (`0.0` drift). *(`NR-14 #2`: supervised `48`-anchor readout.)*

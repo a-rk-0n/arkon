@@ -1625,3 +1625,21 @@ for _sym1016 in (
 ):
     if _sym1016 not in __all__:
         __all__.append(_sym1016)
+
+# --- Arkon v1.0.19: Granite-4.0-H-Tiny -> 4 x RWKV-7 DPLR Delta Surgery (0 B Attention KV-Cache) ---
+from .arkon_granite4_nope_surgery import (
+    TransplantedRWKV7DeltaLayer,
+    calibrate_transplanted_wo_ridge_np,
+    compute_granite4_htiny_arkdb_bytes,
+    forward_transplanted_rwkv7_np,
+    transplant_nope_gqa_to_rwkv7_np,
+    unfold_gqa_kv_projection_np,
+)
+__all__ += [
+    "TransplantedRWKV7DeltaLayer",
+    "calibrate_transplanted_wo_ridge_np",
+    "compute_granite4_htiny_arkdb_bytes",
+    "forward_transplanted_rwkv7_np",
+    "transplant_nope_gqa_to_rwkv7_np",
+    "unfold_gqa_kv_projection_np",
+]

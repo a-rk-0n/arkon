@@ -1,8 +1,8 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.18: NR-13 #1..#4 Closure Round 2 on Frozen RWKV7-G1n-2.9B",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.19: Surgical Hybrid-to-Recurrent Conversion of Granite-4.0-H-Tiny (0 B Attention KV-Cache)",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.18",
+  "version": "1.0.19",
   "publication_date": "2026-12-21",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized v1.0.18 release of Arkon executing NR-13 #1..#4 Closure Round 2 on frozen RWKV7-G1n-2.9B (Tesla T4, 7/8 p_Holm,8 < 0.05) alongside Systems Preprint #14 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25495818): M3 Dual-Ridge pure q_state routing (0.18 ms, 23/24 vs 4/24 ABTT-SVD, p_Holm,8=6.29e-5, FI=5, hybrid 24/24, Zero-Harm 16/16); M5 Block Woodbury across 5 independent corpora x 32 real ReLU^2 modules (5/5 wins, 160/160 vs 136/160 WH, p_Holm,8=7.15e-7, FI=7, BF16 QR 0.039%-0.061% bound) plus M=96 (185.09 ms, 94/96 vs 23/96 WH, p_Holm,8=1.25e-19, FI=27; live prose KL 0.003549 BF16 vs 0.003557 FP32, target dNLL=-0.00563 CI spans 0); M4 9-feat Ridge probe (token AUROC 0.77045, 192/256 vs 170/256 vs 127/256 [S_proc 0.39%], snippet n=16 AUROC 0.98438, exact beta=0 SHA-256); honest NR-14 #1..#4 (M=128 template-shortcut CV 0.28314 vs OOS 0.00357, dlogP=-0.10380 vs unsteered). $350 total self-funded spend (unverified author-reported Google AI Ultra revocation 2026-12-18)."
+  "description": "Synchronized v1.0.19 release of Arkon shipping clean-room Apache-2.0 hybrid-to-recurrent surgery (tools/arkon_granite4_nope_surgery.py) and publishing an honest negative-result audit on ibm-granite/granite-4.0-h-tiny (36 frozen Mamba-2 + 64-Expert MoE + 4 NoPE GQA -> 4 RWKV-7 DPLR, 29.1973 MiB FP16 total state, 0 B attention KV-cache, 193.5 tok crossover, O(1) cache parity max|dlogit|=0.0547) alongside Systems Preprint #15: layerwise AdamW (lr=2.5e-3) degraded Ridge cosine on 8/8 pairs; MQAR-Fuzzy RWKV-7 25/120 < scalar 45/120 (H1 reversed, p_Holm,7=0.0264, FI_sym=3); zero-skip beat both distilled arms on Slice D (KL 0.04610 vs 0.31838/1.52562) & Python (4/24 vs 0/24 vs 24/24 Teacher); pure-neural NoROSA NIAH 0/36 (external rfind proxy 36/36). $350 total self-funded spend (unverified author-reported Google AI Ultra revocation 2026-12-18)."
 }

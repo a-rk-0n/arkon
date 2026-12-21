@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, ARKPIN01 Entity Sight, 3D TAD Torus Loops, Dynamic Attention Focus, Looped Autopilot, Block Woodbury Plastic ChannelMix, or prior v1.0.7-v1.0.17 subsystems, please cite this software and its CERN Zenodo preprints."
-title: "Arkon (Ark-On / a-rk-on) v1.0.18: NR-13 #1..#4 Closure Round 2 (Dual-Ridge q_state, 5-Set + M=96 Woodbury, 9-Feat Surprise Probe & Template-Shortcut Analysis)"
-version: "1.0.18"
+message: "If you use Arkon, arkond, the Granite-4.0-H-Tiny -> 4 x RWKV-7 DPLR surgical converter, or prior v1.0.7-v1.0.18 subsystems, please cite this software and its CERN Zenodo preprints."
+title: "Arkon (Ark-On / a-rk-on) v1.0.19: Surgical Hybrid-to-Recurrent Conversion of Granite-4.0-H-Tiny (4 x RWKV-7 DPLR, 0 B Attention KV-Cache)"
+version: "1.0.19"
 date-released: "2026-12-21"
 doi: "10.5281/zenodo.25495712"
 license: Apache-2.0
@@ -11,10 +11,3 @@ authors:
   - family-names: "Mantush"
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
-identifiers:
-  - type: doi
-    value: "10.5281/zenodo.25495818"
-    description: "Arkon Systems Paper #14 CERN Zenodo Preprint (v1.0.18)"
-  - type: doi
-    value: "10.5281/zenodo.25492612"
-    description: "Arkon Systems Paper #13 CERN Zenodo Preprint (v1.0.17)"
