@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, BSC-16384 HDC/VSA, Q14.18 CRL, 5D Allostatic
 title: "Arkon (Ark-On / a-rk-on) v1.0.15: Subcortical Control, BSC-16384 HDC/VSA, MUL-Free 1.58-Bit Ternary + Woodbury, Zero-VRAM mmap Engram, Larkum BAC Negative Result & Paper #10 NR #9 Correction"
 version: "1.0.15"
 date-released: "2026-12-21"
-doi: "10.5281/zenodo.25440172"
+doi: "10.5281/zenodo.25477012"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
