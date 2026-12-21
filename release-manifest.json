@@ -193,7 +193,7 @@
       "filename": "Arkon_Paper15_Granite4_HTiny_0KV_4xRWKV7_Delta_Surgery_v1_0_19.pdf",
       "bytes": 348189,
       "sha256": "481ccb2b9f9d3d651200c34a0beac9b60be5c1b5db2925477ed76e84d8e82efe",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25503399",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper15_Granite4_HTiny_0KV_4xRWKV7_Delta_Surgery_v1_0_19.pdf"
     }
   },
@@ -344,7 +344,9 @@
     "arkon_v1_0_17_doi": "10.5281/zenodo.25492470",
     "paper_14_closure_r2_concept_doi": "10.5281/zenodo.25495817",
     "paper_14_closure_r2_preprint_doi": "10.5281/zenodo.25495818",
-    "arkon_v1_0_18_doi": "10.5281/zenodo.25495712"
+    "arkon_v1_0_18_doi": "10.5281/zenodo.25495712",
+    "paper_15_granite4_surgery_concept_doi": "10.5281/zenodo.25503398",
+    "paper_15_granite4_surgery_preprint_doi": "10.5281/zenodo.25503399"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -772,8 +774,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Systems Preprint #15 (+ Papers #3..#14)",
-        "url": "https://doi.org/10.5281/zenodo.25495818",
-        "api_verify_url": "https://zenodo.org/api/records/25495818",
+        "url": "https://doi.org/10.5281/zenodo.25503399",
+        "api_verify_url": "https://zenodo.org/api/records/25503399",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная научная публикация Статьи №15 в CERN Zenodo (PDF + LaTeX + Markdown + JSON + exact CI audit + SHA256SUMS + логи консилиума).",
         "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #15 (PDF + LaTeX + Markdown + clean-room JSON + exact CI audit + SHA256SUMS + Consilium logs)."
@@ -1237,8 +1239,8 @@
       "markdown": "docs/Arkon_Paper15_Granite4_HTiny_0KV_4xRWKV7_Delta_Surgery.md",
       "latex": "paper/arkon_paper15_granite4_surgery.tex",
       "pdf": "paper/Arkon_Paper15_Granite4_HTiny_0KV_4xRWKV7_Delta_Surgery_v1_0_19.pdf",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25503398",
+      "zenodo_preprint_doi": "10.5281/zenodo.25503399",
       "consilium_audit_verdict": "9.71 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (multi-vendor LLM Consilium audited; not peer-reviewed by an academic journal or conference)."
     },
