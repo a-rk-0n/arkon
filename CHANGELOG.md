@@ -4,6 +4,11 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.20] — 2026-12-21 UTC (`Arkon v1.0.20: Zero-AdamW Ridge-Only Ablation — Removing AdamW Fixes Drift, Not Recall`)
+
+- **Follow-Up Ablation to Preprint #15 (`10.5281/zenodo.25503399`):** `adamw_steps_total = 0`, `40` held-out Ridge CV fits (`λ ∈ {0.01, 0.1, 1.0, 10.0, 100.0}`, identical `suite_sha256`, `0` NVMe spill, pure-neural `5`-arm design with no `rfind` proxy).
+- **Drift Reduced, Recall Still Frozen (`NR-16 #1..#4`):** `Slice D KL` dropped `1.52562→0.05269` (scalar) and `0.31838→0.06724/0.05671` (`RWKV-7`, `÷4.73×/÷5.61×`); Python syntax `24/24` (100%), UT `48/72`; Top-1 `46/48`/`45/48`; **`MQAR-Fuzzy`** `25/120` < scalar `35/120` (`H1` reversed, `p_Holm,7=0.0117, FI_sym=2, FI_holm=1`), NS vs zero-skip `20/120`; `NIAH 0/36`; Python `0/24` vs `4/24` zero-skip / `24/24` Teacher. Teacher `FP16` parity baseline `max|dlogit|=0.449219, KL=0.004104` vs delta `KL=0.000531`.
+
 ## [1.0.19] — 2026-12-21 UTC (`Arkon v1.0.19: Honest Negative-Result Audit — Granite-4.0-H-Tiny → 4×RWKV-7 DPLR, 0 B KV-Cache`)
 
 - **Surgical Converter (`tools/arkon_granite4_nope_surgery.py`, exported in `python/arkon/`):** Keeps `36` `Mamba-2 + 64-Expert MoE` layers frozen and replaces `4` `NoPE GQA` attention blocks `[5, 15, 25, 35]` (`29.1973 MiB` `FP16` total state, `0 B` KV-cache, `193.5` tok crossover, `O(1)` cache parity `max|dlogit| = 0.0547`).

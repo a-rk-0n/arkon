@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, the Granite-4.0-H-Tiny -> 4 x RWKV-7 DPLR surgical converter, or prior v1.0.7-v1.0.18 subsystems, please cite this software and its CERN Zenodo preprints."
-title: "Arkon (Ark-On / a-rk-on) v1.0.19: Surgical Hybrid-to-Recurrent Conversion of Granite-4.0-H-Tiny (4 x RWKV-7 DPLR, 0 B Attention KV-Cache)"
-version: "1.0.19"
+message: "If you use Arkon, arkond, the Granite-4.0-H-Tiny -> 4 x RWKV-7 DPLR surgical converter, or prior v1.0.7-v1.0.19 subsystems, please cite this software and its CERN Zenodo preprints."
+title: "Arkon (Ark-On / a-rk-on) v1.0.20: Zero-AdamW Ridge-Only Ablation of Granite-4.0-H-Tiny (4 x RWKV-7 DPLR, 0 B Attention KV-Cache)"
+version: "1.0.20"
 date-released: "2026-12-21"
 doi: "10.5281/zenodo.25502666"
 license: Apache-2.0
@@ -11,10 +11,3 @@ authors:
   - family-names: "Mantush"
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
-identifiers:
-  - type: doi
-    value: "10.5281/zenodo.25503399"
-    description: "Arkon Systems Paper #15 CERN Zenodo Preprint (v1.0.19)"
-  - type: doi
-    value: "10.5281/zenodo.25495818"
-    description: "Arkon Systems Paper #14 CERN Zenodo Preprint (v1.0.18)"

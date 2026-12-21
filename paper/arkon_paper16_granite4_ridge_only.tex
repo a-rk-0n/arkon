@@ -1,0 +1,108 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{Substantially Lower Observed Drift Without Recall Recovery: A Zero-AdamW Ridge-Only Ablation of \texttt{Granite-4.0-H-Tiny} $\to$ 4$\times$\texttt{RWKV-7 DPLR}}\\[4pt]\large Arkon v1.0.20 --- Systems Preprint \#16 (\emph{Follow-Up to Preprint \#15, DOI: \nolinkurl{10.5281/zenodo.25503399}}; Condensed Companion)\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Self-Deposited Preprint (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-21}
+\begin{document}
+\maketitle
+\begin{abstract}
+Following Preprint \#15 (\texttt{v1.0.19}, DOI \nolinkurl{10.5281/zenodo.25503399}), we evaluate the zero-AdamW Ridge-only regime replacing the 4 \texttt{NoPE GQA} blocks [5,15,25,35] of \texttt{ibm-granite/granite-4.0-h-tiny} (\texttt{Apache-2.0}) with \texttt{RWKV-7 DPLR} (converted architecture: 29.1973~MiB \texttt{FP16} state, 0~B KV). Running \textbf{0 AdamW steps} on 1$\times$\texttt{Tesla T4} (2383.88~s, identical \texttt{suite\_sha256}, 64-hex \texttt{SHA-256}: \nolinkurl{fc6c6a9fc060c5e65030329bd473dbc461339e3e2c394c51ae68d1cdcbc41cd9}) with 40 held-out Ridge fits ($\lambda\in\{0.01,0.1,1,10,100\}$, 8 selected $\lambda^*$ val cos 0.947834--0.992231; full 40-fit sweep 0.855616--0.992231), \textbf{observed drift dropped sharply} relative to \texttt{v1.0.19} (\emph{cross-run descriptive; held-out selection also changed; no cross-run paired McNemar claimed}: \texttt{Slice D} KL scalar $1.52562\to 0.05269$ [$\div$28.95$\times$], \texttt{RWKV-7} $0.31838\to 0.06724/0.05671$ [$\div$4.73$\times$/$\div$5.61$\times$]; Python syntax $9/24, 11/24 \to 24/24$; UT $9/72, 22/72 \to 48/72$; Top-1 $10/48\to 46/48$ scalar, $42/48\to 45/48$ delta). \textbf{Yet frozen-projection \texttt{W\_o}-only Ridge still fails to recover memory:} \texttt{MQAR-Fuzzy} ($n=120$) remains 25/120 (20.83\%, stale=0, other=95) vs.\ scalar 35/120 (29.17\%) (\texttt{H1} reversed: $(0,10)$, $p_{\text{Holm},7}=0.0117$, FI$_{\text{sym}}=2$, FI$_{\text{Holm},7}=1$), NS vs.\ zero-skip 20/120 (\texttt{H2}: $p_{\text{Holm},7}=0.3125$), and far below Teacher 95/120 (\texttt{H4}). Zero-skip keeps lower KL (0.04610), 48/48 Top-1, and 4/24 Python (52/72 UT) vs.\ 0/24 (48/72 UT) for every Ridge arm; all four 0~B KV arms score 0/36 on \texttt{NIAH} (Teacher 32/36). On the single parity probe, \texttt{teacher\_fp16\_ref} shows \texttt{max|dlogit|=0.449219, KL=0.004104}, vs.\ \texttt{rwkv7\_delta\_ridge\_cv} \texttt{0.453125, KL=0.000531} (consistent with \texttt{FP16} chunk-vs-step variation, not an exhaustive bug proof). End-to-end low-LR KL distillation remains an untested candidate follow-up. Full results (\texttt{NR-16 \#1..\#4}) and author-reported spend (\$350 total; unverified author-reported Google revocation 2026-12-18) are disclosed upfront.
+\end{abstract}
+
+\section{Five-Arm Pure-Neural Evaluation \& Cache Parity}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Five-arm pure-neural evaluation (\texttt{v1.0.20}, \texttt{adamw\_steps\_total=0}, bootstrap $n=10{,}000$, seed \texttt{20262010}).}\label{tab:arms}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Arm (\texttt{adamw\_steps\_total=0}) & \texttt{NIAH} (36) & \texttt{MQAR-Fuzzy} (120) & Python (24 / UT / syn) & \texttt{Slice D} KL / T1 (48) \\
+\midrule
+\texttt{arm0\_teacher\_kv} & 32/36 & 95/120 (79.17\%) & 24/24 (72/72, s=24) & 0.00000 / 48/48 \\
+\texttt{arm0\_neg\_skip\_wo\_zero} & 0/36 & 20/120 (16.67\%) & 4/24 (52/72, s=24) & 0.04610 / 48/48 \\
+\texttt{arm1\_mamba\_scalar\_ridge\_cv} & 0/36 & 35/120 (29.17\%) & 0/24 (48/72, s=24) & 0.05269 / 46/48 \\
+\texttt{arm2\_rwkv7\_delta\_ridge\_001} & 0/36 & 25/120 (20.83\%) & 0/24 (48/72, s=24) & 0.06724 / 44/48 \\
+\texttt{arm3\_rwkv7\_delta\_ridge\_cv} & 0/36 & 25/120 (20.83\%) & 0/24 (48/72, s=24) & 0.05671 / 45/48 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{Teacher plus three Ridge-arm decode cache parity probe (\texttt{FP16}, \texttt{kl\_threshold=0.005}; zero-skip not probed).}\label{tab:parity}
+\begin{tabular}{lcccc}
+\toprule
+Cache Parity Arm (\texttt{kl\_threshold=0.005}) & \texttt{max|dlogit|} & \texttt{mean|dlogit|} & KL (nats) & \texttt{top1\_match} \\
+\midrule
+\texttt{teacher\_fp16\_ref} & 0.449219 & 0.080123 & 0.004104 & True \\
+\texttt{mamba\_scalar\_ridge\_cv} & 0.181641 & 0.034125 & 0.000318 & True \\
+\texttt{rwkv7\_delta\_ridge\_001} & 0.496094 & 0.051405 & 0.000870 & True \\
+\texttt{rwkv7\_delta\_ridge\_cv} & 0.453125 & 0.036508 & 0.000531 & True \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Selected Held-Out Ridge Model Selection ($\lambda^*$ by \texttt{min heldout\_val\_mse}, 40 Fits)}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Selected $\lambda^*$ summary on the single deterministic split (\texttt{cal\_64[::2]} $\to$ \texttt{cal\_64[1::2]}, not $k$-fold CV).}\label{tab:ridge}
+\begin{tabular}{lccc}
+\toprule
+Layer & Scalar ($\lambda^*$ / val cos / ratio) & \texttt{RWKV-7 DPLR} ($\lambda^*$ / val cos / ratio) & CPU Fit (s) \\
+\midrule
+\texttt{layer\_5} & $\lambda^*=0.01$ / 0.992231 (0.0192) & $\lambda^*=0.1$ / 0.992171 (0.007) & 65.49 \\
+\texttt{layer\_15} & $\lambda^*=0.1$ / 0.982072 (0.02) & $\lambda^*=0.1$ / 0.981899 (0.0311) & 63.98 \\
+\texttt{layer\_25} & $\lambda^*=0.1$ / 0.970824 (0.0311) & $\lambda^*=0.01$ / 0.970149 (0.0854) & 64.82 \\
+\texttt{layer\_35} & $\lambda^*=0.1$ / 0.947834 (0.0823) & $\lambda^*=0.1$ / 0.950819 (0.1269) & 64.99 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fixed $m=7$ Two-Sided Exact McNemar Holm--Bonferroni Ledger}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Fixed $m=7$ two-sided exact McNemar Holm--Bonferroni ledger (unit-level; independence assumed).}\label{tab:holm}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Hypothesis ID & $n$ & $(b,c)$ & Two-Sided Exact $p$ & $p_{\text{Holm},7}$ & \texttt{FI}$_{\text{sym}}$ / \texttt{FI}$_{\text{Holm},7}$ \\
+\midrule
+\texttt{H1\_mqar\_delta\_cv\_vs\_scalar\_cv\_n120} & 120 & (0, 10) & $0.0020$ & $0.0117$ & 2 / 1 \\
+\texttt{H2\_mqar\_delta\_cv\_vs\_skip\_neg\_n120} & 120 & (5, 0) & $0.0625$ & $0.3125$ & 0 / 0 \\
+\texttt{H3\_mqar\_delta\_cv\_vs\_delta\_001\_n120} & 120 & (0, 0) & $1.0000$ & $1.0000$ & 0 / 0 \\
+\texttt{H4\_mqar\_teacher\_vs\_delta\_cv\_n120} & 120 & (70, 0) & $1.69\times 10^{-21}$ & $1.19\times 10^{-20}$ & 27 / 24 \\
+\texttt{H5\_sd\_top1\_delta\_cv\_vs\_scalar\_cv\_n48} & 48 & (0, 1) & $1.0000$ & $1.0000$ & 0 / 0 \\
+\texttt{H6\_sd\_top1\_delta\_cv\_vs\_skip\_neg\_n48} & 48 & (0, 3) & $0.2500$ & $0.7500$ & 0 / 0 \\
+\texttt{H7\_py\_delta\_cv\_vs\_skip\_neg\_n24} & 24 & (0, 4) & $0.1250$ & $0.5000$ & 0 / 0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Verified 64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Verified 64-hex lowercase \texttt{SHA-256} provenance digests.}\label{tab:sha}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+\texttt{Clean-room JSON v1.0.20 (arkon\_v1\_0\_20\_granite4\_ridge\_only\_cleanroom\_report.json)} & \nolinkurl{fc6c6a9fc060c5e65030329bd473dbc461339e3e2c394c51ae68d1cdcbc41cd9} \\
+\texttt{Baseline JSON v1.0.19 (arkon\_v1\_0\_19\_granite4\_surgery\_cleanroom\_report.json)} & \nolinkurl{35a39cdf74027df16b0236977e1acf52c5f88534c8ce7c0da0964e772eae28d6} \\
+\texttt{Colab T4 runner (scripts/227\_run\_v1020\_granite4\_ridge\_only\_ablation.py)} & \nolinkurl{1b28f5c2fc43fa6125df8b48aecdf14bc143c0d488c29a8ed6189422e0e5b0db} \\
+\texttt{Exact-CI \& Holm audit JSON (arkon\_v1\_0\_20\_paper16\_exact\_ci\_audit.json)} & \nolinkurl{eecdbc75cf00b900fbc32ef24d8eeb60601c84de6f9f2a6b85feb7007d88ab31} \\
+\texttt{tools/arkon\_granite4\_nope\_surgery.py (Apache-2.0, unchanged from v1.0.19)} & \nolinkurl{f10f5ded94338597f0a059e563d221261b3f414aaec283aaa094786edd9e1d8a} \\
+\texttt{Exported Ridge-CV weights (arkon\_granite4\_htiny\_4rwkv7\_ridge\_cv\_layers.safetensors, 75,600,160 B)} & \nolinkurl{952fd0f1af35faa91f2e33be00327274e17f1ee95c65241375c28bb045a0dc89} \\
+\texttt{cal\_64 suite prompt SHA-256 (identical to v1.0.19)} & \nolinkurl{2a782e6965ccac2e507ad1b49ab07eb495d9cd526f2296ba7b12f96ae88c19f8} \\
+\texttt{niah\_36 suite prompt SHA-256 (identical to v1.0.19)} & \nolinkurl{982a5ddaa8f5f08630c03864c6709c76621701fc9c414dc260b406163b580ff6} \\
+\texttt{mqar\_120 suite prompt SHA-256 (identical to v1.0.19)} & \nolinkurl{c97fc4e19e5f7dac54e22eec028cf618e8cdc44613b87cb134fc1db2f41a0881} \\
+\texttt{py\_24 suite prompt SHA-256 (identical to v1.0.19)} & \nolinkurl{720571a486d90b121de5ab80ee69f4adcf9ba467d3380ea3fcb2a7c0adb5253f} \\
+\texttt{slice\_d\_48 suite prompt SHA-256 (identical to v1.0.19)} & \nolinkurl{2b0d271d03907a083dc75b9ba1b38380028d8d4f198fe49fe98d9366b3969a02} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Cost (author-reported subscription expenditure, not measured cloud experiment cost):} \$350 all-time (100\% spent on AI Pro / AI Ultra subscriptions; AI Ultra purchased 2026-12-13, two days before v1.0.0; unverified author-reported Google subscription revocation 2026-12-18 slowed subsequent releases). \$0 rented dedicated servers, \$0 paid hosting or ads, \$0 external investment.
+\end{document}
