@@ -31,7 +31,7 @@
 ## 2. Official CERN Zenodo DOI Ledger (Concept DOI vs Pinned Version/Preprint DOI)
 
 - Arkon Software Suite: Concept DOI https://doi.org/10.5281/zenodo.25245857 | Current v1.0.16 DOI https://doi.org/10.5281/zenodo.25489556
-- Systems Preprint #12 (v1.0.16 Control & Memory Readout Pack: ARKPIN01 Entity Sight, 3D TAD Torus Loops, Dynamic Laser/Panorama Focus, Surprise-Gated Looped Autopilot, Block Woodbury Plastic ChannelMix & hal_q14_18.c -Werror Hardening): https://doi.org/pending-zenodo-mint
+- Systems Preprint #12 (v1.0.16 Control & Memory Readout Pack: ARKPIN01 Entity Sight, 3D TAD Torus Loops, Dynamic Laser/Panorama Focus, Surprise-Gated Looped Autopilot, Block Woodbury Plastic ChannelMix & hal_q14_18.c -Werror Hardening): https://doi.org/10.5281/zenodo.25489726
 - Systems Preprint #11 (v1.0.15 BSC-16384 HDC/VSA, Q14.18 CRL, 5D Allostatic Olive-Smith + Spinal ROM, MUL-Free 1.58-bit Ternary + Woodbury, Zero-VRAM mmap Engram, Larkum BAC Negative Result & NR #9 Root-Cause Correction): https://doi.org/10.5281/zenodo.25477375
 - Systems Preprint #10 (v1.0.14 Zero-KV Qwen3.5 Hybrid Surgery, Q14.18 Trapezoidal Double-Cayley, TRM Latent Recursion, k=8 UTF-8 Byte Conv1D & ARKSUP01 Supra-Channel): https://doi.org/10.5281/zenodo.25441910
 - Systems Preprint #9 (v1.0.13 Permuted Kronecker-CSR, 4-Skill Duon, Base45 QR .arkseed & Double-Helix .arkdb): https://doi.org/10.5281/zenodo.25422380

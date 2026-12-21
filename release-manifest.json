@@ -172,7 +172,7 @@
       "filename": "Arkon_Paper12_Control_Memory_Readout_EntitySight_TAD_Focus_Autopilot_ChannelMix_v1_0_16.pdf",
       "bytes": 389952,
       "sha256": "7ffd0f761c867412f628b5cbdb5d0c91c93da5bad6b6403dd70631a93287bce2",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25489726",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper12_Control_Memory_Readout_EntitySight_TAD_Focus_Autopilot_ChannelMix_v1_0_16.pdf"
     }
   },
@@ -311,7 +311,9 @@
     "arkon_v1_0_14_doi": "10.5281/zenodo.25440172",
     "paper_11_subcortical_hdc_ternary_engram_concept_doi": "10.5281/zenodo.25477374",
     "paper_11_subcortical_hdc_ternary_engram_preprint_doi": "10.5281/zenodo.25477375",
-    "arkon_v1_0_15_doi": "10.5281/zenodo.25477012"
+    "arkon_v1_0_15_doi": "10.5281/zenodo.25477012",
+    "paper_12_control_memory_readout_concept_doi": "10.5281/zenodo.25489725",
+    "paper_12_control_memory_readout_preprint_doi": "10.5281/zenodo.25489726"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -739,8 +741,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Systems Preprint #12 (+ Papers #3..#11)",
-        "url": "https://doi.org/10.5281/zenodo.25477375",
-        "api_verify_url": "https://zenodo.org/api/records/25477375",
+        "url": "https://doi.org/10.5281/zenodo.25489726",
+        "api_verify_url": "https://zenodo.org/api/records/25489726",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная научная публикация Статьи №12 в CERN Zenodo (PDF + LaTeX + Markdown + JSON + exact CI audit + SHA256SUMS + логи консилиума).",
         "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #12 (PDF + LaTeX + Markdown + clean-room JSON + exact CI audit + SHA256SUMS + Consilium logs)."
@@ -1112,8 +1114,8 @@
       "markdown": "docs/Arkon_Paper12_Control_Memory_Readout_EntitySight_TAD_Focus_Autopilot_ChannelMix.md",
       "latex": "paper/arkon_paper12_control_memory_readout.tex",
       "pdf": "paper/Arkon_Paper12_Control_Memory_Readout_EntitySight_TAD_Focus_Autopilot_ChannelMix_v1_0_16.pdf",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25489725",
+      "zenodo_preprint_doi": "10.5281/zenodo.25489726",
       "consilium_audit_verdict": "9.75 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (multi-vendor LLM Consilium audited; not peer-reviewed by an academic journal or conference)."
     },
