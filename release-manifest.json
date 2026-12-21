@@ -3,7 +3,7 @@
   "version": "1.0.20",
   "release_date": "2026-12-21",
   "license": "Apache-2.0",
-  "zenodo_doi": "10.5281/zenodo.25502666",
+  "zenodo_doi": "10.5281/zenodo.25506491",
   "upstream_foundation": {
     "architecture": "RWKV-7 ('Goose', WKV-7 DPLR recurrence)",
     "authors": "Bo Peng (BlinkDL) & the RWKV Project",
@@ -311,7 +311,7 @@
   "zenodo_doi_registry": {
     "arkon_concept_doi": "10.5281/zenodo.25245857",
     "arkon_v1_0_5_version_doi": "10.5281/zenodo.25320869",
-    "arkon_current_version_doi": "10.5281/zenodo.25502666",
+    "arkon_current_version_doi": "10.5281/zenodo.25506491",
     "omri_concept_doi": "10.5281/zenodo.25320884",
     "omri_v1_0_5_version_doi": "10.5281/zenodo.25320885",
     "omri_current_version_doi": "10.5281/zenodo.25330409",
@@ -772,9 +772,9 @@
         "id": 1,
         "category": "CERN Zenodo Software Archive",
         "name": "CERN Zenodo — Arkon v1.0.20 Software Release",
-        "url": "https://doi.org/10.5281/zenodo.25502666",
+        "url": "https://doi.org/10.5281/zenodo.25506491",
         "concept_doi_url": "https://doi.org/10.5281/zenodo.25245857",
-        "api_verify_url": "https://zenodo.org/api/records/25502666",
+        "api_verify_url": "https://zenodo.org/api/records/25506491",
         "ownership": "Official Archival Record (CERN Zenodo, Mike Mantush ORCID 0009-0004-8539-6661)",
         "purpose_ru": "Постоянный архивный слепок ПО Arkon v1.0.20 в CERN Zenodo (Concept DOI 10.5281/zenodo.25245857 всегда ведёт на актуальный релиз).",
         "purpose_en": "Immutable CERN Zenodo archival software snapshot for Arkon v1.0.20 (Concept DOI 10.5281/zenodo.25245857 always resolves to latest)."

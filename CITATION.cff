@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, the Granite-4.0-H-Tiny -> 4 x RWKV-7 DPLR su
 title: "Arkon (Ark-On / a-rk-on) v1.0.20: Zero-AdamW Ridge-Only Ablation of Granite-4.0-H-Tiny (4 x RWKV-7 DPLR, 0 B Attention KV-Cache)"
 version: "1.0.20"
 date-released: "2026-12-21"
-doi: "10.5281/zenodo.25502666"
+doi: "10.5281/zenodo.25506491"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
