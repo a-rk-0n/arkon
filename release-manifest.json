@@ -186,7 +186,7 @@
       "filename": "Arkon_Paper14_NR13_Closure_R2_DualRidge_5Set_M96_and_Template_Shortcut_v1_0_18.pdf",
       "bytes": 423308,
       "sha256": "076459c0e2dba284d330dd0eed9bd29719adbd3f5ac326c77e7560572f932007",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25495818",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper14_NR13_Closure_R2_DualRidge_5Set_M96_and_Template_Shortcut_v1_0_18.pdf"
     }
   },
@@ -333,7 +333,9 @@
     "arkon_v1_0_16_doi": "10.5281/zenodo.25489556",
     "paper_13_calibration_closure_concept_doi": "10.5281/zenodo.25492611",
     "paper_13_calibration_closure_preprint_doi": "10.5281/zenodo.25492612",
-    "arkon_v1_0_17_doi": "10.5281/zenodo.25492470"
+    "arkon_v1_0_17_doi": "10.5281/zenodo.25492470",
+    "paper_14_closure_r2_concept_doi": "10.5281/zenodo.25495817",
+    "paper_14_closure_r2_preprint_doi": "10.5281/zenodo.25495818"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -761,8 +763,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Systems Preprint #14 (+ Papers #3..#13)",
-        "url": "https://doi.org/10.5281/zenodo.25492612",
-        "api_verify_url": "https://zenodo.org/api/records/25492612",
+        "url": "https://doi.org/10.5281/zenodo.25495818",
+        "api_verify_url": "https://zenodo.org/api/records/25495818",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная научная публикация Статьи №14 в CERN Zenodo (PDF + LaTeX + Markdown + JSON + exact CI audit + SHA256SUMS + логи консилиума).",
         "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #14 (PDF + LaTeX + Markdown + clean-room JSON + exact CI audit + SHA256SUMS + Consilium logs)."
@@ -1200,8 +1202,8 @@
       "markdown": "docs/Arkon_Paper14_NR13_Closure_R2_DualRidge_5Set_M96_and_Template_Shortcut.md",
       "latex": "paper/arkon_paper14_closure_r2.tex",
       "pdf": "paper/Arkon_Paper14_NR13_Closure_R2_DualRidge_5Set_M96_and_Template_Shortcut_v1_0_18.pdf",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25495817",
+      "zenodo_preprint_doi": "10.5281/zenodo.25495818",
       "consilium_audit_verdict": "9.71 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (multi-vendor LLM Consilium audited; not peer-reviewed by an academic journal or conference)."
     },

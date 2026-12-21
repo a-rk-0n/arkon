@@ -31,7 +31,7 @@
 ## 2. Official CERN Zenodo DOI Ledger (Concept DOI vs Pinned Version/Preprint DOI)
 
 - Arkon Software Suite: Concept DOI https://doi.org/10.5281/zenodo.25245857 | Current v1.0.18 DOI https://doi.org/10.5281/zenodo.25495712
-- Systems Preprint #14 (v1.0.18 NR-13 Closure Round 2: Dual-Ridge q_state 23/24, 5-Set ChannelMix 160/160 + M=96 94/96, 9-Feat Surprise Probe & M=128 Template-Shortcut Diagnosis): https://doi.org/pending-zenodo-mint
+- Systems Preprint #14 (v1.0.18 NR-13 Closure Round 2: Dual-Ridge q_state 23/24, 5-Set ChannelMix 160/160 + M=96 94/96, 9-Feat Surprise Probe & M=128 Template-Shortcut Diagnosis): https://doi.org/10.5281/zenodo.25495818
 - Systems Preprint #13 (v1.0.17 Calibration, Orthogonal Procrustes, Live-State Closure Pack & Paper #10 NR #9 Forensics on RWKV7-G1n-2.9B): https://doi.org/10.5281/zenodo.25492612
 - Systems Preprint #12 (v1.0.16 Control & Memory Readout Pack: ARKPIN01 Entity Sight, 3D TAD Torus Loops, Dynamic Laser/Panorama Focus, Surprise-Gated Looped Autopilot, Block Woodbury Plastic ChannelMix & hal_q14_18.c -Werror Hardening): https://doi.org/10.5281/zenodo.25489726
 - Systems Preprint #11 (v1.0.15 BSC-16384 HDC/VSA, Q14.18 CRL, 5D Allostatic Olive-Smith + Spinal ROM, MUL-Free 1.58-bit Ternary + Woodbury, Zero-VRAM mmap Engram, Larkum BAC Negative Result & NR #9 Root-Cause Correction): https://doi.org/10.5281/zenodo.25477375

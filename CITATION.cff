@@ -11,3 +11,10 @@ authors:
   - family-names: "Mantush"
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25495818"
+    description: "Arkon Systems Paper #14 CERN Zenodo Preprint (v1.0.18)"
+  - type: doi
+    value: "10.5281/zenodo.25492612"
+    description: "Arkon Systems Paper #13 CERN Zenodo Preprint (v1.0.17)"
