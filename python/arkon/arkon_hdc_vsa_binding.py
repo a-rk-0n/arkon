@@ -29,7 +29,7 @@ Key Mathematical Properties:
   4. **Epistemic `Null Gate ∅` & Zero-Harm `RWKV7-G1l-7.2B` `L32` Readout Bridge**:
      Dual binomial Z-score gate (`z_best >= 5.5` and `z_best - z_second >= 1.75`) abstains (`∅`)
      with `0.00%` false-positive hallucinated bindings on unstored decoy entities and injects
-     exact zero (`0.0000%` logit harm) on general domain Enterprise 8.5 code, while analytically
+     exact zero (`0.0000%` logit harm) on general code & prose, while analytically
      pinning verified facts into frozen `RWKV7-G1l-7.2B` `ln_out + head.weight` via the
      Riemannian `LayerNorm` tangent plane `{1, x_hat}^perp`.
 """
@@ -1692,7 +1692,7 @@ class ArkonFrozen7B2VSAFactPinBridge:
     Zero-training readout bridge connecting `ArkonAssociativeVSACrystal` (`BSC-16384`) to frozen
     `RWKV7-G1l-7.2B` top readout hidden state `x_L32` (`ln_out` + `head.weight [V, D]`).
 
-    - When `structured_query` is `None` (general domain Enterprise 8.5 code) OR when Epistemic `Null Gate ∅`
+    - When `structured_query` is `None` (general code & prose) OR when Epistemic `Null Gate ∅`
       abstains (`is_null=True` on unstored decoy entities), `delta_x == 0` identically (`0.0000%` logit harm!).
     - When `Null Gate ∅` validates a stored `(entity, role)` binding (`z_best >= 5.5`), computes the
       exact analytical Riemannian `LayerNorm` Tangent Newton-Margin injection `delta_x in {1, x_hat}^perp`
@@ -1892,19 +1892,19 @@ ARCHIVE_PATRONYMICS_16: Tuple[str, ...] = (
 ARCHIVE_ROLES_4: Tuple[str, ...] = (
     "город_архива",
     "год_метрики",
-    "код_регистра_Core",
+    "код_реестра_архива",
     "родитель_линии",
 )
 
 
-def generate_homogeneous_Core_archive_triples(
+def generate_homogeneous_archive_triples(
     n_triples: int,
     seed: int = 20261320,
 ) -> Tuple[List[Tuple[str, str, str]], List[str]]:
     """
-    Generates `n_triples` homogeneous Core Enterprise 8.5 + Historical/Genealogical Archive triples
+    Generates `n_triples` homogeneous Ledger + Historical/Genealogical Archive triples
     `(Entity, Role, Value)` sharing a dense common value pool (`64` cities, `128` years `1850..1977`,
-    `128` Core register codes `РегCore.АрхивУчета.880000..880127`, and `64` lineage heads), INCLUDING
+    `128` archive ledger codes `АрхивУчета.880000..880127`, and `64` lineage heads), INCLUDING
     explicit symmetric genealogical pairs `(Person_A, "родитель_линии", Person_B)` and
     `(Person_B, "родитель_линии", Person_C)` to test non-commutative role-filler binding!
     """
@@ -1912,7 +1912,7 @@ def generate_homogeneous_Core_archive_triples(
         raise ValueError(f"n_triples must be >= 4, got {n_triples}")
 
     years_128 = [f"ГодАрх_{1850 + i}" for i in range(128)]
-    codes_128 = [f"РегCore_Архив_{880000 + i}" for i in range(128)]
+    codes_128 = [f"АрхивРеестр_{880000 + i}" for i in range(128)]
     lineage_64 = [
         f"{ARCHIVE_FIRSTNAMES_16[i % 16]}_{ARCHIVE_PATRONYMICS_16[(i * 3 + 1) % 16]}_Род{i:02d}"
         for i in range(64)
@@ -1949,7 +1949,7 @@ def generate_homogeneous_Core_archive_triples(
         role_choices = (
             ("город_архива", ARCHIVE_CITIES_64[int(rng.integers(0, len(ARCHIVE_CITIES_64)))]),
             ("год_метрики", years_128[int(rng.integers(0, len(years_128)))]),
-            ("код_регистра_Core", codes_128[int(rng.integers(0, len(codes_128)))]),
+            ("код_реестра_архива", codes_128[int(rng.integers(0, len(codes_128)))]),
             ("родитель_линии", lineage_64[int(rng.integers(0, len(lineage_64)))]),
         )
         for role_name, val_str in role_choices:

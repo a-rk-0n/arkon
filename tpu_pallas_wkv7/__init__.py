@@ -627,3 +627,97 @@ try:
             __all__.append(_sym1014_pt)
 except (ImportError, ModuleNotFoundError):
     pass
+
+# --- Arkon v1.0.15: Subcortical Control, BSC-16384 HDC/VSA, MUL-Free 1.58-Bit Ternary + Woodbury, Zero-VRAM mmap Engram & Larkum BAC Negative Result ---
+from .arkon_hdc_vsa_binding import (
+    AdditiveEmbeddingCrosstalkBaseline,
+    ArkonAssociativeVSACrystal,
+    ArkonFrozen7B2VSAFactPinBridge,
+    ArkonHDCNativeC11Engine,
+    ArkonItemMemoryCodebook,
+    EpistemicNullGateConfig,
+    LinearWKV7StateBaseline,
+    VSAQueryResult,
+    bind_role_filler_triple_u64,
+    unbind_query_probe_u64,
+)
+from .arkon_ternary_158bit_woodbury import (
+    CompiledTernaryC11Kernel,
+    TernaryBlockMatrix,
+    TernaryGemvStats,
+    WoodburyModelArkplug,
+    WoodburyProjectionRestorer,
+    audit_ternary_c11_objdump,
+    compile_arkon_ternary_c11_lib,
+    pack_trits_dual_bitmask64_np,
+    quantize_ternary_optimal_mse_np,
+    read_arktrn01_file,
+    solve_closed_form_woodbury_restorer_np,
+    write_arktrn01_file,
+)
+from .arkon_engram_layer0_prefetch import (
+    EngramMultiHeadPrimeHasher,
+    GatedMmapEngramTable,
+    Layer0EngramPrefetcher,
+    Layer0PrefetchDecision,
+    normalize_engram_byte_tape,
+)
+
+for _sym1015_np in (
+    "AdditiveEmbeddingCrosstalkBaseline", "ArkonAssociativeVSACrystal", "ArkonFrozen7B2VSAFactPinBridge",
+    "ArkonHDCNativeC11Engine", "ArkonItemMemoryCodebook", "EpistemicNullGateConfig", "LinearWKV7StateBaseline",
+    "VSAQueryResult", "bind_role_filler_triple_u64", "unbind_query_probe_u64",
+    "CompiledTernaryC11Kernel", "TernaryBlockMatrix", "TernaryGemvStats", "WoodburyModelArkplug",
+    "WoodburyProjectionRestorer", "audit_ternary_c11_objdump", "compile_arkon_ternary_c11_lib",
+    "pack_trits_dual_bitmask64_np", "quantize_ternary_optimal_mse_np", "read_arktrn01_file",
+    "solve_closed_form_woodbury_restorer_np", "write_arktrn01_file",
+    "EngramMultiHeadPrimeHasher", "GatedMmapEngramTable", "Layer0EngramPrefetcher",
+    "Layer0PrefetchDecision", "normalize_engram_byte_tape",
+):
+    if _sym1015_np not in __all__:
+        __all__.append(_sym1015_np)
+
+try:
+    from .arkon_causal_reafference_crl import (
+        ArkonCRLC11NativeEngine,
+        ArkonCRLFixedPointQ1418State,
+        ArkonFrozen7B2CRLThalamicBridge,
+        CRLConfig,
+        CRLMemoryAudit,
+        ClosedLoopWorldConfig,
+        audit_crl_memory_footprint,
+        run_crl_q1418_sequence_c11,
+        run_six_arm_closed_loop_trial,
+    )
+    from .arkon_allostatic_5d_olive_smith import (
+        Allostatic5DConfig,
+        Arkon5DAllostaticBus,
+        ArkonAllostaticOliveC11Engine,
+        ArkonFrozen7B2AllostaticBridge,
+        CerebellarOliveSmithPredictor,
+        OliveSmithConfig,
+        SpinalROMHumanVeto,
+        SubcorticalFootprintAudit,
+        audit_allostatic_olive_smith_footprint,
+    )
+    from .arkon_larkum_dendritic_bac_torus import (
+        LarkumDendriticBACTorusCalibration,
+        LarkumDendriticBACTorusConfig,
+        LarkumDendriticBACTorusEngine,
+        build_torus_8x8_laplacian_np,
+        estimate_larkum_torus_flops_and_state_bytes,
+    )
+    for _sym1015_pt in (
+        "ArkonCRLC11NativeEngine", "ArkonCRLFixedPointQ1418State", "ArkonFrozen7B2CRLThalamicBridge",
+        "CRLConfig", "CRLMemoryAudit", "ClosedLoopWorldConfig", "audit_crl_memory_footprint",
+        "run_crl_q1418_sequence_c11", "run_six_arm_closed_loop_trial",
+        "Allostatic5DConfig", "Arkon5DAllostaticBus", "ArkonAllostaticOliveC11Engine",
+        "ArkonFrozen7B2AllostaticBridge", "CerebellarOliveSmithPredictor", "OliveSmithConfig",
+        "SpinalROMHumanVeto", "SubcorticalFootprintAudit", "audit_allostatic_olive_smith_footprint",
+        "LarkumDendriticBACTorusCalibration", "LarkumDendriticBACTorusConfig", "LarkumDendriticBACTorusEngine",
+        "build_torus_8x8_laplacian_np", "estimate_larkum_torus_flops_and_state_bytes",
+    ):
+        if _sym1015_pt not in __all__:
+            __all__.append(_sym1015_pt)
+except (ImportError, ModuleNotFoundError):
+    pass

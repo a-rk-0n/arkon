@@ -6,7 +6,7 @@ Causal Reafference Lock-in (`CRL`) + Corollary Discharge (`CD`) Thalamic Subcort
 `0`-Bit-Diff Cross-ISA Engine, `Philox-4x32-10` Instrumental Micro-Tag, Dual-Tract `z_self / z_external`
 Split, Online Confidence Gate, `1`-Tick Spinal Reflex Barge-In Bypass, and Frozen `RWKV7-7.2B` Zero-Harm Gate).
 
-Mathematical Foundation (`docs/14_Консилиум_Kaggle_8Моделей_Искусственная_Нервная_Система_Arkon2.md` —
+Mathematical Foundation (`multi-vendor architecture design notes` —
 `GPT-6.3 Astra` §4 + `Claude Opus 5.5` §4):
   1. **Closed-Loop Confounding Breakdown of Standard OLS/RLS Forward Models (`Cov(u_t, x_t) != 0`)**:
      In closed-loop sensory-motor interaction:

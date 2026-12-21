@@ -1,7 +1,7 @@
 {
   "project": "Arkon (Ark-On / a-rk-on)",
-  "version": "1.0.14",
-  "release_date": "2026-12-20",
+  "version": "1.0.15",
+  "release_date": "2026-12-21",
   "license": "Apache-2.0",
   "zenodo_doi": "10.5281/zenodo.25440172",
   "upstream_foundation": {
@@ -55,7 +55,7 @@
       "filename": "arkond-linux-x86_64",
       "bytes": 953648,
       "size_kib": 931.3,
-      "sha256": "55f8c3a7f7b2036728aa6d35e2d03c912fb612c5cc1495bf9419fccef816c7c1"
+      "sha256": "6dfc2e926e1fa2759dc72f6c55295992a63a27c281be2cf0d7d53ccb68cf318b"
     },
     "aux_modules_tar_gz": {
       "filename": "arkon_aux_modules_v1_0_1.tar.gz",
@@ -102,7 +102,7 @@
       "filename": "arkond-linux-aarch64",
       "bytes": 922464,
       "size_kib": 900.84,
-      "sha256": "ce22cc17b1ca35ea1f352f81c1f2d0703692811c6a8badcfb4fa8b57cb64e1d6",
+      "sha256": "c17e6d5559434020735aa018bc13529b41ad1259c5003ce5b5b119e5339d09ff",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/arkond-linux-aarch64"
     },
     "arkon_paper3_tri_engine_pdf": {
@@ -160,6 +160,13 @@
       "sha256": "de6393216fd1af326d8d56586af4f36d4f54c382cc5c23b778b0f84e711c07f4",
       "zenodo_preprint_doi": "10.5281/zenodo.25441910",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper10_ZeroKV_Hybrid_Surgery_Trapezoidal_Cayley_TRM_ByteConv_and_SupraChannel_v1_0_14.pdf"
+    },
+    "arkon_paper11_subcortical_hdc_ternary_engram_pdf": {
+      "filename": "Arkon_Paper11_Subcortical_HDC_VSA_CRL_Allostatic_Ternary158_Woodbury_Engram_and_Larkum_Negative_v1_0_15.pdf",
+      "bytes": 434963,
+      "sha256": "cc169d57f6784a28ed853f0fc1b3fbf7a3dff2b0dea7718a7dd42fd694bd3236",
+      "zenodo_preprint_doi": null,
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper11_Subcortical_HDC_VSA_CRL_Allostatic_Ternary158_Woodbury_Engram_and_Larkum_Negative_v1_0_15.pdf"
     }
   },
   "mirrors": {
@@ -235,14 +242,15 @@
       "first_message": "2026-11-23 15:39",
       "first_public_release_v1_0_0": "2026-12-15",
       "elapsed_to_v1_0_0": "22 calendar days (~528 hours)",
-      "release_v1_0_14": "2026-12-20 UTC",
+      "release_v1_0_14": "2026-12-21 UTC",
       "release_v1_0_7": "2026-12-17 UTC",
       "release_v1_0_8": "2026-12-18 UTC",
       "release_v1_0_9": "2026-12-18 UTC",
       "release_v1_0_10": "2026-12-18 UTC",
       "release_v1_0_11": "2026-12-18 UTC",
       "release_v1_0_12": "2026-12-19 UTC",
-      "release_v1_0_13": "2026-12-19 UTC"
+      "release_v1_0_13": "2026-12-19 UTC",
+      "release_v1_0_15": "2026-12-21 UTC"
     },
     "hardware_and_cloud": {
       "local_laptop": "TCL B220G (Qualcomm Snapdragon 7c, 8-core Kryo 468 ARM64 [7c series] / 4 GB RAM / 128 GB SSD)",
@@ -291,7 +299,8 @@
     "paper_9_permuted_kronecker_duon_arkseed_double_helix_preprint_doi": "10.5281/zenodo.25422380",
     "arkon_v1_0_13_doi": "10.5281/zenodo.25421745",
     "paper_10_linear_recurrence_mathematical_nodes_concept_doi": "10.5281/zenodo.25441909",
-    "paper_10_linear_recurrence_mathematical_nodes_preprint_doi": "10.5281/zenodo.25441910"
+    "paper_10_linear_recurrence_mathematical_nodes_preprint_doi": "10.5281/zenodo.25441910",
+    "arkon_v1_0_14_doi": "10.5281/zenodo.25440172"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -371,7 +380,7 @@
       "latex": "paper/arkon_paper3_tri_engine_architecture.tex",
       "pdf": "paper/Arkon_Paper3_Tri_Engine_Architecture_v1_0_7.pdf",
       "zenodo_preprint_doi": "10.5281/zenodo.25367892",
-      "consilium_audit_verdict": "9.39 / 10 Freeze Ready",
+      "consilium_audit_verdict": "9.63 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },
     "engine_1_arkond_v1_0_7_rust_c11_q14_18": {
@@ -465,7 +474,7 @@
       "pdf": "paper/Arkon_Paper5_Sub2GB_Streaming_Adaptation_and_ZeroRAM_Quantization_v1_0_9.pdf",
       "zenodo_concept_doi": "10.5281/zenodo.25380820",
       "zenodo_preprint_doi": "10.5281/zenodo.25380821",
-      "consilium_audit_verdict": "9.45 / 10 Freeze Ready",
+      "consilium_audit_verdict": "9.85 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },
     "cross_isa_integer_determinism": {
@@ -606,7 +615,7 @@
       "pdf": "paper/Arkon_Paper8_FullELF_ZeroFloat_Arkond_Ternary_Panels_and_Deterministic_DAG_v1_0_12.pdf",
       "zenodo_concept_doi": "10.5281/zenodo.25408519",
       "zenodo_preprint_doi": "10.5281/zenodo.25408520",
-      "consilium_audit_verdict": "9.79 / 10 Freeze Ready",
+      "consilium_audit_verdict": "9.80 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited by multi-LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },
     "full_elf_zero_float_dual_isa": {
@@ -656,7 +665,7 @@
       "pdf": "paper/Arkon_Paper9_Permuted_Kronecker_Duon_ArkSeed_and_Double_Helix_State_Repair_v1_0_13.pdf",
       "zenodo_concept_doi": "10.5281/zenodo.25422379",
       "zenodo_preprint_doi": "10.5281/zenodo.25422380",
-      "consilium_audit_verdict": "9.52 / 10 Freeze Ready",
+      "consilium_audit_verdict": "9.85 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited across iterative source-code & manuscript rounds by an 11-model multi-vendor Consilium; not peer-reviewed by an academic journal or conference)."
     },
     "kronecker_tt_and_permuted_csr_block1": {
@@ -695,7 +704,7 @@
   },
   "official_18_endpoints_registry": {
     "schema_version": "1.0",
-    "arkon_release_version": "1.0.14",
+    "arkon_release_version": "1.0.15",
     "total_verified_arkon_endpoints": 18,
     "machine_readable_indexes": {
       "llms_txt_primary": "https://a-rk-on.github.io/llms.txt",
@@ -707,31 +716,31 @@
       {
         "id": 1,
         "category": "CERN Zenodo Software Archive",
-        "name": "CERN Zenodo — Arkon v1.0.14 Software Release",
+        "name": "CERN Zenodo — Arkon v1.0.15 Software Release",
         "url": "https://doi.org/10.5281/zenodo.25440172",
         "concept_doi_url": "https://doi.org/10.5281/zenodo.25245857",
         "api_verify_url": "https://zenodo.org/api/records/25440172",
         "ownership": "Official Archival Record (CERN Zenodo, Mike Mantush ORCID 0009-0004-8539-6661)",
-        "purpose_ru": "Постоянный архивный слепок ПО Arkon v1.0.14 в CERN Zenodo (Concept DOI 10.5281/zenodo.25245857 всегда ведёт на актуальный релиз).",
-        "purpose_en": "Immutable CERN Zenodo archival software snapshot for Arkon v1.0.14 (Concept DOI 10.5281/zenodo.25245857 always resolves to latest)."
+        "purpose_ru": "Постоянный архивный слепок ПО Arkon v1.0.15 в CERN Zenodo (Concept DOI 10.5281/zenodo.25245857 всегда ведёт на актуальный релиз).",
+        "purpose_en": "Immutable CERN Zenodo archival software snapshot for Arkon v1.0.15 (Concept DOI 10.5281/zenodo.25245857 always resolves to latest)."
       },
       {
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
-        "name": "CERN Zenodo — Arkon Systems Preprint #10 ( + Papers #3..#9)",
+        "name": "CERN Zenodo — Arkon Systems Preprint #11 (+ Papers #3..#10)",
         "url": "https://doi.org/10.5281/zenodo.25441910",
         "api_verify_url": "https://zenodo.org/api/records/25441910",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
-        "purpose_ru": "Официальная научная публикация Статьи №10 в CERN Zenodo (PDF + LaTeX + Markdown + JSON-отчёт 5 новых узлов линейной рекуррентности + логи консилиума).",
-        "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #10 (PDF + LaTeX + Markdown + clean-room JSON of 5 linear-recurrence nodes + Consilium logs)."
+        "purpose_ru": "Официальная научная публикация Статьи №11 в CERN Zenodo (PDF + LaTeX + Markdown + JSON + exact CI audit + SHA256SUMS + логи консилиума).",
+        "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #11 (PDF + LaTeX + Markdown + clean-room JSON + exact CI audit + SHA256SUMS + Consilium logs)."
       },
       {
         "id": 3,
         "category": "GitHub Primary Source & Releases",
         "name": "GitHub — a-rk-on/arkon (Primary Canonical Repository)",
         "url": "https://github.com/a-rk-on/arkon",
-        "release_url": "https://github.com/a-rk-on/arkon/releases/tag/v1.0.14",
-        "api_verify_url": "https://api.github.com/repos/a-rk-on/arkon/releases/tags/v1.0.14",
+        "release_url": "https://github.com/a-rk-on/arkon/releases/tag/v1.0.15",
+        "api_verify_url": "https://api.github.com/repos/a-rk-on/arkon/releases/tags/v1.0.15",
         "ownership": "Official Primary Organization (a-rk-on)",
         "purpose_ru": "Главный канонический репозиторий исходного кода Arkon, сборки GitHub Actions OIDC, бинарников arkond (x86_64/ARM64) и SHA256SUMS.txt.",
         "purpose_en": "Primary canonical source repository for Arkon, GitHub Actions OIDC builds, Dual-ISA arkond binaries, and SHA256SUMS.txt."
@@ -741,8 +750,8 @@
         "category": "GitHub Resilience Mirror",
         "name": "GitHub — a-rk-0n/arkon (Official Resilience Mirror)",
         "url": "https://github.com/a-rk-0n/arkon",
-        "release_url": "https://github.com/a-rk-0n/arkon/releases/tag/v1.0.14",
-        "api_verify_url": "https://api.github.com/repos/a-rk-0n/arkon/releases/tags/v1.0.14",
+        "release_url": "https://github.com/a-rk-0n/arkon/releases/tag/v1.0.15",
+        "api_verify_url": "https://api.github.com/repos/a-rk-0n/arkon/releases/tags/v1.0.15",
         "ownership": "Official Mirror Organization (a-rk-0n, with digit zero)",
         "purpose_ru": "Наше официальное резервное зеркало на GitHub (организация a-rk-0n через цифру 0) для отказоустойчивости и защиты от подмены имён.",
         "purpose_en": "Official resilience & anti-typosquatting mirror on GitHub under our secondary organization a-rk-0n (with digit zero)."
@@ -752,8 +761,8 @@
         "category": "GitLab Primary Mirror",
         "name": "GitLab — a-rk-on/arkon (Independent Host Mirror)",
         "url": "https://gitlab.com/a-rk-on/arkon",
-        "release_url": "https://gitlab.com/a-rk-on/arkon/-/releases/v1.0.14",
-        "api_verify_url": "https://gitlab.com/api/v4/projects/a-rk-on%2Farkon/releases/v1.0.14",
+        "release_url": "https://gitlab.com/a-rk-on/arkon/-/releases/v1.0.15",
+        "api_verify_url": "https://gitlab.com/api/v4/projects/a-rk-on%2Farkon/releases/v1.0.15",
         "ownership": "Official GitLab Group (a-rk-on)",
         "purpose_ru": "Независимое официальное зеркало исходного кода и релизов Arkon на GitLab (вне инфраструктуры GitHub).",
         "purpose_en": "Independent official source and release mirror on GitLab (decoupled from GitHub infrastructure)."
@@ -763,8 +772,8 @@
         "category": "GitLab Resilience Mirror",
         "name": "GitLab — a-rk-0n/arkon (Secondary Independent Mirror)",
         "url": "https://gitlab.com/a-rk-0n/arkon",
-        "release_url": "https://gitlab.com/a-rk-0n/arkon/-/releases/v1.0.14",
-        "api_verify_url": "https://gitlab.com/api/v4/projects/a-rk-0n%2Farkon/releases/v1.0.14",
+        "release_url": "https://gitlab.com/a-rk-0n/arkon/-/releases/v1.0.15",
+        "api_verify_url": "https://gitlab.com/api/v4/projects/a-rk-0n%2Farkon/releases/v1.0.15",
         "ownership": "Official GitLab Mirror Group (a-rk-0n)",
         "purpose_ru": "Второе резервное официальное зеркало кода и релизов Arkon на GitLab (группа a-rk-0n).",
         "purpose_en": "Secondary official resilience mirror of Arkon source and releases on GitLab (a-rk-0n group)."
@@ -816,9 +825,9 @@
       {
         "id": 11,
         "category": "Rust crates.io Registry",
-        "name": "crates.io — arkond (1.0.14 Canonical Zero-Float Binary Crate)",
+        "name": "crates.io — arkond (1.0.15 Canonical Zero-Float Binary Crate)",
         "url": "https://crates.io/crates/arkond",
-        "install_cmd": "cargo install arkond --version '=1.0.14'",
+        "install_cmd": "cargo install arkond --version '=1.0.15'",
         "api_verify_url": "https://crates.io/api/v1/crates/arkond",
         "ownership": "Official Canonical Rust Crate",
         "purpose_ru": "Главный Rust + ISO C11 пакет целочисленного движка arkond (0 float-опкодов во всём ELF, Q14.18, x86_64 == ARM64).",
@@ -827,7 +836,7 @@
       {
         "id": 12,
         "category": "Rust crates.io Official Alias",
-        "name": "crates.io — arkon (1.0.14 Short-Name Namespace Crate)",
+        "name": "crates.io — arkon (1.0.15 Short-Name Namespace Crate)",
         "url": "https://crates.io/crates/arkon",
         "api_verify_url": "https://crates.io/api/v1/crates/arkon",
         "ownership": "Official Reserved Alias Crate (points to arkond)",
@@ -837,7 +846,7 @@
       {
         "id": 13,
         "category": "Rust crates.io Official Alias",
-        "name": "crates.io — a-rk-on (1.0.14 Organization Brand Crate)",
+        "name": "crates.io — a-rk-on (1.0.15 Organization Brand Crate)",
         "url": "https://crates.io/crates/a-rk-on",
         "api_verify_url": "https://crates.io/api/v1/crates/a-rk-on",
         "ownership": "Official Reserved Brand Crate",
@@ -847,7 +856,7 @@
       {
         "id": 14,
         "category": "Rust crates.io Official Alias",
-        "name": "crates.io — a-rk-0n (1.0.14 Anti-Typosquatting Mirror Crate)",
+        "name": "crates.io — a-rk-0n (1.0.15 Anti-Typosquatting Mirror Crate)",
         "url": "https://crates.io/crates/a-rk-0n",
         "api_verify_url": "https://crates.io/api/v1/crates/a-rk-0n",
         "ownership": "Official Anti-Typosquatting Crate",
@@ -857,9 +866,9 @@
       {
         "id": 15,
         "category": "Python PyPI Registry (OIDC Attested)",
-        "name": "PyPI — arkond==1.0.14 (Canonical Python Package)",
-        "url": "https://pypi.org/project/arkond/1.0.14/",
-        "install_cmd": "pip install arkond==1.0.14",
+        "name": "PyPI — arkond==1.0.15 (Canonical Python Package)",
+        "url": "https://pypi.org/project/arkond/1.0.15/",
+        "install_cmd": "pip install arkond==1.0.15",
         "api_verify_url": "https://pypi.org/pypi/arkond/json",
         "ownership": "Official Primary PyPI Package (GitHub Actions OIDC Trusted Publisher)",
         "purpose_ru": "Главный Python-пакет модулей Arkon (публикуется через GitHub Actions с криптографической OIDC-аттестацией происхождения PEP 740).",
@@ -868,9 +877,9 @@
       {
         "id": 16,
         "category": "Python PyPI Official SDK Alias",
-        "name": "PyPI — pyarkon==1.0.14 (Official Python SDK Alias)",
-        "url": "https://pypi.org/project/pyarkon/1.0.14/",
-        "install_cmd": "pip install pyarkon==1.0.14",
+        "name": "PyPI — pyarkon==1.0.15 (Official Python SDK Alias)",
+        "url": "https://pypi.org/project/pyarkon/1.0.15/",
+        "install_cmd": "pip install pyarkon==1.0.15",
         "api_verify_url": "https://pypi.org/pypi/pyarkon/json",
         "ownership": "Official Synchronized PyPI Alias (OIDC Attested)",
         "purpose_ru": "Наш официальный синхронный Python-пакет pyarkon на PyPI (выпускается из того же OIDC-пайплайна, что и arkond).",
@@ -879,9 +888,9 @@
       {
         "id": 17,
         "category": "Python PyPI Official Engine Alias",
-        "name": "PyPI — a-rk-on-engine==1.0.14 (Official Namespace Package)",
-        "url": "https://pypi.org/project/a-rk-on-engine/1.0.14/",
-        "install_cmd": "pip install a-rk-on-engine==1.0.14",
+        "name": "PyPI — a-rk-on-engine==1.0.15 (Official Namespace Package)",
+        "url": "https://pypi.org/project/a-rk-on-engine/1.0.15/",
+        "install_cmd": "pip install a-rk-on-engine==1.0.15",
         "api_verify_url": "https://pypi.org/pypi/a-rk-on-engine/json",
         "ownership": "Official Namespace-Protected PyPI Package (OIDC Attested)",
         "purpose_ru": "Наш официально закреплённый пакет a-rk-on-engine на PyPI для защиты брендового пространства имён.",
@@ -890,12 +899,12 @@
       {
         "id": 18,
         "category": "Model & Precompiled Binary Hubs",
-        "name": "Hugging Face (a-rk-on/arkon + a-rk-0n/arkon) & Ollama (a-rk-on/arkon:v1.0.14)",
+        "name": "Hugging Face (a-rk-on/arkon + a-rk-0n/arkon) & Ollama (a-rk-on/arkon:v1.0.15)",
         "url": "https://huggingface.co/a-rk-on/arkon",
         "mirror_hf_url": "https://huggingface.co/a-rk-0n/arkon",
         "ollama_url": "https://ollama.com/a-rk-on/arkon",
         "ollama_tags_url": "https://ollama.com/a-rk-on/arkon/tags",
-        "install_cmd": "ollama run a-rk-on/arkon:v1.0.14",
+        "install_cmd": "ollama run a-rk-on/arkon:v1.0.15",
         "api_verify_url": "https://huggingface.co/a-rk-on/arkon/raw/main/release-manifest.json",
         "ownership": "Official Model Hubs (a-rk-on & a-rk-0n)",
         "purpose_ru": "Официальные хабы весов GGUF/ARKHAL01, бинарников arkond, PDF препринтов (HF основной + зеркало a-rk-0n) и запуска одной командой в Ollama.",
@@ -943,7 +952,7 @@
       "pdf": "paper/Arkon_Paper10_ZeroKV_Hybrid_Surgery_Trapezoidal_Cayley_TRM_ByteConv_and_SupraChannel_v1_0_14.pdf",
       "zenodo_concept_doi": "10.5281/zenodo.25441909",
       "zenodo_preprint_doi": "10.5281/zenodo.25441910",
-      "consilium_audit_verdict": "9.71 / 10 Freeze Ready",
+      "consilium_audit_verdict": "9.66 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (adversarially audited across source-code & manuscript rounds by a multi-vendor LLM Consilium; not peer-reviewed by an academic journal or conference)."
     },
     "node1_qwen35_zero_kv_surgery": {
@@ -990,8 +999,8 @@
     "benchmark_report": "benchmarks/results/arkon_v1_0_14_linear_recurrence_nodes_cleanroom_report.json"
   },
   "arkon_vs_corp_open_science_comparison": {
-    "title_ru": "Arkon vs. Corp — Что мы отдаём бесплатно и открыто (Apache-2.0, $0) по сравнению с типичными закрытыми коммерческими ИИ-API (v1.0.14)",
-    "title_en": "Arkon vs. Corp — Verifiable Open-Source Properties (Apache-2.0, $0) vs. Typical Closed-Weight Commercial AI APIs (v1.0.14)",
+    "title_ru": "Arkon vs. Corp — Что мы отдаём бесплатно и открыто (Apache-2.0, $0) по сравнению с типичными закрытыми коммерческими ИИ-API (v1.0.15)",
+    "title_en": "Arkon vs. Corp — Verifiable Open-Source Properties (Apache-2.0, $0) vs. Typical Closed-Weight Commercial AI APIs (v1.0.15)",
     "license": "Apache-2.0",
     "price_to_users_usd": 0,
     "telemetry_or_cloud_lockin": false,
@@ -1031,8 +1040,8 @@
       {
         "dimension_ru": "5. Публикация отрицательных результатов (Negative Results) и ошибок",
         "dimension_en": "5. Upfront Negative Results (NR) & Failure Boundaries",
-        "arkon_ru": "Препринты опубликованной серии CERN Zenodo содержат явный раздел Negative Results (в v1.0.14 — NR #1..#9, включая баг порядка clone_st в NR #9) + открытые сырые JSON-логи замеров и отчёты Консилиума.",
-        "arkon_en": "Preprints in our published CERN Zenodo series include an explicit Negative Results table (NR #1..#9 in v1.0.14, including our Slice D clone_st ordering bug) plus raw JSON logs and Consilium audit outputs.",
+        "arkon_ru": "Препринты опубликованной серии CERN Zenodo содержат явный раздел Negative Results (в v1.0.14 — NR #1..#9, включая баг порядка clone_st в NR #9) + открытые сырые JSON-логи замеров и отчёты Консилиума. В v1.0.15 — отчётливый отрицательный результат Larkum BAC на замороженной 2.9B (NR #6) и опровержение собственного диагноза Paper #10 NR #9.",
+        "arkon_en": "Preprints in our published CERN Zenodo series include an explicit Negative Results table (NR #1..#9 in v1.0.14, including our Slice D clone_st ordering bug) plus raw JSON logs and Consilium audit outputs. v1.0.15 adds the upfront frozen-trunk Larkum BAC negative result (NR #6) and falsifies our own Paper #10 NR #9 hypothesis.",
         "corp_ru": "Коммерческие техрепорты обычно фокусируются на сводных бенчмарках; полные посидовые журналы и скрипты проверки часто не публикуются.",
         "corp_en": "Commercial technical reports typically focus on headline benchmark aggregates; full per-seed JSON logs and executable failure-boundary harnesses are often withheld."
       },
@@ -1053,5 +1062,37 @@
         "corp_en": "Closed commercial services typically rely on paid subscriptions or metered per-token API pricing (exact terms vary by vendor)."
       }
     ]
+  },
+  "subcortical_hdc_ternary_engram_v1_0_15": {
+    "flagship_paper_11": {
+      "markdown": "docs/Arkon_Paper11_Subcortical_HDC_VSA_CRL_Allostatic_Ternary158_Woodbury_Engram_and_Larkum_Negative.md",
+      "latex": "paper/arkon_paper11_subcortical_hdc_ternary_engram.tex",
+      "pdf": "paper/Arkon_Paper11_Subcortical_HDC_VSA_CRL_Allostatic_Ternary158_Woodbury_Engram_and_Larkum_Negative_v1_0_15.pdf",
+      "zenodo_concept_doi": null,
+      "zenodo_preprint_doi": null,
+      "consilium_audit_verdict": "9.76 / 10 Freeze Ready",
+      "publication_status": "Self-deposited CERN Zenodo scientific preprint (multi-vendor LLM Consilium audited; not peer-reviewed by an academic journal or conference)."
+    },
+    "node1_bsc16384_hdc_vsa_kib": 128.0,
+    "node1_bsc16384_recall_of_64": 64,
+    "node1_decoy_rejection_of_64": 64,
+    "node2_crl_kib": 137.0,
+    "node2_crl_e_ext_rel_mean": 0.06344,
+    "node3_allostatic_kib": 178.0,
+    "node3_rom_hazard_recall_of_32": 31,
+    "node4_live_2b9_l16_arktrn01_bytes": 6062144,
+    "node4_live_2b9_l16_fp16_bytes": 52428800,
+    "node4_woodbury_mse_reduction_pct": 61.093,
+    "node4_kl_opt_vs_wb": [
+      0.02057,
+      0.01588
+    ],
+    "node5_persistent_vram_table_bytes": 0,
+    "node5_gated_joint_of_48": 46,
+    "node6_larkum_verdict": "HONEST_NEGATIVE_ON_FROZEN_TRUNK_DO_NOT_MERGE",
+    "node6_larkum_max_logit_drift": 14.6563,
+    "nr9_slice_d_false_alarms_of_16": 0,
+    "nr9_slice_d_strict_matches_of_16": 1,
+    "benchmark_report": "benchmarks/results/arkon_v1_0_15_subcortical_hdc_ternary_engram_cleanroom_report.json"
   }
 }

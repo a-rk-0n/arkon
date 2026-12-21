@@ -1,0 +1,116 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{Subcortical Control, \texttt{BSC-16384} \texttt{HDC/VSA} Crystals, \texttt{MUL}-Free Ternary Dot Kernel with FP Rank-16 Woodbury Correction, Zero-VRAM \texttt{mmap} Engram, \texttt{Larkum BAC} Negative Result, and \texttt{Paper \#10 NR \#9} Re-Check}\\[4pt]\large Arkon v1.0.15 --- Systems Preprint \#11 (\emph{Condensed Archival Companion Edition}; Full Manuscript in Markdown \S\S1--9)\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Self-Deposited Preprint (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-21}
+\begin{document}
+\maketitle
+\begin{abstract}
+We release and clean-room verify across \texttt{Win11 ARM64}, \texttt{Linux x86\_64}, \texttt{Linux ARM64 (qemu-aarch64)}, and \texttt{Tesla T4} (\texttt{RWKV7-G1n-2.9B}, 8-thread HTTP \texttt{Range:} 34.88 s) six standalone \texttt{Apache-2.0} subsystems (\texttt{Arkon v1.0.15}), plus a controlled re-check of \texttt{Paper \#10 NR \#9}. Rounding: \texttt{ROUND\_HALF\_UP} (2 dp for proportions/\texttt{W95} score/\texttt{CP95} exact CIs, 2--3 dp ratios, sci.\ notation for $p<10^{-3}$). Highlights: (1) 10 \texttt{.o} files (8,180 insns, 125 raw regex hits; sampled entries strictly \texttt{movaps}/\texttt{movups}/\texttt{fmov}, full histograms not in JSON), zero \texttt{fn\_mul\_hits} in \texttt{arkon\_ternary\_dot64\_addonly\_c11} on both ISAs and zero detected \texttt{imul} instructions across 7 x86 GEMV inner bitmask loops, plus 3-way fixture \texttt{SHA-256} and dual-ISA kernel \texttt{FNV-1a64} parity; (2) Node 1 \texttt{BSC-16384} (128 KiB): 64/64 (100.00\%, W95 [94.34, 100.00]\%, CP95 [94.40, 100.00]\%) vs.\ 19/64 lin.\ and 18/64 add.\ (28.13\% \texttt{HALF\_UP}, JSON 28.12\% ties-to-even), 64/64 decoys; (3) Node 2 \texttt{CRL} (137 KiB, $n=32$): $E_{\text{ext,rel}}$ 10.06168 $\to$ 0.06344 (13.30$\times$ vs.\ \texttt{OLS} 0.84378, $+11.50$ dB \texttt{ERLE}); (4) Node 3 \texttt{Spinal ROM} (32 KiB / 178 KiB, disjoint sets): 31/32 canonical (miss: \texttt{cmd=EMERGENCY\_STOP;}), 0/8 OOV EN, 0/32 nominal FA; (5) Node 4 live \texttt{2.9B L16}: base \texttt{ARKTRN01} 6,062,144 B (8.649$\times$, 1.850 bpw), combined + Woodbury 6,267,072 B (8.366$\times$, 1.913 bpw), MSE $-61.093\%$ JSON ($-61.179\%$ from 5-dp endpoints), KL 0.02057$\to$0.01588 ($-22.80\%$), Top-1: 60/64 vs.\ 61/64 and 60/64 in H6/H7 (both nominal $p_{\text{Holm},10}=1.0000$; 62/64 \texttt{arm1} not tested in fixed family; equivalence untested; within-prompt dependence unmodeled; pop.\ coverage/sig.\ not established); (6) Node 5 \texttt{ARKENG01} (0 B VRAM, 1056.0 KiB \texttt{mmap}, 0 13-g): 46/48 gated vs.\ 25/48 ungated (synthetic Gaussian probes); (7) Node 6 \texttt{Larkum BAC} negative result (max drift 14.6563, KL 0.28955, 31/32 Top-1); (8) \texttt{NR \#9} rerun: still 1/16 strict, discordances $(1,1)$ (separate source inspection/CPU unit test in external audit JSON reports \texttt{init\_state\_mutated=False} and orphan \texttt{24281 (User)} trim candidate cause, pending live trace). Report \texttt{SHA-256}: \texttt{92bb6e793253ac9df47e2ccd017aaf71cdd8ff200503a0fd38cc1f4e97c58760}.
+\end{abstract}
+
+\section{Dual-ISA Disassembly Gate \& 3-Way SHA-256 + Dual-ISA FNV-1a64 Parity}
+\begin{table}[htbp]\centering\scriptsize
+\caption{10 compiled \texttt{.o} objects (build flags \texttt{-O3 -std=c11 -fno-fast-math -ffp-contract=off} are harness/source-derived, not in JSON; 8,180 insns, 125 raw hits). Sampled entries ($\le 6$/obj) contain only \texttt{movaps}/\texttt{movups} (SSE 128-bit) or \texttt{fmov} (AArch64 GPR/NEON); exhaustive histograms are not archived in JSON. Woodbury FP correction runs outside \texttt{dot64}.}
+\begin{tabular}{lrrlr}
+\toprule
+Object & Insns & Raw Regex & Sampled Mnemonics ($\le 6$) & \texttt{MUL} (fn) \\
+\midrule
+\texttt{hdc\_vsa\_x86\_64\_o} & 1230 & 16 & movaps, movups & --- \\
+\texttt{hdc\_vsa\_aarch64\_o} & 1153 & 66 & fmov & --- \\
+\texttt{crl\_q14\_18\_x86\_64\_o} & 980 & 9 & movups & --- \\
+\texttt{crl\_q14\_18\_aarch64\_o} & 914 & 3 & fmov & --- \\
+\texttt{allostatic\_q14\_18\_x86\_64\_o} & 1628 & 24 & movaps, movups & --- \\
+\texttt{allostatic\_q14\_18\_aarch64\_o} & 1290 & 2 & fmov & --- \\
+\texttt{ternary\_158bit\_x86\_64\_o} & 474 & 0 & --- & 0 \\
+\texttt{ternary\_158bit\_aarch64\_o} & 377 & 5 & fmov & 0 \\
+\texttt{engram\_hash8\_x86\_64\_o} & 78 & 0 & --- & --- \\
+\texttt{engram\_hash8\_aarch64\_o} & 56 & 0 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+\noindent Dual-ISA kernel \texttt{FNV-1a64} (\texttt{x86\_64} == \texttt{ARM64 qemu}): Philox \texttt{f227185d176baea0}, L4 \texttt{isqrt} (\texttt{fnv\_allo}) \texttt{e30c7ad8813cec9a}, Ternary \texttt{dot64} \texttt{b7303064d78d26d1}, Engram \texttt{hash8} \texttt{1ca1817b3dfa2d3e}.
+
+\section{Key Quantitative Summary (Nodes 1--6 \& \texttt{NR \#9})}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Condensed live/fixture results across all six subsystems and the controlled \texttt{NR \#9} re-check.}
+\begin{tabular}{p{3.1cm}p{4.5cm}p{7.8cm}}
+\toprule
+Subsystem & Footprint / Hardware & Headline Result \& Exact Boundary \\
+\midrule
+Node 1 \texttt{BSC-16384} & 128.0 KiB, $N=512$, C11 \texttt{POPCNT} & 64/64 (100.00\%, W95 [94.34, 100.00]\%, CP95 [94.40, 100.00]\%) vs.\ 19/64 lin., 18/64 add.\ (28.13\% \texttt{HALF\_UP}); 64/64 decoys; 33.589 $\mu$s med. (unsat.\ 25\% flips). \\
+Node 2 \texttt{CRL} & 137.0 KiB, \texttt{Q14.18}, $n=32$ seeds & $E_{\text{ext,rel}}$ 0.06344 vs.\ 0.84378 (\texttt{OLS}) / 10.06168 (Raw); \texttt{ERLE} +11.50 dB; binary \texttt{<0.5xRaw} saturates (32/32 vs.\ 32/32). \\
+Node 3 \texttt{Spinal ROM} & 178.0 KiB (32 KiB ROM), 2.041 $\mu$s/tick & Disjoint: 31/32 canonical (miss: \texttt{cmd=EMERGENCY\_STOP;}); 0/8 OOV EN; 0/32 nominal FA. \\
+Node 4 \texttt{1.58b+WB} & Live \texttt{2.9B L16}, base 6.06 MB (8.649$\times$, 1.850 bpw) / comb.\ 6.27 MB (8.366$\times$, 1.913 bpw) & MSE $-61.093\%$ JSON ($-61.179\%$ from 5-dp); KL 0.02057$\to$0.01588 ($-22.80\%$); Top-1 60/64 vs.\ 61/64 \& 60/64 (H6/H7, 62/64 omitted; equiv.\ untested; pop.\ coverage/sig.\ not established). \\
+Node 5 \texttt{ARKENG01} & 0 B VRAM, 1056.0 KiB \texttt{mmap}, 0 13-g & 46/48 (95.83\%, W95 [86.02, 98.85]\%, CP95 [85.75, 99.49]\%) gated vs.\ 25/48 (52.08\%, W95 [38.33, 65.53]\%, CP95 [37.19, 66.71]\%) ungated; synthetic Gaussian probes; IDF router 36/48. \\
+Node 6 \texttt{Larkum BAC} & Frozen \texttt{2.9B} (5$\times$8 torus, $n=32$) & \textbf{HONEST NEGATIVE}: max drift 14.6563, KL 0.28955 nats, 31/32 Top-1; do not merge. \\
+\texttt{NR \#9} Re-Check & Untouched \texttt{3d5a6d97\dots} ($n=16$) & 0/16 FA; still 1/16 strict, $(1,1)$ disc. External CPU test/source check: \texttt{init\_state\_mutated=False}; orphan \texttt{24281 (User)} trim candidate cause. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fixed $m=10$ Holm--Bonferroni Multiplicity Ledger}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Hypothesis ID & $n$ & $(b,c)$ & Exact $p$ & $p_{\text{Holm},10}$ & \texttt{FI} \\
+\midrule
+\texttt{H1\_node1\_vsa\_crystal\_vs\_linear\_wkv7\_n64} & 64 & (45, 0) & $5.68\times 10^{-14}$ & $\mathbf{5.12\times 10^{-13}}$ & 16 \\
+\texttt{H2\_node1\_vsa\_crystal\_vs\_additive\_crosstalk\_n64} & 64 & (46, 0) & $2.84\times 10^{-14}$ & $\mathbf{2.84\times 10^{-13}}$ & 16 \\
+\texttt{H3\_node2\_crl\_vs\_ols\_with\_probe\_n32} & 32 & (0, 0) & $1.0000$ & $\mathbf{1.0000}$ & 0 \\
+\texttt{H4\_node2\_crl\_vs\_permuted\_instrument\_neg\_n32} & 32 & (32, 0) & $4.66\times 10^{-10}$ & $\mathbf{3.73\times 10^{-9}}$ & 10 \\
+\texttt{H5\_node3\_spinal\_rom\_veto\_vs\_unguarded\_n32} & 32 & (31, 0) & $9.31\times 10^{-10}$ & $\mathbf{6.52\times 10^{-9}}$ & 10 \\
+\texttt{H6\_node4\_ternary\_wb\_vs\_naive\_global\_n64} & 64 & (2, 3) & $1.0000$ & $\mathbf{1.0000}$ & 0 \\
+\texttt{H7\_node4\_ternary\_wb\_vs\_opt\_no\_wb\_n64} & 64 & (0, 0) & $1.0000$ & $\mathbf{1.0000}$ & 0 \\
+\texttt{H8\_node5\_engram\_gated\_vs\_ungated\_n48} & 48 & (21, 0) & $9.54\times 10^{-7}$ & $\mathbf{5.72\times 10^{-6}}$ & 6 \\
+\texttt{H9\_node6\_larkum\_bac\_vs\_frozen\_trunk\_n32} & 32 & (0, 1) & $1.0000$ & $\mathbf{1.0000}$ & 0 \\
+\texttt{H10\_nr9\_closure\_fixed\_clone\_st\_vs\_prefix\_n16} & 16 & (1, 1) & $1.0000$ & $\mathbf{1.0000}$ & 0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+\texttt{tools/arkon\_allostatic\_5d\_olive\_smith.py} & \texttt{077a87b83b1c18b199f2841c536963cd99d4c239101b36978ef32c31f1fa8266} \\
+\texttt{tools/arkon\_causal\_reafference\_crl.py} & \texttt{df69bd1e742b6698a51200ccef96ed5452b39a080b13c6d0d73af86204d857a0} \\
+\texttt{tools/arkon\_dual\_layer\_suprachannel.py} & \texttt{3d5a6d973fff1ad3daa8ea31e02a97fca5dcc643cd5f993b2f4be13635a1f32b} \\
+\texttt{tools/arkon\_engram\_layer0\_prefetch.py} & \texttt{1beeabedd57b13a076669e8ce606091c8bb2d568c443a186d3401e454b2cecd5} \\
+\texttt{tools/arkon\_hal\_cold\_runtime.py} & \texttt{5a9b2ecb2d5f32a2f419484c4a2bffc92884067bd69ee5536696024f23234d54} \\
+\texttt{tools/arkon\_hdc\_vsa\_binding.py} & \texttt{10e53a9eba0a5066dbc6f44d31215ad544dce282c48c5c23151732fec4413dcc} \\
+\texttt{tools/arkon\_larkum\_dendritic\_bac\_torus.py} & \texttt{22e485496f8a0dc9472fa1b81f5c801e021cc00aad11f408c31500ceb7edd6ee} \\
+\texttt{tools/arkon\_qwen35\_kda\_surgery.py} & \texttt{871c2aaf385b1a4627d604e884633d96ac0e61baa43370c8169ca09abb3574ca} \\
+\texttt{tools/arkon\_ternary\_158bit\_woodbury.py} & \texttt{128c295c3c8591082eeb3e9d4758dd3bdd1699f53c12b8a444ccf94444e97271} \\
+\texttt{RWKV7-G1n-2.9B (.pth)} & \texttt{2dc721a74989fd7944a3844436d9ba060b372e42c885b9778663365535904b32} \\
+\texttt{Node 1 BSC-16384 Crystal (128 KiB)} & \texttt{47abec3554b5adc4fca9cf3d4e268a0eb0c8b7bd67e76ef0c74aca8f0a6e2f9b} \\
+\texttt{Node 2 Q14.18 CRL State (3-Way SHA-256)} & \texttt{61d848f127c659c92fc541b29762ecc4a776f3a1170e05ae56b3982be7a795ab} \\
+\texttt{Node 3 Q14.18 Allostatic State (3-Way SHA-256)} & \texttt{2420486ff96f461ada0bc7c11d9ab85fd11b80d367e32ec46a68a99e65725af3} \\
+\texttt{Node 4 Ternary Add-Only Fixture Y (3-Way SHA-256)} & \texttt{93da8fe78a63a1384556a13cfb070e6a19ac198da890654e2b398e210691baef} \\
+\texttt{Node 5 Engram 8-Head Hash Tape (3-Way SHA-256)} & \texttt{dbf13d918a2e238872db94af80c76e2bb600f330e55a6734fc79972823ee3378} \\
+\texttt{scripts/212\_run\_v1015\_cleanroom\_verification.py (external manifest)} & \texttt{1368f0f49b1de4f1b0c22b227b7e1ddbe8dd3dbf2d46681da193bef1da8ad1f0} \\
+\texttt{results/arkon\_v1\_0\_15\_subcortical\_hdc\_ternary\_engram\_cleanroom\_report.json (2-space LF)} & \texttt{92bb6e793253ac9df47e2ccd017aaf71cdd8ff200503a0fd38cc1f4e97c58760} \\
+\texttt{results/sprint3\_live/arkon\_v1\_0\_15\_paper11\_exact\_ci\_audit.json (external manifest)} & \texttt{758b24b935a8b7b43dc4d679b6c186b61d0d223dafd17f3730fe0c18af6176d1} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\noindent\textbf{Cost (author disclosure):} \$350 all-time (100\% \texttt{AI Pro}/\texttt{AI Ultra}; \texttt{AI Ultra} purchased 2026-12-13; author-reported Google revocation 2026-12-18). \$0 servers, \$0 ads, \$0 VC. Prior preprints \#1--\#10 (self-deposited, not peer-reviewed): \texttt{10.5281/zenodo.25321036}--\texttt{25441910}.
+
+\begin{thebibliography}{5}
+\bibitem{peng2025} B. Peng et al., ``RWKV-7 `Goose','' \texttt{arXiv:2503.14456}, 2025.
+\bibitem{kanerva2009} P. Kanerva, ``Hyperdimensional Computing,'' \emph{Cogn.\ Comput.}, 1:139--159, 2009.
+\bibitem{ma2024} S. Ma et al., ``The Era of 1-bit LLMs,'' \texttt{arXiv:2402.17764}, 2024.
+\bibitem{larkum1999} M. E. Larkum, J. J. Zhu, and B. Sakmann, \emph{Nature}, 398:338--341, 1999 (DOI: \texttt{10.1038/18686}).
+\bibitem{mantush2026} M. Mantush, ``Arkon/OMRI Preprints \#1--\#10,'' CERN Zenodo, 2026.
+\end{thebibliography}
+\end{document}

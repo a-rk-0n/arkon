@@ -9,7 +9,7 @@ Wave 13 — Stand 13.5 (`Шаг 28`, Zero Base-Weight Training):
      - At `L24`, the authoritative `Deep MRI Radar 3.1` + `Null Gate ∅` confirms or overrides the prefetched slot
        with `0.00 pp` routing accuracy loss while hiding `>= 90%` of cold NVMe `mmap` + page-fault latency.
   2. `GatedMmapEngramTable` (`ARKENGTB` `64B`-Aligned `0 B VRAM` `mmap` Static N-Gram Table + Closed-Form Woodbury Gate):
-     - Offloads static lexical / `Core DSL` API N-gram cliches (`РегистрНакопления.*`, `Документ.*`, `Запрос.*`) into
+     - Offloads static lexical / structured API N-gram cliches (`Registry.*`, `Document.*`, `Query.*`) into
        host RAM / NVMe `mmap` (`FP16`, `0 B` persistent GPU VRAM) guarded by `H`-of-`8` prime Bloom consensus
        (`Null Gate ∅` -> exact `0.0` `|Δlogit|` on `Slice D`) and a context-dependent per-channel gate
        `g_t = sigmoid(tau_g * (RMSNorm(h_t) @ W_g + b_g))` calibrated in closed-form Woodbury/Ridge (`0` AdamW).
@@ -34,18 +34,80 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .arkon_b1_transactional_prosecutor import (
-    paired_mcnemar_exact_pvalue,
-    rule_of_three_95_upper_bound_pct,
-    wilson_score_ci_95,
-)
-from .arkon_hal_cold_runtime import (
-    ARKHAL_ALIGNMENT,
-    ArkonMmapArena,
-    MappedArkSlot,
-    align64,
-    is_aligned64,
-)
+try:
+    from .arkon_hal_cold_runtime import (
+        ARKHAL_ALIGNMENT,
+        ArkonMmapArena,
+        MappedArkSlot,
+        align64,
+        is_aligned64,
+    )
+except ImportError:
+    from arkon_hal_cold_runtime import (  # type: ignore[no-redef]
+        ARKHAL_ALIGNMENT,
+        ArkonMmapArena,
+        MappedArkSlot,
+        align64,
+        is_aligned64,
+    )
+
+
+def wilson_score_ci_95(successes: int, total: int, z: float = 1.959963984540054) -> Tuple[float, float]:
+    """Returns 95% Wilson score confidence interval `(low_pct, high_pct)` in percentage `[0, 100]`."""
+    n = int(total)
+    if n <= 0:
+        return (0.0, 0.0)
+    k = max(0, min(int(successes), n))
+    p = float(k) / float(n)
+    z2 = z * z
+    denom = 1.0 + z2 / n
+    center = (p + z2 / (2.0 * n)) / denom
+    half = (z / denom) * math.sqrt((p * (1.0 - p) / n) + (z2 / (4.0 * n * n)))
+    return (round(max(0.0, (center - half) * 100.0), 2), round(min(100.0, (center + half) * 100.0), 2))
+
+
+def paired_mcnemar_exact_pvalue(arm_a_outcomes: Sequence[bool], arm_b_outcomes: Sequence[bool]) -> Dict[str, Any]:
+    """Exact two-sided binomial McNemar test between paired binary outcomes `arm_a` and `arm_b`."""
+    if len(arm_a_outcomes) != len(arm_b_outcomes):
+        raise ValueError("Paired McNemar arrays must have equal length")
+    a_only = b_only = both_pass = both_fail = 0
+    for a_ok, b_ok in zip(arm_a_outcomes, arm_b_outcomes):
+        aa, bb = bool(a_ok), bool(b_ok)
+        if aa and bb:
+            both_pass += 1
+        elif (not aa) and bb:
+            b_only += 1
+        elif aa and (not bb):
+            a_only += 1
+        else:
+            both_fail += 1
+    m = a_only + b_only
+    if m == 0:
+        pval = 1.0
+    else:
+        k_min = min(a_only, b_only)
+        tail = sum(math.comb(m, i) for i in range(k_min + 1))
+        pval = min(1.0, 2.0 * float(tail) / float(1 << m))
+    return {
+        "n_paired": len(arm_a_outcomes),
+        "both_pass": both_pass,
+        "both_fail": both_fail,
+        "a_pass_b_fail": a_only,
+        "a_fail_b_pass": b_only,
+        "discordant_pairs": m,
+        "exact_two_sided_p_value": round(float(pval), 6),
+        "statistically_significant_alpha_0_05": bool(pval < 0.05),
+    }
+
+
+def rule_of_three_95_upper_bound_pct(observed_regressions: int, n_trials: int) -> float:
+    """When `0` regressions occur on `n` trials, returns the 95% upper bound `-ln(0.05)/n` in percent."""
+    if n_trials <= 0:
+        return 100.0
+    if observed_regressions == 0:
+        return round(min(100.0, (-math.log(0.05) / float(n_trials)) * 100.0), 4)
+    _, hi = wilson_score_ci_95(observed_regressions, n_trials)
+    return hi
 
 ARKENG_ROUTE_MAGIC = b"ARKENG01"
 ARKENG_TABLE_MAGIC = b"ARKENGTB"
@@ -599,7 +661,7 @@ def rms_norm_np(x: np.ndarray, eps: float = 1e-6) -> np.ndarray:
 class GatedMmapEngramTable:
     """
     Pillar 2 of Stand 13.5:
-      External `64B`-aligned `FP16` `mmap` table (`ARKENGTB`, `0 B` persistent GPU VRAM) of static lexical / `Core DSL`
+      External `64B`-aligned `FP16` `mmap` table (`ARKENGTB`, `0 B` persistent GPU VRAM) of static lexical / structured API
       API N-grams equipped with:
         1. `H`-of-`8` Multi-Head Prime Bloom Consensus (`Null Gate ∅` -> exact `0.0` `|Δlogit|` on general `Slice D`).
         2. Context-dependent per-channel / subspace gate calibrated in closed-form Woodbury/Ridge (`0` AdamW):

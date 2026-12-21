@@ -4,6 +4,15 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.15] — 2026-12-21 UTC (`Arkon v1.0.15: Subcortical Control, BSC-16384 HDC/VSA, MUL-Free 1.58-Bit Ternary + Woodbury, Zero-VRAM mmap Engram, Larkum BAC Negative Result, Paper #10 NR #9 Correction & Systems Paper #11`)
+
+- **Node 1 (`tools/arkon_hdc_vsa_binding.py`):** `128.0 KiB` `BSC-16384` Crystal (`64/64` recall vs `19/64` linear & `18/64` additive, `64/64` decoy rejections, `33.589 us` med C11 `POPCNT`).
+- **Node 2 (`tools/arkon_causal_reafference_crl.py`):** `137.0 KiB` `Q14.18` `CRL + Corollary Discharge` (`E_ext_rel = 0.06344` vs `0.84378` OLS, `13.30×`, `+11.50 dB ERLE`, `3`-way full-fixture `SHA-256` + dual-ISA C11 kernel `FNV-1a64` parity).
+- **Node 3 (`tools/arkon_allostatic_5d_olive_smith.py`):** `178.0 KiB` `5D` Allostatic + `Olive-Smith` + `32.0 KiB` `Spinal ROM` (`31/32` canonical recall, `0/32` nominal FA; honest `=` miss & `0/8` OOV EN synonyms disclosed).
+- **Node 4 (`tools/arkon_ternary_158bit_woodbury.py`):** Live `RWKV7-G1n-2.9B L16 ffn.key` `ARKTRN01` (base `6.06 MB`, `8.649×`, `1.850 bpw`; combined w/ Rank-16 Woodbury `6.27 MB`, `8.366×`, `1.913 bpw`; `0` `mul`/`imul` in `dot64` & `7` x86 inner bitmask loops; `-61.093%` JSON MSE [`-61.179%` 5-dp endpoints] & `-22.80%` held-out KL; no sig. Top-1 diff. detected at cond. `n=64`).
+- **Node 5 (`tools/arkon_engram_layer0_prefetch.py`):** `0 B` VRAM `ARKENG01` `mmap` (`46/48` gated vs `25/48` ungated Bloom-only, `0` 13-gram overlap; synthetic Gaussian probes disclosed).
+- **Node 6 (`tools/arkon_larkum_dendritic_bac_torus.py`) & `Paper #10 NR #9` Correction:** Upfront frozen-trunk negative result (`max drift 14.6563`, `KL 0.28955 nats`, `31/32` Top-1, `DO NOT MERGE`); controlled `NR #9` rerun falsified state-mutation ordering diagnosis and isolated `RWKV World` `[261, 24281, 59]` orphan-`User` trimming as candidate root cause.
+
 ## [1.0.14] — 2026-12-20 UTC (`Arkon v1.0.14 Five Linear-Recurrence Mathematical Nodes: Qwen3.5 Zero-KV 124.26x, Q14.18 Trapezoidal Double-Cayley, TRM Latent Recursion, k=8 UTF-8 Byte Conv1D Ring, ARKSUP01 Dual-Layer Supra-Channel, Arkon vs. Corp Matrix & Flagship Systems Paper #10`)
 
 - **Node 1 — Surgical `100% Zero-KV` Conversion of `Qwen/Qwen3.5-4B-Base` (`tools/arkon_qwen35_kda_surgery.py`):** De-interleaves `q_proj`, unfolds GQA (`4 -> 16`), applies Sylvester-Hadamard folding (`256 -> 2×128`, Gemma `1.0+w` RMSNorm), and eliminates `100%` of physical `past_key_values` (`7,077,888 B -> 0 B` live; **`124.265×` at `128K` on `4B`**, `124.18×` on `9B`, **`62.526×`** at `B=16` on `35B-A3B MoE`). `Origin Gate 96:128` enforces `0.00000000` anchor drift (`mask=0`), `ROSA-256 + 16,384-bit XOR-VSA` hits **`32/32` (`100%`)** on `Slice C`, and `NR #1` honestly reports `60`-step frozen-projection `Slice A/B` gaps (`23/48`, `10/32`).

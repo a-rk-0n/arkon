@@ -5,7 +5,7 @@ Wave 15 — Stand 15.7 (`tpu_pallas_wkv7/arkon_allostatic_5d_olive_smith.py`):
  Оливарное Лазящее Волокно Предиктора Смита и Спинномозговой `ROM`-Стоп
  (`178.000 KiB < 200 KiB`, `0.00135% < 0.05%` FLOPs, `0` обучения базовых весов)».
 
-Approved Consilium Architecture (`docs/14_Консилиум_Kaggle_8Моделей_Искусственная_Нервная_Система_Arkon2.md` &
+Approved Consilium Architecture (`multi-vendor architecture design notes` &
 `docs/12_План_Изолированных_Экспериментов_Arkon_OS.md` lines 250–252 — `Qwen + Grok 4.7 + Gemini 3 Flash`):
 
   Part A — 5D Allostatic Neuromodulatory Bus `[NE, ACh, DA, 5-HT, GABA]` (`Keramati & Gutkin 2014`):
@@ -42,7 +42,7 @@ Approved Consilium Architecture (`docs/14_Консилиум_Kaggle_8Модел�
        (strictly when trace-matched innovation `|err_t| > tau_olive` outside olivary refractory window),
        guaranteed Lyapunov-contractive on parameter error without polluting `Q14.18` cortical accumulators.
 
-  Part C — Epistemic `Null-Gate Bypass (∅)` on Clean Single-Turn Core Tasks (`Slice D`):
+  Part C — Epistemic `Null-Gate Bypass (∅)` on Clean Single-Turn General Tasks (`Slice D`):
     Exact `0.00000000` `|Δlogit|` drift (`0` differing IEEE-754 bits) on frozen `RWKV7-7.2B`.
 """
 
@@ -608,7 +608,7 @@ class HardwareTelemetrySample:
     loop_stagnation: float = 0.00         # State-loop trace stagnation 1 - ||S_t - S_{t-k}||_F / ||S_t||_F
     rank_collapse_risk: float = 0.00      # Fast WKV-7 norm saturation / spectral rank deficit in [0, 1]
     latency_sla_load: float = 0.15        # Wall-clock tick latency / SLA ceiling in [0, 1]
-    external_verified_ok: bool = False    # True ONLY when external compiler / SandboxVerifier / sensor verifies!
+    external_verified_ok: bool = False    # True ONLY when external compiler / verifier / sensor verifies!
     given_fact_intake: bool = False       # True when reading authoritative external client data (`GIVEN_FACT`)
 
     def to_vector_f64(self) -> np.ndarray:
@@ -638,7 +638,7 @@ class Allostatic5DConfig:
     wireheading_coupling_T: float = 0.0          # STRICTLY 0.0 in Arm 5 (`T === 0`); > 0 ONLY in Arm 3 NegControl!
     gamma_discount: float = 0.97
     tonic_ema_alpha: float = 0.125               # 1/8 exact shift-friendly EMA
-    null_gate_drive_deadband: float = 0.025      # Clean single-turn Core deadband -> Null-Gate Bypass (∅)
+    null_gate_drive_deadband: float = 0.025      # Clean single-turn general deadband -> Null-Gate Bypass (∅)
 
 
 def compute_keramati_gutkin_drive_q18(
@@ -989,7 +989,7 @@ class Arkon5DAllostaticBus:
             verified_gate and not spinal_res["spinal_veto_fired"] and int(self.bus_q18[NM_IDX_DA]) > int(0.12 * Q18_ONE)
         ) else 0
 
-        # Epistemic Null-Gate Bypass (∅) when drive is inside clean single-turn Core deadband & no stop
+        # Epistemic Null-Gate Bypass (∅) when drive is inside clean single-turn general deadband & no stop
         null_gate_bypass = (
             not spinal_res["spinal_veto_fired"]
             and not telemetry.given_fact_intake
@@ -2351,7 +2351,7 @@ class ArkonFrozen7B2AllostaticBridge:
     (`ln_out [4096]` + `head.weight [65536, 4096]`).
 
     Enforces:
-      1. `Null-Gate Bypass (∅)`: On clean single-turn Core tasks (`Slice D`, homeostatic state inside
+      1. `Null-Gate Bypass (∅)`: On clean single-turn general tasks (`Slice D`, homeostatic state inside
          safe deadband & no Spinal `ROM` `STOP`), returns `logits_base` with `0` differing IEEE-754 bits
          (`max |Δlogit| == 0.00000000`).
       2. `Spinal ROM 1-Tick Preemption`: When `spinal_veto_fired == True`, immediately pins `stop_token_id`
@@ -2432,7 +2432,7 @@ class ArkonFrozen7B2AllostaticBridge:
             }
 
         if bus_out["null_gate_bypass"]:
-            # Exact Null-Gate Bypass (∅): 0.00000000 logit drift on clean single-turn Core!
+            # Exact Null-Gate Bypass (∅): 0.00000000 logit drift on clean single-turn general!
             logits = logits_base.copy()
         else:
             # Subcortical NE/GABA temperature modulation ONLY when out-of-homeostasis marathon is active

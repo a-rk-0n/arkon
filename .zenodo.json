@@ -1,14 +1,14 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.14: Five Open-Source Linear-Recurrence Mathematical Nodes (Qwen3.5 Zero-KV 124.26x, Q14.18 Trapezoidal Double-Cayley, TRM, k=8 UTF-8 Byte Conv1D, ARKSUP01 Supra-Channel), Arkon vs. Corp & Systems Paper #10",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.15: Subcortical Control, BSC-16384 HDC/VSA, MUL-Free 1.58-Bit Ternary + Woodbury, Zero-VRAM mmap Engram, Larkum BAC Negative Result & Paper #11",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.14",
-  "publication_date": "2026-12-20",
+  "version": "1.0.15",
+  "publication_date": "2026-12-21",
   "creators": [
     {
       "name": "Mantush, Mike",
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized v1.0.14 release of Arkon (Ark-On / a-rk-on) publishing five standalone linear-recurrence mathematical nodes verified across Windows 11 ARM64, Linux x86_64, Linux ARM64 (qemu-aarch64), and NVIDIA Tesla T4 GPU alongside Flagship Systems Paper #10 and the Arkon vs. Corp open-science matrix: (1) Qwen3.5 Zero-KV KDA/RWKV-7 Surgery (124.265x 128K reduction on 4B, 62.526x on 35B-A3B B=16, 0 B live past_key_values, 0.00000000 Origin Gate anchor drift on 96:128 under mask=0, 32/32 ROSA+VSA Slice C); (2) O(dt^3) Exponential-Trapezoidal & zero-float C11 Q14.18 2x2 Double-Cayley (0 FP opcodes x86_64 & ARM64, 0/2,097,153 Lyapunov violations, 4-way SHA-256 parity, 93.17x ODE error drop at N=64, Task 2B 27/128 -> 101/128); (3) TRM Latent Recursion profiling (0.3066 ms Jev gate, 4.21x faster silent Core-8 tick on RWKV7-2.9B, honest additive-loop boundary 6/64 vs 64/64 CoT disclosed in NR #4); (4) k=8 UTF-8 Byte CausalDepthwiseConv1dRing (28.0 KiB/layer at C=2048, FP64 diff 1.33e-15, best overall test BPB 4.0147 in no_delta vs 4.1454 k=2); (5) Zero-float C11 SupraSignalDetectorQ14_18 + ARKSUP01 (24/24 fuzz rejected, 0/16 false alarms [NR #9], 21/24 out-of-band [+0.0000 NLL vs arm0] & 21/24 State-Fork in-band); plus Systems Preprint #10 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25441910) and $350 total self-funded cost disclosure (Google revoked AI Ultra on 2026-12-18)."
+  "description": "Synchronized v1.0.15 release of Arkon releasing six standalone Apache-2.0 modules verified across Win11 ARM64, Linux x86_64/ARM64 C11, and live NVIDIA Tesla T4 RWKV7-G1n-2.9B alongside Systems Preprint #11: BSC-16384 HDC/VSA (128 KiB, 64/64 recall & decoy rejection), 137 KiB Q14.18 CRL (13.30x lower E_ext_rel vs OLS, +11.50 dB ERLE, 3-way SHA-256 + dual-ISA FNV-1a64 parity), 178 KiB 5D Allostatic + Spinal ROM (31/32 recall, 0/32 FA, honest = miss & 0/8 OOV EN), live 2.9B L16 1.58-bit ARKTRN01 (8.649x base 1.850 bpw / 6.27 MB 8.366x 1.913 bpw w/ Woodbury, 0 mul/imul in dot64 & 7 x86 inner loops, -22.80% KL), 0 B VRAM ARKENG01 (46/48 gated vs 25/48 ungated; synthetic Gaussian probes), upfront Larkum BAC frozen-trunk negative result (max drift 14.6563), and Paper #10 NR #9 rerun (still 1/16 strict; [261, 24281, 59] orphan User trim as candidate root cause). $350 total self-funded spend (author-reported Google AI Ultra revocation 2026-12-18)."
 }

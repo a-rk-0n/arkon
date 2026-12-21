@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile portable C11 hal_q14_18.o (-pthread) & full arkond ELF, enforce 0 FP instructions via objdump -d on both, and run arkond v1.0.14 self-test
+      - name: Compile portable C11 hal_q14_18.o (-pthread) & full arkond ELF, enforce 0 FP instructions via objdump -d on both, and run arkond v1.0.15 self-test
         working-directory: arkond
         run: |
           uname -m
@@ -27,14 +27,14 @@ jobs:
           cargo build --release --locked
           objdump -d ./target/release/arkond > /tmp/arkond_full.disasm
           python -c "import pathlib, re; txt = pathlib.Path('/tmp/arkond_full.disasm').read_text(); hits = []; moves = []; [((hits.extend(re.findall(r'^(?:v?(?:add|sub|mul|div|sqrt|rsqrt|rcp|min|max|hadd|hsub|addsub|round)[sp][sd]|v?cmp[a-z]*[sp][sd]|v?u?comis[sd]|v?f(?:m|nm)(?:add|sub|addsub|subadd)\d*[sp][sd]|v?cvt(?:t?ps2dq|t?pd2dq|dq2ps|dq2pd|ps2pd|pd2ps|t?s[sd]2u?si|u?si2s[sd]|s[sd]2s[sd])|f(?:ld[slt]?|st[sl]?|stp[slt]?|ild[slq]?|istp?[slq]?|add[slp]?|subr?[slp]?|mul[slp]?|divr?[slp]?|com[slpp]*|ucom[pp]*|addp|mulx|neg|abs|sqrt|madd|msub|nmadd|nmsub|mla|mls|max[a-z]*|min[a-z]*|cmpe?|ccmpe?|csel|rint[aimnpxz]?)|fcvt[a-z0-9]*|[su]cvtf)$', p[2].strip().split()[0].lower().split('.')[0])), moves.extend(re.findall(r'^(?:v?mov[au]p[sd]|v?movhlps|v?movlhps|v?movs[sd]|v?xorp[sd]|v?andn?p[sd]|v?orp[sd])$', p[2].strip().split()[0].lower()))) if len(p) >= 3 and p[2].strip() else None) for p in (ln.split('\t') for ln in txt.splitlines())]; print('Full ELF lines:', len(txt.splitlines()), 'FP opcodes:', len(hits), '128-bit memcpy/memset data-move idioms (allowed):', len(moves)); assert len(hits) == 0, f'Forbidden FP instructions in full arkond ELF: {hits[:15]}'"
-          ./target/release/arkond --help | grep "arkond v1.0.14"
+          ./target/release/arkond --help | grep "arkond v1.0.15"
           ./target/release/arkond --self-test
-      - name: Verify Cross-ISA Q14.18 golden SHA-256, Tri-Engine Python modules & manifest v1.0.14 consistency
+      - name: Verify Cross-ISA Q14.18 golden SHA-256, Tri-Engine Python modules & manifest v1.0.15 consistency
         run: |
           python -m pip install numpy
           python -m compileall -q python benchmarks tools mojo_wkv7 tpu_pallas_wkv7
-          python -c "import json, pathlib; mf = json.loads(pathlib.Path('release-manifest.json').read_text(encoding='utf-8')); rd = pathlib.Path('README.md').read_text(encoding='utf-8'); assert mf['version'] == '1.0.14'; assert mf['artifacts']['gguf_7b2_q4_k_m']['sha256'] in rd; assert mf['artifacts']['arkhal_7b2_q14_18']['sha256'] in rd; assert mf['artifacts']['arkon_zero_duel_weights_pt']['sha256'] in rd; print('Manifest v1.0.14 verified!')"
-          PYTHONPATH=python python -c "import arkon; print('Exported symbols:', len(arkon.__all__)); assert len(arkon.__all__) >= 440"
+          python -c "import json, pathlib; mf = json.loads(pathlib.Path('release-manifest.json').read_text(encoding='utf-8')); rd = pathlib.Path('README.md').read_text(encoding='utf-8'); assert mf['version'] == '1.0.15'; assert mf['artifacts']['gguf_7b2_q4_k_m']['sha256'] in rd; assert mf['artifacts']['arkhal_7b2_q14_18']['sha256'] in rd; assert mf['artifacts']['arkon_zero_duel_weights_pt']['sha256'] in rd; print('Manifest v1.0.15 verified!')"
+          PYTHONPATH=python python -c "import arkon; print('Exported symbols:', len(arkon.__all__)); assert len(arkon.__all__) >= 460"
           python benchmarks/bench_state_and_params.py
           python benchmarks/bench_q14_numerics_and_woodbury.py --steps 4096 --assert-golden e152f7e001e341a8ab15033c4cab1dae9247ab38d14c170dfa0a9f6947b84f89
 
