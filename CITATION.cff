@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, mojo_wkv7/operations_v13 (WKV-7 D=64/128/256
 title: "Arkon (Ark-On / a-rk-on) v1.0.21: Mojo 1.3.0 + MAX 26.8.0, WKV-7 D=256 & Zero-SMEM SWAR dp4a ARKTPN01 (1.60 bpw)"
 version: "1.0.21"
 date-released: "2026-12-21"
-doi: "10.5281/zenodo.25506491"
+doi: "10.5281/zenodo.25507556"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
