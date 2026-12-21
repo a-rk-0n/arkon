@@ -1,8 +1,8 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.15: Subcortical Control, BSC-16384 HDC/VSA, MUL-Free 1.58-Bit Ternary + Woodbury, Zero-VRAM mmap Engram, Larkum BAC Negative Result & Paper #11",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.16: Control & Memory Readout Pack (ARKPIN01, 3D TAD, Focus, Autopilot, ChannelMix) & hal_q14_18.c -Werror Hardening",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "publication_date": "2026-12-21",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized v1.0.15 release of Arkon releasing six standalone Apache-2.0 modules verified across Win11 ARM64, Linux x86_64/ARM64 C11, and live NVIDIA Tesla T4 RWKV7-G1n-2.9B alongside Systems Preprint #11 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25477375): BSC-16384 HDC/VSA (128 KiB, 64/64 recall & decoy rejection), 137 KiB Q14.18 CRL (13.30x lower E_ext_rel vs OLS, +11.50 dB ERLE, 3-way SHA-256 + dual-ISA FNV-1a64 parity), 178 KiB 5D Allostatic + Spinal ROM (31/32 recall, 0/32 FA, honest = miss & 0/8 OOV EN), live 2.9B L16 1.58-bit ARKTRN01 (8.649x base 1.850 bpw / 6.27 MB 8.366x 1.913 bpw w/ Woodbury, 0 mul/imul in dot64 & 7 x86 inner loops, -22.80% KL), 0 B VRAM ARKENG01 (46/48 gated vs 25/48 ungated; synthetic Gaussian probes), upfront Larkum BAC frozen-trunk negative result (max drift 14.6563), and Paper #10 NR #9 rerun (still 1/16 strict; [261, 24281, 59] orphan User trim as candidate root cause). $350 total self-funded spend (author-reported Google AI Ultra revocation 2026-12-18)."
+  "description": "Synchronized v1.0.16 release of Arkon shipping five standalone Apache-2.0 modules plus defensive hal_q14_18.c -Werror hardening alongside Systems Preprint #12: 3D TAD Torus Loops (256 KiB, 31.50x, 32/32 antipodal d=8, Q14.18 Win11==Linux SHA-256), Dynamic Laser/Panorama Focus (32/32 vs 16/32, 0 13-grams, 16/16 Zero-Harm; honest 0/12 blind-suffix Top-1), Block Woodbury Plastic ChannelMix (12.50/20.00 MiB, 0.0 perm diff, 7.45e-9 downdate, 64/64 vs 0/64 WH; BF16 QR floor 0.001773), live 2.9B Looped Autopilot Woodbury bridge (beta=0.16, KL 0.03715, 23/24 Top-1, +50.07% SNR; honest tau=0.62 boundary 3/32 autopilot / 1.7031x FLOPs), live 2.9B ARKPIN01 Entity Sight (<=3305 B, 0-bit .arkdb mut., 32/32 null-gate; honest 4/32 & 3/8 Top-1 w/o Procrustes), and hal_q14_18.c kk_raw[128]={0} (0 FP hits x86_64/aarch64; orig_x86_rc=0 on GCC 13.3.0). $350 total self-funded spend (author-reported Google AI Ultra revocation 2026-12-18)."
 }

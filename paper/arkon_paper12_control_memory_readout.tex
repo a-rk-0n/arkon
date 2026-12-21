@@ -1,0 +1,91 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{Control \& Memory Readout Pack: Explicit Entity Sight (\texttt{ARKPIN01}), \texttt{3D TAD} Torus Loops, Dynamic \texttt{Laser}$\leftrightarrow$\texttt{Panorama} Focus, Surprise-Gated Looped Autopilot, Block Woodbury \texttt{ChannelMix}, and \texttt{hal\_q14\_18.c} \texttt{-Werror} Hardening}\\[4pt]\large Arkon v1.0.16 --- Systems Preprint \#12 (\emph{Condensed Archival Companion Edition}; Full Manuscript in Markdown \S\S1--8)\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Self-Deposited Preprint (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-21}
+\begin{document}
+\maketitle
+\begin{abstract}
+We release and clean-room verify across \texttt{Win11 ARM64}, \texttt{Linux x86\_64}, \texttt{Linux ARM64 cross-GCC}, and live \texttt{Tesla T4} (\texttt{RWKV7-G1n-2.9B}, 8-thread HTTP \texttt{Range:} 29.89 s; 173.51 s summed cell elapsed / 220.67 s wall, 47.16 s residual orchestration) five standalone \texttt{Apache-2.0} subsystems (\texttt{Arkon v1.0.16}) plus defensive \texttt{-Werror} hardening of \texttt{arkond/src/hal\_q14\_18.c}. Policy: \texttt{ROUND\_HALF\_UP}, two-sided exact McNemar, step-down Holm ($m=8$), unadjusted-cutoff \texttt{FI}, nominal-validity caveat applies under within-fixture clustering. Comprises 3 benchmark wins (M2, M3 routing, M5), 2 feasibility/bridge checks (M1 format, M4 bridge+SNR), and 5 upfront negative results (\textbf{NR \#1--\#5}): (1) \texttt{hal\_q14\_18.c} patch (\texttt{rc=0}, 0 detected FP regex hits both ISAs; \texttt{orig\_x86\_rc=0} on GCC 13.3.0, \texttt{orig\_aarch64\_rc} not run; post-push CI pending); (2) M1 \texttt{ARKPIN01} (max 3305 B, 0-bit \texttt{.arkdb} mut., 32/32 null-gate; \textbf{NR \#1} mean margin change $+0.1110$ to -0.3827, 4/32 all 3 arms, Top-1 3/8 w/o Procrustes); (3) M2 \texttt{3D TAD} (256.0 KiB / 31.50$\times$, holonomy 9.26e-07, \texttt{Q14.18} parity): 32/32 (100.00\%, W95 [89.28, 100.00]\%, CP95 [89.11, 100.00]\%) vs.\ 0/32 flat/rand ($p_{\text{Holm},8}=3.26\times 10^{-9}$); (4) M3 \texttt{Focus} (0 13-g): 32/32 vs.\ 16/32 fixed ($p_{\text{Holm},8}=1.53\times 10^{-4}$), 16/16 Zero-Harm, \textbf{NR \#3} 0/12 in \texttt{always\_panorama} and separately 0/12 in \texttt{always\_laser}; (5) M4 \texttt{Autopilot} (178.13 ms cal., \texttt{beta=0.16} shadow \texttt{h23}): KL 0.03715, 23/24 Top-1, SNR $+50.07\%$, \textbf{NR \#2} harness \texttt{tau\_err=0.62} bottleneck (3/32 auto, $S_{\text{proc}}=3/64=4.69\%$, layer-pass FLOP est.\ 1.7031$\times$; separate H7 35/64 vs.\ 32/64, $p_{\text{Holm},8}=0.7500$); (6) M5 \texttt{ChannelMix} ($M=64$, \texttt{BF16} parity, 0.0 perm., $7.45\times 10^{-9}$ downdate): 64/64 (100.00\%, W95 [94.34, 100.00]\%, CP95 [94.40, 100.00]\%) vs.\ 0/64 \texttt{WH} ($p_{\text{Holm},8}=8.67\times 10^{-19}$, \textbf{NR \#4} observed \texttt{BF16} max QR error 0.001773). JSON \texttt{SHA-256} (64-hex): \nolinkurl{0772edca944e2b10af890b1b607a0df9d674ee3f89e7f7bd0e5d1765de0c4a45}.
+\end{abstract}
+
+\section{Key Quantitative Summary (Modules 1--5 \& \texttt{hal\_q14\_18.c})}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Clean-room verification summary. Harness configuration is documented externally in \texttt{scripts/215} and \texttt{exact\_ci\_audit.json}; \texttt{beta=0.16} is additionally encoded in the JSON experiment identifier \texttt{live\_2b9\_l11\_bridge\_beta016\_n24}.}
+\begin{tabular}{p{2.8cm}p{4.3cm}p{8.4cm}}
+\toprule
+Component & Footprint / Target & Headline Result \& Honest Boundary \\
+\midrule
+\texttt{hal\_q14\_18.c} & \texttt{x86\_64} \& \texttt{aarch64} GCC 13.3.0 & \texttt{rc=0}, 0 detected FP regex hits both ISAs (\textbf{NR \#5}: \texttt{orig\_x86\_rc=0}; \texttt{orig\_aarch64\_rc} not run; post-push CI pending). \\
+M1 \texttt{Entity Sight} & Live \texttt{2.9B} (\texttt{ARKPIN01} 3305 B) & Feasibility: 0-bit \texttt{.arkdb} mut., 32/32 null-gate. \textbf{NR \#1}: mean margin $+0.1110$ to -0.3827; 4/32 all 3 arms; Top-1 3/8. \\
+M2 \texttt{3D TAD Loops} & 256.0 KiB (31.50$\times$), \texttt{Q14.18} parity & 32/32 antipodal ($d=8$, bleed 0.0) vs.\ 0/32 flat/rand; 32/32 null-gate; 0/32 synth.\ false open. \\
+M3 \texttt{Laser/Pan} & 12 scopes, 0 13-gram overlap & 32/32 routing vs.\ 16/32 fixed; 6/6 sketch sep.; 16/16 Zero-Harm; \textbf{NR \#3} 0/12 per fixed arm. \\
+M4 \texttt{Autopilot} & Live \texttt{2.9B} (178.13 ms bridge) & \texttt{beta=0.16} KL 0.03715, 23/24 Top-1, SNR $+50.07\%$; \textbf{NR \#2} \texttt{tau=0.62}: 3/32 auto (1.7031$\times$ est.). \\
+M5 \texttt{ChannelMix} & 12.50/20.00 MiB, \texttt{BF16} parity & 64/64 vs.\ 0/64 \texttt{WH}, 0.0 perm., $7.45\times 10^{-9}$ downdate; \textbf{NR \#4} \texttt{BF16} max QR err.\ 0.001773. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fixed $m=8$ Two-Sided Exact McNemar Holm--Bonferroni Ledger}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Two-sided exact McNemar ($2\times 2^{-32}=4.66\times 10^{-10}$; tied rank 2/3 factor $7\to 3.26\times 10^{-9}$). \texttt{FI} targets unadjusted $p\ge 0.05$.}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Hypothesis ID & $n$ & $(b,c)$ & Two-Sided Exact $p$ & $p_{\text{Holm},8}$ & \texttt{FI} (unadj.) \\
+\midrule
+\texttt{H1\_m1\_pin\_vs\_unsteered\_n32} & 32 & (0, 0) & $1.0000$ & $\mathbf{1.0000}$ & 0 \\
+\texttt{H2\_m1\_pin\_vs\_random\_ortho\_n32} & 32 & (0, 0) & $1.0000$ & $\mathbf{1.0000}$ & 0 \\
+\texttt{H3\_m2\_tad\_vs\_flat2d\_n32} & 32 & (32, 0) & $4.66\times 10^{-10}$ & $\mathbf{3.26\times 10^{-9}}$ & 10 \\
+\texttt{H4\_m2\_tad\_vs\_random\_chord\_n32} & 32 & (32, 0) & $4.66\times 10^{-10}$ & $\mathbf{3.26\times 10^{-9}}$ & 10 \\
+\texttt{H5\_m3\_dyn\_focus\_vs\_always\_pan\_n32} & 32 & (16, 0) & $3.05\times 10^{-5}$ & $\mathbf{1.53\times 10^{-4}}$ & 4 \\
+\texttt{H6\_m3\_dyn\_focus\_vs\_always\_laser\_n32} & 32 & (16, 0) & $3.05\times 10^{-5}$ & $\mathbf{1.53\times 10^{-4}}$ & 4 \\
+\texttt{H7\_m4\_surprise\_gate\_vs\_always\_write\_n64} & 64 & (3, 0) & $0.2500$ & $\mathbf{0.7500}$ & 0 \\
+\texttt{H8\_m5\_block\_woodbury\_vs\_widrow\_hoff\_n64} & 64 & (64, 0) & $1.08\times 10^{-19}$ & $\mathbf{8.67\times 10^{-19}}$ & 24 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+\texttt{tools/arkon\_alphabet\_rosa.py} & \texttt{42e1181d04372c7fe522e9b7685d8d891d3022b625a607ff7ef4ac18e2ba6a76} \\
+\texttt{tools/arkon\_attention\_focus.py} & \texttt{456b3b555b9057d4b20fa3fcfcde50ee9d8a48dc09d5e45c40db00e67e3aed76} \\
+\texttt{tools/arkon\_channelmix\_woodbury.py} & \texttt{6f24456358bf7433dfe3d0c99f0bfe836f839d34a8f58d1e5df63ff2e407b7a7} \\
+\texttt{tools/arkon\_dna\_3d\_tad\_torus\_loops.py} & \texttt{c08a95fb045333681d38338eefc8519464fb824b4d942f352b4471fd98a747ab} \\
+\texttt{tools/arkon\_entity\_attend\_sight.py} & \texttt{dd8a5fbe6ceb08cb0c7b296f50180dccfc2b4bbc8b23c3fafbb9fa3f58f4f415} \\
+\texttt{tools/arkon\_looped\_autopilot.py} & \texttt{51efbc50d7495cbffa8161c89db98e4fbb99825a8073d8b49cc3fac9c8eafa20} \\
+\texttt{tools/arkon\_qwen35\_kda\_surgery.py} & \texttt{871c2aaf385b1a4627d604e884633d96ac0e61baa43370c8169ca09abb3574ca} \\
+\texttt{tools/arkon\_state\_guided\_rosa.py} & \texttt{69cc22825ccbb52c5c02849e8eb29345703a0c740dcd76dc662832adc1725cf3} \\
+\texttt{tools/arkon\_woodbury\_crystallizer.py} & \texttt{b9950f4cd71ed4e1b476c7a5deb4ac6aa8e8c83113a1cbc60572bdb6ca48946b} \\
+\texttt{arkond/src/hal\_q14\_18.c (orig pre-fix)} & \texttt{08a262b2ad34131d040584f7b0ec86960bb539e91d74d4a85a01669174400bc2} \\
+\texttt{arkond/src/hal\_q14\_18.c (patched v1.0.16)} & \texttt{2faa12013cdd0e2dbc6ef5f29d4b8d2fe6e4e49137d7213a500695dd15ca914a} \\
+\texttt{RWKV7-G1n-2.9B (.pth)} & \texttt{2dc721a74989fd7944a3844436d9ba060b372e42c885b9778663365535904b32} \\
+\texttt{Module 1 .arkdb WKV State (before == after)} & \texttt{91144f14cc2c47eaa7102deb436d5734ebfdbb8f3fce1c7cc6aef3f3b52cbdfa} \\
+\texttt{Module 2 Q14.18 TAD Step (Win11==Linux)} & \texttt{b6db3ccb2ff937cb604d8ef495991a4e0f5c7129c68bf3a47dc6f14bbf646c45} \\
+\texttt{Module 5 BF16 Round-Trip (Win11==Linux)} & \texttt{528b26dc1b01e8ffe24c4dd202c1f78d38689ddf0f074bbf842d42c45337dafb} \\
+\texttt{scripts/215\_run\_v1016\_cleanroom\_verification.py (external manifest)} & \texttt{433a78d2353f1ae96cff5da75db9ec0ae8070bed0cfae1bf9522cd9a08ca6958} \\
+\texttt{results/arkon\_v1\_0\_16\_control\_memory\_readout\_cleanroom\_report.json (2-space LF)} & \texttt{0772edca944e2b10af890b1b607a0df9d674ee3f89e7f7bd0e5d1765de0c4a45} \\
+\texttt{results/sprint3\_live/arkon\_v1\_0\_16\_paper12\_exact\_ci\_audit.json (external manifest)} & \texttt{7c51d353831159aa78a50c767c31d1f2ec820ba607c5f5a99eb577cca4f7d942} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\noindent\textbf{Cost (author disclosure):} \$350 all-time (100\% \texttt{AI Pro}/\texttt{AI Ultra}; \texttt{AI Ultra} purchased 2026-12-13; author-reported Google revocation 2026-12-18). \$0 servers, \$0 ads, \$0 VC. Prior preprints \#1--\#11 (self-deposited, not peer-reviewed): \texttt{10.5281/zenodo.25321036}--\texttt{25477375}.
+
+\begin{thebibliography}{4}
+\bibitem{peng2025} B. Peng et al., ``RWKV-7 `Goose','' \texttt{arXiv:2503.14456}, 2025.
+\bibitem{mu2018} J. Mu and P. Viswanath, ``All-but-the-Top,'' \texttt{arXiv:1702.01417}, 2018.
+\bibitem{lieberman2009} E. Lieberman-Aiden et al., \emph{Science}, 326:289--293, 2009.
+\bibitem{mantush2026} M. Mantush, ``Arkon/OMRI Preprints \#1--\#11,'' CERN Zenodo, 2026.
+\end{thebibliography}
+\end{document}

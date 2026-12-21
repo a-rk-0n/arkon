@@ -4,6 +4,15 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.16] — 2026-12-21 UTC (`Arkon v1.0.16: Control & Memory Readout Pack, hal_q14_18.c -Werror Hardening & Systems Paper #12`)
+
+- **CI Hardening (`arkond/src/hal_q14_18.c`):** Added explicit bounds checks (`H <= 0`, `HD <= 0 || HD > 128`) and `int32_t kk_raw[128] = {0};` in `sherman_morrison_unread_slot_q18` (`0` FP hits on `x86_64` and `aarch64`; `orig_x86_rc=0` on Colab GCC 13.3.0, fixing `ubuntu-latest` `-Werror=maybe-uninitialized` path).
+- **Module 1 (`tools/arkon_entity_attend_sight.py`):** Generalized `num_heads` natively (`40`-head `2.9B` & `64`-head `7.2B`); `<= 3,305 B` `ARKPIN01`, `0`-bit `.arkdb` mutation, `32/32` null-gate (`0.0` drift); honest `NR #1`: without Procrustes `4/32` margin (`-0.4937 -> -0.3827`), `3/8` live Top-1 (`KL 0.18906`).
+- **Module 2 (`tools/arkon_dna_3d_tad_torus_loops.py`):** `256.0 KiB` (`31.50×`) `O(8)` gauge, holonomy `9.26e-7`, `Q14.18` `Win11==Linux` `SHA-256`, `32/32` antipodal `d=8` (`bleed=0.0`) vs `0/32` flat/random (`p_Holm,8 = 3.26e-9`), `32/32` null-gate, `0/32` synthetic uniform-state FA.
+- **Module 3 (`tools/arkon_attention_focus.py`):** `0` `13`-gram overlap, `32/32` dynamic `α_t` vs `16/32` fixed (`p_Holm,8 = 1.53e-4`), `6/6` sketch separation, `16/16` Zero-Harm (`0.0` drift); honest `NR #3`: `0/12` pure-suffix Top-1 w/o `q_state`.
+- **Module 4 (`tools/arkon_looped_autopilot.py`):** Live `2.9B` `178.13 ms` Woodbury bridge (`β=0.16`, real shadow `h23`, **`KL 0.03715 nats`, `23/24 Top-1`**), `+50.07%` write SNR; honest `NR #2`: `7.2B`-default `tau_err=0.62` on `2.9B` yields `3/32` autopilot (`4.69% S_proc`, `1.7031× FLOPs`, `35/64` vs `32/64`).
+- **Module 5 (`tools/arkon_channelmix_woodbury.py`):** `BF16` `Win11==Linux` `SHA-256`, `12.50 / 20.00 MiB`, `0.0` perm diff, `7.45e-9` downdate, `64/64` vs `0/64` `Widrow-Hoff` (`p_Holm,8 = 8.67e-19`); honest `NR #4`: `BF16` QR floor `0.001773` (synthetic `ReLU²` blocks).
+
 ## [1.0.15] — 2026-12-21 UTC (`Arkon v1.0.15: Subcortical Control, BSC-16384 HDC/VSA, MUL-Free 1.58-Bit Ternary + Woodbury, Zero-VRAM mmap Engram, Larkum BAC Negative Result, Paper #10 NR #9 Correction & Systems Paper #11`)
 
 - **Node 1 (`tools/arkon_hdc_vsa_binding.py`):** `128.0 KiB` `BSC-16384` Crystal (`64/64` recall vs `19/64` linear & `18/64` additive, `64/64` decoy rejections, `33.589 us` med C11 `POPCNT`).

@@ -1528,3 +1528,100 @@ try:
             __all__.append(_sym1015_pt)
 except (ImportError, ModuleNotFoundError):
     pass
+
+# --- Arkon v1.0.16: Control & Memory Readout Pack (ARKPIN01 Entity Sight, 3D TAD Torus Loops, Dynamic Focus, Looped Autopilot, Block Woodbury ChannelMix) ---
+from .arkon_entity_attend_sight import (
+    ABTTEntityKeyWhitener,
+    ArkonEntityAttendSightController,
+    ArkonEntityKeyIndex,
+    CompiledPinSteeringPlan,
+    EntityAttendSightConfig,
+    EntityPinSignature,
+    compute_head_resonance_ratio_np,
+    compute_persistent_channel_weights_np,
+    fuse_entity_receptance_and_write_key_np,
+    make_random_orthogonal_control_signature_np,
+    normalize_attend_arg,
+    sha256_arkdb_state_np,
+)
+from .arkon_dna_3d_tad_torus_loops import (
+    CanonicalO8WormholeGauge,
+    TADChord,
+    TADLoopConfig,
+    TADWoodburyReadoutBridge,
+    TorusGrid8x8,
+    apply_3d_tad_wkv7_arm_np,
+    apply_tad_1hop_boundary_step_np,
+    apply_tad_1hop_boundary_step_q14_18,
+    build_canonical_markov_coupling_64x64_np,
+    build_random_nonresonant_chords,
+    build_tad_coupling_operator_512x512_np,
+    detect_ctcf_tad_chords_np,
+    evaluate_null_gate_wkv7_np,
+    float_to_q14_18,
+    q14_18_to_float,
+    verify_zero_13gram_overlap,
+)
+from .arkon_attention_focus import (
+    ArkonAttentionFocusController,
+    FocusControllerConfig,
+    FocusQueryResult,
+    apply_focus_logit_modulation_np,
+    compute_discriminative_fine_sketch_np,
+    compute_neural_dispersion_alpha,
+    compute_structural_phase_alpha,
+    fuse_focus_alpha,
+)
+from .arkon_looped_autopilot import (
+    AutopilotFlopReport,
+    AutopilotStepTelemetry,
+    FunctionalBlockDecompositionSpec,
+    HomeostaticSurpriseState,
+    L26SurpriseProbeWeights,
+    LoopedCoreBridgeWeights,
+    SurpriseGatedLoopedAutopilot,
+    SurpriseLoopedAutopilotConfig,
+    apply_loop_bridge_np,
+    calibrate_l26_surprise_probe_np,
+    calibrate_woodbury_loop_bridge_np,
+    compute_autopilot_flop_report,
+    compute_memory_write_snr_np,
+    evaluate_homeostatic_surprise_from_signals_np,
+)
+from .arkon_channelmix_woodbury import (
+    BlockWoodburyLayerState,
+    BlockWoodburyPlasticChannelMix,
+    ModuleObservationBlock,
+    WoodburySolveTelemetry,
+    bf16_bits_to_fp32,
+    extract_causal_scope_embeddings_np,
+    fp32_to_bf16_bits,
+)
+
+for _sym1016 in (
+    "ABTTEntityKeyWhitener", "ArkonEntityAttendSightController", "ArkonEntityKeyIndex",
+    "CompiledPinSteeringPlan", "EntityAttendSightConfig", "EntityPinSignature",
+    "compute_head_resonance_ratio_np", "compute_persistent_channel_weights_np",
+    "fuse_entity_receptance_and_write_key_np", "make_random_orthogonal_control_signature_np",
+    "normalize_attend_arg", "sha256_arkdb_state_np",
+    "CanonicalO8WormholeGauge", "TADChord", "TADLoopConfig", "TADWoodburyReadoutBridge",
+    "TorusGrid8x8", "apply_3d_tad_wkv7_arm_np", "apply_tad_1hop_boundary_step_np",
+    "apply_tad_1hop_boundary_step_q14_18", "build_canonical_markov_coupling_64x64_np",
+    "build_random_nonresonant_chords", "build_tad_coupling_operator_512x512_np",
+    "detect_ctcf_tad_chords_np", "evaluate_null_gate_wkv7_np", "float_to_q14_18",
+    "q14_18_to_float", "verify_zero_13gram_overlap",
+    "ArkonAttentionFocusController", "FocusControllerConfig", "FocusQueryResult",
+    "apply_focus_logit_modulation_np", "compute_discriminative_fine_sketch_np",
+    "compute_neural_dispersion_alpha", "compute_structural_phase_alpha", "fuse_focus_alpha",
+    "AutopilotFlopReport", "AutopilotStepTelemetry", "FunctionalBlockDecompositionSpec",
+    "HomeostaticSurpriseState", "L26SurpriseProbeWeights", "LoopedCoreBridgeWeights",
+    "SurpriseGatedLoopedAutopilot", "SurpriseLoopedAutopilotConfig", "apply_loop_bridge_np",
+    "calibrate_l26_surprise_probe_np", "calibrate_woodbury_loop_bridge_np",
+    "compute_autopilot_flop_report", "compute_memory_write_snr_np",
+    "evaluate_homeostatic_surprise_from_signals_np",
+    "BlockWoodburyLayerState", "BlockWoodburyPlasticChannelMix", "ModuleObservationBlock",
+    "WoodburySolveTelemetry", "bf16_bits_to_fp32", "extract_causal_scope_embeddings_np",
+    "fp32_to_bf16_bits",
+):
+    if _sym1016 not in __all__:
+        __all__.append(_sym1016)

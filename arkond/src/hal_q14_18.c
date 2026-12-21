@@ -1605,8 +1605,10 @@ static int32_t sherman_morrison_unread_slot_q18(
 ) {
     const ArkonQ1418LayerParams* p = &s->p;
     const int H = p->n_head;
+    if (H <= 0) return -1;
     const int HD = p->c_att / H;
-    int32_t kk_raw[128];
+    if (HD <= 0 || HD > 128) return -1;
+    int32_t kk_raw[128] = {0};
     int64_t kk[128], ks[128], bb[128], d_q24[128], inv_d_q24[128], u_tilde_q16[128], z_tilde_q16[128];
 
     for (int h = 0; h < H; ++h) {
