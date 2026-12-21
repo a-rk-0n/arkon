@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, ARKPIN01 Entity Sight, 3D TAD Torus Loops, D
 title: "Arkon (Ark-On / a-rk-on) v1.0.16: Control & Memory Readout Pack (ARKPIN01, 3D TAD, Dynamic Focus, Looped Autopilot, Block Woodbury ChannelMix) & hal_q14_18.c -Werror Hardening"
 version: "1.0.16"
 date-released: "2026-12-21"
-doi: "10.5281/zenodo.25477012"
+doi: "10.5281/zenodo.25489556"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
