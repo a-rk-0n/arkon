@@ -31,7 +31,7 @@
 ## 2. Official CERN Zenodo DOI Ledger (Concept DOI vs Pinned Version/Preprint DOI)
 
 - Arkon Software Suite: Concept DOI https://doi.org/10.5281/zenodo.25245857 | Current v1.0.20 DOI https://doi.org/10.5281/zenodo.25506491
-- Systems Preprint #16 (v1.0.20 Zero-AdamW Ridge-Only Ablation on Granite-4.0-H-Tiny -> 4x RWKV-7 DPLR: Fixes Drift, Not Recall; 40 Held-Out Ridge CV Fits, All-Arm Parity): https://doi.org/pending-zenodo-mint
+- Systems Preprint #16 (v1.0.20 Zero-AdamW Ridge-Only Ablation on Granite-4.0-H-Tiny -> 4x RWKV-7 DPLR: Fixes Drift, Not Recall; 40 Held-Out Ridge CV Fits, All-Arm Parity): https://doi.org/10.5281/zenodo.25506565
 - Systems Preprint #15 (v1.0.19 Granite-4.0-H-Tiny -> 4x RWKV-7 DPLR Surgery, 0 B Attention KV-Cache, 29.1973 MiB State, MQAR-Fuzzy & Executable Python Evaluation): https://doi.org/10.5281/zenodo.25503399
 - Systems Preprint #14 (v1.0.18 NR-13 Closure Round 2: Dual-Ridge q_state 23/24, 5-Set ChannelMix 160/160 + M=96 94/96, 9-Feat Surprise Probe & M=128 Template-Shortcut Diagnosis): https://doi.org/10.5281/zenodo.25495818
 - Systems Preprint #13 (v1.0.17 Calibration, Orthogonal Procrustes, Live-State Closure Pack & Paper #10 NR #9 Forensics on RWKV7-G1n-2.9B): https://doi.org/10.5281/zenodo.25492612
