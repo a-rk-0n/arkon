@@ -623,7 +623,7 @@ class EntityPinSignature:
         return round(float(self.serialized_bytes) / 1024.0, 4)
 
     @classmethod
-    def from_bytes(cls, blob: bytes) -> "EntityPinSignature":
+    def from_bytes(cls, blob: bytes, *, num_heads: int = ARKON_NUM_HEADS) -> "EntityPinSignature":
         """Unpacks an `ARKPIN01` binary blob (`INT8` or packed `INT4`) back into an `EntityPinSignature`."""
         raw = bytes(blob)
         if len(raw) < 22 or raw[:8] != ARKPIN_MAGIC:
@@ -663,7 +663,7 @@ class EntityPinSignature:
             head_indices=h_idx,
             quantized_keys_i8=q_i8,
             resonance_priors_f16=priors,
-            num_heads=n_h,
+            num_heads=int(num_heads),
         )
 
 

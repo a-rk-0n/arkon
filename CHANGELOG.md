@@ -4,6 +4,15 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.17] — 2026-12-21 UTC (`Arkon v1.0.17: Calibration, Procrustes, Live-State Closure Pack & Paper #10 NR #9 Forensics`)
+
+- **Bug Fix (`tools/arkon_entity_attend_sight.py`):** Fixed latent `NameError` (`n_h` undefined) in `EntityPinSignature.from_bytes(..., *, num_heads=ARKON_NUM_HEADS)`; `8/8` (`100.00%`) `ARKPIN01` round-trip verified at `num_heads=40` (`<= 3305 B`).
+- **Closure #4 (`M5 Block Woodbury ChannelMix`, Real `2.9B` `ReLU²` — Only Nominally Sig. `p_Holm,9 < 0.05` Win):** `71.43%–90.05%` exact-zero sparsity, `0.96874` collision; **`32/32`** (`cos 0.9054`) vs **`23/32`** `Widrow-Hoff` (`cos 0.7184`, `p_Holm,9 = 0.0352` [exact `0.03515625`], `FI=2`), `0.0` perm diff, `9.31e-10` downdate, `BF16` QR `0.003748` (`0.094%` of theoretical rounding bound).
+- **Closure #5 (`Paper #10 NR #9` Forensically Closed):** Untouched `tools/arkon_dual_layer_suprachannel.py` (`3d5a6d973fff1ad3...`, lines `854–871`) strips tok `24281` (`'User'`) on `stop:'User:'` while naive greedy ref left it stranded — **`16/16` (`100.00%`, `p=6.10e-5`, `FI=4`)** trimmed identity, `0/16` FA.
+- **Closure #1 (`M1 Procrustes Q ∈ O(64)`, `NR-13 #1`):** `8 → 8` disjoint, `0`-bit `.arkdb`, `32/32` null-gate; honest `M=8` overfit (`+0.45823` cal vs `+0.00200` held-out), `0/32` binary margin all 4 arms, live Top-1 `3/8 → 5/8`, KL `0.44377 → 0.36345`, `ΔlogP = -0.13863`.
+- **Closure #2 (`M4 Looped Autopilot`, `NR-13 #2`):** `tau_err 0.62 → 1.59882` (`S_proc 16.41% → 55.47%`, `-65.9%` overhead, `+26.0%` SNR, bytewise `β=0 SHA-256`, T4 `74.947/104.176/161.111 ms`); honest trade-off: hard `58/64 → 34/64`, acc `73/128 → 75/128`, `AUROC = 0.72119`.
+- **Closure #3 (`M3 Dynamic Focus`, `NR-13 #3`):** Pure live `2.9B` `q_state` `4/24` vs `2/24` blind / `0/24` random (`cos 0.16060` vs `0.01371`, `11.7×`, `p_Holm,9 = 1.0`), hybrid `14/24`, live `Zero-Harm` `16/16` (`0.0` drift).
+
 ## [1.0.16] — 2026-12-21 UTC (`Arkon v1.0.16: Control & Memory Readout Pack, hal_q14_18.c -Werror Hardening & Systems Paper #12`)
 
 - **CI Hardening (`arkond/src/hal_q14_18.c`):** Added explicit bounds checks (`H <= 0`, `HD <= 0 || HD > 128`) and `int32_t kk_raw[128] = {0};` in `sherman_morrison_unread_slot_q18` (`0` FP hits on `x86_64` and `aarch64`; `orig_x86_rc=0` on Colab GCC 13.3.0, fixing `ubuntu-latest` `-Werror=maybe-uninitialized` path).

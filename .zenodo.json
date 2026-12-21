@@ -1,8 +1,8 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.16: Control & Memory Readout Pack (ARKPIN01, 3D TAD, Focus, Autopilot, ChannelMix) & hal_q14_18.c -Werror Hardening",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.17: Calibration, Orthogonal Procrustes, Live-State Closure Pack & Paper #10 NR #9 Forensics",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.16",
+  "version": "1.0.17",
   "publication_date": "2026-12-21",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized v1.0.16 release of Arkon shipping five standalone Apache-2.0 modules plus defensive hal_q14_18.c -Werror hardening alongside Systems Preprint #12 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25489726): 3D TAD Torus Loops (256 KiB, 31.50x, 32/32 antipodal d=8, Q14.18 Win11==Linux SHA-256), Dynamic Laser/Panorama Focus (32/32 vs 16/32, 0 13-grams, 16/16 Zero-Harm; honest 0/12 blind-suffix Top-1), Block Woodbury Plastic ChannelMix (12.50/20.00 MiB, 0.0 perm diff, 7.45e-9 downdate, 64/64 vs 0/64 WH; BF16 QR floor 0.001773), live 2.9B Looped Autopilot Woodbury bridge (beta=0.16, KL 0.03715, 23/24 Top-1, +50.07% SNR; honest tau=0.62 boundary 3/32 autopilot / 1.7031x FLOPs), live 2.9B ARKPIN01 Entity Sight (<=3305 B, 0-bit .arkdb mut., 32/32 null-gate; honest 4/32 & 3/8 Top-1 w/o Procrustes), and hal_q14_18.c kk_raw[128]={0} (0 FP hits x86_64/aarch64; orig_x86_rc=0 on GCC 13.3.0). $350 total self-funded spend (author-reported Google AI Ultra revocation 2026-12-18)."
+  "description": "Synchronized v1.0.17 release of Arkon reporting five pre-registered disjoint live RWKV7-G1n-2.9B (Tesla T4) closure experiments plus fixing a real NameError in EntityPinSignature.from_bytes(..., num_heads=40) alongside Systems Preprint #13: real-activation Block Woodbury Plastic ChannelMix (32/32 vs 23/32 Widrow-Hoff, p_Holm,9=0.0352 [exact 0.03515625], FI=2, 0.0 perm diff, 9.31e-10 downdate, BF16 QR 0.003748 = 0.094% rounding bound); Paper #10 NR #9 forensic closure (untouched arkon_dual_layer_suprachannel.py lines 854-871 strips tok 24281 'User' on stop:'User:', proving 16/16 trimmed identity, p=6.10e-5, FI=4, 0/16 FA); M4 quantile calibration (tau_err 0.62->1.59882, S_proc 16.41%->55.47%, FLOPs 1.6182x->1.2109x, +26.0% SNR, T4 74.9/104.2/161.1 ms, exact beta=0 SHA-256); honest NR-13 #1..#4 (M=8 Procrustes overfit, 0/32 margin, dlogP=-0.13863, AUROC=0.72119, pure q_state 4/24, hybrid 14/24, live Zero-Harm 16/16). $350 total self-funded spend (unverified author-reported Google AI Ultra revocation 2026-12-18)."
 }

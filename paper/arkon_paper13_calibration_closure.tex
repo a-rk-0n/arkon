@@ -1,0 +1,84 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{Empirical Calibration, Orthogonal \texttt{Procrustes}, Live-State Closure Pack \& \texttt{Paper \#10 NR \#9} Forensics on Frozen \texttt{RWKV7-G1n-2.9B}}\\[4pt]\large Arkon v1.0.17 --- Systems Preprint \#13 (\emph{Condensed Archival Companion Edition}; Full Manuscript in Markdown \S\S1--8)\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Self-Deposited Preprint (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-21}
+\begin{document}
+\maketitle
+\begin{abstract}
+We execute five pre-registered, disjoint live-model closure experiments on frozen \texttt{RWKV7-G1n-2.9B} (\texttt{Tesla T4}, 8-thread HTTP \texttt{Range:} 32.49 s; 359.74 s remote / 397.86 s wall, 38.12 s orchestration) with all prompt hashes, hyperparameters, \texttt{ROUND\_HALF\_UP} CIs (2 d.p.\ \%, W95, CP95; full-float $p$ in JSON, 4 d.p.\ display), and all 16 \texttt{NR \#9} token streams embedded directly in JSON (\texttt{SHA-256}: \nolinkurl{47a75022dc81d283352d8f5236da71e3c8565bf5fad2f6f6a8efbe9be653ab74}). Key results: (1) \textbf{M5 \texttt{ChannelMix} (only nominally sig.\ $p_{\text{Holm},9}<0.05$ win; thin FI=2)} on real \texttt{2.9B} \texttt{ReLU}$^2$ activations (71.43\%--90.05\% sparsity, 0.96874 collision): 32/32 (100.00\%, W95 [89.28, 100.00]\%, CP95 [89.11, 100.00]\%) vs.\ 23/32 (71.88\%, W95 [54.63, 84.44]\%, CP95 [53.25, 86.25]\%) ($p_{\text{Holm},9}=0.0352$, exact 0.03515625, FI=2; shared-state clustering caveat), 0.0 perm.\ diff, $9.31\times 10^{-10}$ downdate parity, \texttt{BF16} QR error 0.003748 (0.094\% of theoretical rounding bound); (2) \textbf{\texttt{Paper \#10 NR \#9} closed forensically}: untouched \texttt{arkon\_dual\_layer\_suprachannel.py} (\nolinkurl{3d5a6d973fff1ad3}, \texttt{generate()} \texttt{endswith("User")} strip, lines 854--871) drops trailing tok 24281 (\texttt{'User'}) on \texttt{stop:'User:'}, proving 16/16 (100.00\%, W95 [80.64, 100.00]\%, CP95 [79.41, 100.00]\%) trimmed identity ($p=6.10\times 10^{-5}$, FI=4) and 0/16 FA (CP95 [0.00, 20.59]\%; H9 $(1,1)$ reflects positional placeholder vs.\ $i=5$); (3) \textbf{M1 \texttt{Entity Sight} (\texttt{NR-13 \#1} + bug fix)}: fixed \texttt{from\_bytes(..., num\_heads=40)} (8/8 (100.00\%, W95 [67.56, 100.00]\%, CP95 [63.06, 100.00]\%), $\le$3305 B, 0-bit \texttt{.arkdb}); $M=8$ Procrustes (2,016 DOF) overfits ($+0.45823$ cal.\ vs.\ $+0.00200$ held-out), 0/32 binary margin all arms, Top-1 3/8$\to$5/8, KL 0.44377$\to$0.36345, fact $\Delta\log P=-0.13863$ (95\% CI $[-0.81424, 0.48036]$, $n=8$); (4) \textbf{M4 \texttt{Autopilot} (\texttt{NR-13 \#2})}: quantile \texttt{tau\_err} 0.62$\to$1.59882 lifts $S_{\text{proc}}$ 16.41\%$\to$55.47\% (overhead $0.6182\to 0.2109$, $-65.9\%$; mult.\ $1+\text{overhead}$ 1.6182$\times\to$1.2109$\times$; SNR $+26.0\%$), T4 74.947/104.176/161.111 ms, exact \texttt{beta=0} \texttt{SHA-256}, hard 58/64$\to$34/64 (acc 73/128$\to$75/128, AUROC=0.72119); (5) \textbf{M3 \texttt{Focus} (\texttt{NR-13 \#3})}: pure live \texttt{q\_state} 4/24 vs.\ 2/24 blind / 0/24 random (cos 11.7$\times$ random, $p_{\text{Holm},9}=1.0$), hybrid 14/24, 16/16 (100.00\%, W95 [80.64, 100.00]\%, CP95 [79.41, 100.00]\%) Zero-Harm.
+\end{abstract}
+
+\section{Pre-Registered Closure Summary (All 5 Live \texttt{2.9B} Experiments)}
+\begin{table}[htbp]\centering\scriptsize
+\begin{tabular}{p{2.7cm}p{4.3cm}p{8.5cm}}
+\toprule
+Closure Experiment & Key Config / Footprint & Verified Result \& Honest Boundary \\
+\midrule
+M1 \texttt{Entity Sight} & $8\to 8$ disjoint, $Q\in O(64)$, $\le$3305 B & \texttt{from\_bytes} fixed (8/8), 0-bit \texttt{.arkdb}, 32/32 null. \textbf{NR-13 \#1}: overfits at $M=8$; 0/32 margin; $\Delta\log P=-0.13863$. \\
+M4 \texttt{Autopilot} & $2+2\to 4+4$ (128 tok), \texttt{tau}=1.59882 & Exact \texttt{beta=0} \texttt{SHA-256}; T4 74.9/104.2/161.1 ms; $-65.9\%$ overhead, $+26.0\%$ SNR. \textbf{NR-13 \#2}: AUROC 0.72119. \\
+M3 \texttt{Dynamic Focus} & 12 scopes $\times$ 2 (0 char 13-g) & Pure \texttt{q\_state} 4/24 (cos 11.7$\times$ rand), hybrid 14/24, 16/16 Zero-Harm. \textbf{NR-13 \#3}: $p_{\text{Holm},9}=1.0$. \\
+M5 \texttt{ChannelMix} & Real \texttt{2.9B} \texttt{ReLU}$^2$, $M=32$, \texttt{BF16} & \textbf{32/32 vs.\ 23/32 \texttt{WH}} ($p_{\text{Holm},9}=0.0352$), 0.0 perm., $9.31\times 10^{-10}$ downdate. \textbf{NR-13 \#4}: QR 0.003748 (0.094\% bnd). \\
+\texttt{NR \#9} Forensics & Untouched \texttt{suprachannel.py}, $n=16$ & 0/16 FA; 1/16 raw ($i=5$ max\_tok); \textbf{16/16 trimmed} (drop tok 24281 \texttt{'User'}, $p=6.10\times 10^{-5}$). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fixed $m=9$ Two-Sided Exact McNemar Holm--Bonferroni Ledger}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Hypothesis ID & $n$ & $(b,c)$ & Two-Sided Exact $p$ & $p_{\text{Holm},9}$ & \texttt{FI} (unadj.) \\
+\midrule
+\texttt{H1\_m1\_procrustes\_vs\_unsteered\_n32} & 32 & (0, 0) & $1.0000$ & $1.0000$ & 0 \\
+\texttt{H2\_m1\_procrustes\_vs\_no\_procrustes\_n32} & 32 & (0, 0) & $1.0000$ & $1.0000$ & 0 \\
+\texttt{H3\_m1\_procrustes\_vs\_random\_ortho\_n32} & 32 & (0, 0) & $1.0000$ & $1.0000$ & 0 \\
+\texttt{H4\_m4\_2b9\_cal\_vs\_always\_write\_n128} & 128 & (41, 30) & $0.2351$ & $1.0000$ & 0 \\
+\texttt{H5\_m4\_2b9\_cal\_vs\_7b2\_default\_n128} & 128 & (26, 24) & $0.8877$ & $1.0000$ & 0 \\
+\texttt{H6\_m3\_live\_qstate\_vs\_blind\_n24} & 24 & (4, 2) & $0.6875$ & $1.0000$ & 0 \\
+\texttt{H7\_m3\_live\_qstate\_vs\_random\_qstate\_n24} & 24 & (4, 0) & $0.1250$ & $1.0000$ & 0 \\
+\texttt{H8\_m5\_woodbury\_vs\_widrow\_hoff\_real\_n32} & 32 & (9, 0) & $0.0039$ & $0.0352$ & 2 \\
+\texttt{H9\_nr9\_exact\_vs\_paper10\_prefix\_n16} & 16 & (1, 1) & $1.0000$ & $1.0000$ & 0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+Clean-room JSON report (`arkon\_v1\_0\_17\_calibration\_closure\_cleanroom\_report.json`) & \nolinkurl{47a75022dc81d283352d8f5236da71e3c8565bf5fad2f6f6a8efbe9be653ab74} \\
+Harness script (`scripts/218\_run\_v1017\_calibration\_closure.py`, *external manifest*) & \nolinkurl{4942ac806600e36c70f6f595e63e51fb9e5feae29b1af9cd70cc1fa7a1250a4f} \\
+Exact-CI audit JSON (`arkon\_v1\_0\_17\_paper13\_exact\_ci\_audit.json`, *external manifest*) & \nolinkurl{8bb5da5160ff8964e24060e6292f1f1a8074d74577c55727e38847d8e740323d} \\
+`rwkv7-g1n-2.9b-20261212-ctx65536.pth` (HF checkpoint) & \nolinkurl{2dc721a74989fd7944a3844436d9ba060b372e42c885b9778663365535904b32} \\
+`tools/arkon\_entity\_attend\_sight.py` (**patched `from\_bytes` bug fix**) & \nolinkurl{ee525a24a133c17c5dfdccaf08af3c2b8a937b589685046507a5416b470a37d5} \\
+`tools/arkon\_attention\_focus.py` (untouched) & \nolinkurl{456b3b555b9057d4b20fa3fcfcde50ee9d8a48dc09d5e45c40db00e67e3aed76} \\
+`tools/arkon\_looped\_autopilot.py` (untouched) & \nolinkurl{51efbc50d7495cbffa8161c89db98e4fbb99825a8073d8b49cc3fac9c8eafa20} \\
+`tools/arkon\_channelmix\_woodbury.py` (untouched) & \nolinkurl{6f24456358bf7433dfe3d0c99f0bfe836f839d34a8f58d1e5df63ff2e407b7a7} \\
+`tools/arkon\_dual\_layer\_suprachannel.py` (**untouched**) & \nolinkurl{3d5a6d973fff1ad3daa8ea31e02a97fca5dcc643cd5f993b2f4be13635a1f32b} \\
+M1 `test\_shared` `.arkdb` state (`before == after`) & \nolinkurl{91144f14cc2c47eaa7102deb436d5734ebfdbb8f3fce1c7cc6aef3f3b52cbdfa} \\
+M4 `beta=0` `h\_in` tensor (`orig == beta0`) & \nolinkurl{462cbcffe2d6e621b758ddda6720d0df695eaa4574aedf6b7818998e11dfcb74} \\
+M4 `beta=0` `L12..L23` logits (`ref == beta0`) & \nolinkurl{c34302c43a5f1cadc35cbf3b5ce88c455700e69ec7aaaca1ea37f3cabee2ecdc} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+\noindent\textbf{Statistical Caveat:} Exact McNemar assumes independent paired units; potential clustering applies to M1 (4 templates/entity; non-clustered $n=8$ entity-level tests reported in MD \S2), M4 (sequential tokens), M3 (2 queries/scope), and M5 (shared fitted state; H8 $p_{\text{Holm},9}=0.03515625$ is nominally significant with thin FI=2).\par\vspace{4pt}
+\noindent\textbf{Cost (author disclosure):} \$350 all-time (100\% \texttt{AI Pro}/\texttt{AI Ultra}; \texttt{AI Ultra} purchased 2026-12-13; unverified author-reported Google revocation 2026-12-18). \$0 servers, \$0 ads, \$0 VC. Prior preprints \#1--\#12 (self-deposited, not peer-reviewed): \texttt{10.5281/zenodo.25321036}--\texttt{25489726}.
+
+\begin{thebibliography}{4}
+\bibitem{peng2025} B. Peng et al., ``RWKV-7 `Goose','' \texttt{arXiv:2503.14456}, 2025.
+\bibitem{mu2018} J. Mu and P. Viswanath, ``All-but-the-Top,'' \texttt{arXiv:1702.01417}, 2018.
+\bibitem{schonemann1966} P. H. Sch\"onemann, ``A generalized solution of the orthogonal Procrustes problem,'' \emph{Psychometrika}, 31:1--10, 1966.
+\bibitem{mantush2026} M. Mantush, ``Arkon/OMRI Preprints \#1--\#12,'' CERN Zenodo, 2026.
+\end{thebibliography}
+\end{document}
