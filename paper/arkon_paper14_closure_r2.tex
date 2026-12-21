@@ -1,0 +1,75 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{Closure Round 2 on Frozen \texttt{RWKV7-G1n-2.9B}: Dual-Ridge \texttt{q\_state} Routing, 5-Set \texttt{M=96} \texttt{Block Woodbury}, 9-Feature Surprise Probe \& Template-Shortcut Analysis}\\[4pt]\large Arkon v1.0.18 --- Systems Preprint \#14 (\emph{Condensed Archival Companion Edition}; Full Manuscript in Markdown \S\S1--8)\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Self-Deposited Preprint (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-21}
+\begin{document}
+\maketitle
+\begin{abstract}
+We execute four pre-registered Closure Round 2 experiments targeting \texttt{NR-13 \#1..\#4} on frozen \texttt{RWKV7-G1n-2.9B} (\texttt{Tesla T4}, 8-thread HTTP \texttt{Range:} 33.59 s; 811.92 s remote / 869.31 s wall, 57.39 s orchestration; 64-hex \texttt{SHA-256}: \nolinkurl{2ec4a91d947b0214a0d8336e1e914c0e743f415ec9fa71e0ee26a4fae8de3af4}). Seven of eight fixed $m=8$ unit-level exact McNemar Holm--Bonferroni comparisons clear $p_{\text{Holm},8}<0.05$ under independence assumptions, supplemented by cluster-level analyses: (1) \textbf{M3 \texttt{Dynamic Focus}}: a closed-form Dual Ridge readout (48 anchors, 0.18 ms, 4-fold CV $\lambda=0.05$) lifts pure live \texttt{q\_state} routing (0 char 13-gram overlap) from 4/24 (16.67\%) to \textbf{23/24 (95.83\%, W95 [79.76, 99.26]\%, CP95 [78.88, 99.89]\%)}, $p_{\text{Holm},8}=6.29\times 10^{-5}$ (FI=5), scope-level $n=12$ exact sign test $p=0.0117$, hybrid 24/24, Zero-Harm 16/16; (2) \textbf{M5 \texttt{ChannelMix}}: across 5 disjoint corpora ($\times 32$ real \texttt{ReLU}$^2$ modules, 5 independent $\Delta S$ states), \texttt{Block Woodbury} yields higher recall on 5/5 sets (exact 5-set sign $p=0.0625$; 2/5 unadj.\ $p<0.05$), pooling \textbf{160/160 (100.00\%)} vs.\ 136/160 (85.00\%) \texttt{WH} ($p_{\text{Holm},8}=7.15\times 10^{-7}$, FI=7, 0.0 perm.\ diff, \texttt{BF16} QR 0.039\%--0.061\% of bound); conditional within-state $M=96$ (185.09 ms): \textbf{94/96 (97.92\%)} vs.\ 23/96 (23.96\%) \texttt{WH} ($p_{\text{Holm},8}=1.25\times 10^{-19}$, FI=27); live \texttt{L16} prose KL is 0.003549 (\texttt{BF16}) vs.\ 0.003557 (\texttt{FP32}) nats (Top-1 257/265 = 96.98\%), target $\Delta\text{NLL}=-0.00563$ (95\% CI $[-0.01391, 0.00404]$); (3) \textbf{M4 \texttt{Autopilot}}: 9-feature Ridge probe ($\lambda=8.0$) raises token AUROC 0.70526$\to$\textbf{0.77045} (192/256 vs.\ 170/256, $p_{\text{Holm},8}=0.0077$, FI=4; vs.\ 7.2B default 127/256, $S_{\text{proc}}=0.39\%$), snippet-level ($n=16$) AUROC \textbf{0.98438} (Monte Carlo \texttt{mean\_diff} $p_{\text{mc}}=0.0005$, 10,000 of 12,870 perms); (4) \textbf{M1 \texttt{Entity Sight} (\texttt{NR-14 \#1})}: scaling $Q\in O(64)$ (2,016 DOF) to $M=128$ exposes a synthetic template-shortcut CV trap (CV 0.28314 vs.\ novel-template OOS 0.00357), Top-1 13/16 vs.\ 12/16 raw / 7/16 random ($p_{\text{Holm},8}=0.1094$), yet first-token $\Delta\log P=-0.10380$ (95\% CI $[-0.39561, 0.21328]$, $p_{\text{sign}}=0.0768$; full $-0.13276$, 95\% CI $[-0.38707, 0.12664]$) vs.\ unsteered. All 4 open boundaries (\texttt{NR-14 \#1..\#4}) and author spend (\$350 total; unverified author-reported Google revocation 2026-12-18) are disclosed upfront.
+\end{abstract}
+
+\section{Pre-Registered Closure Round 2 Summary}
+\begin{table}[htbp]\centering\scriptsize
+\begin{tabular}{p{2.6cm}p{4.3cm}p{8.6cm}}
+\toprule
+Experiment & Key Config / Split & Verified Result \& Honest Boundary (\texttt{NR-14}) \\
+\midrule
+M1 \texttt{Entity Sight} & $128\to 16$ disjoint, $Q\in O(64)$, $\le$3305 B & 16/16 \texttt{from\_bytes}, 0-bit \texttt{.arkdb}, 16/16 null. \textbf{NR-14 \#1}: CV 0.28314 vs.\ OOS 0.00357; $\Delta\log P=-0.10380$ vs.\ unsteered. \\
+M3 \texttt{Dynamic Focus} & $48\to 24$ (12 scopes, 0 char 13-g) & \textbf{23/24} pure \texttt{q\_state} Dual Ridge (vs.\ 4/24 \texttt{ABTT}, $p_{\text{Holm},8}=6.29\times 10^{-5}$); hybrid 24/24; 16/16 Zero-Harm. \textbf{NR-14 \#2}: supervised probe. \\
+M4 \texttt{Autopilot} & $8+8\to 8+8$ (256 tok), $\lambda=8.0$ & Token AUROC 0.77045 (192/256 vs.\ 170/256 vs.\ 127/256 [$S_{\text{proc}}$ 0.39\%]); snippet AUROC \textbf{0.98438}; exact $\beta=0$ \texttt{SHA-256}. \textbf{NR-14 \#4}: supervised probe. \\
+M5 \texttt{ChannelMix} & 5 sets$\times 32$ + $M=96$ live \texttt{L16} & \textbf{5/5 higher recall (exact sign $p=0.0625$; 160/160 vs.\ 136/160)}; \textbf{cond.\ M=96: 94/96 vs.\ 23/96}; \texttt{BF16}$\approx$\texttt{FP32}. \textbf{NR-14 \#3}: prose KL 0.003549; $\Delta\text{NLL}$ CI spans 0. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fixed $m=8$ Two-Sided Exact McNemar Holm--Bonferroni Ledger}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Hypothesis ID & $n$ & $(b,c)$ & Two-Sided Exact $p$ & $p_{\text{Holm},8}$ & \texttt{FI} (unadj.) \\
+\midrule
+\texttt{H1\_m1\_cv\_top1\_vs\_random\_n16} & 16 & (8, 2) & $0.1094$ & $0.1094$ & 0 \\
+\texttt{H2\_m3\_dual\_ridge\_vs\_abtt\_n24} & 24 & (20, 1) & $2.10\times 10^{-5}$ & $6.29\times 10^{-5}$ & 5 \\
+\texttt{H3\_m3\_dual\_ridge\_vs\_random\_n24} & 24 & (23, 1) & $2.98\times 10^{-6}$ & $1.19\times 10^{-5}$ & 6 \\
+\texttt{H4\_m3\_dual\_ridge\_vs\_blind\_n24} & 24 & (21, 0) & $9.54\times 10^{-7}$ & $4.77\times 10^{-6}$ & 6 \\
+\texttt{H5\_m4\_9feat\_probe\_vs\_etq\_tok} & — & (38, 16) & $0.0038$ & $0.0077$ & 4 \\
+\texttt{H6\_m4\_9feat\_probe\_vs\_default\_tok} & — & (97, 32) & $8.50\times 10^{-9}$ & $5.95\times 10^{-8}$ & 21 \\
+\texttt{H7\_m5\_pooled\_5set\_wb\_vs\_wh\_n160} & 160 & (24, 0) & $1.19\times 10^{-7}$ & $7.15\times 10^{-7}$ & 7 \\
+\texttt{H8\_m5\_m96\_wb\_vs\_wh\_n96} & 96 & (72, 1) & $1.57\times 10^{-20}$ & $1.25\times 10^{-19}$ & 27 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Verified 64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} (or Labeled 32-Hex Prefix) \\
+\midrule
+\texttt{Clean-room JSON report (arkon\_v1\_0\_18\_closure\_r2\_cleanroom\_report.json)} & \nolinkurl{2ec4a91d947b0214a0d8336e1e914c0e743f415ec9fa71e0ee26a4fae8de3af4} \\
+\texttt{Harness script (scripts/221\_run\_v1018\_closure\_r2.py, external manifest)} & \nolinkurl{bc050e90227195495b5258ce5ba25e5f03f7e11c27f80b50087c2b281de9989c} \\
+\texttt{Exact-CI audit JSON (arkon\_v1\_0\_18\_paper14\_exact\_ci\_audit.json, external manifest)} & \nolinkurl{829c2fcffd677a15c3fd4c0d7ae32621a2832b7ddaf65c0ebbaf1af3f5ead95f} \\
+\texttt{rwkv7-g1n-2.9b-20261212-ctx65536.pth (HF checkpoint)} & \nolinkurl{2dc721a74989fd7944a3844436d9ba060b372e42c885b9778663365535904b32} \\
+\texttt{tools/arkon\_entity\_attend\_sight.py (patched v1.0.17, untouched in v1.0.18)} & \nolinkurl{ee525a24a133c17c5dfdccaf08af3c2b8a937b589685046507a5416b470a37d5} \\
+\texttt{tools/arkon\_attention\_focus.py (untouched)} & \nolinkurl{456b3b555b9057d4b20fa3fcfcde50ee9d8a48dc09d5e45c40db00e67e3aed76} \\
+\texttt{tools/arkon\_looped\_autopilot.py (untouched)} & \nolinkurl{51efbc50d7495cbffa8161c89db98e4fbb99825a8073d8b49cc3fac9c8eafa20} \\
+\texttt{tools/arkon\_channelmix\_woodbury.py (untouched)} & \nolinkurl{6f24456358bf7433dfe3d0c99f0bfe836f839d34a8f58d1e5df63ff2e407b7a7} \\
+\texttt{M1 cal128 / test16 prompt hashes (32-hex prefixes)} & \nolinkurl{98028a12ef3de60884f94d6ceb258cba / 35e1a355fa3e5af1b93e7e6fb7ce6d82} \\
+\texttt{M3 train48 / test24 prompt hashes (32-hex prefixes)} & \nolinkurl{0d3ace0cbb4db7361e483d66ba1aa8f6 / c0c21d314f09dd176dc5cad019b60b2a} \\
+\texttt{M4 cal256 / eval256 prompt hashes (32-hex prefixes)} & \nolinkurl{528e3726182de01915ec47fc70a70b5c / 99d0daa3526beb13b466c410eda7d3de} \\
+\texttt{M5 unrelated prose16 hash} & \nolinkurl{72cd95e6aaeb2ddd6c1f3833f706fd94e9fe5104975891705cc5f9ff5827fb9d} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Cost (author disclosure):} \$350 all-time (100\% spent on AI Pro / AI Ultra subscriptions; AI Ultra purchased 2026-12-13, two days before v1.0.0; unverified author-reported Google subscription revocation 2026-12-18 slowed subsequent releases). \$0 rented dedicated servers, \$0 paid hosting or ads, \$0 external investment. Rounding: \texttt{Decimal ROUND\_HALF\_UP} (2 d.p.\ \%, W95, CP95; full-float $p$ in JSON, 4 d.p.\ display).
+\end{document}

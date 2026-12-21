@@ -4,6 +4,13 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.18] — 2026-12-21 UTC (`Arkon v1.0.18: NR-13 #1..#4 Closure Round 2 — 7/8 p_Holm,8 < 0.05`)
+
+- **Closure #2 (`M3 Dynamic Focus`, `NR-13 #3` Closed):** Closed-form `48×48` Dual Ridge pure `q_state` (`0.18 ms`, `λ=0.05`, `0` char `13`-g overlap) jumps **`4/24 → 23/24 (95.83%)`** (`p_Holm,8 = 6.29e-5, FI=5`, scope-level `n=12` sign `p=0.0117`), hybrid `24/24`, live `Zero-Harm 16/16` (`0.0` drift). *(`NR-14 #2`: supervised `48`-anchor readout.)*
+- **Closure #4 (`M5 Block Woodbury`, `NR-13 #4` Closed + `M=96` Live `2.9B`):** **`5/5` independent sets** (**`160/160` vs. `136/160 WH`**, `p_Holm,8 = 7.15e-7, FI=7`, `0.0` perm, `BF16` QR `0.039%–0.061%` bnd); **`M=96`: `94/96` vs. `23/96 WH`** (`p_Holm,8 = 1.25e-19, FI=27`, `185.09 ms`). Live `L16` `BF16 ≈ FP32` (`KL 0.003549` vs. `0.003557` nats, Top-1 `257/265 = 96.98%`; target `ΔNLL = -0.00563`, CI spans `0`; `NR-14 #3`).
+- **Closure #3 (`M4 Looped Autopilot`, `NR-13 #2` Improved):** `9`-feature Ridge probe (`λ=8.0`): token AUROC `0.70526 →` **`0.77045`** (`192/256` vs. `170/256` vs. `127/256` [`S_proc 0.39%`], `p_Holm,8 = 0.0077`), non-clustered snippet AUROC **`0.98438`** (`p_perm=0.0005`), exact `β=0 SHA-256`. *(`NR-14 #4`.)*
+- **Closure #1 (`M1 Entity Sight`, `NR-14 #1` Template-Shortcut Discovery):** `M=128` CV `Procrustes` (`2,016` DOF) exposes a synthetic template-shortcut trap (`CV 0.28314` vs. novel-template OOS `0.00357`); `16/16 from_bytes`, `0`-bit `.arkdb`, `16/16` null, Top-1 `13/16` vs. `7/16` random (`p_Holm,8 = 0.1094`), yet `ΔlogP = -0.1038` vs. unsteered.
+
 ## [1.0.17] — 2026-12-21 UTC (`Arkon v1.0.17: Calibration, Procrustes, Live-State Closure Pack & Paper #10 NR #9 Forensics`)
 
 - **Bug Fix (`tools/arkon_entity_attend_sight.py`):** Fixed latent `NameError` (`n_h` undefined) in `EntityPinSignature.from_bytes(..., *, num_heads=ARKON_NUM_HEADS)`; `8/8` (`100.00%`) `ARKPIN01` round-trip verified at `num_heads=40` (`<= 3305 B`).
