@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, ARKPIN01 Entity Sight, 3D TAD Torus Loops, D
 title: "Arkon (Ark-On / a-rk-on) v1.0.17: Calibration, Orthogonal Procrustes, Live-State Closure Pack & Paper #10 NR #9 Forensics"
 version: "1.0.17"
 date-released: "2026-12-21"
-doi: "10.5281/zenodo.25489556"
+doi: "10.5281/zenodo.25492470"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
