@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, the QR-orthogonal slot-delta banks & 3x2 Wik
 title: "Arkon (Ark-On / a-rk-on) v1.0.22: From Blind Slot-1 Weight Shifting to Decayed QR-Orthogonal Slot-Delta Banks (7-Exp Ablation & 3x2 WikiText-2 Factorial)"
 version: "1.0.22"
 date-released: "2026-12-22"
-doi: "10.5281/zenodo.25507556"
+doi: "10.5281/zenodo.25527874"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
