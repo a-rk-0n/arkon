@@ -221,7 +221,7 @@
       "filename": "Arkon_Paper19_Slot_Delta_Full24KiB_Scale_and_BPE_Decay_Trap_v1_0_23.pdf",
       "bytes": 279695,
       "sha256": "08db9086d54942a96ac0055d904ab05a0ceb8d2946963f42401d33cf3d188332",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25537818",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper19_Slot_Delta_Full24KiB_Scale_and_BPE_Decay_Trap_v1_0_23.pdf"
     }
   },
@@ -388,7 +388,9 @@
     "arkon_v1_0_21_doi": "10.5281/zenodo.25507556",
     "paper_18_slot_delta_banks_concept_doi": "10.5281/zenodo.25528168",
     "paper_18_slot_delta_banks_preprint_doi": "10.5281/zenodo.25528169",
-    "arkon_v1_0_22_doi": "10.5281/zenodo.25527874"
+    "arkon_v1_0_22_doi": "10.5281/zenodo.25527874",
+    "paper_19_scale_bpe_decay_trap_concept_doi": "10.5281/zenodo.25537817",
+    "paper_19_scale_bpe_decay_trap_preprint_doi": "10.5281/zenodo.25537818"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -816,8 +818,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Systems Preprint #19 (+ Papers #3..#18)",
-        "url": "https://zenodo.org/deposit",
-        "api_verify_url": "https://zenodo.org/api/records/25528169",
+        "url": "https://doi.org/10.5281/zenodo.25537818",
+        "api_verify_url": "https://zenodo.org/api/records/25537818",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная научная публикация Статьи №19 в CERN Zenodo (PDF + LaTeX + Markdown + 5 JSON 258–261b + exact audit + логи консилиума + SHA256SUMS).",
         "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #19 (PDF + LaTeX + Markdown + 5 JSON reports 258-261b + exact audit + Consilium logs + SHA256SUMS)."
@@ -1394,8 +1396,8 @@
       "latex": "paper/arkon_paper19_scale_bpe_decay_trap.tex",
       "pdf": "paper/Arkon_Paper19_Slot_Delta_Full24KiB_Scale_and_BPE_Decay_Trap_v1_0_23.pdf",
       "follows_preprint_doi": "10.5281/zenodo.25528169",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25537817",
+      "zenodo_preprint_doi": "10.5281/zenodo.25537818",
       "consilium_audit_verdict": "9.59 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (multi-vendor LLM Consilium audited; not peer-reviewed by a journal or conference)."
     },

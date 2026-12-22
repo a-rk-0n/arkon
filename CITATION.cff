@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, the QR-orthogonal slot-delta banks & 3x2 WikiText-2 benchmark, or prior v1.0.7-v1.0.23 subsystems, please cite this software and its CERN Zenodo preprints."
-title: "Arkon (Ark-On / a-rk-on) v1.0.23: Closing the Slot-Delta Factorial: Full-Decayed 24 KiB, 22.6M Scale Transfer & BPE Decay-Horizon Trap"
+message: "If you use Arkon, arkond, or the Slot-Delta full-24 KiB / 22.6M scale / BPE decay-horizon benchmark, please cite this software and its CERN Zenodo preprints."
+title: "Arkon (Ark-On / a-rk-on) v1.0.23: Closing the Slot-Delta Factorial (Full-Decayed 24 KiB, 22.6M Scale Transfer & BPE Decay-Horizon Trap)"
 version: "1.0.23"
 date-released: "2026-12-22"
 doi: "10.5281/zenodo.25537581"
@@ -13,8 +13,11 @@ authors:
     orcid: "https://orcid.org/0009-0004-8539-6661"
 identifiers:
   - type: doi
+    value: "10.5281/zenodo.25537818"
+    description: "Arkon Systems Paper #19 CERN Zenodo Preprint (v1.0.23)"
+  - type: doi
     value: "10.5281/zenodo.25528169"
     description: "Arkon Systems Paper #18 CERN Zenodo Preprint (v1.0.22)"
   - type: doi
     value: "10.5281/zenodo.25508453"
-    description: "Arkon Systems Paper #16 CERN Zenodo Preprint (v1.0.20)"
+    description: "Arkon Systems Paper #17 CERN Zenodo Preprint (v1.0.21)"
