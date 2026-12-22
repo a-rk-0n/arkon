@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, the Single-Chip TPU v5e-1 Pallas/Neumann/MRI stack, Byte-Native H-RWKV-7 v2, or prior v1.0.7-v1.0.24 subsystems, please cite this software and its CERN Zenodo preprints."
-title: "Arkon (Ark-On / a-rk-on) v1.0.25: RWKV-7 on Single-Chip TPU v5e-1: Pallas VMEM, Neumann Custom-VJP, ReLU2 Top-k, State-Fork CodeT, EAGLE, 32L Causal MRI & Negatives"
+message: "If you use Arkon, arkond, or the TPU v5e-1 Pallas/Neumann/MRI RWKV-7 stack, please cite this software and its CERN Zenodo preprints."
+title: "Arkon (Ark-On / a-rk-on) v1.0.25: RWKV-7 on Single-Chip TPU v5e-1 (Pallas VMEM, Neumann Custom-VJP, ReLU2 Top-k, State-Fork CodeT, EAGLE, 32L Causal MRI & Negatives)"
 version: "1.0.25"
 date-released: "2026-12-22"
 doi: "10.5281/zenodo.25544428"
@@ -13,8 +13,17 @@ authors:
     orcid: "https://orcid.org/0009-0004-8539-6661"
 identifiers:
   - type: doi
+    value: "10.5281/zenodo.25544517"
+    description: "Arkon Systems Paper #21 CERN Zenodo Preprint (v1.0.25)"
+  - type: doi
     value: "10.5281/zenodo.25541040"
     description: "Arkon Systems Paper #20 CERN Zenodo Preprint (v1.0.24)"
   - type: doi
     value: "10.5281/zenodo.25537818"
     description: "Arkon Systems Paper #19 CERN Zenodo Preprint (v1.0.23)"
+  - type: doi
+    value: "10.5281/zenodo.25528169"
+    description: "Arkon Systems Paper #18 CERN Zenodo Preprint (v1.0.22)"
+  - type: doi
+    value: "10.5281/zenodo.25508453"
+    description: "Arkon Systems Paper #17 CERN Zenodo Preprint (v1.0.21)"

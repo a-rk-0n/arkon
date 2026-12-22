@@ -235,7 +235,7 @@
       "filename": "Arkon_Paper21_TPU_v5e1_Pallas_Neumann_ReLU2_StateFork_EAGLE_MRI_v1_0_25.pdf",
       "bytes": 315648,
       "sha256": "2a5bca2862370011bbea48ad2a3bbdee2f7845f1f84ec298ab3aadf610a69ab9",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25544517",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper21_TPU_v5e1_Pallas_Neumann_ReLU2_StateFork_EAGLE_MRI_v1_0_25.pdf"
     }
   },
@@ -410,7 +410,9 @@
     "arkon_v1_0_23_doi": "10.5281/zenodo.25537581",
     "paper_20_h_rwkv7_v2_dc_concept_doi": "10.5281/zenodo.25541039",
     "paper_20_h_rwkv7_v2_dc_preprint_doi": "10.5281/zenodo.25541040",
-    "arkon_v1_0_24_doi": "10.5281/zenodo.25540935"
+    "arkon_v1_0_24_doi": "10.5281/zenodo.25540935",
+    "paper_21_tpu_v5e1_pallas_neumann_mri_concept_doi": "10.5281/zenodo.25544516",
+    "paper_21_tpu_v5e1_pallas_neumann_mri_preprint_doi": "10.5281/zenodo.25544517"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -838,8 +840,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Systems Preprint #21 (+ Papers #3..#20)",
-        "url": "https://zenodo.org/deposit",
-        "api_verify_url": "https://zenodo.org/api/records/25541040",
+        "url": "https://doi.org/10.5281/zenodo.25544517",
+        "api_verify_url": "https://zenodo.org/api/records/25544517",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная научная публикация Статьи №21 в CERN Zenodo (PDF + LaTeX + Markdown + 13 JSON TPU v5e-1/Pallas/Neumann/MRI + exact audit + логи консилиума + SHA256SUMS).",
         "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #21 (PDF + LaTeX + Markdown + 13 TPU v5e-1/Pallas/Neumann/MRI JSON reports + exact audit + Consilium logs + SHA256SUMS)."
@@ -1478,8 +1480,8 @@
       "latex": "paper/arkon_paper21_tpu_v5e1_pallas_neumann_mri.tex",
       "pdf": "paper/Arkon_Paper21_TPU_v5e1_Pallas_Neumann_ReLU2_StateFork_EAGLE_MRI_v1_0_25.pdf",
       "follows_preprint_doi": "10.5281/zenodo.25541040",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25544516",
+      "zenodo_preprint_doi": "10.5281/zenodo.25544517",
       "consilium_audit_verdict": "9.75 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (multi-vendor LLM Consilium audited; not peer-reviewed by a journal or conference)."
     },
