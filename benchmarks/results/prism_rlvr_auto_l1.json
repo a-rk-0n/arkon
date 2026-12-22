@@ -1,0 +1,2100 @@
+{
+  "experiment_id": "experiment_A_20261203_030819",
+  "evaluator_id": "auto_l1",
+  "edition": "core",
+  "leaderboard_view": "quality",
+  "runner": "local",
+  "syntax_analyzer": "bsl-ls 0.29.0",
+  "protocol_version": "1.4.0",
+  "constitution_version": "1.3.0",
+  "tasks": [
+    {
+      "task_id": "A10",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "1af4fe221a716ed37e6bca26016fc9d006be2f16e2618ea7e767f0fc9319d9aa",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 2,
+                  "close": 1
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A10/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 6,52 / Неизвестный символ �}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 10,
+              "entry_point": "ОбъединитьМассивы",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A10/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 6,52 / Неизвестный символ �}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "ОбъединитьМассивы",
+              "note": "не исполнился на размере 400: строка 6 кода модели · Неизвестный символ �",
+              "fail_size": 400,
+              "fail_line": 6,
+              "fail_message": "Неизвестный символ �",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A10",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "a3145e1715116114cb346329237f5b8ace31a9c40f7da2092f75dd3380282eaf",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 3,
+              "parse_error_clusters": 3,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 2,
+                  "close": 1
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A10/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 10,21 / Expression syntax error}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 10,
+              "entry_point": "ОбъединитьМассивы",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A10/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 10,21 / Expression syntax error}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "ОбъединитьМассивы",
+              "note": "не исполнился на размере 400: строка 10 кода модели · Expression syntax error",
+              "fail_size": 400,
+              "fail_line": 10,
+              "fail_message": "Expression syntax error",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A11",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "6973a2cd82dd210f15604de62a5d9f7208ae43bc763742b2d61f7f52cbdad9af",
+          "scores": {
+            "S": 6,
+            "M": 0.8,
+            "O": null,
+            "P": null,
+            "Q": 3.4
+          },
+          "bands": {
+            "M": 2,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": true,
+              "balance_detail": {},
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 14,1 / Unknown operation}"
+            },
+            "M": {
+              "executed": true,
+              "passed": 1,
+              "total": 12,
+              "entry_point": "РассчитатьРабочиеДни",
+              "errors": [
+                "PRISM_ERR 0 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}",
+                "PRISM_ERR 1 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}",
+                "PRISM_ERR 2 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}",
+                "PRISM_ERR 3 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}",
+                "PRISM_ERR 4 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}",
+                "PRISM_ERR 5 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}",
+                "PRISM_ERR 7 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}",
+                "PRISM_ERR 8 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}",
+                "PRISM_ERR 9 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}",
+                "PRISM_ERR 10 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}",
+                "PRISM_ERR 11 {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line: 7 / Too many arguments were passed}"
+              ],
+              "band": 2
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 0.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "РассчитатьРабочиеДни",
+              "note": "не исполнился на размере 500: строка 14 кода модели · Unknown operation",
+              "fail_size": 500,
+              "fail_line": 14,
+              "fail_message": "Unknown operation",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A11",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "bf2a3879c7ee7648ccc94786d1ff20ab7953a8f44a166f9ef1bb183cafb6cc55",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 2,
+                  "close": 1
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 7,42 / Неизвестный символ �}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 12,
+              "entry_point": "РассчитатьРабочиеДни",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A11/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 7,42 / Неизвестный символ �}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 0.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "РассчитатьРабочиеДни",
+              "note": "не исполнился на размере 500: строка 7 кода модели · Неизвестный символ �",
+              "fail_size": 500,
+              "fail_line": 7,
+              "fail_message": "Неизвестный символ �",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A12",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "2b7b2a3f949f2037ba65dd5816060327fd2ce66c074ed194499c50a80aaec928",
+          "scores": {
+            "S": 6,
+            "M": 10.0,
+            "O": null,
+            "P": null,
+            "Q": 8.0
+          },
+          "bands": {
+            "M": 10,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": true,
+              "balance_detail": {},
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A12/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 10,1 / Unknown operation}"
+            },
+            "M": {
+              "executed": true,
+              "passed": 10,
+              "total": 10,
+              "entry_point": "УдалитьЭлементыПоЗначению",
+              "errors": [],
+              "band": 10
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "УдалитьЭлементыПоЗначению",
+              "note": "не исполнился на размере 500: строка 10 кода модели · Unknown operation",
+              "fail_size": 500,
+              "fail_line": 10,
+              "fail_message": "Unknown operation",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A12",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "f33e7d3003143740a462b30e9f266ba7e6d4e4f5cf4fbbea367de46cced87238",
+          "scores": {
+            "S": 8,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 4.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": true,
+              "balance_detail": {},
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": true
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 10,
+              "entry_point": null,
+              "errors": [
+                "в коде кандидата не найдено ни одной функции"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": null,
+              "ops": [],
+              "sizes": [],
+              "entry_point": null,
+              "note": "в коде кандидата не найдено ни одной функции",
+              "fail_size": null,
+              "fail_line": null,
+              "fail_message": "",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A13",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "0d9fa256d5f2087913ef1b81821da7946c1b1f47ce2ccf70bf330e1b9e6dfb6b",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A13/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 6,296 / Expecting \";\"}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 11,
+              "entry_point": "МаксимальнаяСуммаПодмассива",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A13/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 9,1 / Expecting \";\"}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "МаксимальнаяСуммаПодмассива",
+              "note": "не исполнился на размере 200: место не определилось · Expecting \";\" (в генераторе входа из perf.yaml)",
+              "fail_size": 200,
+              "fail_line": null,
+              "fail_message": "Expecting \";\" (в генераторе входа из perf.yaml)",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A13",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "099423994a131e2a6863477373d2d80a7b5985e12f77c971858402d8c0e90b47",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A13/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 8,36 / Expecting symbol: ClosePar}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 11,
+              "entry_point": "МаксимальнаяСуммаПоследовательности",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A13/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 8,36 / Expecting symbol: ClosePar}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "МаксимальнаяСуммаПоследовательности",
+              "note": "не исполнился на размере 200: строка 8 кода модели · Expecting symbol: ClosePar",
+              "fail_size": 200,
+              "fail_line": 8,
+              "fail_message": "Expecting symbol: ClosePar",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A14",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "9a1f3aff5154a037cd2e2e00bb21a76b83aea14b35d861ce0b02b9dfdf25df7a",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 3,
+              "parse_error_clusters": 3,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 3,
+                  "close": 1
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A14/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 14,52 / Expecting symbol: Then}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 9,
+              "entry_point": "СтрокиПоСловамИНазад",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A14/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 14,52 / Expecting symbol: Then}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "СтрокиПоСловамИНазад",
+              "note": "не исполнился на размере 200: строка 14 кода модели · Expecting symbol: Then",
+              "fail_size": 200,
+              "fail_line": 14,
+              "fail_message": "Expecting symbol: Then",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A14",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "a304a222c240f4ca0b57c67674fca0862d6f802dc8a61079edea2d15362e9207",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 3,
+              "parse_error_clusters": 3,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 2,
+                  "close": 1
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A14/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 15,25 / Expression syntax error}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 9,
+              "entry_point": "СтрокиПоСловамИНазад",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A14/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 15,25 / Expression syntax error}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "СтрокиПоСловамИНазад",
+              "note": "не исполнился на размере 200: строка 15 кода модели · Expression syntax error",
+              "fail_size": 200,
+              "fail_line": 15,
+              "fail_message": "Expression syntax error",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A15",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "910f404fdc5c57352213c92e7680dc07ee3f1646e602d3bca03ce2ff6af20e48",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 2
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A15/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 2,24 / Неизвестный символ ^}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 11,
+              "entry_point": "СтепеньПоМодулю",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A15/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 2,24 / Неизвестный символ ^}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 0.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "СтепеньПоМодулю",
+              "note": "не исполнился на размере 1000: строка 2 кода модели · Неизвестный символ ^",
+              "fail_size": 1000,
+              "fail_line": 2,
+              "fail_message": "Неизвестный символ ^",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A15",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "910f404fdc5c57352213c92e7680dc07ee3f1646e602d3bca03ce2ff6af20e48",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 2
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A15/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 2,24 / Неизвестный символ ^}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 11,
+              "entry_point": "СтепеньПоМодулю",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A15/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 2,24 / Неизвестный символ ^}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 0.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "СтепеньПоМодулю",
+              "note": "не исполнился на размере 1000: строка 2 кода модели · Неизвестный символ ^",
+              "fail_size": 1000,
+              "fail_line": 2,
+              "fail_message": "Неизвестный символ ^",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A1",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "d084e64002228af57952ada67201e2d53dff67d67cad5e605e8720decc972726",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A1/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 11,19 / Expecting symbol: In}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 3,
+              "entry_point": "ГруппировкиТаблицыЗначений",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A1/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 11,19 / Expecting symbol: In}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "ГруппировкиТаблицыЗначений",
+              "note": "не исполнился на размере 200: строка 11 кода модели · Expecting symbol: In",
+              "fail_size": 200,
+              "fail_line": 11,
+              "fail_message": "Expecting symbol: In",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A1",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "bf9b3e0a3870a2d76abac7b1368c3a21ac65609714fbb9492c87516e2a286328",
+          "scores": {
+            "S": 8,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 4.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": true,
+              "balance_detail": {},
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": true
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 3,
+              "entry_point": null,
+              "errors": [
+                "в коде кандидата не найдено ни одной функции"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": null,
+              "ops": [],
+              "sizes": [],
+              "entry_point": null,
+              "note": "в коде кандидата не найдено ни одной функции",
+              "fail_size": null,
+              "fail_line": null,
+              "fail_message": "",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A2",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "645d5b20d488f21bc7a0c45b3dd4252a56ff8510dd93be88f8fc39abdd509179",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 1,
+                  "close": 0
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A2/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 7,13 / Expression syntax error}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 5,
+              "entry_point": "ВыделитьУникальныеЭлементы",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A2/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 7,13 / Expression syntax error}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "ВыделитьУникальныеЭлементы",
+              "note": "не исполнился на размере 200: строка 7 кода модели · Expression syntax error",
+              "fail_size": 200,
+              "fail_line": 7,
+              "fail_message": "Expression syntax error",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A2",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "b6e2fc0fe6d257a7e865f58f536b7399b6591623e791596bb456e9b769ecc4e5",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 1,
+                  "close": 0
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A2/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 7,14 / Неизвестный символ �}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 5,
+              "entry_point": "ВыделитьУникальныеЭлементы",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A2/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 7,14 / Неизвестный символ �}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "ВыделитьУникальныеЭлементы",
+              "note": "не исполнился на размере 200: строка 7 кода модели · Неизвестный символ �",
+              "fail_size": 200,
+              "fail_line": 7,
+              "fail_message": "Неизвестный символ �",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A3",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "1f338d5c631b299a4ce45be0059ba19dde1ed28683ce8b83791cc2faa9b05d47",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A3/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 17,30 / Неизвестный символ �}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 6,
+              "entry_point": "ОбъединитьИнтервалы",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A3/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 17,30 / Неизвестный символ �}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.1,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "ОбъединитьИнтервалы",
+              "note": "не исполнился на размере 200: строка 17 кода модели · Неизвестный символ �",
+              "fail_size": 200,
+              "fail_line": 17,
+              "fail_message": "Неизвестный символ �",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A3",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "969a13d3987a36ad16190708f1913eed8fad1c46b46c696cb35591bfbbabe6a5",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 2,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A3/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 4,27 / Expression syntax error}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 6,
+              "entry_point": "РазбитьНаНепересекающиесяИКоординатноСортированные",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A3/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 4,27 / Expression syntax error}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.1,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "РазбитьНаНепересекающиесяИКоординатноСортированные",
+              "note": "не исполнился на размере 200: строка 4 кода модели · Expression syntax error",
+              "fail_size": 200,
+              "fail_line": 4,
+              "fail_message": "Expression syntax error",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A4",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "4ac7235b53f8d08a273f2fd58843b76db974c9d7a6f0629efeb86fcaf64a5964",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 2,
+                  "close": 1
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A4/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 7,16 / Expression syntax error}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 6,
+              "entry_point": "РасчетСкользящихСредних",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A4/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 7,16 / Expression syntax error}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "РасчетСкользящихСредних",
+              "note": "не исполнился на размере 200: строка 7 кода модели · Expression syntax error",
+              "fail_size": 200,
+              "fail_line": 7,
+              "fail_message": "Expression syntax error",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A4",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "956784ec891a985173ace997b824627f2e9e28365e826e1ccddb5413a2932a98",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 2,
+                  "close": 1
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A4/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 7,17 / Expression syntax error}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 6,
+              "entry_point": "РасчетыПоСумкам",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A4/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 7,17 / Expression syntax error}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "РасчетыПоСумкам",
+              "note": "не исполнился на размере 200: строка 7 кода модели · Expression syntax error",
+              "fail_size": 200,
+              "fail_line": 7,
+              "fail_message": "Expression syntax error",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A5",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "d63d10fd91c18add1dd09b0d8f6f37aabb394575a56d93d626932dedc2f82225",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 2,
+                  "close": 0
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A5/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 11,66 / Unknown operation}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 4,
+              "entry_point": "ПодсчетСлов",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A5/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 11,66 / Unknown operation}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "ПодсчетСлов",
+              "note": "не исполнился на размере 300: строка 11 кода модели · Unknown operation",
+              "fail_size": 300,
+              "fail_line": 11,
+              "fail_message": "Unknown operation",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A5",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "000096969c506b1734c341ea5c8a2a8b9c8bc603a15c9bedc5caeb1babe727f7",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 3,
+                  "close": 0
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A5/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 10,76 / Expecting symbol: Then}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 4,
+              "entry_point": "АнализироватьТекст",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A5/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 10,76 / Expecting symbol: Then}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "АнализироватьТекст",
+              "note": "не исполнился на размере 300: строка 10 кода модели · Expecting symbol: Then",
+              "fail_size": 300,
+              "fail_line": 10,
+              "fail_message": "Expecting symbol: Then",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A6",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "4686fb1568a5a9b06483e5a1554c584a7e8d0ac5ea66eff43d26e0dd6db878b4",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 1,
+                  "close": 0
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 2,
+                  "close": 1
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A6/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 16,21 / Expression syntax error}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 7,
+              "entry_point": "Левенштейн",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A6/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 16,21 / Expression syntax error}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 2.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "Левенштейн",
+              "note": "не исполнился на размере 5: строка 16 кода модели · Expression syntax error",
+              "fail_size": 5,
+              "fail_line": 16,
+              "fail_message": "Expression syntax error",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A6",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "1f482d042cf9aa2fbeba32b406a157ce434ca3b9229e5365c2998c9ad7e9e430",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "если\\b|\\bif": {
+                  "open": 1,
+                  "close": 0
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 2,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A6/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 8,41 / Неизвестный символ �}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 7,
+              "entry_point": "Левенштейн",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A6/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 8,41 / Неизвестный символ �}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 2.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "Левенштейн",
+              "note": "не исполнился на размере 5: строка 8 кода модели · Неизвестный символ �",
+              "fail_size": 5,
+              "fail_line": 8,
+              "fail_message": "Неизвестный символ �",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A7",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "c841f6aba42be2bfe1802038e7845d1bb79e668952b8c599a504f57ab1e08d73",
+          "scores": {
+            "S": 6,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 3.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": true,
+              "balance_detail": {},
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A7/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 12,14 / Неизвестный символ :}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 6,
+              "entry_point": "РлеКодирование",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A7/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 12,14 / Неизвестный символ :}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "РлеКодирование",
+              "note": "не исполнился на размере 300: строка 12 кода модели · Неизвестный символ :",
+              "fail_size": 300,
+              "fail_line": 12,
+              "fail_message": "Неизвестный символ :",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A7",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "9e084e55dd6aa697f8c4ab51015c90dd474a224bbcc47be0f372209928621cbd",
+          "scores": {
+            "S": 6,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 3.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": true,
+              "balance_detail": {},
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A7/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 21,1 / Unknown operation}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 6,
+              "entry_point": "РлеКодирование",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A7/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 13,25 / Symbol not found Результате}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "РлеКодирование",
+              "note": "не исполнился на размере 300: строка 21 кода модели · Unknown operation",
+              "fail_size": 300,
+              "fail_line": 21,
+              "fail_message": "Unknown operation",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A8",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "9bb73f488e27eb9a7ac5eca61b58649d28227d49a4ecb05599e122db77f4bdf4",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A8/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 7,31 / Expecting \";\"}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 7,
+              "entry_point": "Анаграммы",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A8/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 7,31 / Expecting \";\"}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "Анаграммы",
+              "note": "не исполнился на размере 500: строка 7 кода модели · Expecting \";\"",
+              "fail_size": 500,
+              "fail_line": 7,
+              "fail_message": "Expecting \";\"",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A8",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "9bb73f488e27eb9a7ac5eca61b58649d28227d49a4ecb05599e122db77f4bdf4",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A8/rwkv7-7b2-1c-rlvr-b8/run0/cand.check.os / Error in line 7,31 / Expecting \";\"}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 7,
+              "entry_point": "Анаграммы",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A8/rwkv7-7b2-1c-rlvr-b8/run0/cand.test.os / Error in line 7,31 / Expecting \";\"}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "Анаграммы",
+              "note": "не исполнился на размере 500: строка 7 кода модели · Expecting \";\"",
+              "fail_size": 500,
+              "fail_line": 7,
+              "fail_message": "Expecting \";\"",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A9",
+      "model_id": "rwkv7-7b2-1c-rlvr-b1",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO (B=1)",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "61e6c8b9b62e70cd82e2ac271bf4a50f2d514326543dcc7a020fb43f159b2573",
+          "scores": {
+            "S": 0,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 0.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 2,
+              "parse_error_clusters": 2,
+              "blockers": 0,
+              "balanced": false,
+              "balance_detail": {
+                "функция\\b|\\bfunction": {
+                  "open": 1,
+                  "close": 0
+                },
+                "цикл\\b|\\bdo": {
+                  "open": 1,
+                  "close": 0
+                }
+              },
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": false,
+              "engine_error": "{Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A9/rwkv7-7b2-1c-rlvr-b1/run0/cand.check.os / Error in line 10,16 / Expecting \";\"}"
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 6,
+              "entry_point": "ПростыеЧисла",
+              "errors": [
+                "compile_error: {Модуль /tmp/rlvr_drgrpo_work/prism/work/experiment_A_20261203_030819/A9/rwkv7-7b2-1c-rlvr-b1/run0/cand.test.os / Error in line 10,16 / Expecting \";\"}"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": 1.0,
+              "ops": [],
+              "sizes": [],
+              "entry_point": "ПростыеЧисла",
+              "note": "не исполнился на размере 2000: строка 10 кода модели · Expecting \";\"",
+              "fail_size": 2000,
+              "fail_line": 10,
+              "fail_message": "Expecting \";\"",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "task_id": "A9",
+      "model_id": "rwkv7-7b2-1c-rlvr-b8",
+      "model_name": "RWKV7-G1l-7.2B + RLVR Dr.GRPO + State-Fork B=8",
+      "runs": [
+        {
+          "run_index": 0,
+          "response_hash": "c2d687ae2ef49f76ff1f852ff8b0a5b458ebcdc1f122807a5951efad2cd22941",
+          "scores": {
+            "S": 8,
+            "M": 0.0,
+            "O": null,
+            "P": null,
+            "Q": 4.0
+          },
+          "bands": {
+            "M": 0,
+            "P": null
+          },
+          "detail": {
+            "S": {
+              "root_causes": 1,
+              "parse_error_clusters": 1,
+              "blockers": 0,
+              "balanced": true,
+              "balance_detail": {},
+              "error_codes": [
+                "ParseError"
+              ],
+              "engine_parsed": true
+            },
+            "M": {
+              "executed": false,
+              "passed": 0,
+              "total": 6,
+              "entry_point": null,
+              "errors": [
+                "в коде кандидата не найдено ни одной функции"
+              ],
+              "band": 0
+            },
+            "O": {
+              "growth": null,
+              "p_opt": null,
+              "ops": [],
+              "sizes": [],
+              "entry_point": null,
+              "note": "в коде кандидата не найдено ни одной функции",
+              "fail_size": null,
+              "fail_line": null,
+              "fail_message": "",
+              "leg": "O-исп"
+            },
+            "coverage": {
+              "measured": 2,
+              "applicable": 3
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

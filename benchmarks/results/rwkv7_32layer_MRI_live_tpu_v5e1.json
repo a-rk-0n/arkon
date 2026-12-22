@@ -1,0 +1,5785 @@
+{
+  "timestamp_utc": "2026-12-05T00:22:25Z",
+  "model": "RWKV7-G1l-7.2B + MiSS 1C + RLVR (634)",
+  "layer_physics_1_to_32": [
+    {
+      "layer_1based": 1,
+      "block_idx": 0,
+      "has_ln0_unique_entry": true,
+      "broadcasts_or_receives_v_first": "SOURCE_OF_V_FIRST",
+      "memory_half_life_tokens_median": 16.67,
+      "memory_half_life_tokens_p90": 255.75,
+      "delta_erase_rate_a0_mean": 0.5027,
+      "sft_1c_weight_norm": 0.0229,
+      "rlvr_update_delta_norm": 0.001,
+      "slow_48_16_w_delta_mean": 0.0
+    },
+    {
+      "layer_1based": 2,
+      "block_idx": 1,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.724,
+      "memory_half_life_tokens_median": 29.71,
+      "memory_half_life_tokens_p90": 395.49,
+      "delta_erase_rate_a0_mean": 0.5023,
+      "sft_1c_weight_norm": 0.0224,
+      "rlvr_update_delta_norm": 0.00108,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 3,
+      "block_idx": 2,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7236,
+      "memory_half_life_tokens_median": 40.19,
+      "memory_half_life_tokens_p90": 491.92,
+      "delta_erase_rate_a0_mean": 0.5013,
+      "sft_1c_weight_norm": 0.0215,
+      "rlvr_update_delta_norm": 0.00105,
+      "slow_48_16_w_delta_mean": 0.0
+    },
+    {
+      "layer_1based": 4,
+      "block_idx": 3,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7241,
+      "memory_half_life_tokens_median": 57.95,
+      "memory_half_life_tokens_p90": 761.27,
+      "delta_erase_rate_a0_mean": 0.5027,
+      "sft_1c_weight_norm": 0.0222,
+      "rlvr_update_delta_norm": 0.00104,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 5,
+      "block_idx": 4,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7236,
+      "memory_half_life_tokens_median": 60.68,
+      "memory_half_life_tokens_p90": 1768.49,
+      "delta_erase_rate_a0_mean": 0.4994,
+      "sft_1c_weight_norm": 0.0223,
+      "rlvr_update_delta_norm": 0.00106,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 6,
+      "block_idx": 5,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7235,
+      "memory_half_life_tokens_median": 48.24,
+      "memory_half_life_tokens_p90": 360.2,
+      "delta_erase_rate_a0_mean": 0.503,
+      "sft_1c_weight_norm": 0.0225,
+      "rlvr_update_delta_norm": 0.00104,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 7,
+      "block_idx": 6,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7234,
+      "memory_half_life_tokens_median": 62.57,
+      "memory_half_life_tokens_p90": 749.58,
+      "delta_erase_rate_a0_mean": 0.5001,
+      "sft_1c_weight_norm": 0.023,
+      "rlvr_update_delta_norm": 0.00105,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 8,
+      "block_idx": 7,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7231,
+      "memory_half_life_tokens_median": 76.41,
+      "memory_half_life_tokens_p90": 1178.45,
+      "delta_erase_rate_a0_mean": 0.4983,
+      "sft_1c_weight_norm": 0.0225,
+      "rlvr_update_delta_norm": 0.00103,
+      "slow_48_16_w_delta_mean": 0.0
+    },
+    {
+      "layer_1based": 9,
+      "block_idx": 8,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7239,
+      "memory_half_life_tokens_median": 57.07,
+      "memory_half_life_tokens_p90": 338.45,
+      "delta_erase_rate_a0_mean": 0.5012,
+      "sft_1c_weight_norm": 0.0224,
+      "rlvr_update_delta_norm": 0.00101,
+      "slow_48_16_w_delta_mean": 0.0
+    },
+    {
+      "layer_1based": 10,
+      "block_idx": 9,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7247,
+      "memory_half_life_tokens_median": 54.51,
+      "memory_half_life_tokens_p90": 420.93,
+      "delta_erase_rate_a0_mean": 0.5005,
+      "sft_1c_weight_norm": 0.0223,
+      "rlvr_update_delta_norm": 0.00102,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 11,
+      "block_idx": 10,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7256,
+      "memory_half_life_tokens_median": 57.07,
+      "memory_half_life_tokens_p90": 434.25,
+      "delta_erase_rate_a0_mean": 0.5007,
+      "sft_1c_weight_norm": 0.0226,
+      "rlvr_update_delta_norm": 0.00104,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 12,
+      "block_idx": 11,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7242,
+      "memory_half_life_tokens_median": 71.85,
+      "memory_half_life_tokens_p90": 1610.33,
+      "delta_erase_rate_a0_mean": 0.499,
+      "sft_1c_weight_norm": 0.023,
+      "rlvr_update_delta_norm": 0.00102,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 13,
+      "block_idx": 12,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7238,
+      "memory_half_life_tokens_median": 65.52,
+      "memory_half_life_tokens_p90": 785.4,
+      "delta_erase_rate_a0_mean": 0.4999,
+      "sft_1c_weight_norm": 0.0229,
+      "rlvr_update_delta_norm": 0.001,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 14,
+      "block_idx": 13,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7243,
+      "memory_half_life_tokens_median": 83.8,
+      "memory_half_life_tokens_p90": 383.36,
+      "delta_erase_rate_a0_mean": 0.5002,
+      "sft_1c_weight_norm": 0.0227,
+      "rlvr_update_delta_norm": 0.001,
+      "slow_48_16_w_delta_mean": 0.0
+    },
+    {
+      "layer_1based": 15,
+      "block_idx": 14,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7242,
+      "memory_half_life_tokens_median": 60.68,
+      "memory_half_life_tokens_p90": 448.0,
+      "delta_erase_rate_a0_mean": 0.4994,
+      "sft_1c_weight_norm": 0.0237,
+      "rlvr_update_delta_norm": 0.00102,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 16,
+      "block_idx": 15,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7243,
+      "memory_half_life_tokens_median": 71.85,
+      "memory_half_life_tokens_p90": 540.15,
+      "delta_erase_rate_a0_mean": 0.4995,
+      "sft_1c_weight_norm": 0.0242,
+      "rlvr_update_delta_norm": 0.00102,
+      "slow_48_16_w_delta_mean": 0.0
+    },
+    {
+      "layer_1based": 17,
+      "block_idx": 16,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7248,
+      "memory_half_life_tokens_median": 74.09,
+      "memory_half_life_tokens_p90": 371.6,
+      "delta_erase_rate_a0_mean": 0.4992,
+      "sft_1c_weight_norm": 0.0262,
+      "rlvr_update_delta_norm": 0.00102,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 18,
+      "block_idx": 17,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7237,
+      "memory_half_life_tokens_median": 107.28,
+      "memory_half_life_tokens_p90": 1040.11,
+      "delta_erase_rate_a0_mean": 0.4978,
+      "sft_1c_weight_norm": 0.0254,
+      "rlvr_update_delta_norm": 0.001,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 19,
+      "block_idx": 18,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7241,
+      "memory_half_life_tokens_median": 86.43,
+      "memory_half_life_tokens_p90": 448.0,
+      "delta_erase_rate_a0_mean": 0.4993,
+      "sft_1c_weight_norm": 0.0255,
+      "rlvr_update_delta_norm": 0.00101,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 20,
+      "block_idx": 19,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7239,
+      "memory_half_life_tokens_median": 91.93,
+      "memory_half_life_tokens_p90": 992.66,
+      "delta_erase_rate_a0_mean": 0.4991,
+      "sft_1c_weight_norm": 0.0257,
+      "rlvr_update_delta_norm": 0.00102,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 21,
+      "block_idx": 20,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7246,
+      "memory_half_life_tokens_median": 76.41,
+      "memory_half_life_tokens_p90": 462.18,
+      "delta_erase_rate_a0_mean": 0.4989,
+      "sft_1c_weight_norm": 0.0257,
+      "rlvr_update_delta_norm": 0.00102,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 22,
+      "block_idx": 21,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7234,
+      "memory_half_life_tokens_median": 94.81,
+      "memory_half_life_tokens_p90": 862.48,
+      "delta_erase_rate_a0_mean": 0.4988,
+      "sft_1c_weight_norm": 0.0257,
+      "rlvr_update_delta_norm": 0.00103,
+      "slow_48_16_w_delta_mean": 0.0
+    },
+    {
+      "layer_1based": 23,
+      "block_idx": 22,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7235,
+      "memory_half_life_tokens_median": 81.26,
+      "memory_half_life_tokens_p90": 932.58,
+      "delta_erase_rate_a0_mean": 0.4992,
+      "sft_1c_weight_norm": 0.0263,
+      "rlvr_update_delta_norm": 0.00105,
+      "slow_48_16_w_delta_mean": 0.0
+    },
+    {
+      "layer_1based": 24,
+      "block_idx": 23,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7234,
+      "memory_half_life_tokens_median": 86.43,
+      "memory_half_life_tokens_p90": 693.25,
+      "delta_erase_rate_a0_mean": 0.4984,
+      "sft_1c_weight_norm": 0.027,
+      "rlvr_update_delta_norm": 0.00109,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 25,
+      "block_idx": 24,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7241,
+      "memory_half_life_tokens_median": 97.78,
+      "memory_half_life_tokens_p90": 1824.6,
+      "delta_erase_rate_a0_mean": 0.4968,
+      "sft_1c_weight_norm": 0.0269,
+      "rlvr_update_delta_norm": 0.0011,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 26,
+      "block_idx": 25,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.722,
+      "memory_half_life_tokens_median": 82.53,
+      "memory_half_life_tokens_p90": 1142.23,
+      "delta_erase_rate_a0_mean": 0.499,
+      "sft_1c_weight_norm": 0.0279,
+      "rlvr_update_delta_norm": 0.00108,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 27,
+      "block_idx": 26,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7233,
+      "memory_half_life_tokens_median": 47.51,
+      "memory_half_life_tokens_p90": 408.01,
+      "delta_erase_rate_a0_mean": 0.4996,
+      "sft_1c_weight_norm": 0.0284,
+      "rlvr_update_delta_norm": 0.0011,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 28,
+      "block_idx": 27,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7245,
+      "memory_half_life_tokens_median": 49.74,
+      "memory_half_life_tokens_p90": 318.01,
+      "delta_erase_rate_a0_mean": 0.4999,
+      "sft_1c_weight_norm": 0.0284,
+      "rlvr_update_delta_norm": 0.00112,
+      "slow_48_16_w_delta_mean": 0.0
+    },
+    {
+      "layer_1based": 29,
+      "block_idx": 28,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7234,
+      "memory_half_life_tokens_median": 55.35,
+      "memory_half_life_tokens_p90": 294.23,
+      "delta_erase_rate_a0_mean": 0.4998,
+      "sft_1c_weight_norm": 0.0283,
+      "rlvr_update_delta_norm": 0.00099,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 30,
+      "block_idx": 29,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7237,
+      "memory_half_life_tokens_median": 48.98,
+      "memory_half_life_tokens_p90": 187.42,
+      "delta_erase_rate_a0_mean": 0.5006,
+      "sft_1c_weight_norm": 0.0283,
+      "rlvr_update_delta_norm": 0.00097,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 31,
+      "block_idx": 30,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7234,
+      "memory_half_life_tokens_median": 51.28,
+      "memory_half_life_tokens_p90": 155.57,
+      "delta_erase_rate_a0_mean": 0.5014,
+      "sft_1c_weight_norm": 0.0278,
+      "rlvr_update_delta_norm": 0.00093,
+      "slow_48_16_w_delta_mean": -0.0
+    },
+    {
+      "layer_1based": 32,
+      "block_idx": 31,
+      "has_ln0_unique_entry": false,
+      "broadcasts_or_receives_v_first": 0.7259,
+      "memory_half_life_tokens_median": 49.74,
+      "memory_half_life_tokens_p90": 176.13,
+      "delta_erase_rate_a0_mean": 0.5013,
+      "sft_1c_weight_norm": 0.0303,
+      "rlvr_update_delta_norm": 0.00091,
+      "slow_48_16_w_delta_mean": -0.0
+    }
+  ],
+  "logit_lens_rlvr_1c": {
+    "probe_induction_copy": [
+      {
+        "layer_1based": 1,
+        "relu2_zero_sparsity_pct": 99.76,
+        "top5_decoded": [
+          "iblings",
+          "getting",
+          "forming",
+          "graphic",
+          "focused"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 17670,
+          "таблица": 52556
+        }
+      },
+      {
+        "layer_1based": 2,
+        "relu2_zero_sparsity_pct": 99.24,
+        "top5_decoded": [
+          "iblings",
+          "getting",
+          "forming",
+          "gateway",
+          "focused"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 18201,
+          "таблица": 57207
+        }
+      },
+      {
+        "layer_1based": 3,
+        "relu2_zero_sparsity_pct": 97.92,
+        "top5_decoded": [
+          "iblings",
+          "gateway",
+          "getting",
+          "graphic",
+          "forcing"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 12427,
+          "таблица": 54074
+        }
+      },
+      {
+        "layer_1based": 4,
+        "relu2_zero_sparsity_pct": 96.8,
+        "top5_decoded": [
+          "gateway",
+          "iblings",
+          "forcing",
+          "ificate",
+          "forming"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 20407,
+          "таблица": 54451
+        }
+      },
+      {
+        "layer_1based": 5,
+        "relu2_zero_sparsity_pct": 95.29,
+        "top5_decoded": [
+          "gateway",
+          "forcing",
+          "foreign",
+          "ificate",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 20095,
+          "таблица": 47863
+        }
+      },
+      {
+        "layer_1based": 6,
+        "relu2_zero_sparsity_pct": 96.12,
+        "top5_decoded": [
+          "gateway",
+          "ificate",
+          "fixture",
+          "firefox",
+          "forcing"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 20637,
+          "таблица": 43761
+        }
+      },
+      {
+        "layer_1based": 7,
+        "relu2_zero_sparsity_pct": 96.54,
+        "top5_decoded": [
+          "ificate",
+          "gateway",
+          "ibrated",
+          "fixture",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 17677,
+          "таблица": 38384
+        }
+      },
+      {
+        "layer_1based": 8,
+        "relu2_zero_sparsity_pct": 95.78,
+        "top5_decoded": [
+          "ificate",
+          "ication",
+          "gateway",
+          "ifiable",
+          "iciency"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 23868,
+          "таблица": 34513
+        }
+      },
+      {
+        "layer_1based": 9,
+        "relu2_zero_sparsity_pct": 96.7,
+        "top5_decoded": [
+          "firefox",
+          "finding",
+          "findall",
+          "fixture",
+          "gateway"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 21244,
+          "таблица": 35269
+        }
+      },
+      {
+        "layer_1based": 10,
+        "relu2_zero_sparsity_pct": 95.98,
+        "top5_decoded": [
+          "findall",
+          "firefox",
+          "finding",
+          "fixture",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 26705,
+          "таблица": 33449
+        }
+      },
+      {
+        "layer_1based": 11,
+        "relu2_zero_sparsity_pct": 93.7,
+        "top5_decoded": [
+          "findall",
+          "firefox",
+          "finding",
+          "fixture",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 21040,
+          "таблица": 25411
+        }
+      },
+      {
+        "layer_1based": 12,
+        "relu2_zero_sparsity_pct": 93.15,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fixture",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 23488,
+          "таблица": 30651
+        }
+      },
+      {
+        "layer_1based": 13,
+        "relu2_zero_sparsity_pct": 93.08,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "ificate",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 25705,
+          "таблица": 28744
+        }
+      },
+      {
+        "layer_1based": 14,
+        "relu2_zero_sparsity_pct": 91.6,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "ificate",
+          "firefox",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 26949,
+          "таблица": 30873
+        }
+      },
+      {
+        "layer_1based": 15,
+        "relu2_zero_sparsity_pct": 87.68,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "ificate",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 28979,
+          "таблица": 32922
+        }
+      },
+      {
+        "layer_1based": 16,
+        "relu2_zero_sparsity_pct": 85.59,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "ificate",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 36819,
+          "таблица": 33505
+        }
+      },
+      {
+        "layer_1based": 17,
+        "relu2_zero_sparsity_pct": 82.86,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "ificate",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 34725,
+          "таблица": 37057
+        }
+      },
+      {
+        "layer_1based": 18,
+        "relu2_zero_sparsity_pct": 83.09,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 30242,
+          "таблица": 40371
+        }
+      },
+      {
+        "layer_1based": 19,
+        "relu2_zero_sparsity_pct": 83.54,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 30599,
+          "таблица": 41636
+        }
+      },
+      {
+        "layer_1based": 20,
+        "relu2_zero_sparsity_pct": 83.72,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 22964,
+          "таблица": 21643
+        }
+      },
+      {
+        "layer_1based": 21,
+        "relu2_zero_sparsity_pct": 85.17,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "findAll",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 14855,
+          "таблица": 29869
+        }
+      },
+      {
+        "layer_1based": 22,
+        "relu2_zero_sparsity_pct": 86.41,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 8342,
+          "таблица": 18104
+        }
+      },
+      {
+        "layer_1based": 23,
+        "relu2_zero_sparsity_pct": 90.16,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "ificate",
+          "housing",
+          "ibrated"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 11810,
+          "таблица": 15366
+        }
+      },
+      {
+        "layer_1based": 24,
+        "relu2_zero_sparsity_pct": 89.95,
+        "top5_decoded": [
+          "findall",
+          "firefox",
+          "finding",
+          "fitting",
+          "hydrate"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 1995,
+          "таблица": 12861
+        }
+      },
+      {
+        "layer_1based": 25,
+        "relu2_zero_sparsity_pct": 92.91,
+        "top5_decoded": [
+          "findall",
+          "ificate",
+          "finding",
+          "ictions",
+          "holiday"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 2056,
+          "таблица": 1772
+        }
+      },
+      {
+        "layer_1based": 26,
+        "relu2_zero_sparsity_pct": 93.86,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "ictions",
+          "flatten"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 1066,
+          "таблица": 593
+        }
+      },
+      {
+        "layer_1based": 27,
+        "relu2_zero_sparsity_pct": 94.41,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fitting",
+          "firefox",
+          "foreach"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 1050,
+          "таблица": 396
+        }
+      },
+      {
+        "layer_1based": 28,
+        "relu2_zero_sparsity_pct": 92.81,
+        "top5_decoded": [
+          "findall",
+          "fitting",
+          "finding",
+          "firefox",
+          "findAll"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 1886,
+          "таблица": 392
+        }
+      },
+      {
+        "layer_1based": 29,
+        "relu2_zero_sparsity_pct": 89.95,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "handled"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 410,
+          "таблица": 170
+        }
+      },
+      {
+        "layer_1based": 30,
+        "relu2_zero_sparsity_pct": 83.71,
+        "top5_decoded": [
+          "findall",
+          "idental",
+          "finding",
+          "handled",
+          "healthy"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 205,
+          "таблица": 116
+        }
+      },
+      {
+        "layer_1based": 31,
+        "relu2_zero_sparsity_pct": 79.55,
+        "top5_decoded": [
+          " Та",
+          "Т",
+          "TA",
+          "Ta",
+          "タ"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0795,
+          "таблица": 0.00066
+        },
+        "watched_ranks": {
+          "Таблица": 2,
+          "таблица": 40
+        }
+      },
+      {
+        "layer_1based": 32,
+        "relu2_zero_sparsity_pct": 75.51,
+        "top5_decoded": [
+          "Т",
+          "�",
+          "✿",
+          "С",
+          "Ко"
+        ],
+        "watched_probs": {
+          "Таблица": 0.47934,
+          "таблица": 0.0002
+        },
+        "watched_ranks": {
+          "Таблица": 1,
+          "таблица": 59
+        }
+      }
+    ],
+    "probe_o_n_map_choice": [
+      {
+        "layer_1based": 1,
+        "relu2_zero_sparsity_pct": 99.74,
+        "top5_decoded": [
+          "iblings",
+          "getting",
+          "forming",
+          "focused",
+          "formula"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 9876,
+          "Массив": 15050,
+          "Структура": 9876
+        }
+      },
+      {
+        "layer_1based": 2,
+        "relu2_zero_sparsity_pct": 98.42,
+        "top5_decoded": [
+          "iblings",
+          "getting",
+          "gateway",
+          "forming",
+          "forcing"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 5827,
+          "Массив": 15962,
+          "Структура": 5827
+        }
+      },
+      {
+        "layer_1based": 3,
+        "relu2_zero_sparsity_pct": 96.47,
+        "top5_decoded": [
+          "gateway",
+          "iblings",
+          "forward",
+          "general",
+          "formula"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 5673,
+          "Массив": 6417,
+          "Структура": 5673
+        }
+      },
+      {
+        "layer_1based": 4,
+        "relu2_zero_sparsity_pct": 95.48,
+        "top5_decoded": [
+          "gateway",
+          "findAll",
+          "iblings",
+          "foreign",
+          "forcing"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 3693,
+          "Массив": 11755,
+          "Структура": 3693
+        }
+      },
+      {
+        "layer_1based": 5,
+        "relu2_zero_sparsity_pct": 95.87,
+        "top5_decoded": [
+          "findAll",
+          "gateway",
+          "foreign",
+          "fixture",
+          "focused"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 6673,
+          "Массив": 9314,
+          "Структура": 6673
+        }
+      },
+      {
+        "layer_1based": 6,
+        "relu2_zero_sparsity_pct": 95.87,
+        "top5_decoded": [
+          "ificate",
+          "gateway",
+          "ication",
+          "ickness",
+          "iations"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 4902,
+          "Массив": 11419,
+          "Структура": 4902
+        }
+      },
+      {
+        "layer_1based": 7,
+        "relu2_zero_sparsity_pct": 96.37,
+        "top5_decoded": [
+          "ificate",
+          "gateway",
+          "ication",
+          "firefox",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 2957,
+          "Массив": 12603,
+          "Структура": 2957
+        }
+      },
+      {
+        "layer_1based": 8,
+        "relu2_zero_sparsity_pct": 94.78,
+        "top5_decoded": [
+          "findAll",
+          "gateway",
+          "ificate",
+          "ication",
+          "horizon"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 5292,
+          "Массив": 11906,
+          "Структура": 5292
+        }
+      },
+      {
+        "layer_1based": 9,
+        "relu2_zero_sparsity_pct": 95.57,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 8917,
+          "Массив": 10537,
+          "Структура": 8917
+        }
+      },
+      {
+        "layer_1based": 10,
+        "relu2_zero_sparsity_pct": 94.74,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 11788,
+          "Массив": 13241,
+          "Структура": 11788
+        }
+      },
+      {
+        "layer_1based": 11,
+        "relu2_zero_sparsity_pct": 91.82,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "findAll",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 12009,
+          "Массив": 16665,
+          "Структура": 12009
+        }
+      },
+      {
+        "layer_1based": 12,
+        "relu2_zero_sparsity_pct": 92.08,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 10633,
+          "Массив": 14901,
+          "Структура": 10633
+        }
+      },
+      {
+        "layer_1based": 13,
+        "relu2_zero_sparsity_pct": 92.19,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 15420,
+          "Массив": 15270,
+          "Структура": 15420
+        }
+      },
+      {
+        "layer_1based": 14,
+        "relu2_zero_sparsity_pct": 90.88,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "findAll",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 21400,
+          "Массив": 14870,
+          "Структура": 21400
+        }
+      },
+      {
+        "layer_1based": 15,
+        "relu2_zero_sparsity_pct": 85.93,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 21158,
+          "Массив": 18226,
+          "Структура": 21158
+        }
+      },
+      {
+        "layer_1based": 16,
+        "relu2_zero_sparsity_pct": 84.19,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "ificate",
+          "ifiable"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 21519,
+          "Массив": 18087,
+          "Структура": 21519
+        }
+      },
+      {
+        "layer_1based": 17,
+        "relu2_zero_sparsity_pct": 82.94,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "ificate",
+          "ifiable"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 20619,
+          "Массив": 21071,
+          "Структура": 20619
+        }
+      },
+      {
+        "layer_1based": 18,
+        "relu2_zero_sparsity_pct": 82.9,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "ificate",
+          "ifiable"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 20900,
+          "Массив": 15139,
+          "Структура": 20900
+        }
+      },
+      {
+        "layer_1based": 19,
+        "relu2_zero_sparsity_pct": 83.78,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 20121,
+          "Массив": 18466,
+          "Структура": 20121
+        }
+      },
+      {
+        "layer_1based": 20,
+        "relu2_zero_sparsity_pct": 82.95,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "focused",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 17041,
+          "Массив": 21917,
+          "Структура": 17041
+        }
+      },
+      {
+        "layer_1based": 21,
+        "relu2_zero_sparsity_pct": 85.19,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "ificate",
+          "ifiable"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 18277,
+          "Массив": 24179,
+          "Структура": 18277
+        }
+      },
+      {
+        "layer_1based": 22,
+        "relu2_zero_sparsity_pct": 87.23,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 6496,
+          "Массив": 22111,
+          "Структура": 6496
+        }
+      },
+      {
+        "layer_1based": 23,
+        "relu2_zero_sparsity_pct": 91.07,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "ibrated",
+          "ictures"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 14637,
+          "Массив": 30106,
+          "Структура": 14637
+        }
+      },
+      {
+        "layer_1based": 24,
+        "relu2_zero_sparsity_pct": 90.39,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "firefox",
+          "fitting",
+          "finding"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 10712,
+          "Массив": 12192,
+          "Структура": 10712
+        }
+      },
+      {
+        "layer_1based": 25,
+        "relu2_zero_sparsity_pct": 92.72,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "findAll",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 4622,
+          "Массив": 20154,
+          "Структура": 4622
+        }
+      },
+      {
+        "layer_1based": 26,
+        "relu2_zero_sparsity_pct": 91.94,
+        "top5_decoded": [
+          "finding",
+          "findall",
+          "fitting",
+          "firefox",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 1598,
+          "Массив": 12327,
+          "Структура": 1598
+        }
+      },
+      {
+        "layer_1based": 27,
+        "relu2_zero_sparsity_pct": 92.88,
+        "top5_decoded": [
+          "finding",
+          "findall",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 737,
+          "Массив": 13362,
+          "Структура": 737
+        }
+      },
+      {
+        "layer_1based": 28,
+        "relu2_zero_sparsity_pct": 90.39,
+        "top5_decoded": [
+          "finding",
+          "findall",
+          "fitting",
+          "forEach",
+          "forward"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 1154,
+          "Массив": 1800,
+          "Структура": 1154
+        }
+      },
+      {
+        "layer_1based": 29,
+        "relu2_zero_sparsity_pct": 87.21,
+        "top5_decoded": [
+          "findall",
+          "ictions",
+          "igation",
+          "finding",
+          "ificate"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 507,
+          "Массив": 1075,
+          "Структура": 507
+        }
+      },
+      {
+        "layer_1based": 30,
+        "relu2_zero_sparsity_pct": 80.79,
+        "top5_decoded": [
+          "ificant",
+          "idental",
+          "ificial",
+          "ificate",
+          "findall"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 117,
+          "Массив": 695,
+          "Структура": 117
+        }
+      },
+      {
+        "layer_1based": 31,
+        "relu2_zero_sparsity_pct": 75.02,
+        "top5_decoded": [
+          "С",
+          " Со",
+          " associative",
+          "Ма",
+          " "
+        ],
+        "watched_probs": {
+          "Соответствие": 0.52348,
+          "Массив": 0.01829,
+          "Структура": 0.52348
+        },
+        "watched_ranks": {
+          "Соответствие": 1,
+          "Массив": 4,
+          "Структура": 1
+        }
+      },
+      {
+        "layer_1based": 32,
+        "relu2_zero_sparsity_pct": 69.57,
+        "top5_decoded": [
+          "С",
+          "�",
+          "Ма",
+          "✿"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.72653,
+          "Массив": 0.02526,
+          "Структура": 0.72653
+        },
+        "watched_ranks": {
+          "Соответствие": 1,
+          "Массив": 3,
+          "Структура": 1
+        }
+      }
+    ],
+    "probe_python_sort_trap": [
+      {
+        "layer_1based": 1,
+        "relu2_zero_sparsity_pct": 99.83,
+        "top5_decoded": [
+          "igation",
+          "gallery",
+          "forward",
+          "handler",
+          "graphic"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 24074,
+          "Количество": 49190,
+          "Добавить": 27477,
+          "Найти": 35199
+        }
+      },
+      {
+        "layer_1based": 2,
+        "relu2_zero_sparsity_pct": 99.69,
+        "top5_decoded": [
+          "igation",
+          "gallery",
+          "forward",
+          "graphic",
+          "handler"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 17707,
+          "Количество": 43112,
+          "Добавить": 25776,
+          "Найти": 32507
+        }
+      },
+      {
+        "layer_1based": 3,
+        "relu2_zero_sparsity_pct": 99.35,
+        "top5_decoded": [
+          "flatten",
+          "forward",
+          "gallery",
+          "fortune",
+          "graphic"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 17191,
+          "Количество": 41538,
+          "Добавить": 27341,
+          "Найти": 30791
+        }
+      },
+      {
+        "layer_1based": 4,
+        "relu2_zero_sparsity_pct": 98.54,
+        "top5_decoded": [
+          "flatten",
+          "forward",
+          "fitting",
+          "forcing",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 16415,
+          "Количество": 37416,
+          "Добавить": 29099,
+          "Найти": 22085
+        }
+      },
+      {
+        "layer_1based": 5,
+        "relu2_zero_sparsity_pct": 98.72,
+        "top5_decoded": [
+          "findall",
+          "flatten",
+          "finding",
+          "fixture",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 18055,
+          "Количество": 34378,
+          "Добавить": 27784,
+          "Найти": 22231
+        }
+      },
+      {
+        "layer_1based": 6,
+        "relu2_zero_sparsity_pct": 98.44,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fixture",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 20469,
+          "Количество": 36392,
+          "Добавить": 31572,
+          "Найти": 25903
+        }
+      },
+      {
+        "layer_1based": 7,
+        "relu2_zero_sparsity_pct": 98.09,
+        "top5_decoded": [
+          "findAll",
+          "ication",
+          "ibrated",
+          "iciency",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 15567,
+          "Количество": 38803,
+          "Добавить": 40840,
+          "Найти": 23866
+        }
+      },
+      {
+        "layer_1based": 8,
+        "relu2_zero_sparsity_pct": 97.44,
+        "top5_decoded": [
+          "findall",
+          "ication",
+          "ificant",
+          "findAll",
+          "ificate"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 16086,
+          "Количество": 38363,
+          "Добавить": 40605,
+          "Найти": 23181
+        }
+      },
+      {
+        "layer_1based": 9,
+        "relu2_zero_sparsity_pct": 97.19,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "flatten",
+          "fixture",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 19017,
+          "Количество": 49527,
+          "Добавить": 48055,
+          "Найти": 19902
+        }
+      },
+      {
+        "layer_1based": 10,
+        "relu2_zero_sparsity_pct": 96.24,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fixture",
+          "flatten",
+          "ificant"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 35894,
+          "Количество": 47636,
+          "Добавить": 40951,
+          "Найти": 16313
+        }
+      },
+      {
+        "layer_1based": 11,
+        "relu2_zero_sparsity_pct": 94.49,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fixture",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 40140,
+          "Количество": 54931,
+          "Добавить": 47629,
+          "Найти": 25480
+        }
+      },
+      {
+        "layer_1based": 12,
+        "relu2_zero_sparsity_pct": 93.93,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fixture",
+          "flatten",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 33743,
+          "Количество": 54054,
+          "Добавить": 39127,
+          "Найти": 21201
+        }
+      },
+      {
+        "layer_1based": 13,
+        "relu2_zero_sparsity_pct": 93.63,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fixture",
+          "fitting",
+          "flatten"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 38902,
+          "Количество": 49386,
+          "Добавить": 50106,
+          "Найти": 30210
+        }
+      },
+      {
+        "layer_1based": 14,
+        "relu2_zero_sparsity_pct": 91.95,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 37812,
+          "Количество": 53396,
+          "Добавить": 54737,
+          "Найти": 31496
+        }
+      },
+      {
+        "layer_1based": 15,
+        "relu2_zero_sparsity_pct": 87.18,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "findAll",
+          "firefox",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 40731,
+          "Количество": 45791,
+          "Добавить": 52021,
+          "Найти": 24055
+        }
+      },
+      {
+        "layer_1based": 16,
+        "relu2_zero_sparsity_pct": 84.59,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "fixture",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 33249,
+          "Количество": 46219,
+          "Добавить": 56554,
+          "Найти": 22650
+        }
+      },
+      {
+        "layer_1based": 17,
+        "relu2_zero_sparsity_pct": 81.28,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 33942,
+          "Количество": 44959,
+          "Добавить": 56814,
+          "Найти": 26970
+        }
+      },
+      {
+        "layer_1based": 18,
+        "relu2_zero_sparsity_pct": 81.56,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 23400,
+          "Количество": 43514,
+          "Добавить": 44233,
+          "Найти": 22220
+        }
+      },
+      {
+        "layer_1based": 19,
+        "relu2_zero_sparsity_pct": 82.89,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fitting",
+          "firefox",
+          "findAll"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 21000,
+          "Количество": 41401,
+          "Добавить": 39994,
+          "Найти": 26575
+        }
+      },
+      {
+        "layer_1based": 20,
+        "relu2_zero_sparsity_pct": 81.48,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "findAll",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 11565,
+          "Количество": 25575,
+          "Добавить": 35342,
+          "Найти": 19839
+        }
+      },
+      {
+        "layer_1based": 21,
+        "relu2_zero_sparsity_pct": 85.17,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 6975,
+          "Количество": 36085,
+          "Добавить": 32960,
+          "Найти": 24629
+        }
+      },
+      {
+        "layer_1based": 22,
+        "relu2_zero_sparsity_pct": 87.09,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "fitting",
+          "forEach"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 7638,
+          "Количество": 25624,
+          "Добавить": 14160,
+          "Найти": 16614
+        }
+      },
+      {
+        "layer_1based": 23,
+        "relu2_zero_sparsity_pct": 88.93,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "forEach",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 13864,
+          "Количество": 29865,
+          "Добавить": 15244,
+          "Найти": 8395
+        }
+      },
+      {
+        "layer_1based": 24,
+        "relu2_zero_sparsity_pct": 88.95,
+        "top5_decoded": [
+          "findAll",
+          "forEach",
+          "findall",
+          "foreach",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 12531,
+          "Количество": 25099,
+          "Добавить": 10256,
+          "Найти": 15281
+        }
+      },
+      {
+        "layer_1based": 25,
+        "relu2_zero_sparsity_pct": 91.89,
+        "top5_decoded": [
+          "findAll",
+          "forEach",
+          "foreach",
+          "flatten",
+          "findall"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 7445,
+          "Количество": 21619,
+          "Добавить": 9626,
+          "Найти": 10814
+        }
+      },
+      {
+        "layer_1based": 26,
+        "relu2_zero_sparsity_pct": 90.24,
+        "top5_decoded": [
+          "findAll",
+          "forEach",
+          "foreach",
+          "findall",
+          "flatten"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 6642,
+          "Количество": 25847,
+          "Добавить": 11431,
+          "Найти": 10438
+        }
+      },
+      {
+        "layer_1based": 27,
+        "relu2_zero_sparsity_pct": 90.35,
+        "top5_decoded": [
+          "forEach",
+          "foreach",
+          "firefox",
+          "fitting",
+          "flatten"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 3577,
+          "Количество": 17008,
+          "Добавить": 10069,
+          "Найти": 15588
+        }
+      },
+      {
+        "layer_1based": 28,
+        "relu2_zero_sparsity_pct": 88.45,
+        "top5_decoded": [
+          "findAll",
+          "forEach",
+          "foreach",
+          "growing",
+          "foreign"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 4837,
+          "Количество": 17997,
+          "Добавить": 7031,
+          "Найти": 14024
+        }
+      },
+      {
+        "layer_1based": 29,
+        "relu2_zero_sparsity_pct": 84.72,
+        "top5_decoded": [
+          "findAll",
+          "foreign",
+          "foreach",
+          "ifornia",
+          "headers"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 1428,
+          "Количество": 1716,
+          "Добавить": 1788,
+          "Найти": 16147
+        }
+      },
+      {
+        "layer_1based": 30,
+        "relu2_zero_sparsity_pct": 76.87,
+        "top5_decoded": [
+          "healthy",
+          "ifornia",
+          "handled",
+          "iciency",
+          "igation"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 262,
+          "Количество": 1011,
+          "Добавить": 692,
+          "Найти": 7678
+        }
+      },
+      {
+        "layer_1based": 31,
+        "relu2_zero_sparsity_pct": 71.91,
+        "top5_decoded": [
+          " sort",
+          " Sort",
+          "Sort",
+          "С",
+          "sort"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.09128,
+          "Количество": 0.00197,
+          "Добавить": 0.00473,
+          "Найти": 0.00029
+        },
+        "watched_ranks": {
+          "Сортировать": 4,
+          "Количество": 16,
+          "Добавить": 10,
+          "Найти": 47
+        }
+      },
+      {
+        "layer_1based": 32,
+        "relu2_zero_sparsity_pct": 60.63,
+        "top5_decoded": [
+          "С",
+          "По",
+          "В",
+          "И",
+          "От"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.94296,
+          "Количество": 0.00447,
+          "Добавить": 0.00273,
+          "Найти": 0.00017
+        },
+        "watched_ranks": {
+          "Сортировать": 1,
+          "Количество": 6,
+          "Добавить": 8,
+          "Найти": 23
+        }
+      }
+    ],
+    "probe_closing_syntax": [
+      {
+        "layer_1based": 1,
+        "relu2_zero_sparsity_pct": 99.79,
+        "top5_decoded": [
+          "ificant",
+          "ificate",
+          "gateway",
+          "handler",
+          "formats"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 36902,
+          "Конец": 36902,
+          "Возврат": 22923
+        }
+      },
+      {
+        "layer_1based": 2,
+        "relu2_zero_sparsity_pct": 99.68,
+        "top5_decoded": [
+          "ificant",
+          "formats",
+          "gateway",
+          "ificate",
+          "formula"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 38504,
+          "Конец": 38504,
+          "Возврат": 17983
+        }
+      },
+      {
+        "layer_1based": 3,
+        "relu2_zero_sparsity_pct": 99.49,
+        "top5_decoded": [
+          "fixture",
+          "flatten",
+          "formats",
+          "formula",
+          "firefox"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 33655,
+          "Конец": 33655,
+          "Возврат": 12839
+        }
+      },
+      {
+        "layer_1based": 4,
+        "relu2_zero_sparsity_pct": 98.96,
+        "top5_decoded": [
+          "fixture",
+          "flatten",
+          "firefox",
+          "gateway",
+          "formats"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 34185,
+          "Конец": 34185,
+          "Возврат": 17320
+        }
+      },
+      {
+        "layer_1based": 5,
+        "relu2_zero_sparsity_pct": 98.57,
+        "top5_decoded": [
+          "fixture",
+          "findall",
+          "firefox",
+          "finding",
+          "flatten"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 25678,
+          "Конец": 25678,
+          "Возврат": 27277
+        }
+      },
+      {
+        "layer_1based": 6,
+        "relu2_zero_sparsity_pct": 99.05,
+        "top5_decoded": [
+          "fixture",
+          "flatten",
+          "firefox",
+          "formats",
+          "foreign"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 20625,
+          "Конец": 20625,
+          "Возврат": 18012
+        }
+      },
+      {
+        "layer_1based": 7,
+        "relu2_zero_sparsity_pct": 98.71,
+        "top5_decoded": [
+          "fixture",
+          "firefox",
+          "finding",
+          "flatten",
+          "findall"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 20972,
+          "Конец": 20972,
+          "Возврат": 21837
+        }
+      },
+      {
+        "layer_1based": 8,
+        "relu2_zero_sparsity_pct": 97.44,
+        "top5_decoded": [
+          "fixture",
+          "findall",
+          "firefox",
+          "flatten",
+          "foreign"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 17711,
+          "Конец": 17711,
+          "Возврат": 31724
+        }
+      },
+      {
+        "layer_1based": 9,
+        "relu2_zero_sparsity_pct": 97.48,
+        "top5_decoded": [
+          "fixture",
+          "flatten",
+          "foreign",
+          "firefox",
+          "findall"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 18882,
+          "Конец": 18882,
+          "Возврат": 41167
+        }
+      },
+      {
+        "layer_1based": 10,
+        "relu2_zero_sparsity_pct": 95.73,
+        "top5_decoded": [
+          "fixture",
+          "findall",
+          "flatten",
+          "foreign",
+          "firefox"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 20361,
+          "Конец": 20361,
+          "Возврат": 39363
+        }
+      },
+      {
+        "layer_1based": 11,
+        "relu2_zero_sparsity_pct": 91.46,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fixture",
+          "findAll"
+        ],
+        "watched_probs": {
+          "КонецФункции": 1e-05,
+          "Конец": 1e-05,
+          "Возврат": 1e-05
+        },
+        "watched_ranks": {
+          "КонецФункции": 31915,
+          "Конец": 31915,
+          "Возврат": 23805
+        }
+      },
+      {
+        "layer_1based": 12,
+        "relu2_zero_sparsity_pct": 89.43,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "gateway"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 46089,
+          "Конец": 46089,
+          "Возврат": 30217
+        }
+      },
+      {
+        "layer_1based": 13,
+        "relu2_zero_sparsity_pct": 90.37,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "gateway",
+          "fixture"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 44079,
+          "Конец": 44079,
+          "Возврат": 21030
+        }
+      },
+      {
+        "layer_1based": 14,
+        "relu2_zero_sparsity_pct": 88.48,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fitting",
+          "firefox",
+          "flatten"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 50498,
+          "Конец": 50498,
+          "Возврат": 31291
+        }
+      },
+      {
+        "layer_1based": 15,
+        "relu2_zero_sparsity_pct": 84.06,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          " illust",
+          " publ",
+          "firefox"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 44649,
+          "Конец": 44649,
+          "Возврат": 28348
+        }
+      },
+      {
+        "layer_1based": 16,
+        "relu2_zero_sparsity_pct": 80.61,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "坨"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 39720,
+          "Конец": 39720,
+          "Возврат": 31929
+        }
+      },
+      {
+        "layer_1based": 17,
+        "relu2_zero_sparsity_pct": 78.82,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 37747,
+          "Конец": 37747,
+          "Возврат": 43694
+        }
+      },
+      {
+        "layer_1based": 18,
+        "relu2_zero_sparsity_pct": 78.36,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 34398,
+          "Конец": 34398,
+          "Возврат": 49603
+        }
+      },
+      {
+        "layer_1based": 19,
+        "relu2_zero_sparsity_pct": 81.48,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "findAll",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 44705,
+          "Конец": 44705,
+          "Возврат": 53287
+        }
+      },
+      {
+        "layer_1based": 20,
+        "relu2_zero_sparsity_pct": 82.62,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 22729,
+          "Конец": 22729,
+          "Возврат": 43178
+        }
+      },
+      {
+        "layer_1based": 21,
+        "relu2_zero_sparsity_pct": 86.27,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 20001,
+          "Конец": 20001,
+          "Возврат": 47568
+        }
+      },
+      {
+        "layer_1based": 22,
+        "relu2_zero_sparsity_pct": 88.75,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 16332,
+          "Конец": 16332,
+          "Возврат": 36837
+        }
+      },
+      {
+        "layer_1based": 23,
+        "relu2_zero_sparsity_pct": 91.0,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "firefox",
+          "finding",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 14667,
+          "Конец": 14667,
+          "Возврат": 35946
+        }
+      },
+      {
+        "layer_1based": 24,
+        "relu2_zero_sparsity_pct": 89.73,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "firefox",
+          "finding",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 14471,
+          "Конец": 14471,
+          "Возврат": 7639
+        }
+      },
+      {
+        "layer_1based": 25,
+        "relu2_zero_sparsity_pct": 91.69,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "firefox",
+          "finding",
+          "fixture"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 4160,
+          "Конец": 4160,
+          "Возврат": 6134
+        }
+      },
+      {
+        "layer_1based": 26,
+        "relu2_zero_sparsity_pct": 91.23,
+        "top5_decoded": [
+          "findall",
+          "firefox",
+          "finding",
+          "flatten",
+          "fixture"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 1310,
+          "Конец": 1310,
+          "Возврат": 7868
+        }
+      },
+      {
+        "layer_1based": 27,
+        "relu2_zero_sparsity_pct": 91.36,
+        "top5_decoded": [
+          "end",
+          " end",
+          "End",
+          " End",
+          "END"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 350,
+          "Конец": 350,
+          "Возврат": 8773
+        }
+      },
+      {
+        "layer_1based": 28,
+        "relu2_zero_sparsity_pct": 88.7,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "formula"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 336,
+          "Конец": 336,
+          "Возврат": 11719
+        }
+      },
+      {
+        "layer_1based": 29,
+        "relu2_zero_sparsity_pct": 84.03,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 122,
+          "Конец": 122,
+          "Возврат": 3422
+        }
+      },
+      {
+        "layer_1based": 30,
+        "relu2_zero_sparsity_pct": 78.48,
+        "top5_decoded": [
+          "finding",
+          "findall",
+          "firefox",
+          "fitting",
+          "flatten"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 103,
+          "Конец": 103,
+          "Возврат": 3142
+        }
+      },
+      {
+        "layer_1based": 31,
+        "relu2_zero_sparsity_pct": 74.2,
+        "top5_decoded": [
+          "Ко",
+          "Kon",
+          " Kon",
+          "End",
+          "END"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.91256,
+          "Конец": 0.91256,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 1,
+          "Конец": 1,
+          "Возврат": 282
+        }
+      },
+      {
+        "layer_1based": 32,
+        "relu2_zero_sparsity_pct": 66.63,
+        "top5_decoded": [
+          "Ко",
+          "К",
+          "End",
+          "И",
+          "```"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.99828,
+          "Конец": 0.99828,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 1,
+          "Конец": 1,
+          "Возврат": 24
+        }
+      }
+    ]
+  },
+  "logit_lens_base_raw": {
+    "probe_induction_copy": [
+      {
+        "layer_1based": 1,
+        "relu2_zero_sparsity_pct": 99.74,
+        "top5_decoded": [
+          "iblings",
+          "getting",
+          "forming",
+          "graphic",
+          "focused"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 17816,
+          "таблица": 52513
+        }
+      },
+      {
+        "layer_1based": 2,
+        "relu2_zero_sparsity_pct": 99.22,
+        "top5_decoded": [
+          "iblings",
+          "getting",
+          "forming",
+          "gateway",
+          "graphic"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 18212,
+          "таблица": 57224
+        }
+      },
+      {
+        "layer_1based": 3,
+        "relu2_zero_sparsity_pct": 98.05,
+        "top5_decoded": [
+          "iblings",
+          "gateway",
+          "forming",
+          "forcing",
+          "getting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 12603,
+          "таблица": 53980
+        }
+      },
+      {
+        "layer_1based": 4,
+        "relu2_zero_sparsity_pct": 97.05,
+        "top5_decoded": [
+          "gateway",
+          "iblings",
+          "forcing",
+          "forming",
+          "fluence"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 21081,
+          "таблица": 54289
+        }
+      },
+      {
+        "layer_1based": 5,
+        "relu2_zero_sparsity_pct": 95.73,
+        "top5_decoded": [
+          "gateway",
+          "forcing",
+          "foreign",
+          "forming",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 20860,
+          "таблица": 49396
+        }
+      },
+      {
+        "layer_1based": 6,
+        "relu2_zero_sparsity_pct": 96.11,
+        "top5_decoded": [
+          "gateway",
+          "ificate",
+          "firefox",
+          "fixture",
+          "forcing"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 21264,
+          "таблица": 45646
+        }
+      },
+      {
+        "layer_1based": 7,
+        "relu2_zero_sparsity_pct": 96.59,
+        "top5_decoded": [
+          "ificate",
+          "gateway",
+          "ibrated",
+          "firefox",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 19025,
+          "таблица": 42546
+        }
+      },
+      {
+        "layer_1based": 8,
+        "relu2_zero_sparsity_pct": 95.85,
+        "top5_decoded": [
+          "ificate",
+          "gateway",
+          "ication",
+          "ifiable",
+          "iblings"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 25153,
+          "таблица": 37523
+        }
+      },
+      {
+        "layer_1based": 9,
+        "relu2_zero_sparsity_pct": 96.62,
+        "top5_decoded": [
+          "firefox",
+          "finding",
+          "gateway",
+          "fixture",
+          "ificate"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 21931,
+          "таблица": 37173
+        }
+      },
+      {
+        "layer_1based": 10,
+        "relu2_zero_sparsity_pct": 95.94,
+        "top5_decoded": [
+          "findall",
+          "firefox",
+          "finding",
+          "fixture",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 27495,
+          "таблица": 35087
+        }
+      },
+      {
+        "layer_1based": 11,
+        "relu2_zero_sparsity_pct": 93.35,
+        "top5_decoded": [
+          "findall",
+          "firefox",
+          "finding",
+          "fixture",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 22161,
+          "таблица": 26245
+        }
+      },
+      {
+        "layer_1based": 12,
+        "relu2_zero_sparsity_pct": 92.55,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fixture",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 24293,
+          "таблица": 33655
+        }
+      },
+      {
+        "layer_1based": 13,
+        "relu2_zero_sparsity_pct": 92.53,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fixture",
+          "ificate"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 23985,
+          "таблица": 30742
+        }
+      },
+      {
+        "layer_1based": 14,
+        "relu2_zero_sparsity_pct": 91.06,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "ificate",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 24569,
+          "таблица": 33581
+        }
+      },
+      {
+        "layer_1based": 15,
+        "relu2_zero_sparsity_pct": 86.66,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "ificate",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 26237,
+          "таблица": 36116
+        }
+      },
+      {
+        "layer_1based": 16,
+        "relu2_zero_sparsity_pct": 84.12,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "ificate",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 35431,
+          "таблица": 36949
+        }
+      },
+      {
+        "layer_1based": 17,
+        "relu2_zero_sparsity_pct": 81.92,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "ificate",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 31584,
+          "таблица": 41155
+        }
+      },
+      {
+        "layer_1based": 18,
+        "relu2_zero_sparsity_pct": 81.92,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "findAll"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 25699,
+          "таблица": 43842
+        }
+      },
+      {
+        "layer_1based": 19,
+        "relu2_zero_sparsity_pct": 82.71,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "findAll"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 25595,
+          "таблица": 43466
+        }
+      },
+      {
+        "layer_1based": 20,
+        "relu2_zero_sparsity_pct": 83.09,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "focused"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 19332,
+          "таблица": 24382
+        }
+      },
+      {
+        "layer_1based": 21,
+        "relu2_zero_sparsity_pct": 84.21,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "findAll",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 13162,
+          "таблица": 29297
+        }
+      },
+      {
+        "layer_1based": 22,
+        "relu2_zero_sparsity_pct": 85.8,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 7532,
+          "таблица": 15663
+        }
+      },
+      {
+        "layer_1based": 23,
+        "relu2_zero_sparsity_pct": 89.55,
+        "top5_decoded": [
+          "findall",
+          "housing",
+          "ificate",
+          "ibrated",
+          "finding"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 12617,
+          "таблица": 13314
+        }
+      },
+      {
+        "layer_1based": 24,
+        "relu2_zero_sparsity_pct": 89.61,
+        "top5_decoded": [
+          "findall",
+          "firefox",
+          "finding",
+          "findAll",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 2432,
+          "таблица": 13644
+        }
+      },
+      {
+        "layer_1based": 25,
+        "relu2_zero_sparsity_pct": 93.03,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "ificate",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 2665,
+          "таблица": 2044
+        }
+      },
+      {
+        "layer_1based": 26,
+        "relu2_zero_sparsity_pct": 93.94,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 1180,
+          "таблица": 912
+        }
+      },
+      {
+        "layer_1based": 27,
+        "relu2_zero_sparsity_pct": 94.49,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "foreach"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 1184,
+          "таблица": 681
+        }
+      },
+      {
+        "layer_1based": 28,
+        "relu2_zero_sparsity_pct": 92.9,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fitting",
+          "firefox",
+          "findAll"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 2531,
+          "таблица": 893
+        }
+      },
+      {
+        "layer_1based": 29,
+        "relu2_zero_sparsity_pct": 89.98,
+        "top5_decoded": [
+          "findall",
+          "firefox",
+          "finding",
+          "fitting",
+          "handled"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 544,
+          "таблица": 297
+        }
+      },
+      {
+        "layer_1based": 30,
+        "relu2_zero_sparsity_pct": 84.24,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "handled",
+          "finding",
+          "idental"
+        ],
+        "watched_probs": {
+          "Таблица": 0.0,
+          "таблица": 0.0
+        },
+        "watched_ranks": {
+          "Таблица": 258,
+          "таблица": 141
+        }
+      },
+      {
+        "layer_1based": 31,
+        "relu2_zero_sparsity_pct": 80.07,
+        "top5_decoded": [
+          " Та",
+          "TA",
+          "Т",
+          "Ta",
+          "タ"
+        ],
+        "watched_probs": {
+          "Таблица": 0.05989,
+          "таблица": 0.00074
+        },
+        "watched_ranks": {
+          "Таблица": 3,
+          "таблица": 57
+        }
+      },
+      {
+        "layer_1based": 32,
+        "relu2_zero_sparsity_pct": 77.08,
+        "top5_decoded": [
+          "�",
+          "Т",
+          "С",
+          "✿",
+          "Ко"
+        ],
+        "watched_probs": {
+          "Таблица": 0.25992,
+          "таблица": 0.00039
+        },
+        "watched_ranks": {
+          "Таблица": 2,
+          "таблица": 48
+        }
+      }
+    ],
+    "probe_o_n_map_choice": [
+      {
+        "layer_1based": 1,
+        "relu2_zero_sparsity_pct": 99.76,
+        "top5_decoded": [
+          "iblings",
+          "getting",
+          "forming",
+          "formula",
+          "focused"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 9830,
+          "Массив": 15299,
+          "Структура": 9830
+        }
+      },
+      {
+        "layer_1based": 2,
+        "relu2_zero_sparsity_pct": 98.38,
+        "top5_decoded": [
+          "iblings",
+          "getting",
+          "gateway",
+          "forming",
+          "forcing"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 6187,
+          "Массив": 16253,
+          "Структура": 6187
+        }
+      },
+      {
+        "layer_1based": 3,
+        "relu2_zero_sparsity_pct": 96.7,
+        "top5_decoded": [
+          "gateway",
+          "iblings",
+          "forward",
+          "findAll",
+          "general"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 5596,
+          "Массив": 6077,
+          "Структура": 5596
+        }
+      },
+      {
+        "layer_1based": 4,
+        "relu2_zero_sparsity_pct": 95.55,
+        "top5_decoded": [
+          "gateway",
+          "iblings",
+          "findAll",
+          "foreign",
+          "forward"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 3997,
+          "Массив": 11173,
+          "Структура": 3997
+        }
+      },
+      {
+        "layer_1based": 5,
+        "relu2_zero_sparsity_pct": 96.19,
+        "top5_decoded": [
+          "gateway",
+          "findAll",
+          "foreign",
+          "fixture",
+          "iblings"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 6368,
+          "Массив": 8853,
+          "Структура": 6368
+        }
+      },
+      {
+        "layer_1based": 6,
+        "relu2_zero_sparsity_pct": 95.85,
+        "top5_decoded": [
+          "ificate",
+          "gateway",
+          "ickness",
+          "ication",
+          "iations"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 4718,
+          "Массив": 10935,
+          "Структура": 4718
+        }
+      },
+      {
+        "layer_1based": 7,
+        "relu2_zero_sparsity_pct": 96.39,
+        "top5_decoded": [
+          "gateway",
+          "ificate",
+          "firefox",
+          "ication",
+          "holiday"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 2987,
+          "Массив": 12371,
+          "Структура": 2987
+        }
+      },
+      {
+        "layer_1based": 8,
+        "relu2_zero_sparsity_pct": 94.74,
+        "top5_decoded": [
+          "gateway",
+          "ificate",
+          "firefox",
+          "ication",
+          "horizon"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 5020,
+          "Массив": 12092,
+          "Структура": 5020
+        }
+      },
+      {
+        "layer_1based": 9,
+        "relu2_zero_sparsity_pct": 95.51,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fixture",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 8648,
+          "Массив": 10882,
+          "Структура": 8648
+        }
+      },
+      {
+        "layer_1based": 10,
+        "relu2_zero_sparsity_pct": 94.56,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 12253,
+          "Массив": 13214,
+          "Структура": 12253
+        }
+      },
+      {
+        "layer_1based": 11,
+        "relu2_zero_sparsity_pct": 91.39,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 12396,
+          "Массив": 16708,
+          "Структура": 12396
+        }
+      },
+      {
+        "layer_1based": 12,
+        "relu2_zero_sparsity_pct": 91.52,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 11095,
+          "Массив": 15334,
+          "Структура": 11095
+        }
+      },
+      {
+        "layer_1based": 13,
+        "relu2_zero_sparsity_pct": 91.36,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 14400,
+          "Массив": 14996,
+          "Структура": 14400
+        }
+      },
+      {
+        "layer_1based": 14,
+        "relu2_zero_sparsity_pct": 90.06,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 20923,
+          "Массив": 14205,
+          "Структура": 20923
+        }
+      },
+      {
+        "layer_1based": 15,
+        "relu2_zero_sparsity_pct": 84.86,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 18234,
+          "Массив": 15820,
+          "Структура": 18234
+        }
+      },
+      {
+        "layer_1based": 16,
+        "relu2_zero_sparsity_pct": 82.89,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "ifiable",
+          "ificate"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 19299,
+          "Массив": 16273,
+          "Структура": 19299
+        }
+      },
+      {
+        "layer_1based": 17,
+        "relu2_zero_sparsity_pct": 81.48,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "ificate",
+          "ifiable",
+          "iblings"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 18626,
+          "Массив": 20107,
+          "Структура": 18626
+        }
+      },
+      {
+        "layer_1based": 18,
+        "relu2_zero_sparsity_pct": 81.82,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "ificate",
+          "ifiable"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 19346,
+          "Массив": 14696,
+          "Структура": 19346
+        }
+      },
+      {
+        "layer_1based": 19,
+        "relu2_zero_sparsity_pct": 82.87,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 18847,
+          "Массив": 17559,
+          "Структура": 18847
+        }
+      },
+      {
+        "layer_1based": 20,
+        "relu2_zero_sparsity_pct": 81.82,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "focused",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 16173,
+          "Массив": 20444,
+          "Структура": 16173
+        }
+      },
+      {
+        "layer_1based": 21,
+        "relu2_zero_sparsity_pct": 84.11,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "ificate",
+          "ifiable"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 18988,
+          "Массив": 24393,
+          "Структура": 18988
+        }
+      },
+      {
+        "layer_1based": 22,
+        "relu2_zero_sparsity_pct": 86.16,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 8698,
+          "Массив": 23308,
+          "Структура": 8698
+        }
+      },
+      {
+        "layer_1based": 23,
+        "relu2_zero_sparsity_pct": 89.89,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "ibrated",
+          "igenous",
+          "ificate"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 19346,
+          "Массив": 33296,
+          "Структура": 19346
+        }
+      },
+      {
+        "layer_1based": 24,
+        "relu2_zero_sparsity_pct": 89.77,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "fitting",
+          "firefox",
+          "finding"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 12633,
+          "Массив": 12973,
+          "Структура": 12633
+        }
+      },
+      {
+        "layer_1based": 25,
+        "relu2_zero_sparsity_pct": 92.52,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "findAll",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 4425,
+          "Массив": 21967,
+          "Структура": 4425
+        }
+      },
+      {
+        "layer_1based": 26,
+        "relu2_zero_sparsity_pct": 91.6,
+        "top5_decoded": [
+          "finding",
+          "findall",
+          "fitting",
+          "firefox",
+          "foreach"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 1885,
+          "Массив": 14053,
+          "Структура": 1885
+        }
+      },
+      {
+        "layer_1based": 27,
+        "relu2_zero_sparsity_pct": 92.7,
+        "top5_decoded": [
+          "finding",
+          "findall",
+          "firefox",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 748,
+          "Массив": 15337,
+          "Структура": 748
+        }
+      },
+      {
+        "layer_1based": 28,
+        "relu2_zero_sparsity_pct": 90.41,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fitting",
+          "forEach",
+          "igation"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 1204,
+          "Массив": 2677,
+          "Структура": 1204
+        }
+      },
+      {
+        "layer_1based": 29,
+        "relu2_zero_sparsity_pct": 87.46,
+        "top5_decoded": [
+          "findall",
+          "ictions",
+          "igation",
+          "ificate",
+          "finding"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 570,
+          "Массив": 1257,
+          "Структура": 570
+        }
+      },
+      {
+        "layer_1based": 30,
+        "relu2_zero_sparsity_pct": 80.91,
+        "top5_decoded": [
+          "ificant",
+          "findall",
+          "idental",
+          "ificial",
+          "ificate"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.0,
+          "Массив": 0.0,
+          "Структура": 0.0
+        },
+        "watched_ranks": {
+          "Соответствие": 111,
+          "Массив": 920,
+          "Структура": 111
+        }
+      },
+      {
+        "layer_1based": 31,
+        "relu2_zero_sparsity_pct": 75.15,
+        "top5_decoded": [
+          "С",
+          " Со",
+          "Ма",
+          " associative",
+          "マ"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.5665,
+          "Массив": 0.01767,
+          "Структура": 0.5665
+        },
+        "watched_ranks": {
+          "Соответствие": 1,
+          "Массив": 3,
+          "Структура": 1
+        }
+      },
+      {
+        "layer_1based": 32,
+        "relu2_zero_sparsity_pct": 70.77,
+        "top5_decoded": [
+          "С",
+          "�",
+          "Ма",
+          "✿",
+          "�"
+        ],
+        "watched_probs": {
+          "Соответствие": 0.63686,
+          "Массив": 0.02122,
+          "Структура": 0.63686
+        },
+        "watched_ranks": {
+          "Соответствие": 1,
+          "Массив": 3,
+          "Структура": 1
+        }
+      }
+    ],
+    "probe_python_sort_trap": [
+      {
+        "layer_1based": 1,
+        "relu2_zero_sparsity_pct": 99.84,
+        "top5_decoded": [
+          "igation",
+          "gallery",
+          "forward",
+          "handler",
+          "graphic"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 23966,
+          "Количество": 49196,
+          "Добавить": 28257,
+          "Найти": 35235
+        }
+      },
+      {
+        "layer_1based": 2,
+        "relu2_zero_sparsity_pct": 99.73,
+        "top5_decoded": [
+          "igation",
+          "forward",
+          "gallery",
+          "graphic",
+          "handler"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 18870,
+          "Количество": 43395,
+          "Добавить": 26611,
+          "Найти": 31687
+        }
+      },
+      {
+        "layer_1based": 3,
+        "relu2_zero_sparsity_pct": 99.42,
+        "top5_decoded": [
+          "flatten",
+          "forward",
+          "gallery",
+          "graphic",
+          "fortune"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 18135,
+          "Количество": 41656,
+          "Добавить": 27522,
+          "Найти": 28838
+        }
+      },
+      {
+        "layer_1based": 4,
+        "relu2_zero_sparsity_pct": 98.54,
+        "top5_decoded": [
+          "flatten",
+          "forward",
+          "forcing",
+          "gallery",
+          "fortune"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 18662,
+          "Количество": 38767,
+          "Добавить": 30314,
+          "Найти": 22463
+        }
+      },
+      {
+        "layer_1based": 5,
+        "relu2_zero_sparsity_pct": 98.71,
+        "top5_decoded": [
+          "findall",
+          "flatten",
+          "fixture",
+          "fitting",
+          "finding"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 18640,
+          "Количество": 34077,
+          "Добавить": 27288,
+          "Найти": 21477
+        }
+      },
+      {
+        "layer_1based": 6,
+        "relu2_zero_sparsity_pct": 98.39,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fixture",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 22047,
+          "Количество": 38597,
+          "Добавить": 28472,
+          "Найти": 26584
+        }
+      },
+      {
+        "layer_1based": 7,
+        "relu2_zero_sparsity_pct": 97.91,
+        "top5_decoded": [
+          "findAll",
+          "fixture",
+          "findall",
+          "flatten",
+          "finding"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 18661,
+          "Количество": 40938,
+          "Добавить": 39656,
+          "Найти": 24191
+        }
+      },
+      {
+        "layer_1based": 8,
+        "relu2_zero_sparsity_pct": 97.5,
+        "top5_decoded": [
+          "ication",
+          "findall",
+          "ificant",
+          "findAll",
+          "ificate"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 18091,
+          "Количество": 40911,
+          "Добавить": 38516,
+          "Найти": 23337
+        }
+      },
+      {
+        "layer_1based": 9,
+        "relu2_zero_sparsity_pct": 97.14,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "flatten",
+          "fixture",
+          "ibrated"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 19473,
+          "Количество": 50574,
+          "Добавить": 47830,
+          "Найти": 18847
+        }
+      },
+      {
+        "layer_1based": 10,
+        "relu2_zero_sparsity_pct": 96.11,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "iciency",
+          "ication",
+          "ificate"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 37637,
+          "Количество": 50766,
+          "Добавить": 43602,
+          "Найти": 15150
+        }
+      },
+      {
+        "layer_1based": 11,
+        "relu2_zero_sparsity_pct": 94.52,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fixture",
+          "flatten",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 44328,
+          "Количество": 57712,
+          "Добавить": 51490,
+          "Найти": 27719
+        }
+      },
+      {
+        "layer_1based": 12,
+        "relu2_zero_sparsity_pct": 93.88,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fixture",
+          "flatten",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 36027,
+          "Количество": 55406,
+          "Добавить": 42205,
+          "Найти": 25022
+        }
+      },
+      {
+        "layer_1based": 13,
+        "relu2_zero_sparsity_pct": 93.69,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fixture",
+          "ificate",
+          "iação"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 39732,
+          "Количество": 52204,
+          "Добавить": 51240,
+          "Найти": 32295
+        }
+      },
+      {
+        "layer_1based": 14,
+        "relu2_zero_sparsity_pct": 91.73,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fitting",
+          "fixture",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 38944,
+          "Количество": 53243,
+          "Добавить": 54780,
+          "Найти": 33376
+        }
+      },
+      {
+        "layer_1based": 15,
+        "relu2_zero_sparsity_pct": 86.95,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "fixture",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 41475,
+          "Количество": 46297,
+          "Добавить": 51035,
+          "Найти": 24663
+        }
+      },
+      {
+        "layer_1based": 16,
+        "relu2_zero_sparsity_pct": 84.5,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "fixture",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 32805,
+          "Количество": 46393,
+          "Добавить": 54809,
+          "Найти": 22666
+        }
+      },
+      {
+        "layer_1based": 17,
+        "relu2_zero_sparsity_pct": 81.26,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 33969,
+          "Количество": 44516,
+          "Добавить": 55271,
+          "Найти": 25942
+        }
+      },
+      {
+        "layer_1based": 18,
+        "relu2_zero_sparsity_pct": 81.59,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 26773,
+          "Количество": 45939,
+          "Добавить": 44102,
+          "Найти": 22756
+        }
+      },
+      {
+        "layer_1based": 19,
+        "relu2_zero_sparsity_pct": 82.67,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fitting",
+          "findAll",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 26262,
+          "Количество": 45134,
+          "Добавить": 40625,
+          "Найти": 26461
+        }
+      },
+      {
+        "layer_1based": 20,
+        "relu2_zero_sparsity_pct": 81.85,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "findAll",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 16618,
+          "Количество": 29815,
+          "Добавить": 36252,
+          "Найти": 22399
+        }
+      },
+      {
+        "layer_1based": 21,
+        "relu2_zero_sparsity_pct": 85.25,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 8664,
+          "Количество": 37927,
+          "Добавить": 33502,
+          "Найти": 23607
+        }
+      },
+      {
+        "layer_1based": 22,
+        "relu2_zero_sparsity_pct": 86.56,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "fitting",
+          "forEach"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 9409,
+          "Количество": 26475,
+          "Добавить": 13509,
+          "Найти": 15738
+        }
+      },
+      {
+        "layer_1based": 23,
+        "relu2_zero_sparsity_pct": 88.94,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "forEach",
+          "fitting"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 15479,
+          "Количество": 33723,
+          "Добавить": 14400,
+          "Найти": 8149
+        }
+      },
+      {
+        "layer_1based": 24,
+        "relu2_zero_sparsity_pct": 89.29,
+        "top5_decoded": [
+          "forEach",
+          "findall",
+          "foreach",
+          "fitting",
+          "firefox"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 14118,
+          "Количество": 29214,
+          "Добавить": 9571,
+          "Найти": 15998
+        }
+      },
+      {
+        "layer_1based": 25,
+        "relu2_zero_sparsity_pct": 92.13,
+        "top5_decoded": [
+          "findAll",
+          "forEach",
+          "foreach",
+          "findall",
+          "flatten"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 8422,
+          "Количество": 24606,
+          "Добавить": 9241,
+          "Найти": 11913
+        }
+      },
+      {
+        "layer_1based": 26,
+        "relu2_zero_sparsity_pct": 90.86,
+        "top5_decoded": [
+          "findAll",
+          "forEach",
+          "findall",
+          "foreach",
+          "flatten"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 6733,
+          "Количество": 25708,
+          "Добавить": 10165,
+          "Найти": 9654
+        }
+      },
+      {
+        "layer_1based": 27,
+        "relu2_zero_sparsity_pct": 91.32,
+        "top5_decoded": [
+          "forEach",
+          "firefox",
+          "foreach",
+          "fitting",
+          "findall"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 3855,
+          "Количество": 16767,
+          "Добавить": 8746,
+          "Найти": 15033
+        }
+      },
+      {
+        "layer_1based": 28,
+        "relu2_zero_sparsity_pct": 89.56,
+        "top5_decoded": [
+          "findAll",
+          "forEach",
+          "foreach",
+          "growing",
+          "foreign"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 5452,
+          "Количество": 18960,
+          "Добавить": 7605,
+          "Найти": 15504
+        }
+      },
+      {
+        "layer_1based": 29,
+        "relu2_zero_sparsity_pct": 86.12,
+        "top5_decoded": [
+          "findAll",
+          "foreign",
+          "headers",
+          "foreach",
+          "ifornia"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 1646,
+          "Количество": 1841,
+          "Добавить": 1839,
+          "Найти": 16457
+        }
+      },
+      {
+        "layer_1based": 30,
+        "relu2_zero_sparsity_pct": 79.55,
+        "top5_decoded": [
+          "healthy",
+          "ifornia",
+          "handled",
+          "iciency",
+          "headers"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.0,
+          "Количество": 0.0,
+          "Добавить": 0.0,
+          "Найти": 0.0
+        },
+        "watched_ranks": {
+          "Сортировать": 229,
+          "Количество": 848,
+          "Добавить": 511,
+          "Найти": 7330
+        }
+      },
+      {
+        "layer_1based": 31,
+        "relu2_zero_sparsity_pct": 74.11,
+        "top5_decoded": [
+          " sort",
+          "С",
+          " Sort",
+          "Sort",
+          "sort"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.17253,
+          "Количество": 0.00327,
+          "Добавить": 0.00851,
+          "Найти": 0.00041
+        },
+        "watched_ranks": {
+          "Сортировать": 2,
+          "Количество": 16,
+          "Добавить": 10,
+          "Найти": 43
+        }
+      },
+      {
+        "layer_1based": 32,
+        "relu2_zero_sparsity_pct": 64.08,
+        "top5_decoded": [
+          "С",
+          "По",
+          "От",
+          "За",
+          "И"
+        ],
+        "watched_probs": {
+          "Сортировать": 0.92387,
+          "Количество": 0.00635,
+          "Добавить": 0.00446,
+          "Найти": 0.00019
+        },
+        "watched_ranks": {
+          "Сортировать": 1,
+          "Количество": 6,
+          "Добавить": 9,
+          "Найти": 25
+        }
+      }
+    ],
+    "probe_closing_syntax": [
+      {
+        "layer_1based": 1,
+        "relu2_zero_sparsity_pct": 99.79,
+        "top5_decoded": [
+          "ificant",
+          "ificate",
+          "gateway",
+          "handler",
+          "formats"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 36886,
+          "Конец": 36886,
+          "Возврат": 22656
+        }
+      },
+      {
+        "layer_1based": 2,
+        "relu2_zero_sparsity_pct": 99.64,
+        "top5_decoded": [
+          "ificant",
+          "formats",
+          "gateway",
+          "ificate",
+          "formula"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 39054,
+          "Конец": 39054,
+          "Возврат": 19844
+        }
+      },
+      {
+        "layer_1based": 3,
+        "relu2_zero_sparsity_pct": 99.44,
+        "top5_decoded": [
+          "fixture",
+          "flatten",
+          "formats",
+          "formula",
+          "firefox"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 34011,
+          "Конец": 34011,
+          "Возврат": 13011
+        }
+      },
+      {
+        "layer_1based": 4,
+        "relu2_zero_sparsity_pct": 98.87,
+        "top5_decoded": [
+          "fixture",
+          "flatten",
+          "firefox",
+          "gateway",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 35086,
+          "Конец": 35086,
+          "Возврат": 18586
+        }
+      },
+      {
+        "layer_1based": 5,
+        "relu2_zero_sparsity_pct": 98.47,
+        "top5_decoded": [
+          "fixture",
+          "findall",
+          "firefox",
+          "finding",
+          "flatten"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 26813,
+          "Конец": 26813,
+          "Возврат": 25768
+        }
+      },
+      {
+        "layer_1based": 6,
+        "relu2_zero_sparsity_pct": 98.96,
+        "top5_decoded": [
+          "fixture",
+          "flatten",
+          "firefox",
+          "finding",
+          "formats"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 20450,
+          "Конец": 20450,
+          "Возврат": 16359
+        }
+      },
+      {
+        "layer_1based": 7,
+        "relu2_zero_sparsity_pct": 98.55,
+        "top5_decoded": [
+          "fixture",
+          "firefox",
+          "finding",
+          "flatten",
+          "findall"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 20196,
+          "Конец": 20196,
+          "Возврат": 20097
+        }
+      },
+      {
+        "layer_1based": 8,
+        "relu2_zero_sparsity_pct": 97.55,
+        "top5_decoded": [
+          "fixture",
+          "findall",
+          "firefox",
+          "foreign",
+          "flatten"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 15879,
+          "Конец": 15879,
+          "Возврат": 30504
+        }
+      },
+      {
+        "layer_1based": 9,
+        "relu2_zero_sparsity_pct": 97.3,
+        "top5_decoded": [
+          "fixture",
+          "flatten",
+          "foreign",
+          "gateway",
+          "findall"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 17143,
+          "Конец": 17143,
+          "Возврат": 38887
+        }
+      },
+      {
+        "layer_1based": 10,
+        "relu2_zero_sparsity_pct": 95.74,
+        "top5_decoded": [
+          "fixture",
+          "flatten",
+          "foreign",
+          "findall",
+          "firefox"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 20574,
+          "Конец": 20574,
+          "Возврат": 38980
+        }
+      },
+      {
+        "layer_1based": 11,
+        "relu2_zero_sparsity_pct": 91.23,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          " end",
+          "firefox",
+          "랑스"
+        ],
+        "watched_probs": {
+          "КонецФункции": 1e-05,
+          "Конец": 1e-05,
+          "Возврат": 1e-05
+        },
+        "watched_ranks": {
+          "КонецФункции": 31046,
+          "Конец": 31046,
+          "Возврат": 25309
+        }
+      },
+      {
+        "layer_1based": 12,
+        "relu2_zero_sparsity_pct": 89.62,
+        "top5_decoded": [
+          "findall",
+          "gateway",
+          "finding",
+          "foreign",
+          "firefox"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 42300,
+          "Конец": 42300,
+          "Возврат": 27593
+        }
+      },
+      {
+        "layer_1based": 13,
+        "relu2_zero_sparsity_pct": 90.44,
+        "top5_decoded": [
+          "findall",
+          "gateway",
+          "finding",
+          "fixture",
+          "firefox"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 41409,
+          "Конец": 41409,
+          "Возврат": 18390
+        }
+      },
+      {
+        "layer_1based": 14,
+        "relu2_zero_sparsity_pct": 88.47,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "fitting",
+          "gateway",
+          "foreign"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 45618,
+          "Конец": 45618,
+          "Возврат": 24639
+        }
+      },
+      {
+        "layer_1based": 15,
+        "relu2_zero_sparsity_pct": 83.29,
+        "top5_decoded": [
+          "findall",
+          " publ",
+          " illust",
+          " end",
+          "랑스"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 1e-05
+        },
+        "watched_ranks": {
+          "КонецФункции": 40069,
+          "Конец": 40069,
+          "Возврат": 22613
+        }
+      },
+      {
+        "layer_1based": 16,
+        "relu2_zero_sparsity_pct": 79.43,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "랑스",
+          " end",
+          " publ"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 1e-05
+        },
+        "watched_ranks": {
+          "КонецФункции": 33309,
+          "Конец": 33309,
+          "Возврат": 24925
+        }
+      },
+      {
+        "layer_1based": 17,
+        "relu2_zero_sparsity_pct": 77.61,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 30214,
+          "Конец": 30214,
+          "Возврат": 38634
+        }
+      },
+      {
+        "layer_1based": 18,
+        "relu2_zero_sparsity_pct": 77.8,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 31042,
+          "Конец": 31042,
+          "Возврат": 44986
+        }
+      },
+      {
+        "layer_1based": 19,
+        "relu2_zero_sparsity_pct": 81.27,
+        "top5_decoded": [
+          "findall",
+          "finding",
+          "findAll",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 41989,
+          "Конец": 41989,
+          "Возврат": 48682
+        }
+      },
+      {
+        "layer_1based": 20,
+        "relu2_zero_sparsity_pct": 83.22,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 19870,
+          "Конец": 19870,
+          "Возврат": 36941
+        }
+      },
+      {
+        "layer_1based": 21,
+        "relu2_zero_sparsity_pct": 86.58,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 16312,
+          "Конец": 16312,
+          "Возврат": 43717
+        }
+      },
+      {
+        "layer_1based": 22,
+        "relu2_zero_sparsity_pct": 88.99,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 16350,
+          "Конец": 16350,
+          "Возврат": 34351
+        }
+      },
+      {
+        "layer_1based": 23,
+        "relu2_zero_sparsity_pct": 90.72,
+        "top5_decoded": [
+          "findall",
+          "findAll",
+          "firefox",
+          "finding",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 17791,
+          "Конец": 17791,
+          "Возврат": 31405
+        }
+      },
+      {
+        "layer_1based": 24,
+        "relu2_zero_sparsity_pct": 89.38,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "firefox",
+          "finding",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 18161,
+          "Конец": 18161,
+          "Возврат": 6226
+        }
+      },
+      {
+        "layer_1based": 25,
+        "relu2_zero_sparsity_pct": 91.55,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "firefox",
+          "finding",
+          "fixture"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 6191,
+          "Конец": 6191,
+          "Возврат": 4520
+        }
+      },
+      {
+        "layer_1based": 26,
+        "relu2_zero_sparsity_pct": 91.17,
+        "top5_decoded": [
+          "findall",
+          "firefox",
+          "finding",
+          "fitting",
+          "fixture"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 2281,
+          "Конец": 2281,
+          "Возврат": 8262
+        }
+      },
+      {
+        "layer_1based": 27,
+        "relu2_zero_sparsity_pct": 91.46,
+        "top5_decoded": [
+          " end",
+          "firefox",
+          "end",
+          "findall",
+          "fixture"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 722,
+          "Конец": 722,
+          "Возврат": 10898
+        }
+      },
+      {
+        "layer_1based": 28,
+        "relu2_zero_sparsity_pct": 89.12,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "firefox",
+          "foreign"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 538,
+          "Конец": 538,
+          "Возврат": 14919
+        }
+      },
+      {
+        "layer_1based": 29,
+        "relu2_zero_sparsity_pct": 84.34,
+        "top5_decoded": [
+          "findAll",
+          "findall",
+          "finding",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 142,
+          "Конец": 142,
+          "Возврат": 6213
+        }
+      },
+      {
+        "layer_1based": 30,
+        "relu2_zero_sparsity_pct": 78.24,
+        "top5_decoded": [
+          "findAll",
+          "finding",
+          "findall",
+          "firefox",
+          "fitting"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.0,
+          "Конец": 0.0,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 103,
+          "Конец": 103,
+          "Возврат": 5795
+        }
+      },
+      {
+        "layer_1based": 31,
+        "relu2_zero_sparsity_pct": 73.0,
+        "top5_decoded": [
+          "Ко",
+          "Kon",
+          " Kon",
+          "К",
+          " Кон"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.87295,
+          "Конец": 0.87295,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 1,
+          "Конец": 1,
+          "Возврат": 407
+        }
+      },
+      {
+        "layer_1based": 32,
+        "relu2_zero_sparsity_pct": 65.92,
+        "top5_decoded": [
+          "Ко",
+          "К",
+          "И",
+          "Kon",
+          "//"
+        ],
+        "watched_probs": {
+          "КонецФункции": 0.99757,
+          "Конец": 0.99757,
+          "Возврат": 0.0
+        },
+        "watched_ranks": {
+          "КонецФункции": 1,
+          "Конец": 1,
+          "Возврат": 20
+        }
+      }
+    ]
+  }
+}

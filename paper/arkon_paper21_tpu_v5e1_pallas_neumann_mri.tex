@@ -1,0 +1,100 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.2cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{\texttt{RWKV-7} on Single-Chip \texttt{TPU v5e-1} (15.75~GiB HBM): Mosaic Pallas VMEM Kernels, Neumann Custom-VJP, $\text{ReLU}^2$ Top-$k$, State-Fork \texttt{OneScript} CodeT, Speculative \texttt{EAGLE}, 32-Layer Causal MRI, and Negative Results}\\[3pt]\large Arkon v1.0.25 --- Systems Preprint \#21 R4 (Condensed Companion Edition; \emph{Prior Preprint \#20 DOI: \nolinkurl{10.5281/zenodo.25541040}})\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Prepared for Self-Deposition (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-22}
+\begin{document}
+\maketitle
+\begin{abstract}
+We audit 13 hygiene-verified immutable report files (8+1+1+2+1=13; full narrative and Appendix~A in the Markdown manuscript): 8 single-chip TPU-associated files (\texttt{v5e1\_bench}, \texttt{matrix\_1chip}, \texttt{neumann\_relu2}: \texttt{TPU v5e-1 / JAX 0.11.2}; \texttt{state\_fork}: 1 TPU / \texttt{JAX 0.11.2}; \texttt{eagle\_v5e1}: \texttt{TPU v5 lite}; \texttt{mri\_32l}, \texttt{causal\_32l}, \texttt{slotbank}: hardware/JAX omitted, inferred \texttt{v5e-1}), 1 2$\times$\texttt{T4} \texttt{EAGLE} file (filename contains \texttt{\_v5e8\_}; \texttt{tpu\_kind="Tesla T4"}), 1 pre-fix \texttt{T4} failure record (\texttt{JAX 0.11.1}), 2 \texttt{RLVR+PRISM} files (\texttt{rlvr\_training.tpu\_chips=2}, kind omitted; \texttt{prism\_raw} omits eval hardware), and 1 host 8-device XLA simulation (\texttt{JAX 0.11.1}). (1)~\textbf{Pallas VMEM \& quantized matrix:} \texttt{rwkv7\_pallas\_vmem\_zero\_repack} agrees numerically within reported errors across $T\in\{1,2,6,7,8,9,13,15,16\}$ (max out 2.092e-05, state 6.676e-06), speeds \texttt{kernel\_latency\_H64\_7B2\_layer} at $T$=16/$H$=64 (Pallas 0.6560~ms vs.\ Python-XLA loop 26.2159~ms, 39.96$\times$ speedup; marginally slower by 0.0013~ms than \texttt{lax.scan} 0.6547~ms), MXU chunkwise $T$=1024/$H$=64 by 3.83$\times$ vs.\ \texttt{lax.scan} (121,735.2 kernel tok/s at $H$=80). End-to-end 2.9B+MiSS reaches 3,984.3/109.46~tok/s (BF16, 5.79~GiB) and 4,978.8/75.39 (INT8, 3.30~GiB); 7.2B INT8 hits 2,500.5/46.70 (7.65~GiB); 13.3B INT4 \texttt{Q4\_K\_M-TPU} hits 1,316.3/43.07 (8.88~GiB); a pre-fix T4 7.2B run looped degenerately. (2)~\textbf{Neumann VJP vs.\ $\text{ReLU}^2$ Top-$k$:} On TPU \texttt{JAX 0.11.2} (\texttt{neumann\_relu2}), numerical inverse parity is FP32 $8.52\times 10^{-8}$ / BF16 $7.43\times 10^{-8}$ (distinct from host XLA \texttt{JAX 0.11.1}: $1.45\times 10^{-7}$ / $1.35\times 10^{-5}$); 1-chip 1024-tok fwd+bwd speeds 36.217$\to$15.440~ms (2.35$\times$, 70.66\% compiled temp reduction; isolated 70.02\% reduction). Despite 89.14\% real 7.2B $\text{ReLU}^2$ sparsity and first-16-token prefix match, Top-$k$ slowed isolated INT4 (0.663$\times$ 1-chip; 0.861$\times$ 8-shard-shaped microbench) and all 7.2B \texttt{raw\_decode\_128} runs (INT8 0.620$\times$, INT4 0.761$\times$, loaded-MiSS 0.640$\times$; \texttt{block16} improved INT8 15.11$\to$21.66, INT4 9.36$\to$22.76). (3)~\textbf{State-Fork, EAGLE \& RLVR negative:} Buffer-view fork (0.1141~ms at $B$=8, 341.9 agg.\ tok/s; Part~A 5/5 on branches 0,1,2,6) gave 1 confirmed compile in Part~B (\texttt{oscript\_compiled}: 1 true, 2 false, 5 null; branch~4 passed 4/5 executed \texttt{OneScript} tests, \texttt{t\_undef}: Iterator is not defined; 7 received 0/0). \texttt{EAGLE-RWKV} (148.45~MiB) reached 99.48 vs.\ 82.85~tok/s (1.20$\times$, 2/4 exact) on \texttt{TPU v5 lite} and 8.90 vs.\ 9.48~tok/s (slower, 4/4 exact) on 2$\times$T4 (filename \texttt{\_v5e8\_}). \texttt{RLVR Dr.GRPO} (24 rounds, 4,219.55~s) shifted first- vs.\ last-quarter training reward 0.2025$\to$0.2183; \texttt{PRISM core L1} ($n$=15, 67\%, \texttt{wrapt} error): B=1 $\bar{S}$=1.2/$\bar{M}$=0.72/$\bar{Q}$=0.96 (1/15 $M$=10.0 on A12, $Q$=8.0, \texttt{engine\_parsed=false}; 0/15 $Q$=10.0), B=8 $\bar{S}$=2.0/$\bar{M}$=0.0/$\bar{Q}$=1.00 (0/15 $M$=10.0/$Q$=10.0; A12 logs \texttt{engine\_parsed=true} with \texttt{ParseError}). (4)~\textbf{32-Layer Causal MRI \& SlotBank:} L1 (\texttt{SOURCE\_OF\_V\_FIRST}) full KL=15.79762 (TimeMix 15.70686, 99.53\% sparsity) vs.\ L32 full KL=1.06059 (ChannelMix 1.72037, 70.23\% sparsity); 25/32 \texttt{ChannelMix}, 6/32 \texttt{TimeMix}, 1/32 \texttt{Balanced} (mean 89.91\%). Zero-backprop \texttt{DirectReLU2SlotBank + Perceptron Margin Polish} ($n$=2 synthetic APIs): Rust 4/4, 1C/BSL 2/3, control bit-exact. Self-deposited preprint (not peer-reviewed); author-reported spend \$350 (unverified Google revocation 2026-12-18).
+\end{abstract}
+
+\section{Single-Chip \texttt{TPU v5e-1} Matrix \& Neumann Custom-VJP}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Live quantized \texttt{RWKV-7} models measured on a single \texttt{TPU v5e-1} (15.75~GiB HBM). Pre-fix \texttt{Tesla T4} run (\texttt{colab\_1chip\_7b2\_int8\_int4\_verified.json}) looped degenerately.}\label{tab:mx}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Model & HBM (GiB) & Headroom (GiB) & Prefill-512 (tok/s) & Decode-128 Block-16 (tok/s) & MiSS Swap \\
+\midrule
+2.9B + MiSS (\texttt{BF16}) & 5.79 & -- & 3984.3 & 109.46 & 0.0011 ms \\
+2.9B + MiSS (\texttt{INT8 W8A16}) & 3.30 & -- & 4978.8 & 75.39 & -- \\
+2.9B + MiSS (\texttt{INT4 Q4\_K\_M-TPU}) & 2.57 & -- & 4817.2 & 48.88 & -- \\
+7.2B + MiSS (\texttt{INT8 auto}) & 7.65 & 8.10 & 2500.5 & 46.70 & 0.0018 ms \\
+13.3B (\texttt{INT4 Q4\_K\_M-TPU auto}) & 8.88 & 6.87 & 1316.3 & 43.07 & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{Neumann \texttt{custom\_vjp} 1-chip 1024-tok/step \texttt{fwd+bwd} benchmark (\texttt{TPU v5e-1}). End-to-end 12-arg VJP max grad rel $L_2$: $5.312\times 10^{-6}$ (normal), $7.484\times 10^{-6}$ (fast decay).}\label{tab:nv}
+\begin{tabular}{lcccc}
+\toprule
+Method & Median (ms) & tok/s & Compiled Temp (MiB) & vs.\ \texttt{lax.scan} \\
+\midrule
+\texttt{jax.lax.scan} (base) & 36.217 & 28,273.9 & 4,721.45 & 1.00$\times$ \\
+Neumann (no \texttt{custom\_vjp}) & 18.599 & 55,058.0 & 1,706.90 & 1.95$\times$ \\
+\textbf{Neumann + \texttt{custom\_vjp}} & \textbf{15.440} & \textbf{66,320.9} & \textbf{1,385.33} & \textbf{2.35$\times$} (70.66\% red.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Negative Results (\texttt{NR-21 \#1..\#8}), \texttt{EAGLE}, \texttt{RLVR+PRISM} \& 32-Layer Causal MRI}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Top-4 and Bottom-2 single-layer causal knockout sensitivities across 6 \texttt{1C/BSL} probes (\texttt{RWKV7-G1l-7.2B+MiSS+RLVR}, \texttt{TPU v5e-1} author-attributed; hardware/JAX metadata absent from report). Full KL is an independent layer knockout, not the sum of TimeMix and ChannelMix KL.}\label{tab:ck}
+\begin{tabular}{lccccc}
+\toprule
+Layer & Full KL & TimeMix KL & ChannelMix KL & Dominant & Sparsity \\
+\midrule
+L1 & 15.79762 & 15.70686 & 0.54772 & TimeMix (Memory) & 99.53\% \\
+L32 & 1.06059 & 0.55794 & 1.72037 & ChannelMix (FFN Knowledge) & 70.23\% \\
+L31 & 0.41574 & 0.07140 & 0.10253 & ChannelMix (FFN Knowledge) & 77.02\% \\
+L12 & 0.39356 & 0.09615 & 0.02121 & TimeMix (Memory) & 92.43\% \\
+L13 & 0.01007 & 0.00472 & 0.01177 & ChannelMix (FFN Knowledge) & 92.49\% \\
+L16 & 0.01086 & 0.00444 & 0.01246 & ChannelMix (FFN Knowledge) & 83.30\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Summary of \texttt{NR-21 \#1..\#8}:} (1)~Pre-fix T4 7.2B looped degenerately (load 7.66/4.54, gen 7.67/4.55~GiB; \texttt{ln0} not isolated). (2)~$\text{ReLU}^2$ Top-$k$ slowed isolated INT4 (0.663$\times$ 1-chip; 0.861$\times$ 8-shard-shaped microbench) and all 7.2B \texttt{raw\_decode\_128} runs (INT8 0.620$\times$, INT4 0.761$\times$, loaded-MiSS 0.640$\times$) despite first-16-token prefix match (\texttt{block16} improved INT8/INT4). (3)~\texttt{EAGLE} \texttt{TPU v5 lite}: 2/4 exact (mojo12 loop, 6.94\% acceptance rate); 2$\times$T4 (filename \texttt{\_v5e8\_}): 4/4 exact but slower than base (8.90 vs.\ 9.48~tok/s, trie 9.95). (4)~\texttt{RLVR Dr.GRPO} (training reward +0.0158, 1st vs.\ 4th quarter) on \texttt{PRISM L1} ($n$=15, 67\%, \texttt{wrapt} error): B=1 1/15 $M$=10.0 (A12: $S$=6, $M$=10.0, $Q$=8.0, \texttt{engine\_parsed=false}; 0/15 $Q$=10.0), B=8 0/15 ($\bar{M}$=0.0, A12 logs \texttt{engine\_parsed=true} w/ \texttt{ParseError}); printed all-bar glyphs noted neutrally. (5)~\texttt{State-Fork} Part~B: \texttt{oscript\_compiled} 1 true (branch~4: 4/5 executed tests, \texttt{t\_undef}), 2 false, 5 null; 7 received 0/0. Part~A: branches 0,1,2,6 all 5/5. (6)~\texttt{DirectReLU2SlotBank + Perceptron Margin Polish}: $n$=2 synthetic APIs, 1C 2/3, 0 merged, cosines 1.0002/1.0001 (consistent with finite-precision rounding). (7)~8-chip \texttt{v5e-8}/32B skipped ($tp$=1); host sim \texttt{JAX 0.11.1}; embedded \texttt{\_ref} baselines; \texttt{state\_fork}/\texttt{eagle\_v5e1}/\texttt{mri\_32l}/\texttt{causal\_32l}/\texttt{slotbank}/\texttt{rlvr\_prism} omit explicit \texttt{tpu\_kind} and/or JAX fields. (8)~Single-run $n$=1; account-handle summary and CPU estimates excluded.
+
+\section{Verified 64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Verified 64-hex lowercase \texttt{SHA-256} digests of all 13 clean reports, 6 core \texttt{tpu\_pallas\_wkv7/} sources, and exact audit JSON (v1.3\_r4).}\label{tab:sha21}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+\texttt{Report v5e1\_bench (tpu\_v5e1\_live\_benchmark.json)} & \nolinkurl{97d520b09758aa4c6b02bb1375b9e978512f3ad51457000a0628491a827a152c} \\
+\texttt{Report matrix\_1chip (colab\_1chip\_tpu\_v5e1\_7b2\_13b3\_live.json)} & \nolinkurl{44e8c752cb2069431b72c2b60bf3a6b6eb716dba4653990ea0ca6aa352310ee0} \\
+\texttt{Report t4\_prefix\_neg (colab\_1chip\_7b2\_int8\_int4\_verified.json)} & \nolinkurl{bbe40d4fc703ca0b195cb3833a049351397cc36696b95614003e949edd5449bb} \\
+\texttt{Report state\_fork (tpu\_v5e1\_state\_fork\_codet\_live.json)} & \nolinkurl{e9bad7fafc0cc96f03d4dba33a471cf4390bca73c927bd01c4a8c7f53312fd05} \\
+\texttt{Report xla\_8dev\_sim (jax\_8dev\_xla\_verify.json)} & \nolinkurl{de08ef12ba7de0af967127db4cf0272cdcaaba35eae1d3c49cce3f180a603322} \\
+\texttt{Report neumann\_relu2 (tpu\_v5e1\_neumann\_vjp\_relu2\_live.json)} & \nolinkurl{12a7899ed823c103653d083a7a1a503012e1c2ad7211c3214c44058eae37da1d} \\
+\texttt{Report eagle\_v5e1 (sprint3\_eagle\_tpu\_v5e1\_live.json)} & \nolinkurl{13ebe3499c89d9f59ecac2c4a97ebad26c78be7c89b604bfea5cca4485726cc6} \\
+\texttt{Report eagle\_2xt4 (eagle\_rwkv7\_distill\_v5e8\_report.json)} & \nolinkurl{50461a20a921dcee924cdf5508722a5fe684ef1f51cfa950ec093dcaa84a01f1} \\
+\texttt{Report rlvr\_prism (rlvr\_drgrpo\_prism\_v5e8\_report.json)} & \nolinkurl{96b1d89e8d6c91cb6308b9771d3c73e281608c2f464e69c8b1105adf22e2c831} \\
+\texttt{Report prism\_raw (prism\_rlvr\_auto\_l1.json)} & \nolinkurl{245eb2d5fc248f984a13e2036afe9fb26a4854bf39f7ab1ca22b7a326c38d87f} \\
+\texttt{Report mri\_32l (rwkv7\_32layer\_MRI\_live\_tpu\_v5e1.json)} & \nolinkurl{adcf1739a574d22c6cbe6c8be0a6b6a4eb98f961ffafad6151ecc056daf0af2e} \\
+\texttt{Report causal\_32l (rwkv7\_32layer\_CAUSAL\_PASSPORT\_100pct.json)} & \nolinkurl{4e0e28bd5fab836eb3a397fc9626d5887dc175bcfccda0a3fe93080255aa145c} \\
+\texttt{Report slotbank (rwkv7\_lora\_free\_self\_learning\_live\_report.json)} & \nolinkurl{7eb244ddba9806d75ac67633bd69c80b36742511dc59578f2faf633409c99da8} \\
+\texttt{Source tpu\_pallas\_wkv7/wkv7\_pallas\_kernels.py} & \nolinkurl{6ce3aba259eb666f359ef9ba9c35bb42b1152106a039d884b9577026bdacf47a} \\
+\texttt{Source tpu\_pallas\_wkv7/rwkv7\_tpu\_runner.py} & \nolinkurl{29fa5cf61e18fcc1d7a875cc08c8635ddd07f084d71f36f30d87af10d5234e8b} \\
+\texttt{Source tpu\_pallas\_wkv7/rwkv7\_tpu\_v5e8\_runner.py} & \nolinkurl{e94b9adb419216a42edcc65e74016f5d88d9433935a83abe2bc5b5ad0e271e11} \\
+\texttt{Source tpu\_pallas\_wkv7/rwkv7\_state\_fork.py} & \nolinkurl{7fb7a4c78e464401207102c4409175bbba8e3d3ad373e34a16abf77402076d46} \\
+\texttt{Source tpu\_pallas\_wkv7/rwkv7\_eagle\_draft.py} & \nolinkurl{d5d0ecda9237de377fda512338b9197928a49e64f11613e57da90c52352512fc} \\
+\texttt{Source tpu\_pallas\_wkv7/rwkv7\_self\_learning\_memory.py} & \nolinkurl{d58726eda1ef8cd4dbdbdc088b1eb6d7d561f187cb631f84f462a5699d362541} \\
+\texttt{Exact Audit (arkon\_v1\_0\_25\_paper21\_exact\_audit.json)} & \nolinkurl{4b9c15aa4aaf2128f3e64f2b3096aa2324c8f787c5bd435fa5c03fc9780ff3e0} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Cost (author-reported):} \$350 all-time subscriptions (AI Pro / AI Ultra; 2026-12-13; unverified Google revocation 2026-12-18). \$0 servers/hosting/ads/investment. 0~B local model weights.
+\end{document}

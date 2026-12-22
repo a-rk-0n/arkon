@@ -4,6 +4,11 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.25] — 2026-12-22 UTC (`Arkon v1.0.25: Single-Chip TPU v5e-1 Pallas VMEM, Neumann Custom-VJP, ReLU² Top-k Negative, State-Fork CodeT, EAGLE, RLVR+PRISM & 32L Causal MRI — Preprint #21`)
+
+- **Systems Preprint #21 (`13` clean immutable reports, prior Preprint #20 `10.5281/zenodo.25541040`):** `rwkv7_pallas_vmem_zero_repack` speeds `T=16, H=64` by **`39.96×`** vs. Python loop (competitive vs. `lax.scan` `0.6547 ms`); MXU chunkwise `3.83×` (`121,735.2` kernel tok/s at `H=80`). Single-chip `15.75 GiB` matrix: `2.9B BF16` `3,984.3/109.46`, `2.9B INT8` `4,978.8/75.39`, `7.2B INT8` `2,500.5/46.70`, **`13.3B INT4 Q4_K_M-TPU` `1,316.3/43.07 tok/s` (`8.88 GiB`)**.
+- **Neumann `custom_vjp` & Honest Negative Results (`NR-21 #1..#8`):** `1024`-tok `fwd+bwd` `36.217 → 15.440 ms` (**`2.35×`**, **`−70.66%`** compiled temp; isolated `−70.02%`). Sparse Top-k slowed isolated `INT4` (`0.663×` / `0.861×`) and all `raw_decode_128` (`0.620×/0.761×/0.640×`); `EAGLE 2×T4` (filename `_v5e8_`) slower than base (`8.90 vs 9.48 tok/s`); `RLVR Dr.GRPO` `0.2025→0.2183` (`+0.0158`) & `PRISM L1` (`B=8 0/15`, `B=1 1/15 M=10.0/Q=8.0, engine_parsed=false, 0/15 Q=10.0`); `State-Fork Part B` `1 / 8` compiled (**`4/5`** executed `OneScript` unit tests passed); 32L MRI `L1=15.79762` (`TM 15.70686`) vs. `L32=1.06059` (`CM 1.72037`); zero-backprop `DirectReLU2SlotBank + Perceptron Margin Polish`: `Rust 4/4`, `1C/BSL 2/3`, control bit-exact.
+
 ## [1.0.24] — 2026-12-22 UTC (`Arkon v1.0.24: Byte-Native H-RWKV-7 v2, UTF-8-Atomic Dynamic Chunking & Low-Rank Q14.18 Dual-ISA — Preprint #20`)
 
 - **Systems Preprint #20 (`Steps 1–6, 5b`, `v2` ablation, `2×T4` approx. iso-FLOP duel; `36` trained GPU runs, `2.59 h` `T4`, `0` `mamba_ssm`, prior Preprint #19 `10.5281/zenodo.25537818`):** `RFC-3629` zeroes interior mid-codepoint splits (`1459→0`, `3.9600 BPB`; `zh_wiki` full-chunk valid `88.0% / 43.75%`); `per-window` byte-unit `ratio_loss` + low-rank `I+U·Vᵀ` router mitigates CJK collapse (`126.0→5.051 B/chunk`; `bal_perwin_lowr` **`3.3472 ± 0.0067 BPB`**).

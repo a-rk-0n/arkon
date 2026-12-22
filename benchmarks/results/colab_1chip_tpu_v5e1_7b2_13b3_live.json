@@ -1,0 +1,61 @@
+{
+  "timestamp_utc": "2026-11-28T18:48:00Z",
+  "hardware": "Google Colab 1-Chip TPU v5e-1 (TPU v5 lite, 15.75 GiB HBM, europe-west4)",
+  "jax_version": "0.11.2",
+  "num_chips": 1,
+  "hbm_limit_gib": 15.75,
+  "quantization_architecture": {
+    "embeddings": "Lossless BF16 with FP32-folded blocks.0.ln0 (eliminates 8.13% ln0 channel-outlier quantization loss)",
+    "int8_mode": "Native TPU MXU W8A16 (jnp.int8 weights + FP32 per-channel scale, 1.55x faster MXU decode than BF16)",
+    "int4_mode": "Q4_K_M-TPU: group-32 Asymmetric + 4-point MSE-optimal scale/zero in BF16 (cuts quantization variance 2.48x: 12.14% -> 7.71%) + INT8 protection on att.value (v_first), att.output, and head.weight",
+    "recurrent_state": "Exact FP32 [64, 128] 2-head-packed VMEM tiles (rwkv7_pallas_vmem_zero_repack)",
+    "miss_adapters": "Lossless BF16/FP32 rank-64 MiSS banks (0.0018 ms zero-recompile HBM PyTree swap)"
+  },
+  "live_models_measured_on_1chip_colab_tpu_v5e1": {
+    "rwkv7_g1l_2b9_bf16_plus_miss_1c": {
+      "weight_quant": "bf16",
+      "hbm_used_gib": 5.79,
+      "prefill_512_tok_s": 3984.3,
+      "decode_128_tok_s_block16": 109.46,
+      "miss_swap_ms": 0.0011,
+      "sample_1c_bsl": "Вот функция на языке 1С:Предприятие 8.5, которая возвращает массив элементов, встречающихся более одного раза:\n```1c\nФункция НайтиДублиВМассиве(ИсходныйМассив) Экспорт"
+    },
+    "rwkv7_g1l_2b9_int8_plus_miss_1c": {
+      "weight_quant": "int8",
+      "hbm_used_gib": 3.30,
+      "prefill_512_tok_s": 4978.8,
+      "decode_128_tok_s_block16": 75.39,
+      "speedup_prefill_vs_bf16_x": 1.25,
+      "sample_1c_bsl": "Вот реализация функции на языке 1С (BSL):\n```1c\nФункция НайтиДублиВМассиве(ИсходныйМассив) Экспорт\n\tРезультат = Новый Массив;\n\tСоответствие = Новый Со"
+    },
+    "rwkv7_g1l_2b9_int4_q4km_tpu_plus_miss_1c": {
+      "weight_quant": "int4",
+      "hbm_used_gib": 2.57,
+      "prefill_512_tok_s": 4817.2,
+      "decode_128_tok_s_block16": 48.88,
+      "sample_1c_bsl": "Вот функция на языке 1С (BSL), которая через сопоставление возвращает массив элементов, встречающихся более одного раза:\n```1c\nФункция НайтиДублиВМасс"
+    },
+    "rwkv7_g1l_7b2_int8_auto_plus_miss_1c_mojo12": {
+      "requested": "auto",
+      "resolved_quant": "int8",
+      "hbm_used_gib": 7.65,
+      "hbm_free_headroom_gib": 8.10,
+      "prefill_512_tok_s": 2500.5,
+      "decode_128_tok_s_block16": 46.70,
+      "speedup_decode_vs_dual_t4_gpu_x": 2.90,
+      "miss_swap_ms": 0.0018,
+      "state_cartridge_exact_token_match": true,
+      "sample_1c_bsl": "```bsl\nФункция НайтиДублиВМассиве(ИсходныйМассив) Экспорт\n\n\tРезультат = Новый Массив;\n\tСоответствие = Новый Соответствие;\n\n\tДля Каждого Элемент Из ИсходныйМасси",
+      "sample_mojo12": "```mojo\nfrom mojo import SIMD, DType, Float32, Float64"
+    },
+    "rwkv7_13b3_int4_auto_q4km_tpu": {
+      "requested": "auto",
+      "resolved_quant": "int4",
+      "hbm_used_gib": 8.88,
+      "hbm_free_headroom_gib": 6.87,
+      "prefill_512_tok_s": 1316.3,
+      "decode_128_tok_s_block16": 43.07
+    }
+  },
+  "runtime_cleanup": "Cleanly deleted runtimes/r-553ad5e7-12b0-4dd4-b263-1b142378c2fe (0 active runtimes remaining)"
+}

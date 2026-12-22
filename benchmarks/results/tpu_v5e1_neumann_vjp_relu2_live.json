@@ -1,0 +1,377 @@
+{
+  "timestamp_utc": "2026-12-01T11:51:48Z",
+  "runtime": "Google Colab VARIANT_TPU/V5E1 (15.75 GiB HBM, JAX 0.11.2, Pallas HW enabled)",
+  "checkpoint_used": "rwkv7-7.2b.pth",
+  "stage1_neumann_vjp": {
+    "ok": true,
+    "exact_neumann_inverse_parity": {
+      "float32": {
+        "grad_dtype_preserved": "float32",
+        "loss_abs_diff": 0.0,
+        "grad_max_abs_diff": 9.5367431640625e-07,
+        "grad_rel_l2": 8.515602540445442e-08
+      },
+      "bfloat16": {
+        "grad_dtype_preserved": "bfloat16",
+        "loss_abs_diff": 0.0,
+        "grad_max_abs_diff": 1.52587890625e-05,
+        "grad_rel_l2": 7.429443110129182e-08
+      }
+    },
+    "e2e_12arg_vjp_parity": {
+      "normal_decay": {
+        "loss_mxu": -3.9075818061828613,
+        "loss_scan": -3.907650947570801,
+        "loss_abs_diff": 6.914138793945312e-05,
+        "max_grad_rel_l2": 5.3115673904939724e-06,
+        "per_arg_rel_l2": {
+          "r": 4.5e-06,
+          "w": 5.2e-06,
+          "k": 4.5e-06,
+          "v": 3.4e-06,
+          "a": 4.6e-06,
+          "g": 3.4e-06,
+          "k_k": 5.3e-06,
+          "k_a": 4.5e-06,
+          "r_k": 2e-07,
+          "ln_x_w": 3.4e-06,
+          "ln_x_b": 2e-07,
+          "state": 3.2e-06
+        }
+      },
+      "fast_decay_stress": {
+        "loss_mxu": -33.96519470214844,
+        "loss_scan": -33.96521759033203,
+        "loss_abs_diff": 2.288818359375e-05,
+        "max_grad_rel_l2": 7.484338510614299e-06,
+        "per_arg_rel_l2": {
+          "r": 5.9e-06,
+          "w": 4.9e-06,
+          "k": 6e-06,
+          "v": 3e-06,
+          "a": 7.5e-06,
+          "g": 3e-06,
+          "k_k": 5.4e-06,
+          "k_a": 6.4e-06,
+          "r_k": 2e-07,
+          "ln_x_w": 3e-06,
+          "ln_x_b": 2e-07,
+          "state": 2.5e-06
+        }
+      }
+    },
+    "dp8_fwd_bwd_benchmark": {
+      "jax_lax_scan": {
+        "dp_chips": 1,
+        "tokens_per_step": 1024,
+        "fwd_bwd_median_ms": 36.217,
+        "fwd_bwd_tok_per_s": 28273.9,
+        "compiled_memory": {
+          "temp_size_in_bytes": 4950795264,
+          "argument_size_in_bytes": 104955904,
+          "output_size_in_bytes": 100664320,
+          "alias_size_in_bytes": 0
+        }
+      },
+      "neumann_no_custom_vjp": {
+        "dp_chips": 1,
+        "tokens_per_step": 1024,
+        "fwd_bwd_median_ms": 18.599,
+        "fwd_bwd_tok_per_s": 55058.0,
+        "compiled_memory": {
+          "temp_size_in_bytes": 1789816832,
+          "argument_size_in_bytes": 104955904,
+          "output_size_in_bytes": 100664320,
+          "alias_size_in_bytes": 0
+        }
+      },
+      "neumann_custom_vjp": {
+        "dp_chips": 1,
+        "tokens_per_step": 1024,
+        "fwd_bwd_median_ms": 15.44,
+        "fwd_bwd_tok_per_s": 66320.9,
+        "compiled_memory": {
+          "temp_size_in_bytes": 1452618752,
+          "argument_size_in_bytes": 104955904,
+          "output_size_in_bytes": 100664320,
+          "alias_size_in_bytes": 0
+        }
+      }
+    },
+    "neumann_isolated_memory_analysis": {
+      "temp_no_custom_vjp_mib": 640.83,
+      "temp_with_custom_vjp_mib": 192.12,
+      "temp_reduction_pct": 70.02
+    }
+  },
+  "stage2_relu2_topk": {
+    "ok": true,
+    "pallas_hw_available": true,
+    "isolated_kernel_bench": {
+      "1chip_14336x4096": {
+        "bf16": {
+          "eff_k": 2048,
+          "dense_ms": 0.3297,
+          "topk_ms": 0.1827,
+          "speedup_x": 1.805,
+          "rel_L2": 0.0,
+          "max_abs_err": 0.0
+        },
+        "int8": {
+          "eff_k": 2048,
+          "dense_ms": 0.2192,
+          "topk_ms": 0.1588,
+          "speedup_x": 1.38,
+          "rel_L2": 1.0453526044784667e-07,
+          "max_abs_err": 9.1552734375e-05
+        },
+        "int4": {
+          "eff_k": 2048,
+          "dense_ms": 0.23,
+          "topk_ms": 0.347,
+          "speedup_x": 0.663,
+          "rel_L2": 0.0,
+          "max_abs_err": 0.0
+        }
+      },
+      "8chip_shard_1792x4096": {
+        "bf16": {
+          "eff_k": 256,
+          "dense_ms": 0.1556,
+          "topk_ms": 0.1263,
+          "speedup_x": 1.232,
+          "rel_L2": 6.177258910611272e-05,
+          "max_abs_err": 0.0625
+        },
+        "int8": {
+          "eff_k": 256,
+          "dense_ms": 0.1271,
+          "topk_ms": 0.124,
+          "speedup_x": 1.025,
+          "rel_L2": 5.132754665737593e-08,
+          "max_abs_err": 1.52587890625e-05
+        },
+        "int4": {
+          "eff_k": 256,
+          "dense_ms": 0.1271,
+          "topk_ms": 0.1476,
+          "speedup_x": 0.861,
+          "rel_L2": 0.0,
+          "max_abs_err": 0.0
+        }
+      }
+    },
+    "real_7b2_relu2_sparsity": {
+      "ffn_dim": 16384,
+      "mean_nnz": 1778.9,
+      "max_nnz": 3560,
+      "min_nnz": 33,
+      "mean_sparsity_pct": 89.14,
+      "min_top2048_l1_mass_pct": 96.881,
+      "mean_top2048_l1_mass_pct": 99.552
+    },
+    "real_7b2_1chip_colab_sim": {
+      "int8": {
+        "dense": {
+          "hbm_used_gib": 7.4,
+          "decode_tok_s_block16": 15.11,
+          "decode_tok_s_block1": 149.87,
+          "raw_decode_128_tok_s": 47.37,
+          "first_16_tokens": [
+            27848,
+            2812,
+            57901,
+            43191,
+            32739,
+            48202,
+            27973,
+            284,
+            2779,
+            275,
+            878,
+            77,
+            497,
+            65207,
+            64677,
+            2812
+          ],
+          "sample_text": "```bsl\n// ==================================================================\n// ФУнкцию НайтиДублиВМассиве(ИсходныйМассив)` на языкент на языкент накент накент накент накент накент накен"
+        },
+        "sparse": {
+          "hbm_used_gib": 13.97,
+          "decode_tok_s_block16": 21.66,
+          "decode_tok_s_block1": 127.8,
+          "raw_decode_128_tok_s": 29.37,
+          "first_16_tokens": [
+            27848,
+            2812,
+            57901,
+            43191,
+            32739,
+            48202,
+            27973,
+            284,
+            2779,
+            275,
+            878,
+            77,
+            497,
+            65207,
+            64677,
+            2812
+          ],
+          "sample_text": "```bsl\n// ==================================================================\n// Функцию НайтиДублиВМассиве(ИсходныйМассив)` на языке на языке наке наке наке наке наке наке наке наке наке наке наке наке наке наке на",
+          "state_fork_b8_ok": true,
+          "state_fork_b8_unique": 6
+        },
+        "top16_token_exact_match": 16,
+        "speedup_raw_128_x": 0.62
+      },
+      "int4": {
+        "dense": {
+          "hbm_used_gib": 12.1,
+          "decode_tok_s_block16": 9.36,
+          "decode_tok_s_block1": 121.98,
+          "raw_decode_128_tok_s": 26.35,
+          "first_16_tokens": [
+            6884,
+            1776,
+            109,
+            11,
+            609,
+            5082,
+            43168,
+            43191,
+            59,
+            32612,
+            27971,
+            2802,
+            2766,
+            28082,
+            27982,
+            2764
+          ],
+          "sample_text": "```bsl\n// ==================================================================\n// ФУнкцию НайтиДублиВМассиве(ИсходныйМассив)` на языкент на языкент накент накент накент накент накент накен"
+        },
+        "sparse": {
+          "hbm_used_gib": 12.1,
+          "decode_tok_s_block16": 22.76,
+          "decode_tok_s_block1": 107.3,
+          "raw_decode_128_tok_s": 20.04,
+          "first_16_tokens": [
+            6884,
+            1776,
+            109,
+            11,
+            609,
+            5082,
+            43168,
+            43191,
+            59,
+            32612,
+            27971,
+            2802,
+            2766,
+            28082,
+            27982,
+            2764
+          ],
+          "sample_text": "```bsl\n// ==================================================================\n// ФУнкцию НайтиДублиВМассиве(ИсходныйМассив)` на языкент `Массив` элементовываемый\n// элементовываемый\n// элементовываемый\n",
+          "state_fork_b8_ok": true,
+          "state_fork_b8_unique": 5
+        },
+        "top16_token_exact_match": 16,
+        "speedup_raw_128_x": 0.761
+      }
+    },
+    "real_7b2_8chip_tpu_v5e8": {
+      "skipped": "Requires >=2 chips (current tp=1)"
+    },
+    "scale_32b_8chip": {
+      "skipped": "Requires 8 chips / 128 GiB HBM (current tp=1)"
+    }
+  },
+  "stage3_dp1_neumann_train_step": {
+    "ok": true,
+    "model": "RWKV7-G1l-7.2B INT8 (frozen base) + Trainable MiSS r=64 (BF16) DP=8",
+    "dp_chips": 1,
+    "tokens_per_step": 128,
+    "loss_1c_bsl": 1.1902,
+    "miss_grad_global_l2_norm": 191.447098,
+    "compile_seconds": 58.02,
+    "step_median_sec": 0.1299,
+    "train_tok_per_s": 985.5,
+    "hbm_per_chip_in_use_gib": 7.65,
+    "hbm_per_chip_peak_gib": 14.22,
+    "grad_finite_nonzero": true
+  },
+  "g1l_7b2_int8_with_loaded_miss_1c": {
+    "dense": {
+      "active_domain": "1c",
+      "hbm_used_gib": 14.85,
+      "decode_tok_s_block16": 19.86,
+      "raw_decode_128_tok_s": 45.44,
+      "first_16_tokens": [
+        6884,
+        1776,
+        109,
+        11,
+        2782,
+        43168,
+        43191,
+        32612,
+        27971,
+        2802,
+        2766,
+        28082,
+        27982,
+        2764,
+        27853,
+        43105
+      ],
+      "sample_text": "```bsl\n// Функцию можно использовать для поиска дубликатов в массивных данных.\n// Пример использования:\n// ИсходныйМассив = Новый Массив(1, 2, 3, 2, 4, 1, 5);\n//"
+    },
+    "sparse": {
+      "active_domain": "1c",
+      "hbm_used_gib": 14.86,
+      "decode_tok_s_block16": 19.66,
+      "raw_decode_128_tok_s": 29.1,
+      "first_16_tokens": [
+        6884,
+        1776,
+        109,
+        11,
+        2782,
+        43168,
+        43191,
+        32612,
+        27971,
+        2802,
+        2766,
+        28082,
+        27982,
+        2764,
+        27853,
+        43105
+      ],
+      "sample_text": "```bsl\n// Функцию можно использовать для поиска дубликатов в массивных данных.\n// Пример использования:\n// ИсходныйМассив = Новый Массив(1, 2, 3, 2, 4, 1, 5);\n//",
+      "state_fork_b8_ok": true,
+      "state_fork_b8_unique": 7
+    },
+    "top16_token_exact_match": 16
+  },
+  "stage3_g1l_7b2_int8_loaded_miss_1c_train_step": {
+    "ok": true,
+    "model": "RWKV7-G1l-7.2B INT8 (frozen base) + Trainable MiSS r=64 (BF16) DP=8",
+    "dp_chips": 1,
+    "tokens_per_step": 128,
+    "loss_1c_bsl": 1.0885,
+    "miss_grad_global_l2_norm": 212.569046,
+    "compile_seconds": 65.77,
+    "step_median_sec": 0.1298,
+    "train_tok_per_s": 986.3,
+    "hbm_per_chip_in_use_gib": 7.65,
+    "hbm_per_chip_peak_gib": 7.9,
+    "grad_finite_nonzero": true
+  }
+}

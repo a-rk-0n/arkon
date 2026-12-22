@@ -1,0 +1,303 @@
+{
+  "timestamp_utc": "2026-12-01T05:57:53Z",
+  "hardware": "TPU (1 chips: ['TPU_0(process=0,(0,0,0,0))'])",
+  "jax_version": "0.11.2",
+  "onescript_version": "2.0.1",
+  "part_a_codet_8_candidates": {
+    "oscript_available": true,
+    "codet_execution_used": true,
+    "codet_tests_count": 5,
+    "selected_branch": 0,
+    "syntax_error_branch5_rejected_by_oscript": true,
+    "candidates": [
+      {
+        "branch": 0,
+        "is_valid": true,
+        "oscript_compiled": true,
+        "passed": 5,
+        "total": 5,
+        "score": 4.0005,
+        "outputs": {
+          "t_empty_arr": "[]",
+          "t_single_arr": "[]",
+          "t_dupes_arr": "[1, 2]",
+          "t_zeros_neg": "[0]",
+          "t_undef": "[]"
+        }
+      },
+      {
+        "branch": 2,
+        "is_valid": true,
+        "oscript_compiled": true,
+        "passed": 5,
+        "total": 5,
+        "score": 3.9892,
+        "outputs": {
+          "t_empty_arr": "[]",
+          "t_single_arr": "[]",
+          "t_dupes_arr": "[1, 2]",
+          "t_zeros_neg": "[0]",
+          "t_undef": "[]"
+        }
+      },
+      {
+        "branch": 6,
+        "is_valid": true,
+        "oscript_compiled": true,
+        "passed": 5,
+        "total": 5,
+        "score": 3.9782,
+        "outputs": {
+          "t_empty_arr": "[]",
+          "t_single_arr": "[]",
+          "t_dupes_arr": "[1, 2]",
+          "t_zeros_neg": "[0]",
+          "t_undef": "[]"
+        }
+      },
+      {
+        "branch": 1,
+        "is_valid": true,
+        "oscript_compiled": true,
+        "passed": 5,
+        "total": 5,
+        "score": 3.2537,
+        "outputs": {
+          "t_empty_arr": "[]",
+          "t_single_arr": "[42]",
+          "t_dupes_arr": "[1, 2, 3]",
+          "t_zeros_neg": "[0, -1]",
+          "t_undef": "[]"
+        }
+      },
+      {
+        "branch": 3,
+        "is_valid": true,
+        "oscript_compiled": true,
+        "passed": 4,
+        "total": 5,
+        "score": 3.4353,
+        "outputs": {
+          "t_empty_arr": "[]",
+          "t_single_arr": "[]",
+          "t_dupes_arr": "[1, 2]",
+          "t_zeros_neg": "[0]",
+          "t_undef": "__ERR__:{Модуль /tmp/tmp9qldjlm5.os / Error in line: 3 / Value is not of object type}"
+        }
+      },
+      {
+        "branch": 5,
+        "is_valid": false,
+        "oscript_compiled": false,
+        "passed": 0,
+        "total": 0,
+        "score": 0.0,
+        "outputs": {}
+      },
+      {
+        "branch": 7,
+        "is_valid": false,
+        "oscript_compiled": null,
+        "passed": 0,
+        "total": 0,
+        "score": 0.0,
+        "outputs": {}
+      },
+      {
+        "branch": 4,
+        "is_valid": true,
+        "oscript_compiled": true,
+        "passed": 0,
+        "total": 0,
+        "score": 0.2281,
+        "outputs": {}
+      }
+    ]
+  },
+  "part_b_live_tpu_7b2_int8_best_of_8": {
+    "best_code": "Вот реализация функции на BSL:\n```bsl\n// НайтиДублиВМассиве(ИсходныйМассив) Экспорт\nФункция НайтиДублиВМассиве(ИсходныйМассив) Экспорт\n    Результат = Новый Массив;\n    Строки = Новый Соответствие;\n    Для Каждого Элемент Из ИсходныйМассив Цикл\n        Если ТипЗнч(Элемент) = Тип(\"Массив\") Тогда\n            Для Каждого Подэлемент Из Элемент Цикл\n                Если Строки[Подэлемент] = Неопределено Тогда\n                    Строки.Вставить(Подэлемент, Истина);\n                Иначе\n                    Результат.Добавить(Подэлемент);\n                КонецЕсли;\n            КонецЦикла;\n        Иначе\n            Если Строки[Элемент] = Неопределено Тогда\n                Строки.Вставить(Элемент, Истина);\n            Иначе\n                Результат.Добавить(Элемент);\n            КонецЕсли;\n        КонецЕсли;\n    КонецЦикла;\n    Возврат Результат;\nКонецФункции\n```\nЭта функция:\n1. Принимает масси",
+    "selected_branch": 4,
+    "valid_candidates_count": "1 / 8",
+    "codet_consensus_score": 3.64,
+    "is_valid": true,
+    "oscript_available": true,
+    "oscript_compiled": true,
+    "codet_execution_used": true,
+    "codet_tests_count": 5,
+    "repair_occurred": false,
+    "repair_mode": "none",
+    "repair_ms": 0.0,
+    "ttft_ms": 2.89,
+    "fork_ms": 0.1141,
+    "decode_wall_sec": 6.32,
+    "aggregate_tok_per_s": 341.9,
+    "branch_temps": [
+      0.0,
+      0.2,
+      0.35,
+      0.5,
+      0.65,
+      0.4,
+      0.25,
+      0.75
+    ],
+    "branch_rep_penalties": [
+      0.25,
+      0.25,
+      0.25,
+      0.25,
+      0.3,
+      0.4,
+      0.15,
+      0.25
+    ],
+    "unique_branches_count": 7,
+    "all_candidates": [
+      {
+        "branch": 4,
+        "temp": 0.65,
+        "rep_penalty": 0.3,
+        "score": 3.64,
+        "is_valid": true,
+        "oscript_compiled": true,
+        "codet_passed_tests": 4,
+        "codet_total_tests": 5,
+        "codet_outputs": {
+          "t_empty_arr": "[]",
+          "t_single_arr": "[]",
+          "t_dupes_arr": "[1, 2]",
+          "t_zeros_neg": "[0]",
+          "t_undef": "__ERR__:{Модуль /tmp/tmpdplou43u.os / Error in line: 5 / Iterator is not defined}"
+        },
+        "tokens": 320,
+        "syntax_errors": [],
+        "preview": "Вот реализация функции на BSL:\n```bsl\n// НайтиДублиВМассиве(ИсходныйМассив) Экспорт\nФункция НайтиДублиВМассиве(ИсходныйМассив) Экспорт\n    Результат = Новый Мас"
+      },
+      {
+        "branch": 0,
+        "temp": 0.0,
+        "rep_penalty": 0.25,
+        "score": 0.0,
+        "is_valid": false,
+        "oscript_compiled": null,
+        "codet_passed_tests": 0,
+        "codet_total_tests": 0,
+        "codet_outputs": {},
+        "tokens": 320,
+        "syntax_errors": [
+          "Незакрытые скобки в коде: '['.",
+          "Незакрытые структурные блоки: функция, для, если."
+        ],
+        "preview": "```bsl\n// Функция на встроенном языке 1С (BSL)\n// Находит дубликаты в массиве, корректно обрабатывает Неопределено и пустой массив\n// Возвращает Новый Массив эл"
+      },
+      {
+        "branch": 3,
+        "temp": 0.5,
+        "rep_penalty": 0.25,
+        "score": 0.0,
+        "is_valid": false,
+        "oscript_compiled": false,
+        "codet_passed_tests": 0,
+        "codet_total_tests": 0,
+        "codet_outputs": {},
+        "tokens": 320,
+        "syntax_errors": [
+          "OneScript error: System.ArgumentOutOfRangeException: length ('-7') must be a non-negative value. (Parameter 'length')\nActual value was -7.\n   at System.ArgumentOutOfRangeException.ThrowNegative[T](T value, String paramName)\n   at System.ArgumentOutOfRangeEx"
+        ],
+        "preview": "Вот функция на BSL, которая находит дубли в массиве:\n```bsl\n// Функция на встроенном языке 1С\nНайтиДублиВМассиве(ИсходныйМассив) Экспорт\n    // Проверка на Неоп"
+      },
+      {
+        "branch": 6,
+        "temp": 0.25,
+        "rep_penalty": 0.15,
+        "score": 0.0,
+        "is_valid": false,
+        "oscript_compiled": null,
+        "codet_passed_tests": 0,
+        "codet_total_tests": 0,
+        "codet_outputs": {},
+        "tokens": 320,
+        "syntax_errors": [
+          "Незакрытые структурные блоки: функция."
+        ],
+        "preview": "```bsl\n// Функция на встроенном языке 1С (BSL)\n// Находит дубликаты в массиве и возвращает новый массив элементов, встречающихся более одного раза.\n// Корректно"
+      },
+      {
+        "branch": 7,
+        "temp": 0.75,
+        "rep_penalty": 0.25,
+        "score": 0.0,
+        "is_valid": false,
+        "oscript_compiled": null,
+        "codet_passed_tests": 0,
+        "codet_total_tests": 0,
+        "codet_outputs": {},
+        "tokens": 320,
+        "syntax_errors": [
+          "Незакрытые структурные блоки: процедура, процедура, для."
+        ],
+        "preview": "```\n// ==================================================================\n// РЕЕСТР ИДЕНТИФИКАТОРОВ И РЕКВИЗИТОВ ЗАДАЧИ (RECALL PACK GLOSSARY):\n// Реквизиты и и"
+      },
+      {
+        "branch": 1,
+        "temp": 0.2,
+        "rep_penalty": 0.25,
+        "score": 0.0,
+        "is_valid": false,
+        "oscript_compiled": false,
+        "codet_passed_tests": 0,
+        "codet_total_tests": 0,
+        "codet_outputs": {},
+        "tokens": 319,
+        "syntax_errors": [
+          "OneScript error: System.ArgumentOutOfRangeException: length ('-7') must be a non-negative value. (Parameter 'length')\nActual value was -7.\n   at System.ArgumentOutOfRangeException.ThrowNegative[T](T value, String paramName)\n   at System.ArgumentOutOfRangeEx"
+        ],
+        "preview": "```bsl\n// ==================================================================\n// РЕЕСТР ИДЕНТИФИКАТОРОВ И РЕКВИЗИТОВ ЗАДАЧИ (RECALL PACK GLOSSARY):\n// Реквизиты "
+      },
+      {
+        "branch": 2,
+        "temp": 0.35,
+        "rep_penalty": 0.25,
+        "score": 0.0,
+        "is_valid": false,
+        "oscript_compiled": null,
+        "codet_passed_tests": 0,
+        "codet_total_tests": 0,
+        "codet_outputs": {},
+        "tokens": 121,
+        "syntax_errors": [
+          "Отсутствует исполняемый код (только комментарии или пустой текст)."
+        ],
+        "preview": "```bsl\n// ==================================================================\n// РЕЕСТР ИДЕНТИФИКАТОРОВ И РЕКВИЗИТОВ ЗАДАЧИ (RECALL PACK GLOSSARY):\n// Реквизиты "
+      },
+      {
+        "branch": 5,
+        "temp": 0.4,
+        "rep_penalty": 0.4,
+        "score": 0.0,
+        "is_valid": false,
+        "oscript_compiled": null,
+        "codet_passed_tests": 0,
+        "codet_total_tests": 0,
+        "codet_outputs": {},
+        "tokens": 121,
+        "syntax_errors": [
+          "Отсутствует исполняемый код (только комментарии или пустой текст)."
+        ],
+        "preview": "```bsl\n// ==================================================================\n// РЕЕСТР ИДЕНТИФИКАТОРОВ И РЕКВИЗИТОВ ЗАДАЧИ (RECALL PACK GLOSSARY):\n// Реквизиты "
+      }
+    ],
+    "swap_ms": 0.0
+  },
+  "part_c_s_cand_repair": {
+    "broken_syntax_errors": [
+      "Незакрытые структурные блоки: функция, если."
+    ],
+    "repair_tokens": 24,
+    "repair_ms": 561.97,
+    "repair_tail": "Иначе\n    Возврат Ложь;\nКонецЕсли;\nКонецФункции",
+    "repaired_valid": true,
+    "repaired_oscript_compiled": true
+  },
+  "part_d_tpu_int4_group32_parity_rel_l2": 0.002654
+}

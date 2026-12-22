@@ -1,0 +1,72 @@
+{
+  "device": "Tesla T4",
+  "jax": "0.11.1",
+  "7b2_int8": {
+    "requested": "auto",
+    "resolved_quant": "int8",
+    "param_billions": 7.2,
+    "mem_used_gib": 7.66,
+    "load_quant_sec": 145.85,
+    "swap_ms": 0.0029,
+    "cartridge_save_ms": 56.03,
+    "cartridge_load_ms": 139.02,
+    "gen_1c": {
+      "text": ".С.\n\nС.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n.\n\n",
+      "domain": "1c",
+      "weight_quant": "int8",
+      "hbm_used_gib": 7.67,
+      "prompt_tokens": 98,
+      "generated_tokens": 97,
+      "ttft_ms": 1084.74,
+      "prefill_tok_s": 90.34,
+      "decode_tok_s": 3.21,
+      "swap_ms": 0.0
+    },
+    "gen_mojo12": {
+      "text": "</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</think>\n</",
+      "domain": "mojo12",
+      "weight_quant": "int8",
+      "hbm_used_gib": 7.67,
+      "prompt_tokens": 47,
+      "generated_tokens": 81,
+      "ttft_ms": 5585.41,
+      "prefill_tok_s": 8.41,
+      "decode_tok_s": 3.73,
+      "swap_ms": 0.0
+    }
+  },
+  "7b2_int4": {
+    "requested": "int4",
+    "resolved_quant": "int4",
+    "param_billions": 7.2,
+    "mem_used_gib": 4.54,
+    "load_quant_sec": 150.75,
+    "swap_ms": 0.002,
+    "cartridge_save_ms": 54.03,
+    "cartridge_load_ms": 157.91,
+    "gen_1c": {
+      "text": ",\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,\n,",
+      "domain": "1c",
+      "weight_quant": "int4",
+      "hbm_used_gib": 4.55,
+      "prompt_tokens": 98,
+      "generated_tokens": 97,
+      "ttft_ms": 964.61,
+      "prefill_tok_s": 101.6,
+      "decode_tok_s": 8.91,
+      "swap_ms": 0.0
+    },
+    "gen_mojo12": {
+      "text": ".\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.\n.",
+      "domain": "mojo12",
+      "weight_quant": "int4",
+      "hbm_used_gib": 4.55,
+      "prompt_tokens": 47,
+      "generated_tokens": 81,
+      "ttft_ms": 4965.12,
+      "prefill_tok_s": 9.47,
+      "decode_tok_s": 15.47,
+      "swap_ms": 0.0
+    }
+  }
+}

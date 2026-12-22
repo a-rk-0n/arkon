@@ -1,0 +1,80 @@
+{
+  "timestamp_utc": "2026-11-28T08:03:06Z",
+  "audit_round": "Post 6-Model Frontier Kaggle Audit (Claude Opus 5.5, GPT-6.2 Sol, Gemini 4 Neon, Grok 4.7, gpt-oss-120b, Gemma 4 31B)",
+  "hardware": "Google Cloud TPU v5e-1 (TPU v5 lite, 15.75 GiB HBM) + 8-Chip XLA shard_map Harness",
+  "jax_version": "0.11.2",
+  "stage1_kernel_verification_and_microbenchmarks": {
+    "zero_repack_all_lengths_f32_and_bf16_HP4": {
+      "T1": {"compile_ms": 123.01, "f32_out_err": 4.053e-06, "f32_state_err": 9.239e-07, "bf16_out_err": 0.01839},
+      "T2": {"compile_ms": 173.06, "f32_out_err": 1.025e-05, "f32_state_err": 4.411e-06, "bf16_out_err": 0.01443},
+      "T6": {"compile_ms": 360.49, "f32_out_err": 1.192e-05, "f32_state_err": 6.318e-06, "bf16_out_err": 0.03130},
+      "T7": {"compile_ms": 394.34, "f32_out_err": 1.931e-05, "f32_state_err": 6.437e-06, "bf16_out_err": 0.02589},
+      "T8": {"compile_ms": 458.34, "f32_out_err": 1.049e-05, "f32_state_err": 4.739e-06, "bf16_out_err": 0.02751},
+      "T9": {"compile_ms": 563.63, "f32_out_err": 2.092e-05, "f32_state_err": 5.603e-06, "bf16_out_err": 0.02717},
+      "T13": {"compile_ms": 710.81, "f32_out_err": 1.141e-05, "f32_state_err": 6.199e-06, "bf16_out_err": 0.02307},
+      "T15": {"compile_ms": 827.58, "f32_out_err": 1.490e-05, "f32_state_err": 5.901e-06, "bf16_out_err": 0.03535},
+      "T16": {"compile_ms": 798.62, "f32_out_err": 1.740e-05, "f32_state_err": 6.676e-06, "bf16_out_err": 0.03138}
+    },
+    "mxu_chunkwise_parity_fp32": {
+      "normal_decay_T128_C64": {"out_max_abs_err": 2.432e-05, "state_max_abs_err": 3.457e-06},
+      "fast_decay_w_neg050_T128_C64": {"out_max_abs_err": 4.363e-05, "state_max_abs_err": 2.384e-06},
+      "mixed_extreme_decay_T512_H40": {"out_max_abs_err": 6.485e-05, "state_max_abs_err": 3.929e-04},
+      "tpu_f32_runner_512tok_exact_token_match": true,
+      "8chip_shard_map_exact_token_match_H16_and_H40": true
+    },
+    "kernel_latency_H64_7B2_layer": {
+      "T1_python_xla_loop_ms": 0.8476,
+      "T1_xla_lax_scan_ms": 0.1712,
+      "T1_pallas_vmem_zero_repack_ms": 0.1756,
+      "T1_speedup_vs_python_loop_x": 4.83,
+      "T16_python_xla_loop_ms": 26.2159,
+      "T16_xla_lax_scan_ms": 0.6547,
+      "T16_pallas_vmem_zero_repack_ms": 0.6560,
+      "T16_speedup_vs_python_loop_x": 39.96,
+      "T1024_H64_prefill_xla_scan_ms": 26.1076,
+      "T1024_H64_prefill_mxu_chunkwise_ms": 6.8093,
+      "T1024_H64_prefill_speedup_vs_xla_scan_x": 3.83,
+      "T1024_H80_32B_prefill_xla_scan_ms": 9.2221,
+      "T1024_H80_32B_prefill_mxu_chunkwise_ms": 8.4117,
+      "T1024_H80_32B_kernel_tok_per_s": 121735.2
+    }
+  },
+  "stage2_end_to_end_rwkv7_2b9_1c_miss_32layers": {
+    "param_count": 2948060160,
+    "old_pytorch_gpu_t4_baseline_ref": {
+      "ttft_154tok_ms": 1688.06,
+      "prefill_tok_s": 91.23,
+      "decode_tok_s": 30.82
+    },
+    "mojo_1_2_cudagraph_t4_ref": {
+      "ttft_154tok_ms": 571.67,
+      "prefill_tok_s": 269.39,
+      "decode_tok_s": 31.59,
+      "swap_1c_to_mojo12_ms": 362.36
+    },
+    "tpu_v5e1_xla_scan_fair_unpacked": {
+      "packed_state_mode": false,
+      "prefill_512_ms": 324.74,
+      "prefill_512_tok_s": 1576.6,
+      "ttft_98tok_ms": 92.61,
+      "decode_tok_s_block1_streaming": 99.81,
+      "raw_decode_128tok_s_block16": 110.0,
+      "swap_1c_to_mojo12_ms": 0.0022
+    },
+    "tpu_v5e1_ours_auto_mxu_plus_pallas_zero_repack": {
+      "packed_state_mode": true,
+      "prefill_512_ms": 128.50,
+      "prefill_512_tok_s": 3984.3,
+      "ttft_98tok_ms": 66.63,
+      "prefill_98tok_s": 1470.79,
+      "decode_tok_s_block1_streaming": 99.57,
+      "raw_decode_128tok_s_block16": 109.46,
+      "swap_1c_to_mojo12_ms": 0.0011,
+      "speedup_prefill512_vs_xla_scan_x": 2.53,
+      "speedup_prefill512_vs_old_pytorch_t4_x": 43.67,
+      "speedup_prefill512_vs_mojo_t4_x": 14.79,
+      "speedup_decode_vs_old_pytorch_t4_x": 3.55,
+      "speedup_decode_vs_old_pytorch_cpu_x": 62.91
+    }
+  }
+}

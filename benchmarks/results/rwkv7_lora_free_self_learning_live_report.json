@@ -1,0 +1,71 @@
+{
+  "timestamp_utc": "2026-12-05T05:18:35Z",
+  "model": "RWKV7-G1l-7.2B + MiSS 1C + RLVR (Layer-32 DirectReLU2SlotBank + Perceptron Margin Polish)",
+  "lora_used": false,
+  "backprop_gradients_used": false,
+  "learning_stats": {
+    "tokens_read": 278,
+    "surprised_tokens_caught": 69,
+    "slots_written": 69,
+    "sleep_consolidation": {
+      "slots_before": 69,
+      "slots_after": 69,
+      "merged": 0
+    },
+    "cassette_file_kb": 1022.48,
+    "wall_time_ms": 94796.94
+  },
+  "rust_unseen_api_test": {
+    "expected_markers": [
+      "HyperSeal",
+      "forge_v7",
+      "QuantumStrict",
+      "commit_atomic_crc64"
+    ],
+    "before_reading_output": "use zmojo_ark::ark::{Seal, SealError};\n    let seal = Seal::new(payload);\n    Ok(seal.seal())\n}\n",
+    "before_markers_hit": [],
+    "after_reading_output": "let mut seal = zmojo_ark::HyperSeal::forge_v7(payload, Epoch::QuantumStrict)?;\n    Ok(seal.commit_atomic_crc64())\n}\n",
+    "after_markers_hit": [
+      "HyperSeal",
+      "forge_v7",
+      "QuantumStrict",
+      "commit_atomic_crc64"
+    ],
+    "paraphrased_question_output": "let mut seal = zmojo_ark::HyperSeal::forge_v7(payload, Epoch::QuantumStrict)?;\n    Ok(seal.commit_atomic_crc64())\n}\n",
+    "paraphrased_markers_hit": [
+      "HyperSeal",
+      "forge_v7",
+      "QuantumStrict",
+      "commit_atomic_crc64"
+    ],
+    "peak_slot_cosine": 1.0002,
+    "paraphrased_peak_cosine": 0.9996
+  },
+  "bsl_1c_unseen_api_test": {
+    "expected_markers": [
+      "ОткрытьЗащищенныйПоток",
+      "СтрогийКворум3",
+      "ЗафиксироватьБлокАсинх"
+    ],
+    "before_reading_output": "// Открываем защищенный поток для передачи данных\n    Поток = Новый ЗащищенныйПотокДанных(КодУзла);\n    Поток.ОткрытьЗапись();\n    Поток.",
+    "before_markers_hit": [],
+    "after_reading_output": "Канал = ШинаКвантовогоУчета.ОткрытьЗащищенныйПоток(КодУзла, РежимКонсенсуса.СтрогийКворум3);\n    Возврат",
+    "after_markers_hit": [
+      "ОткрытьЗащищенныйПоток",
+      "СтрогийКворум3"
+    ],
+    "paraphrased_question_output": "Канал = ШинаКвантовогоУчета.ОткрытьЗащищенныйПоток(КодУзла, РежимКонсенсуса.СтрогийКворум3);\n    Возврат",
+    "paraphrased_markers_hit": [
+      "ОткрытьЗащищенныйПоток",
+      "СтрогийКворум3"
+    ],
+    "peak_slot_cosine": 1.0001,
+    "paraphrased_peak_cosine": 0.9996
+  },
+  "unrelated_1c_control_zero_forgetting_test": {
+    "before_output": "Сумма = 0;\n    Для Каждого Элемент Из Числа Цикл\n        Сумма = Сумма + Элемент;\n    КонецЦикла;\n    Возврат",
+    "after_output": "Сумма = 0;\n    Для Каждого Элемент Из Числа Цикл\n        Сумма = Сумма + Элемент;\n    КонецЦикла;\n    Возврат",
+    "exact_bit_for_bit_preserved": true,
+    "peak_slot_cosine_below_gamma": 0.9184
+  }
+}
