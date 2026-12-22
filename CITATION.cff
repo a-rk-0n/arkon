@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, the ARKBSH01 container, TPU v5e-1 Pallas/Neumann/MRI stack, H-RWKV-7 v2, or prior v1.0.7-v1.0.25 subsystems, please cite this software and its CERN Zenodo preprints."
-title: "Arkon (Ark-On / a-rk-on) v1.0.26: ARKBSH01 Engineering Byte-Plane Container vs PNG RGBA & Step 5b Targeted UTF-8 Guard"
+message: "If you use Arkon, arkond, or ARKBSH01, please cite this software and its CERN Zenodo preprints/notes."
+title: "Arkon (Ark-On / a-rk-on) v1.0.26: ARKBSH01 Range:-Compatible Byte-Plane Container vs. PNG RGBA & Step 5b Targeted UTF-8 Guard"
 version: "1.0.26"
 date-released: "2026-12-22"
 doi: "10.5281/zenodo.25545962"
@@ -13,8 +13,17 @@ authors:
     orcid: "https://orcid.org/0009-0004-8539-6661"
 identifiers:
   - type: doi
+    value: "10.5281/zenodo.25546001"
+    description: "Arkon Engineering Technical Note #22 CERN Zenodo (v1.0.26)"
+  - type: doi
     value: "10.5281/zenodo.25544517"
     description: "Arkon Systems Paper #21 CERN Zenodo Preprint (v1.0.25)"
   - type: doi
     value: "10.5281/zenodo.25541040"
     description: "Arkon Systems Paper #20 CERN Zenodo Preprint (v1.0.24)"
+  - type: doi
+    value: "10.5281/zenodo.25537818"
+    description: "Arkon Systems Paper #19 CERN Zenodo Preprint (v1.0.23)"
+  - type: doi
+    value: "10.5281/zenodo.25528169"
+    description: "Arkon Systems Paper #18 CERN Zenodo Preprint (v1.0.22)"
