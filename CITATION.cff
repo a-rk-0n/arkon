@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, Byte-Native H-RWKV-7 v2 Dynamic Chunking, or
 title: "Arkon (Ark-On / a-rk-on) v1.0.24: Byte-Native H-RWKV-7 v2: UTF-8-Atomic Dynamic Chunking, Per-Window Routing & Low-Rank Q14.18 Dual-ISA"
 version: "1.0.24"
 date-released: "2026-12-22"
-doi: "10.5281/zenodo.25537581"
+doi: "10.5281/zenodo.25540935"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
