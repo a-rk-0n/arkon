@@ -4,6 +4,11 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.26] — 2026-12-22 UTC (`Arkon v1.0.26: ARKBSH01 Engineering Range:-Compatible Byte-Plane Container vs. PNG RGBA & Step 5b Targeted UTF-8 Guard — Technical Note #22`)
+
+- **Engineering Technical Note #22 (NOT a novel compression algorithm — credits `HDF5`, `Blosc`, `ZipNN` `arXiv:2411.05239`; follows Preprint #21 `10.5281/zenodo.25544517`):** Adds `tpu_pallas_wkv7/arkon_byteshuffle_codec.py`, zero-dep `arkbsh01_browser_decoder.mjs` (`DecompressionStream('gzip')`), `tests/test_arkon_byteshuffle_codec.py` (`8/8` PASS, `13× HTTP 206`), and `docs/66_ARKBSH01_ByteShuffle_Codec_vs_PNG.md`.
+- **Real HF Benchmarks (`253` & `254`, `100%` `SHA-256`) & `Step 5b` UTF-8 Guard:** Approx. doubles savings vs. `PNG RGBA lvl9` on the two tested dense `BF16` linear layers (`RWKV-7 1.5B ffn.key`: `1.4470× (+30.89%)` vs `1.1815× (+15.36%)`, random `1 MiB` `47.3×` faster; `Qwen2.5 MLP`: `1.4434× (+30.72%)`, `59.6×`); separate `90%`-zero sample (`30c8dd29`, non-identical to `253`'s `71b116c8`): `6.9355× (8/8 plain; sep. vs 253 5.7253×)`; honest limits (`INT8 PNG 1.3264×`, `Q4_K_M 1.0387×`, `1 MiB` chunk `+1.48%` larger than streaming `zstd-9`, `hnet_1stage_L.pt` probe skipped). `Step 5b` targeted `UTF-8` guard in standalone `hal_hnet_dc_q14_18.c`: blocks **`13/13`** continuation bytes (`x86_64 == aarch64`, `FNV 80b77bbbf523a1f0`; Preprint #20 reference stream logged `0`, cause unlogged).
+
 ## [1.0.25] — 2026-12-22 UTC (`Arkon v1.0.25: Single-Chip TPU v5e-1 Pallas VMEM, Neumann Custom-VJP, ReLU² Top-k Negative, State-Fork CodeT, EAGLE, RLVR+PRISM & 32L Causal MRI — Preprint #21`)
 
 - **Systems Preprint #21 (`13` clean immutable reports, prior Preprint #20 `10.5281/zenodo.25541040`):** `rwkv7_pallas_vmem_zero_repack` speeds `T=16, H=64` by **`39.96×`** vs. Python loop (competitive vs. `lax.scan` `0.6547 ms`); MXU chunkwise `3.83×` (`121,735.2` kernel tok/s at `H=80`). Single-chip `15.75 GiB` matrix: `2.9B BF16` `3,984.3/109.46`, `2.9B INT8` `4,978.8/75.39`, `7.2B INT8` `2,500.5/46.70`, **`13.3B INT4 Q4_K_M-TPU` `1,316.3/43.07 tok/s` (`8.88 GiB`)**.

@@ -1,0 +1,79 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.2cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{\texttt{ARKBSH01}: An Engineering \texttt{Range:}-Compatible Byte-Plane Container vs.\ \texttt{PNG RGBA} on Real Weights, Plus \texttt{Step 5b} Targeted \texttt{UTF-8} Guard Dual-ISA Verification}\\[3pt]\large Arkon v1.0.26 --- Engineering Technical Note / Preprint \#22 (Condensed Companion Edition; \emph{Prior Preprint \#21 DOI: \nolinkurl{10.5281/zenodo.25544517}})\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Prepared for Self-Deposition (Not Novel Compression Algorithm; Not Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-22}
+\begin{document}
+\maketitle
+\begin{abstract}
+We specify and empirically benchmark \texttt{ARKBSH01}, a minimal HTTP \texttt{Range:}-compatible binary container (64~B header + 24~B/chunk index; \texttt{raw} fallback bounds overhead over raw so $S_{\mathrm{container}}\le S_{\mathrm{raw}}+64+24N$) combining known lossless transforms (byte-plane shuffling from HDF5/Blosc and \texttt{ZipNN}-style \texttt{BF16} exponent splitting, \texttt{arXiv:2411.05239}) with \texttt{gzip} (\texttt{mtime=0} within the tested implementation; zero-dependency browser decoding via \texttt{DecompressionStream('gzip')}) and optional \texttt{zstd}. Full narrative, struct-field notes, and Appendix~A appear in the Markdown edition. This is an \emph{engineering container note}, not a claim of a novel compression algorithm. Across two Colab CPU benchmark suites (253 \& 254, \texttt{zstandard 0.26.0}, \texttt{pillow 13.0.0}, 100\% SHA-256 verified) and 8/8 local tests (incl.\ live Node.js HTTP~206 \texttt{Range:}, 13 responses, 122,184~B served), \texttt{ARKBSH01} approximately doubles savings over \texttt{PNG RGBA lvl9} on the two 16~MiB dense \texttt{BF16} weight workloads sampled from linear projections: \texttt{RWKV-7 1.5B} \texttt{layers.2.ffn.key} (16~MiB slice; 1.4470$\times$/+30.89\% vs.\ 1.1815$\times$/+15.36\%, 2.01$\times$ savings, 47.3$\times$ faster random 1~MiB read, 19.6$\times$ fewer compressed bytes read) and \texttt{Qwen2.5-0.5B} MLP (16~MiB prefix of concat, 655,360~B truncated; 1.4434$\times$/+30.72\% vs.\ 1.1824$\times$/+15.43\%, 1.99$\times$ savings, 59.6$\times$ faster, 19.5$\times$ fewer compressed bytes read). On a \emph{separately generated} 90\%-zero \texttt{BF16} delta (\texttt{30c8dd29}, not byte-identical to 253's \texttt{71b116c8}), \texttt{auto\_transform} chose 8/8 \texttt{plain} (6.9355$\times$ vs.\ streaming \texttt{zstd-9} 6.9173$\times$); observed encoding vs.\ same-codec streams is 1.44$\times$--4.81$\times$ slower (no identical-byte fixed-vs-auto ablation). On \texttt{real\_int8\_from\_bf16\_8mb}, PNG reached only 1.3264$\times$ (17.0$\times$ slower encode, 4.39$\times$ slower decode vs.\ \texttt{zstd-9}); \texttt{Q4\_K\_M} GGUF ($H$=7.66) barely compresses (1.0366$\times$--1.0402$\times$). In \texttt{Step 5b} targeted \texttt{UTF-8} guard testing (\texttt{utf8\_continuation\_splits\_blocked=0} in Preprint \#20's reference stream; cause not logged), \texttt{arkhnet\_routing\_lowrank\_step\_q18} blocks 13/13 continuation bytes bit-identically on this probe (\texttt{x86\_64==aarch64}, FNV-1a \texttt{80b77bbbf523a1f0}). Prepared for self-deposition (not peer-reviewed); author-reported spend \$350 (unverified Google revocation 2026-12-18).
+\end{abstract}
+
+\section{Baseline Benchmark 253 \& \texttt{auto\_transform} Hardening 254}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Report 253 baseline comparison (\texttt{chunk\_bytes=1~MiB} except \texttt{*}=256~KiB chunk vs.\ full 1~MiB PNG decode; single-pass \texttt{n=1} timing, 100\% SHA-256 verified). Bold marks the \texttt{ARKBSH01 zstd9} column, not always row-max. Random-read comparator: \texttt{PNG lvl9} vs.\ \texttt{ARKBSH01 zstd9} (ms, \texttt{ROUND\_HALF\_UP}).}\label{tab:b253}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Workload & PNG lvl9 & zstd-9 stream & ARKBSH01 gzip6 & ARKBSH01 zstd9 & rand (PNG vs.\ zstd9 ms) \\
+\midrule
+Real BF16 Qwen2.5 emb (16 MiB, H=6.19) & 1.2121$\times$ & 1.3007$\times$ & 1.4379$\times$ & \textbf{1.4484$\times$} & 196.84 vs.\ 3.09 (63.8$\times$) \\
+Real FP32 GPT-2 c\_proj (8 MiB, H=7.37) & 1.0465$\times$ & 1.0780$\times$ & 1.1700$\times$ & \textbf{1.1750$\times$} & 74.50 vs.\ 6.80 (11.0$\times$) \\
+Real Q14.18 Qwen2.5 emb (16 MiB, H=4.54) & 2.0755$\times$ & 2.2892$\times$ & 2.2008$\times$ & \textbf{2.2644$\times$} & 140.33 vs.\ 7.25 (19.3$\times$) \\
+Synth H-Net v2 Q14.18 (256 KiB chunk*, H=5.29) & 1.5444$\times$ & 1.7186$\times$ & 1.8354$\times$ & \textbf{1.7634$\times$} & 9.63 vs.\ 1.08 (9.0$\times$) \\
+Real INT8 Qwen2.5 (8 MiB, H=5.99) & 1.3264$\times$ & 1.3223$\times$ & 1.3094$\times$ & \textbf{1.3222$\times$} & 61.06 vs.\ 2.55 (24.0$\times$) \\
+Real Q4\_K\_M GGUF (8 MiB, H=7.66) & 1.0387$\times$ & 1.0402$\times$ & 1.0366$\times$ & \textbf{1.0401$\times$} & 63.30 vs.\ 1.80 (35.1$\times$) \\
+Synth 90\%-zero BF16 (71b116c8, no auto, H=1.09) & 6.7221$\times$ & 6.9179$\times$ & 5.5020$\times$ & \textbf{5.7253$\times$} & 50.14 vs.\ 3.60 (13.9$\times$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{Report 254 \texttt{auto\_transform=True} (\texttt{chunk\_bytes=1~MiB}, single-pass \texttt{n=1} timing, CPU/warm-up unrecorded, 100\% SHA-256 verified). Sparse \texttt{30c8dd29} is separately generated from Table~\ref{tab:b253}'s \texttt{71b116c8}. Bold marks the \texttt{ARKBSH zstd9 auto} column, not always row-max. Random-read comparator: \texttt{PNG lvl9} vs.\ \texttt{ARKBSH zstd9 auto}.}\label{tab:b254}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Workload & PNG lvl9 & zstd-9 stream & ARKBSH gzip6 auto & ARKBSH zstd9 auto & Choices & rand 1 MiB (PNG vs.\ auto ms) \\
+\midrule
+Real RWKV-7 ffn.key BF16 (16 MiB) & 1.1815$\times$ & 1.2936$\times$ & 1.4363$\times$ & \textbf{1.4470$\times$} & \texttt{zstd:bf16exp:16} & 167.05 vs.\ 3.53 (47.3$\times$) \\
+Real Qwen2.5 MLP BF16 (16 MiB) & 1.1824$\times$ & 1.2911$\times$ & 1.4324$\times$ & \textbf{1.4434$\times$} & \texttt{zstd:bf16exp:16} & 191.63 vs.\ 3.22 (59.6$\times$) \\
+Real Q14.18 Qwen2.5 MLP (16 MiB) & 2.0681$\times$ & 2.2678$\times$ & 2.1798$\times$ & \textbf{2.2346$\times$} & \texttt{zstd:bshuf:16} & 162.50 vs.\ 4.49 (36.2$\times$) \\
+Synth 90\%-zero BF16 (30c8dd29, fresh seed=42) & 6.7187$\times$ & 6.9173$\times$ & 6.5267$\times$ & \textbf{6.9355$\times$} & \texttt{zstd:plain:8} & 36.33 vs.\ 1.67 (21.7$\times$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{\texttt{Step 5b} Targeted \texttt{UTF-8} Guard \& Negative Results (\texttt{NR-22 \#1..\#5})}
+\noindent\textbf{\texttt{Step 5b} Dual-ISA Guard:} \texttt{arkhnet\_routing\_lowrank\_step\_q18} produces identical output on \texttt{x86\_64} and \texttt{aarch64} (\texttt{qemu-user}): FNV \texttt{80b77bbbf523a1f0}, \texttt{utf8\_bytes=27}, \texttt{cont\_total=13}, \textbf{\texttt{blocked\_cnt=13}}, \texttt{allowed\_leads=13}, \texttt{probe\_en0=[1,1,1,1]}, \texttt{probe\_en1=[1,1,0,0]}, \texttt{sos\_b0=1}, \texttt{sos\_p0=262144}. (Standalone additive C11 module; not yet linked into released \texttt{arkond}.)
+
+\noindent\textbf{Summary of \texttt{NR-22 \#1..\#5}:} (1)~Not a novel compression algorithm (credits HDF5, Blosc, \texttt{ZipNN} \texttt{arXiv:2411.05239}). (2)~Real \texttt{INT8} PNG reached only 1.3264$\times$ (17.0$\times$ slower encode / 4.39$\times$ slower decode vs.\ \texttt{zstd-9}); \texttt{Q4\_K\_M} GGUF ($H$=7.66) compresses 1.0366$\times$--1.0402$\times$. (3)~No identical-byte fixed-vs-auto ablation or \texttt{windowLog} capture; observed \texttt{auto\_transform} encoding vs.\ same-codec streams is 1.44$\times$--4.81$\times$ slower; 1~MiB chunked \texttt{real\_q18\_from\_mlp\_16mb} is +1.48\% larger than streaming \texttt{zstd-9} (stream is 1.46\% smaller); \texttt{sparse\_90pct} inputs differ between 253 and 254; \texttt{hnet\_v2\_q18\_router\_1mb} used 256~KiB chunks; \texttt{elem\_size=1} \texttt{\_bshuf} labels denote \texttt{FLAG\_NONE}. (4)~\texttt{cartesia-ai/hnet\_1stage\_L.pt} ZIP \texttt{Range:} scan attempted and failed (220 entries, \texttt{tensor\_map\_keys=[]}, no \texttt{q\_proj}/\texttt{k\_proj} matched; downstream benchmark skipped). (5)~\texttt{ARKBSH01} not yet in \texttt{arkond}; browser decoder supports \texttt{gzip}+\texttt{raw} only; local Windows ARM64 lacks \texttt{zstandard}; \texttt{\_rsv}/\texttt{\_pad} unpacked without zero-assert.
+
+\section{Verified 64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Verified 64-hex lowercase \texttt{SHA-256} digests of 3 immutable reports, 4 source/doc files, and exact audit JSON (v1.0\_r3).}\label{tab:sha22}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+\texttt{Report arkbsh\_253 (arkbsh01\_vs\_png\_real\_weights\_report.json)} & \nolinkurl{121ffd562d56d1cc58453b201cf571e08ee9c824a715327e1be674adb6ecf1f0} \\
+\texttt{Report arkbsh\_254 (arkbsh01\_hardening\_and\_step5b\_utf8\_report.json)} & \nolinkurl{351f162b67b8475d7ec875d939b82730ae87e14083ec657b95923e117bcc7d68} \\
+\texttt{Report step5b\_ref (hnet\_step5b\_arkond\_lowrank\_router\_dual\_isa\_report.json)} & \nolinkurl{db2f08c8627009bb2ee21cc946b7db17a54161345dc6f53b31875e5aacdbb462} \\
+\texttt{Source tpu\_pallas\_wkv7/arkon\_byteshuffle\_codec.py} & \nolinkurl{b753efc022e5d98e8e85f0933f11a29e32e5f27e80d99f268c66a42a9e80e34c} \\
+\texttt{Source tpu\_pallas\_wkv7/arkbsh01\_browser\_decoder.mjs} & \nolinkurl{ab1365ce7eb2d480e34a0def8bc58ef7c5c2f37000f599d3036bdcbe8f5e3bc1} \\
+\texttt{Source tests/test\_arkon\_byteshuffle\_codec.py} & \nolinkurl{47a9718168083549919b5ab125600eea032ab3dbec02e374398d9379d5d3501e} \\
+\texttt{Source docs/66\_ARKBSH01\_ByteShuffle\_Codec\_vs\_PNG.md} & \nolinkurl{663e58b1889a347d059ecbe478b26288c71c00aa7485029fc86942fba1d49015} \\
+\texttt{Exact Audit (arkon\_v1\_0\_26\_paper22\_exact\_audit.json)} & \nolinkurl{4501bc53a4baa5ee20be71b55a2de7c8cde26f45595420b691a7507ab3bdd989} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Cost (author-reported):} \$350 all-time subscriptions (AI Pro / AI Ultra; 2026-12-13; unverified Google revocation 2026-12-18). \$0 servers/hosting/ads/investment. 0~B local model weights.
+\end{document}

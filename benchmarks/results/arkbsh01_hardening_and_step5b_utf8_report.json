@@ -1,0 +1,455 @@
+{
+  "experiment": "ARKBSH01 Pre-Publication Hardening + Step 5b Targeted UTF-8 Guard Verification",
+  "timestamp_utc": "2026-12-22T19:16:04Z",
+  "environment": {
+    "python": "3.13.18",
+    "zstandard": "0.26.0",
+    "pillow": "13.0.0",
+    "numpy": "2.4.6"
+  },
+  "notes": {
+    "real_hnet_router": "ZIP Range probe skipped/failed: ValueError: no q_proj/k_proj found in safe scan; tensor_map_keys=[], num_entries=220"
+  },
+  "workloads": [
+    {
+      "workload": "real_bf16_mlp_16mb",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B/resolve/main/model.safetensors :: concat(2: model.layers.0.mlp.down_proj.weight[896, 4864], model.layers.0.mlp.gate_proj.weight[4864, 896]...)",
+      "elem_size": 2,
+      "raw_bytes": 16777216,
+      "raw_sha256": "94bdfa796e24225a",
+      "byte_entropy_bits": 6.228,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 16777216,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": null,
+          "dec_mb_s": null,
+          "note": "0-copy reference",
+          "rand_1mib_read_bytes": 16777216,
+          "rand_1mib_ms": 0.0,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 13352644,
+          "ratio": 1.2565,
+          "savings_pct": 20.41,
+          "enc_mb_s": 8.12,
+          "dec_mb_s": 119.09,
+          "rand_1mib_read_bytes": 13352644,
+          "rand_1mib_ms": 134.348,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 12994013,
+          "ratio": 1.2911,
+          "savings_pct": 22.55,
+          "enc_mb_s": 23.75,
+          "dec_mb_s": 300.17,
+          "rand_1mib_read_bytes": 12994013,
+          "rand_1mib_ms": 53.302,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_auto",
+          "bytes": 11712533,
+          "ratio": 1.4324,
+          "savings_pct": 30.19,
+          "enc_mb_s": 2.44,
+          "dec_mb_s": 110.75,
+          "rand_1mib_read_bytes": 732332,
+          "rand_1mib_ms": 10.304,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "gzip:bf16exp": 16
+          }
+        },
+        {
+          "method": "arkbsh_zstd3_auto",
+          "bytes": 11811754,
+          "ratio": 1.4204,
+          "savings_pct": 29.6,
+          "enc_mb_s": 28.23,
+          "dec_mb_s": 159.37,
+          "rand_1mib_read_bytes": 738505,
+          "rand_1mib_ms": 5.469,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "zstd:bf16exp": 16
+          }
+        },
+        {
+          "method": "arkbsh_zstd9_auto",
+          "bytes": 11623107,
+          "ratio": 1.4434,
+          "savings_pct": 30.72,
+          "enc_mb_s": 10.46,
+          "dec_mb_s": 252.68,
+          "rand_1mib_read_bytes": 726662,
+          "rand_1mib_ms": 3.218,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "zstd:bf16exp": 16
+          }
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 14189153,
+          "ratio": 1.1824,
+          "savings_pct": 15.43,
+          "enc_mb_s": 8.92,
+          "dec_mb_s": 83.49,
+          "rand_1mib_read_bytes": 14189153,
+          "rand_1mib_ms": 191.632,
+          "sha256_ok": true
+        }
+      ]
+    },
+    {
+      "workload": "real_q18_from_mlp_16mb",
+      "source": "Q14.18 quant of concat(2: model.layers.0.mlp.down_proj.weight[896, 4864], model.layers.0.mlp.gate_proj.weight[4864, 896]...)[:4M]",
+      "elem_size": 4,
+      "raw_bytes": 16777216,
+      "raw_sha256": "a6bdda0e6e82b982",
+      "byte_entropy_bits": 4.5399,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 16777216,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": null,
+          "dec_mb_s": null,
+          "note": "0-copy reference",
+          "rand_1mib_read_bytes": 16777216,
+          "rand_1mib_ms": 0.0,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 8044823,
+          "ratio": 2.0855,
+          "savings_pct": 52.05,
+          "enc_mb_s": 4.44,
+          "dec_mb_s": 171.39,
+          "rand_1mib_read_bytes": 8044823,
+          "rand_1mib_ms": 93.355,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 7398065,
+          "ratio": 2.2678,
+          "savings_pct": 55.9,
+          "enc_mb_s": 17.1,
+          "dec_mb_s": 313.32,
+          "rand_1mib_read_bytes": 7398065,
+          "rand_1mib_ms": 51.065,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_auto",
+          "bytes": 7696544,
+          "ratio": 2.1798,
+          "savings_pct": 54.13,
+          "enc_mb_s": 2.56,
+          "dec_mb_s": 96.12,
+          "rand_1mib_read_bytes": 481567,
+          "rand_1mib_ms": 8.775,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "gzip:bshuf": 16
+          }
+        },
+        {
+          "method": "arkbsh_zstd3_auto",
+          "bytes": 7678559,
+          "ratio": 2.1849,
+          "savings_pct": 54.23,
+          "enc_mb_s": 50.57,
+          "dec_mb_s": 213.01,
+          "rand_1mib_read_bytes": 480314,
+          "rand_1mib_ms": 4.617,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "zstd:bshuf": 16
+          }
+        },
+        {
+          "method": "arkbsh_zstd9_auto",
+          "bytes": 7507761,
+          "ratio": 2.2346,
+          "savings_pct": 55.25,
+          "enc_mb_s": 11.85,
+          "dec_mb_s": 212.99,
+          "rand_1mib_read_bytes": 470580,
+          "rand_1mib_ms": 4.489,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "zstd:bshuf": 16
+          }
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 8112410,
+          "ratio": 2.0681,
+          "savings_pct": 51.65,
+          "enc_mb_s": 1.82,
+          "dec_mb_s": 98.46,
+          "rand_1mib_read_bytes": 8112410,
+          "rand_1mib_ms": 162.502,
+          "sha256_ok": true
+        }
+      ]
+    },
+    {
+      "workload": "real_rwkv7_bf16_16mb",
+      "source": "https://huggingface.co/fla-hub/rwkv7-1.5B-world/resolve/main/model.safetensors :: model.layers.2.ffn.key.weight shape=[8192, 2048]",
+      "elem_size": 2,
+      "raw_bytes": 16777216,
+      "raw_sha256": "a2f6a0f6cc803227",
+      "byte_entropy_bits": 6.2192,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 16777216,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": null,
+          "dec_mb_s": null,
+          "note": "0-copy reference",
+          "rand_1mib_read_bytes": 16777216,
+          "rand_1mib_ms": 0.0,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 13342029,
+          "ratio": 1.2575,
+          "savings_pct": 20.48,
+          "enc_mb_s": 8.33,
+          "dec_mb_s": 123.33,
+          "rand_1mib_read_bytes": 13342029,
+          "rand_1mib_ms": 129.731,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 12968955,
+          "ratio": 1.2936,
+          "savings_pct": 22.7,
+          "enc_mb_s": 29.47,
+          "dec_mb_s": 299.73,
+          "rand_1mib_read_bytes": 12968955,
+          "rand_1mib_ms": 53.381,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_auto",
+          "bytes": 11680867,
+          "ratio": 1.4363,
+          "savings_pct": 30.38,
+          "enc_mb_s": 2.54,
+          "dec_mb_s": 130.29,
+          "rand_1mib_read_bytes": 729855,
+          "rand_1mib_ms": 7.251,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "gzip:bf16exp": 16
+          }
+        },
+        {
+          "method": "arkbsh_zstd3_auto",
+          "bytes": 11782033,
+          "ratio": 1.424,
+          "savings_pct": 29.77,
+          "enc_mb_s": 31.52,
+          "dec_mb_s": 162.94,
+          "rand_1mib_read_bytes": 736245,
+          "rand_1mib_ms": 5.252,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "zstd:bf16exp": 16
+          }
+        },
+        {
+          "method": "arkbsh_zstd9_auto",
+          "bytes": 11594632,
+          "ratio": 1.447,
+          "savings_pct": 30.89,
+          "enc_mb_s": 10.35,
+          "dec_mb_s": 280.36,
+          "rand_1mib_read_bytes": 724633,
+          "rand_1mib_ms": 3.534,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "zstd:bf16exp": 16
+          }
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 14200414,
+          "ratio": 1.1815,
+          "savings_pct": 15.36,
+          "enc_mb_s": 9.32,
+          "dec_mb_s": 95.78,
+          "rand_1mib_read_bytes": 14200414,
+          "rand_1mib_ms": 167.051,
+          "sha256_ok": true
+        }
+      ]
+    },
+    {
+      "workload": "sparse_90pct_delta_bf16_8mb",
+      "source": "Synthetic 90%-zero BF16 delta (.arkplug/LoRA ref, same seed=42)",
+      "elem_size": 2,
+      "raw_bytes": 8388608,
+      "raw_sha256": "30c8dd29f7e22574",
+      "byte_entropy_bits": 1.0852,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 8388608,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": null,
+          "dec_mb_s": null,
+          "note": "0-copy reference",
+          "rand_1mib_read_bytes": 8388608,
+          "rand_1mib_ms": 0.0,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 1283213,
+          "ratio": 6.5372,
+          "savings_pct": 84.7,
+          "enc_mb_s": 26.2,
+          "dec_mb_s": 304.78,
+          "rand_1mib_read_bytes": 1283213,
+          "rand_1mib_ms": 26.248,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 1212694,
+          "ratio": 6.9173,
+          "savings_pct": 85.54,
+          "enc_mb_s": 31.79,
+          "dec_mb_s": 775.97,
+          "rand_1mib_read_bytes": 1212694,
+          "rand_1mib_ms": 10.31,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_auto",
+          "bytes": 1285270,
+          "ratio": 6.5267,
+          "savings_pct": 84.68,
+          "enc_mb_s": 5.45,
+          "dec_mb_s": 255.81,
+          "rand_1mib_read_bytes": 160241,
+          "rand_1mib_ms": 3.902,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "gzip:plain": 8
+          }
+        },
+        {
+          "method": "arkbsh_zstd3_auto",
+          "bytes": 1301504,
+          "ratio": 6.4453,
+          "savings_pct": 84.48,
+          "enc_mb_s": 43.49,
+          "dec_mb_s": 443.5,
+          "rand_1mib_read_bytes": 162370,
+          "rand_1mib_ms": 2.063,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "zstd:plain": 8
+          }
+        },
+        {
+          "method": "arkbsh_zstd9_auto",
+          "bytes": 1209521,
+          "ratio": 6.9355,
+          "savings_pct": 85.58,
+          "enc_mb_s": 8.61,
+          "dec_mb_s": 538.92,
+          "rand_1mib_read_bytes": 150841,
+          "rand_1mib_ms": 1.672,
+          "sha256_ok": true,
+          "chunk_choices": {
+            "zstd:plain": 8
+          }
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 1248550,
+          "ratio": 6.7187,
+          "savings_pct": 85.12,
+          "enc_mb_s": 1.95,
+          "dec_mb_s": 220.18,
+          "rand_1mib_read_bytes": 1248550,
+          "rand_1mib_ms": 36.334,
+          "sha256_ok": true
+        }
+      ]
+    }
+  ],
+  "step5b_targeted_utf8_guard": {
+    "x86_64": {
+      "ok": true,
+      "fnv": "80b77bbbf523a1f0",
+      "p_high_q18": 262144,
+      "probe_en0": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "probe_en1": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "p_match_all": true,
+      "sos_b0": 1,
+      "sos_p0": 262144,
+      "utf8_bytes": 27,
+      "cont_total": 13,
+      "blocked_cnt": 13,
+      "allowed_leads": 13
+    },
+    "aarch64": {
+      "ok": true,
+      "fnv": "80b77bbbf523a1f0",
+      "p_high_q18": 262144,
+      "probe_en0": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "probe_en1": [
+        1,
+        1,
+        0,
+        0
+      ],
+      "p_match_all": true,
+      "sos_b0": 1,
+      "sos_p0": 262144,
+      "utf8_bytes": 27,
+      "cont_total": 13,
+      "blocked_cnt": 13,
+      "allowed_leads": 13
+    },
+    "bit_exact_cross_isa": true,
+    "passed": true
+  }
+}

@@ -1,0 +1,820 @@
+{
+  "experiment": "ARKBSH01 Byte-Plane Shuffle Codec vs Plain Gzip/Zstd vs PNG RGBA (Real HF Weights)",
+  "timestamp_utc": "2026-12-22T18:58:47Z",
+  "environment": {
+    "python": "3.13.18",
+    "zstandard": "0.26.0",
+    "pillow": "13.0.0",
+    "numpy": "2.4.6",
+    "chunk_bytes": 1048576
+  },
+  "workloads": [
+    {
+      "workload": "real_bf16_llm_16mb",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B/resolve/main/model.safetensors :: model.embed_tokens.weight shape=[151936, 896]",
+      "elem_size": 2,
+      "raw_bytes": 16777216,
+      "raw_sha256": "77fcc5f5f1af2740",
+      "byte_entropy_bits": 6.1857,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 16777216,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": 7008322.16,
+          "dec_mb_s": 23738871.19,
+          "rand_1mib_read_bytes": 16777216,
+          "rand_1mib_ms": 0.001,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 13282876,
+          "ratio": 1.2631,
+          "savings_pct": 20.83,
+          "enc_mb_s": 7.81,
+          "dec_mb_s": 81.66,
+          "rand_1mib_read_bytes": 13282876,
+          "rand_1mib_ms": 195.94,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_bshuf",
+          "bytes": 11775660,
+          "ratio": 1.4247,
+          "savings_pct": 29.81,
+          "enc_mb_s": 6.1,
+          "dec_mb_s": 112.92,
+          "rand_1mib_read_bytes": 736959,
+          "rand_1mib_ms": 8.775,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_bf16exp",
+          "bytes": 11668161,
+          "ratio": 1.4379,
+          "savings_pct": 30.45,
+          "enc_mb_s": 8.23,
+          "dec_mb_s": 179.74,
+          "rand_1mib_read_bytes": 730161,
+          "rand_1mib_ms": 5.313,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_3_stream",
+          "bytes": 13026727,
+          "ratio": 1.2879,
+          "savings_pct": 22.35,
+          "enc_mb_s": 297.64,
+          "dec_mb_s": 510.19,
+          "rand_1mib_read_bytes": 13026727,
+          "rand_1mib_ms": 31.361,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 12898147,
+          "ratio": 1.3007,
+          "savings_pct": 23.12,
+          "enc_mb_s": 26.53,
+          "dec_mb_s": 343.61,
+          "rand_1mib_read_bytes": 12898147,
+          "rand_1mib_ms": 46.564,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd3_bshuf",
+          "bytes": 11846459,
+          "ratio": 1.4162,
+          "savings_pct": 29.39,
+          "enc_mb_s": 92.99,
+          "dec_mb_s": 160.33,
+          "rand_1mib_read_bytes": 741207,
+          "rand_1mib_ms": 5.734,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd9_bshuf",
+          "bytes": 11665410,
+          "ratio": 1.4382,
+          "savings_pct": 30.47,
+          "enc_mb_s": 29.34,
+          "dec_mb_s": 139.45,
+          "rand_1mib_read_bytes": 729775,
+          "rand_1mib_ms": 5.663,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd9_bf16exp",
+          "bytes": 11583093,
+          "ratio": 1.4484,
+          "savings_pct": 30.96,
+          "enc_mb_s": 29.09,
+          "dec_mb_s": 263.05,
+          "rand_1mib_read_bytes": 724607,
+          "rand_1mib_ms": 3.087,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl6",
+          "bytes": 13841298,
+          "ratio": 1.2121,
+          "savings_pct": 17.5,
+          "enc_mb_s": 8.42,
+          "dec_mb_s": 81.94,
+          "rand_1mib_read_bytes": 13841298,
+          "rand_1mib_ms": 195.264,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 13841258,
+          "ratio": 1.2121,
+          "savings_pct": 17.5,
+          "enc_mb_s": 8.72,
+          "dec_mb_s": 81.28,
+          "rand_1mib_read_bytes": 13841258,
+          "rand_1mib_ms": 196.839,
+          "sha256_ok": true
+        }
+      ]
+    },
+    {
+      "workload": "real_fp32_weights_8mb",
+      "source": "https://huggingface.co/openai-community/gpt2/resolve/main/model.safetensors :: h.5.mlp.c_proj.weight shape=[3072, 768]",
+      "elem_size": 4,
+      "raw_bytes": 8388608,
+      "raw_sha256": "01190ec8197c66db",
+      "byte_entropy_bits": 7.3748,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 8388608,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": 4813477.61,
+          "dec_mb_s": 12422360.04,
+          "rand_1mib_read_bytes": 8388608,
+          "rand_1mib_ms": 0.001,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 7797139,
+          "ratio": 1.0759,
+          "savings_pct": 7.05,
+          "enc_mb_s": 18.38,
+          "dec_mb_s": 145.58,
+          "rand_1mib_read_bytes": 7797139,
+          "rand_1mib_ms": 54.954,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_bshuf",
+          "bytes": 7170056,
+          "ratio": 1.17,
+          "savings_pct": 14.53,
+          "enc_mb_s": 9.21,
+          "dec_mb_s": 115.41,
+          "rand_1mib_read_bytes": 896227,
+          "rand_1mib_ms": 8.576,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_3_stream",
+          "bytes": 7791273,
+          "ratio": 1.0767,
+          "savings_pct": 7.12,
+          "enc_mb_s": 169.78,
+          "dec_mb_s": 425.84,
+          "rand_1mib_read_bytes": 7791273,
+          "rand_1mib_ms": 18.786,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 7781947,
+          "ratio": 1.078,
+          "savings_pct": 7.23,
+          "enc_mb_s": 183.86,
+          "dec_mb_s": 524.77,
+          "rand_1mib_read_bytes": 7781947,
+          "rand_1mib_ms": 15.245,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd3_bshuf",
+          "bytes": 7179076,
+          "ratio": 1.1685,
+          "savings_pct": 14.42,
+          "enc_mb_s": 78.78,
+          "dec_mb_s": 141.87,
+          "rand_1mib_read_bytes": 897341,
+          "rand_1mib_ms": 6.923,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd9_bshuf",
+          "bytes": 7139075,
+          "ratio": 1.175,
+          "savings_pct": 14.9,
+          "enc_mb_s": 30.74,
+          "dec_mb_s": 142.53,
+          "rand_1mib_read_bytes": 892397,
+          "rand_1mib_ms": 6.795,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl6",
+          "bytes": 8016054,
+          "ratio": 1.0465,
+          "savings_pct": 4.44,
+          "enc_mb_s": 10.33,
+          "dec_mb_s": 68.32,
+          "rand_1mib_read_bytes": 8016054,
+          "rand_1mib_ms": 117.089,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 8016054,
+          "ratio": 1.0465,
+          "savings_pct": 4.44,
+          "enc_mb_s": 10.26,
+          "dec_mb_s": 107.39,
+          "rand_1mib_read_bytes": 8016054,
+          "rand_1mib_ms": 74.496,
+          "sha256_ok": true
+        }
+      ]
+    },
+    {
+      "workload": "real_q18_from_bf16_16mb",
+      "source": "Q14.18 int32 quant of real_bf16_llm_16mb[:4M]",
+      "elem_size": 4,
+      "raw_bytes": 16777216,
+      "raw_sha256": "e46f68644816dc47",
+      "byte_entropy_bits": 4.5364,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 16777216,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": 13422818.64,
+          "dec_mb_s": 24653310.07,
+          "rand_1mib_read_bytes": 16777216,
+          "rand_1mib_ms": 0.001,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 7991215,
+          "ratio": 2.0995,
+          "savings_pct": 52.37,
+          "enc_mb_s": 4.53,
+          "dec_mb_s": 176.15,
+          "rand_1mib_read_bytes": 7991215,
+          "rand_1mib_ms": 90.83,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_bshuf",
+          "bytes": 7623069,
+          "ratio": 2.2008,
+          "savings_pct": 54.56,
+          "enc_mb_s": 7.81,
+          "dec_mb_s": 105.69,
+          "rand_1mib_read_bytes": 477682,
+          "rand_1mib_ms": 8.816,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_3_stream",
+          "bytes": 8218038,
+          "ratio": 2.0415,
+          "savings_pct": 51.02,
+          "enc_mb_s": 80.14,
+          "dec_mb_s": 350.83,
+          "rand_1mib_read_bytes": 8218038,
+          "rand_1mib_ms": 45.606,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 7328772,
+          "ratio": 2.2892,
+          "savings_pct": 56.32,
+          "enc_mb_s": 16.39,
+          "dec_mb_s": 244.74,
+          "rand_1mib_read_bytes": 7328772,
+          "rand_1mib_ms": 65.374,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd3_bshuf",
+          "bytes": 7597729,
+          "ratio": 2.2082,
+          "savings_pct": 54.71,
+          "enc_mb_s": 116.2,
+          "dec_mb_s": 199.78,
+          "rand_1mib_read_bytes": 475533,
+          "rand_1mib_ms": 4.381,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd9_bshuf",
+          "bytes": 7409228,
+          "ratio": 2.2644,
+          "savings_pct": 55.84,
+          "enc_mb_s": 30.46,
+          "dec_mb_s": 222.39,
+          "rand_1mib_read_bytes": 463386,
+          "rand_1mib_ms": 7.253,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl6",
+          "bytes": 8247008,
+          "ratio": 2.0343,
+          "savings_pct": 50.84,
+          "enc_mb_s": 3.38,
+          "dec_mb_s": 120.68,
+          "rand_1mib_read_bytes": 8247008,
+          "rand_1mib_ms": 132.58,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 8083555,
+          "ratio": 2.0755,
+          "savings_pct": 51.82,
+          "enc_mb_s": 1.97,
+          "dec_mb_s": 114.02,
+          "rand_1mib_read_bytes": 8083555,
+          "rand_1mib_ms": 140.327,
+          "sha256_ok": true
+        }
+      ]
+    },
+    {
+      "workload": "hnet_v2_q18_router_1mb",
+      "source": "Synthetic H-Net v2 I+U*V^T Q14.18 (d=1024, r=64, 262144 i32)",
+      "elem_size": 4,
+      "raw_bytes": 1048576,
+      "raw_sha256": "86679155e6f08935",
+      "byte_entropy_bits": 5.2888,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 1048576,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": 89453.44,
+          "dec_mb_s": 1392757.61,
+          "rand_1mib_read_bytes": 1048576,
+          "rand_1mib_ms": 0.001,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 667536,
+          "ratio": 1.5708,
+          "savings_pct": 36.34,
+          "enc_mb_s": 4.99,
+          "dec_mb_s": 141.19,
+          "rand_1mib_read_bytes": 667536,
+          "rand_1mib_ms": 7.083,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_bshuf",
+          "bytes": 571303,
+          "ratio": 1.8354,
+          "savings_pct": 45.52,
+          "enc_mb_s": 11.73,
+          "dec_mb_s": 147.01,
+          "rand_1mib_read_bytes": 145277,
+          "rand_1mib_ms": 1.659,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_3_stream",
+          "bytes": 653909,
+          "ratio": 1.6036,
+          "savings_pct": 37.64,
+          "enc_mb_s": 82.88,
+          "dec_mb_s": 437.33,
+          "rand_1mib_read_bytes": 653909,
+          "rand_1mib_ms": 2.287,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 610137,
+          "ratio": 1.7186,
+          "savings_pct": 41.81,
+          "enc_mb_s": 20.04,
+          "dec_mb_s": 231.33,
+          "rand_1mib_read_bytes": 610137,
+          "rand_1mib_ms": 4.323,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd3_bshuf",
+          "bytes": 607752,
+          "ratio": 1.7253,
+          "savings_pct": 42.04,
+          "enc_mb_s": 124.34,
+          "dec_mb_s": 217.95,
+          "rand_1mib_read_bytes": 153287,
+          "rand_1mib_ms": 1.103,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd9_bshuf",
+          "bytes": 594631,
+          "ratio": 1.7634,
+          "savings_pct": 43.29,
+          "enc_mb_s": 24.87,
+          "dec_mb_s": 216.59,
+          "rand_1mib_read_bytes": 149950,
+          "rand_1mib_ms": 1.075,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl6",
+          "bytes": 679063,
+          "ratio": 1.5442,
+          "savings_pct": 35.24,
+          "enc_mb_s": 4.63,
+          "dec_mb_s": 110.01,
+          "rand_1mib_read_bytes": 679063,
+          "rand_1mib_ms": 9.09,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 678954,
+          "ratio": 1.5444,
+          "savings_pct": 35.25,
+          "enc_mb_s": 2.32,
+          "dec_mb_s": 103.86,
+          "rand_1mib_read_bytes": 678954,
+          "rand_1mib_ms": 9.629,
+          "sha256_ok": true
+        }
+      ]
+    },
+    {
+      "workload": "real_int8_from_bf16_8mb",
+      "source": "Symmetric INT8 quant of real_bf16_llm_16mb[:8M] (absmax=0.12793)",
+      "elem_size": 1,
+      "raw_bytes": 8388608,
+      "raw_sha256": "31b2afe2814ade4d",
+      "byte_entropy_bits": 5.9883,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 8388608,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": 4886988.49,
+          "dec_mb_s": 12558870.27,
+          "rand_1mib_read_bytes": 8388608,
+          "rand_1mib_ms": 0.001,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 6405980,
+          "ratio": 1.3095,
+          "savings_pct": 23.63,
+          "enc_mb_s": 16.0,
+          "dec_mb_s": 85.6,
+          "rand_1mib_read_bytes": 6405980,
+          "rand_1mib_ms": 93.456,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_bshuf",
+          "bytes": 6406349,
+          "ratio": 1.3094,
+          "savings_pct": 23.63,
+          "enc_mb_s": 15.02,
+          "dec_mb_s": 80.9,
+          "rand_1mib_read_bytes": 800845,
+          "rand_1mib_ms": 11.936,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_3_stream",
+          "bytes": 6343883,
+          "ratio": 1.3223,
+          "savings_pct": 24.38,
+          "enc_mb_s": 286.88,
+          "dec_mb_s": 558.33,
+          "rand_1mib_read_bytes": 6343883,
+          "rand_1mib_ms": 14.329,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 6343940,
+          "ratio": 1.3223,
+          "savings_pct": 24.37,
+          "enc_mb_s": 185.44,
+          "dec_mb_s": 575.64,
+          "rand_1mib_read_bytes": 6343940,
+          "rand_1mib_ms": 13.898,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd3_bshuf",
+          "bytes": 6344190,
+          "ratio": 1.3223,
+          "savings_pct": 24.37,
+          "enc_mb_s": 99.12,
+          "dec_mb_s": 346.24,
+          "rand_1mib_read_bytes": 792655,
+          "rand_1mib_ms": 2.974,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd9_bshuf",
+          "bytes": 6344194,
+          "ratio": 1.3222,
+          "savings_pct": 24.37,
+          "enc_mb_s": 75.3,
+          "dec_mb_s": 356.05,
+          "rand_1mib_read_bytes": 792660,
+          "rand_1mib_ms": 2.548,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl6",
+          "bytes": 6324343,
+          "ratio": 1.3264,
+          "savings_pct": 24.61,
+          "enc_mb_s": 10.58,
+          "dec_mb_s": 80.63,
+          "rand_1mib_read_bytes": 6324343,
+          "rand_1mib_ms": 99.22,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 6324342,
+          "ratio": 1.3264,
+          "savings_pct": 24.61,
+          "enc_mb_s": 10.88,
+          "dec_mb_s": 131.03,
+          "rand_1mib_read_bytes": 6324342,
+          "rand_1mib_ms": 61.056,
+          "sha256_ok": true
+        }
+      ]
+    },
+    {
+      "workload": "real_q4km_gguf_8mb",
+      "source": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf :: Range offset=32MiB",
+      "elem_size": 1,
+      "raw_bytes": 8388608,
+      "raw_sha256": "86194c5b030071ec",
+      "byte_entropy_bits": 7.66,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 8388608,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": 4784689.17,
+          "dec_mb_s": 13266998.57,
+          "rand_1mib_read_bytes": 8388608,
+          "rand_1mib_ms": 0.001,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 8091592,
+          "ratio": 1.0367,
+          "savings_pct": 3.54,
+          "enc_mb_s": 23.82,
+          "dec_mb_s": 141.3,
+          "rand_1mib_read_bytes": 8091592,
+          "rand_1mib_ms": 56.617,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_bshuf",
+          "bytes": 8092056,
+          "ratio": 1.0366,
+          "savings_pct": 3.54,
+          "enc_mb_s": 22.24,
+          "dec_mb_s": 105.81,
+          "rand_1mib_read_bytes": 1011522,
+          "rand_1mib_ms": 7.638,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_3_stream",
+          "bytes": 8073959,
+          "ratio": 1.039,
+          "savings_pct": 3.75,
+          "enc_mb_s": 272.49,
+          "dec_mb_s": 702.6,
+          "rand_1mib_read_bytes": 8073959,
+          "rand_1mib_ms": 11.386,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 8064553,
+          "ratio": 1.0402,
+          "savings_pct": 3.86,
+          "enc_mb_s": 293.37,
+          "dec_mb_s": 658.61,
+          "rand_1mib_read_bytes": 8064553,
+          "rand_1mib_ms": 12.147,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd3_bshuf",
+          "bytes": 8072797,
+          "ratio": 1.0391,
+          "savings_pct": 3.76,
+          "enc_mb_s": 144.23,
+          "dec_mb_s": 475.8,
+          "rand_1mib_read_bytes": 1009076,
+          "rand_1mib_ms": 1.854,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd9_bshuf",
+          "bytes": 8065184,
+          "ratio": 1.0401,
+          "savings_pct": 3.86,
+          "enc_mb_s": 119.51,
+          "dec_mb_s": 482.4,
+          "rand_1mib_read_bytes": 1008125,
+          "rand_1mib_ms": 1.802,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl6",
+          "bytes": 8075958,
+          "ratio": 1.0387,
+          "savings_pct": 3.73,
+          "enc_mb_s": 14.56,
+          "dec_mb_s": 125.69,
+          "rand_1mib_read_bytes": 8075958,
+          "rand_1mib_ms": 63.65,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 8075958,
+          "ratio": 1.0387,
+          "savings_pct": 3.73,
+          "enc_mb_s": 14.37,
+          "dec_mb_s": 126.38,
+          "rand_1mib_read_bytes": 8075958,
+          "rand_1mib_ms": 63.301,
+          "sha256_ok": true
+        }
+      ]
+    },
+    {
+      "workload": "sparse_90pct_delta_bf16_8mb",
+      "source": "Synthetic 90%-zero BF16 delta (.arkplug/LoRA ref)",
+      "elem_size": 2,
+      "raw_bytes": 8388608,
+      "raw_sha256": "71b116c8542f2ade",
+      "byte_entropy_bits": 1.0851,
+      "methods": [
+        {
+          "method": "raw",
+          "bytes": 8388608,
+          "ratio": 1.0,
+          "savings_pct": 0.0,
+          "enc_mb_s": 7272727.52,
+          "dec_mb_s": 11577424.55,
+          "rand_1mib_read_bytes": 8388608,
+          "rand_1mib_ms": 0.001,
+          "sha256_ok": true
+        },
+        {
+          "method": "gzip_6_stream",
+          "bytes": 1282750,
+          "ratio": 6.5396,
+          "savings_pct": 84.71,
+          "enc_mb_s": 26.34,
+          "dec_mb_s": 304.86,
+          "rand_1mib_read_bytes": 1282750,
+          "rand_1mib_ms": 26.242,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_bshuf",
+          "bytes": 1538032,
+          "ratio": 5.4541,
+          "savings_pct": 81.67,
+          "enc_mb_s": 13.78,
+          "dec_mb_s": 119.97,
+          "rand_1mib_read_bytes": 192813,
+          "rand_1mib_ms": 8.06,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_gzip6_bf16exp",
+          "bytes": 1524634,
+          "ratio": 5.502,
+          "savings_pct": 81.82,
+          "enc_mb_s": 13.79,
+          "dec_mb_s": 174.35,
+          "rand_1mib_read_bytes": 191202,
+          "rand_1mib_ms": 5.765,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_3_stream",
+          "bytes": 1317159,
+          "ratio": 6.3687,
+          "savings_pct": 84.3,
+          "enc_mb_s": 198.62,
+          "dec_mb_s": 590.43,
+          "rand_1mib_read_bytes": 1317159,
+          "rand_1mib_ms": 13.549,
+          "sha256_ok": true
+        },
+        {
+          "method": "zstd_9_stream",
+          "bytes": 1212595,
+          "ratio": 6.9179,
+          "savings_pct": 85.54,
+          "enc_mb_s": 34.53,
+          "dec_mb_s": 700.39,
+          "rand_1mib_read_bytes": 1212595,
+          "rand_1mib_ms": 11.422,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd3_bshuf",
+          "bytes": 1625752,
+          "ratio": 5.1598,
+          "savings_pct": 80.62,
+          "enc_mb_s": 99.02,
+          "dec_mb_s": 146.82,
+          "rand_1mib_read_bytes": 203681,
+          "rand_1mib_ms": 6.533,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd9_bshuf",
+          "bytes": 1473450,
+          "ratio": 5.6932,
+          "savings_pct": 82.44,
+          "enc_mb_s": 21.9,
+          "dec_mb_s": 161.24,
+          "rand_1mib_read_bytes": 184724,
+          "rand_1mib_ms": 5.996,
+          "sha256_ok": true
+        },
+        {
+          "method": "arkbsh_zstd9_bf16exp",
+          "bytes": 1465190,
+          "ratio": 5.7253,
+          "savings_pct": 82.53,
+          "enc_mb_s": 23.22,
+          "dec_mb_s": 271.6,
+          "rand_1mib_read_bytes": 183702,
+          "rand_1mib_ms": 3.603,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl6",
+          "bytes": 1277079,
+          "ratio": 6.5686,
+          "savings_pct": 84.78,
+          "enc_mb_s": 16.33,
+          "dec_mb_s": 219.4,
+          "rand_1mib_read_bytes": 1277079,
+          "rand_1mib_ms": 36.463,
+          "sha256_ok": true
+        },
+        {
+          "method": "png_rgba_lvl9",
+          "bytes": 1247924,
+          "ratio": 6.7221,
+          "savings_pct": 85.12,
+          "enc_mb_s": 2.29,
+          "dec_mb_s": 159.56,
+          "rand_1mib_read_bytes": 1247924,
+          "rand_1mib_ms": 50.139,
+          "sha256_ok": true
+        }
+      ]
+    }
+  ]
+}

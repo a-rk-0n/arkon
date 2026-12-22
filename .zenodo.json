@@ -1,8 +1,8 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.25: RWKV-7 on Single-Chip TPU v5e-1: Pallas VMEM, Neumann Custom-VJP, ReLU2 Top-k, State-Fork CodeT, EAGLE, 32L Causal MRI & Negatives",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.26: ARKBSH01 Engineering Byte-Plane Container vs PNG RGBA & Step 5b Targeted UTF-8 Guard",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.25",
+  "version": "1.0.26",
   "publication_date": "2026-12-22",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized v1.0.25 release of Arkon publishing Systems Preprint #21 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25544517) (preserving Paper #20 10.5281/zenodo.25541040, Paper #19 10.5281/zenodo.25537818, Paper #18 10.5281/zenodo.25528169, and Paper #17 10.5281/zenodo.25508453): RWKV-7 on single-chip TPU v5e-1 (15.75 GiB HBM) across 13 clean immutable reports: 2.9B-13.3B matrix (13.3B INT4 Q4_K_M-TPU 1,316.3/43.07 tok/s), Neumann custom_vjp 2.35\u00d7 (\u221270.66% compiled temp), honest negatives (ReLU2 Top-k raw_decode_128 0.620\u00d7/0.761\u00d7/0.640\u00d7, EAGLE 2xT4 filename _v5e8_ 8.90 vs 9.48, RLVR Dr.GRPO + PRISM L1 B=8 0/15, State-Fork Part B 1 / 8 / 4/5 tests), 32L Causal MRI (L1 full=15.79762/TM=15.70686 vs L32 full=1.06059/CM=1.72037), DirectReLU2SlotBank (Rust 4/4, 1C 2/3). $350 total author-reported spend (unverified Google revocation 2026-12-18)."
+  "description": "Synchronized v1.0.26 release of Arkon publishing Engineering Technical Note #22 (preserving Paper #21 10.5281/zenodo.25544517, Paper #20 10.5281/zenodo.25541040, Paper #19 10.5281/zenodo.25537818, Paper #18 10.5281/zenodo.25528169, and Paper #17 10.5281/zenodo.25508453): ARKBSH01 Range:-compatible byte-plane container (not a novel compression algorithm; credits HDF5/Blosc/ZipNN arXiv:2411.05239) vs. PNG RGBA across real HF weights (8/8 tests, 13x HTTP 206): RWKV-7 BF16 1.4470\u00d7 (+30.89%) vs PNG 1.1815\u00d7 (+15.36%) (47.3\u00d7 faster rand 1 MiB), auto_transform on sep. 90%-zero sample 6.9355\u00d7 (8/8 plain; sep. vs 253 5.7253\u00d7), Step 5b UTF-8 guard 13/13 blocked (x86_64==ARM64 FNV 80b77bbbf523a1f0). $350 total author-reported spend (unverified Google revocation 2026-12-18)."
 }
