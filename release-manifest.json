@@ -214,7 +214,7 @@
       "filename": "Arkon_Paper18_Blind_Shift_to_Decayed_QR_Orth_Slot_Delta_Banks_v1_0_22.pdf",
       "bytes": 278984,
       "sha256": "249672cfa8103132468239e4afc605e177f1863fb36db51814acb4b6198f71c9",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25528169",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper18_Blind_Shift_to_Decayed_QR_Orth_Slot_Delta_Banks_v1_0_22.pdf"
     }
   },
@@ -377,7 +377,9 @@
     "arkon_v1_0_20_doi": "10.5281/zenodo.25506491",
     "paper_17_mojo13_arktpn01_dp4a_concept_doi": "10.5281/zenodo.25508452",
     "paper_17_mojo13_arktpn01_dp4a_preprint_doi": "10.5281/zenodo.25508453",
-    "arkon_v1_0_21_doi": "10.5281/zenodo.25507556"
+    "arkon_v1_0_21_doi": "10.5281/zenodo.25507556",
+    "paper_18_slot_delta_banks_concept_doi": "10.5281/zenodo.25528168",
+    "paper_18_slot_delta_banks_preprint_doi": "10.5281/zenodo.25528169"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -805,8 +807,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Systems Preprint #18 (+ Papers #3..#17)",
-        "url": "https://zenodo.org/deposit",
-        "api_verify_url": "https://zenodo.org/api/records/25508453",
+        "url": "https://doi.org/10.5281/zenodo.25528169",
+        "api_verify_url": "https://zenodo.org/api/records/25528169",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная научная публикация Статьи №18 в CERN Zenodo (PDF + LaTeX + Markdown + 7 JSON 248–254 + exact audit + логи консилиума + SHA256SUMS).",
         "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #18 (PDF + LaTeX + Markdown + 7 clean-room JSON reports 248-254 + exact audit + Consilium logs + SHA256SUMS)."
@@ -1356,8 +1358,8 @@
       "latex": "paper/arkon_paper18_slot_delta_banks.tex",
       "pdf": "paper/Arkon_Paper18_Blind_Shift_to_Decayed_QR_Orth_Slot_Delta_Banks_v1_0_22.pdf",
       "follows_preprint_doi": "10.5281/zenodo.25508453",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25528168",
+      "zenodo_preprint_doi": "10.5281/zenodo.25528169",
       "consilium_audit_verdict": "9.64 / 10 Freeze Ready",
       "consilium_note": "9-model R1 (9.30/10) -> R2 (9.64/10 Freeze Ready) audited under draft label Preprint #17/v1.0.21 prior to renumbering to Preprint #18/v1.0.22; post-R2 copy-edits R2-01..R2-05 applied with zero numeric changes.",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (multi-vendor LLM Consilium audited; not peer-reviewed by a journal or conference)."

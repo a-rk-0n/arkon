@@ -13,6 +13,9 @@ authors:
     orcid: "https://orcid.org/0009-0004-8539-6661"
 identifiers:
   - type: doi
+    value: "10.5281/zenodo.25528169"
+    description: "Arkon Systems Paper #18 CERN Zenodo Preprint (v1.0.22)"
+  - type: doi
     value: "10.5281/zenodo.25508453"
     description: "Arkon Systems Paper #17 CERN Zenodo Preprint (v1.0.21)"
   - type: doi
