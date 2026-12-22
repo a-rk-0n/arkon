@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, the Single-Chip TPU v5e-1 Pallas/Neumann/MRI
 title: "Arkon (Ark-On / a-rk-on) v1.0.25: RWKV-7 on Single-Chip TPU v5e-1: Pallas VMEM, Neumann Custom-VJP, ReLU2 Top-k, State-Fork CodeT, EAGLE, 32L Causal MRI & Negatives"
 version: "1.0.25"
 date-released: "2026-12-22"
-doi: "10.5281/zenodo.25540935"
+doi: "10.5281/zenodo.25544428"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
