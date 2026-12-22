@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, the QR-orthogonal slot-delta banks & 3x2 Wik
 title: "Arkon (Ark-On / a-rk-on) v1.0.23: Closing the Slot-Delta Factorial: Full-Decayed 24 KiB, 22.6M Scale Transfer & BPE Decay-Horizon Trap"
 version: "1.0.23"
 date-released: "2026-12-22"
-doi: "10.5281/zenodo.25527874"
+doi: "10.5281/zenodo.25537581"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
