@@ -1,0 +1,129 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.35cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{Closing the Slot-Delta Factorial: Full-Decayed 24~KiB Split-Heads, 22.6M Scale Transfer, and the BPE Decay-Horizon Initialization Trap}\\[3pt]\large Arkon v1.0.23 --- Systems Preprint \#19 (\emph{Prior Preprint \#18 DOI: \nolinkurl{10.5281/zenodo.25528169}})\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Self-Deposited Preprint (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-22}
+\begin{document}
+\maketitle
+\begin{abstract}
+We close the open empirical gaps from Preprint~\#18 (\texttt{NR-18 \#4,\#5}) across 5 controlled Colab \texttt{Tesla T4} experiments (\texttt{258}--\texttt{261b}, 72 runs, 17435.78~s $\approx$ 4.84~h remote GPU, 0~B local weights) on identical \texttt{Salesforce/wikitext-2-raw-v1} SHA-256 splits (\texttt{ROUND\_HALF\_UP} on published aggregates). (1)~\textbf{Full-decayed 24~KiB \& 21.3$\times$ (8,192/384~B) norms (\texttt{258}, UTF-8, \texttt{L=4, D=256}):} 4/4 exact \texttt{s=0} parities match Preprint~\#18; adding \texttt{diag($w_t$)} to the slot tier of 24~KiB (\texttt{n=3}) achieves \textbf{2.6419$\pm$0.0099}~bpb (-0.0318 vs.\ Preprint~\#18 \texttt{253 n=3} half-decayed 2.6737; -0.0326 vs.\ \texttt{254 n=3} 8~KiB 2.6745, closing 37.5\% of the \texttt{n=3} gap $(2.6745-2.6419)/(2.6745-2.5876)$ to \texttt{253} \texttt{RWKV-7} 2.5876; descriptive mixed-\texttt{n} vs.\ \texttt{258 s=0} parity rows 2.6649/2.6492/2.5797: -0.0230/-0.0073/10.5\%). On 4,096/384~B, slot-tier norm drops from 1.79$\times$ (half-decayed \texttt{s=0}) to 1.01$\times$ (full-decayed \texttt{n=3}; total 8,192/384~B = 1.00$\times$), and \texttt{dist2048} drift shrinks ($-$0.0127 [\texttt{253 n=3}; \texttt{258 s=0} $-$0.0124]$\to$-0.0044). Newly logged \texttt{undecayed\_delta\_32kib} (\texttt{n=3}) grows 35.47$\to$89.77 (2.53$\times$)$\to$118.73 (3.34$\times$ mean of seed ratios; 3.35$\times$ agg-norm ratio), while \texttt{RWKV-7} holds 1.00$\times$. (2)~\textbf{Scale transfer (\texttt{260}, \texttt{L=8, D=512, H=8}, $\sim$22.6M = 7.28$\times$ small \texttt{RWKV-7}: 22,599,176 vs.\ 3,102,468, UTF-8, \texttt{lr=8e-4}, FP16 blocks/FP32 memory, \texttt{n=3}):} \texttt{RWKV-7 64~KiB} (2.4132) remains best, and the \texttt{16~KiB} orthogonal-slot arm (2.4617) improves BPB by 0.0970 over zero memory (2.5587) while using one quarter of \texttt{RWKV-7}'s FP16-equivalent recurrent-state storage (at a +0.0485 BPB penalty; updates run in FP32); full two-tier \texttt{48~KiB} (2.4314) overtakes \texttt{Gated DeltaNet 64~KiB} (2.4565) on the mean (small-scale \texttt{n=3}: \texttt{253 GD} 2.6404 vs.\ \texttt{258} full two-tier 2.6419; all decayed 0.99$\times$--1.01$\times$ at 8,192/384~B). The 1$\times$ vs.\ 4$\times$ gap narrows 44.2\% (+0.0869$\to$+0.0485~bpb) at 2.01$\times$ CUDA-Event memory speedup (19.4\% lower \texttt{mean\_train\_wall\_sec}). (3)~\textbf{BPE transfer (\texttt{259, 261a, 261b}, \texttt{gpt2 r50k\_base}, 12.87M tied emb = 81.2\% of 15.84M, 4.5562~B/tok):} Naive \texttt{w\_init=0.95} (\texttt{259}, 220 steps) reverses the ranking (8~KiB 2.0443 $<$ \texttt{0-mem} 2.0547 $<$ 32~KiB 2.0770, 3/3 seeds). \texttt{Exp 259} records \texttt{decay\_w\_mean} in 0.9485--0.9498 (slot 0.9504; $w=0.95\Rightarrow$61.57~B half-life, 35.4$\times$ longer than \texttt{253 n=3} UTF-8 1.74~B; \texttt{258 s=0}: 1.72~B), while separate diagnostic runs \texttt{261a/261b} record 76 \texttt{bias\_gnorm} checkpoints spanning 0.0000--0.0041 (rounded zeros; peak 0.0041 in \texttt{261b arm\_rwkv7\_dplr\_diag\_32kib} @ \texttt{0.5}, seed 1, \texttt{step220\_bias\_gnorm}), consistent with limited decay adaptation (tying/clipping unisolated). Approximately byte-horizon-matched \texttt{w\_init=0.15} (1.66~B vs.\ 1.74~B, \texttt{261a}) flips 32~KiB back to \#1 on the 3-seed mean (2.0368 vs.\ 2.0451, 2/3 seeds; $\Delta=$-0.0402 vs.\ 0.95); at 660 steps (\texttt{261b}, \texttt{n=2}, $\sim$3.4~ep), 32~KiB at intermediate \texttt{w\_init=0.50} (4.56~B) leads (1.7695) while 8~KiB leads at 0.95 on the mean (1.7721 vs.\ 1.7805, 1/2 seeds). Invalid \texttt{Exp 258 repeat\_8b\_bpb} excluded (\texttt{NR-19 \#1}). Self-deposited, not peer-reviewed; author-reported spend \$350 (unverified Google revocation 2026-12-18).
+\end{abstract}
+
+\section{Full-Decayed 24~KiB Split-Head \& 21.3$\times$ Norm Curves (\texttt{Exp 258}, UTF-8 Bytes)}
+\begin{table}[htbp]\centering\scriptsize
+\caption{\texttt{WikiText-2-raw-v1} UTF-8 byte results (\texttt{L=4, D=256, H=4}; 4/4 exact \texttt{s=0} parities match Preprint~\#18; \texttt{repeat\_8b\_bpb} excluded per \texttt{NR-19 \#1}).}\label{tab:e258}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Arm & State & Overall BPB & Ext 8~KiB & Dist2048 & Norm (4K/8K) & Mean $w$ & CUDA (ms) \\
+\midrule
+\texttt{arm\_rwkv7\_dplr\_diag\_32kib} (s=0 parity) & 32~KiB & 2.5797 & 2.6011 & -0.0041 & 1.00$\times$/1.00$\times$ & 0.6686 & 36.26 \\
+\textbf{\texttt{arm\_two\_tier\_full\_diag\_24kib}} (n=3) & 24~KiB & 2.6419$\pm$0.0099 & 2.6644 & -0.0044 & 1.01$\times$/1.00$\times$ & 0.6461 / s:0.6972 & 48.82 \\
+\texttt{arm\_fixed\_orth\_k16\_diag\_8kib} (s=0 parity) & 8~KiB & 2.6492 & 2.6761 & -0.0034 & 0.97$\times$/1.01$\times$ & 0.7031 & 17.03 \\
+\texttt{arm\_two\_tier\_half\_diag\_24kib} (s=0 parity) & 24~KiB & 2.6649 & 2.6934 & -0.0124 & 1.43$\times$/1.72$\times$ & 0.6306 & 48.84 \\
+\texttt{arm\_undecayed\_orth\_k16\_sink\_8kib} (s=0 parity) & 8~KiB & 2.8807 & 2.9190 & -0.0146 & 1.55$\times$/2.00$\times$ & --- & 13.97 \\
+\texttt{arm\_undecayed\_delta\_32kib} (n=3) & 32~KiB & 3.0359$\pm$0.0413 & 3.1974 & -0.1414 & 2.53$\times$/3.34$\times$ & --- & 28.15 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Scale Transfer (\texttt{Exp 260}, \texttt{L=8, D=512, H=8}, $\sim$22.6M Params, UTF-8)}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Scale transfer preserving 1$\times$:3$\times$:4$\times$ FP16-equivalent state ratios (\texttt{bs=64, 300 steps = 7,372,800 B/seed, lr=8e-4}, FP16 blocks/FP32 memory, \texttt{n=3}; $^*$JSON sentinel 0.0 for undefined 0/0 norm ratio).}\label{tab:e260}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Arm & State & Overall BPB & Ext 8~KiB & Rep8b & Dist2048 & Norm (4K/8K) & Train (s) & CUDA (ms) \\
+\midrule
+\texttt{arm\_rwkv7\_dplr\_diag} & 64~KiB & 2.4132$\pm$0.0067 & 2.4339 & 2.5184 & -0.0075 & 0.99$\times$/1.00$\times$ & 251.0 & 30.31 \\
+\texttt{arm\_two\_tier\_full\_diag} & 48~KiB & 2.4314$\pm$0.0080 & 2.4520 & 2.5275 & -0.0073 & 1.01$\times$/1.01$\times$ & 425.7 & 51.77 \\
+\texttt{arm\_gated\_deltanet} & 64~KiB & 2.4565$\pm$0.0132 & 2.4797 & 2.5556 & -0.0054 & 0.99$\times$/1.00$\times$ & 248.9 & 33.92 \\
+\texttt{arm\_fixed\_orth\_k16\_diag} & 16~KiB & 2.4617$\pm$0.0147 & 2.4832 & 2.5589 & -0.0062 & 1.00$\times$/0.99$\times$ & 202.4 & 15.09 \\
+\texttt{arm\_nomem\_local64} & 0~KiB & 2.5587$\pm$0.0134 & 2.5780 & 2.6464 & +0.0000 & n/a$^*$ & 88.5 & --- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{BPE Transfer (\texttt{259}) \& Decay-Horizon Diagnostics (\texttt{261a/261b})}
+\begin{table}[htbp]\centering\scriptsize
+\caption{8-arm \texttt{gpt2 r50k\_base} BPE factorial at \texttt{w\_init=0.95} (\texttt{Exp 259}, 220 steps, \texttt{bs=32, lr=1.5e-3}, 12.87M tied emb, 4.5562~B/tok, \texttt{n=3}; $^*$JSON sentinel 0.0 for undefined 0/0 norm ratio).}\label{tab:e259}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Arm & State & Overall BPB & PPL & Rep4t & Norm (2K/384) & Mean $w$ \\
+\midrule
+\texttt{arm\_fixed\_orth\_k16\_diag\_8kib} & 8~KiB & 2.0443$\pm$0.0125 & 621.63 & 2.0769 & 0.97$\times$ & 0.9493 \\
+\texttt{arm\_fixed\_orth\_k16\_scalar\_8kib} & 8~KiB & 2.0446$\pm$0.0124 & 622.19 & 2.0803 & 0.96$\times$ & 0.9485 \\
+\texttt{arm\_nomem\_local64} & 0~KiB & 2.0547$\pm$0.0124 & 642.19 & 2.0936 & n/a$^*$ & --- \\
+\texttt{arm\_undecayed\_orth\_k16\_sink\_8kib} & 8~KiB & 2.0660$\pm$0.0066 & 665.31 & 2.1054 & 1.42$\times$ & --- \\
+\texttt{arm\_undecayed\_delta\_32kib} & 32~KiB & 2.0684$\pm$0.0021 & 670.33 & 2.1113 & 1.32$\times$ & --- \\
+\texttt{arm\_two\_tier\_full\_diag\_24kib} & 24~KiB & 2.0709$\pm$0.0131 & 675.84 & 2.1114 & 0.96$\times$ & 0.9498 \\
+\texttt{arm\_gated\_deltanet\_32kib} & 32~KiB & 2.0749$\pm$0.0104 & 684.36 & 2.1163 & 0.94$\times$ & 0.9488 \\
+\texttt{arm\_rwkv7\_dplr\_diag\_32kib} & 32~KiB & 2.0770$\pm$0.0058 & 688.72 & 2.1186 & 0.93$\times$ & 0.9497 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{BPE decay-initialization sweep (\texttt{261a}, 13 runs: 4 configs$\times$3 seeds plus 1 seed-0 \texttt{0-mem} parity control) and 3$\times$ horizon run (\texttt{261b}, 660 steps, $\sim$3.4~ep, \texttt{n=2}) vs.\ \texttt{259} reference.}\label{tab:e261}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ccccccccc}
+\toprule
+Steps & Seeds & $w_{\text{init}}$ (byte HL) & Arm & Overall BPB & PPL & Rep4t & CleanGain & Final $w$ \\
+\midrule
+220 & n=3 & n/a & \texttt{0-mem} (259) & 2.0547$\pm$0.0124 & 642.19 & 2.0936 & +0.0000 & --- \\
+220 & n=3 & 0.95 (61.57 B) & 8 KiB diag (259) & 2.0443$\pm$0.0125 & 621.63 & 2.0769 & +0.0006 & 0.9493 \\
+220 & n=3 & 0.95 (61.57 B) & 32 KiB RWKV-7 (259) & 2.0770$\pm$0.0058 & 688.72 & 2.1186 & +0.0009 & 0.9497 \\
+220 & n=3 & 0.50 (4.56 B) & 8 KiB diag (261a) & 2.0615$\pm$0.0104 & 656.03 & 2.1045 & +0.0002 & 0.4948 \\
+220 & n=3 & 0.50 (4.56 B) & 32 KiB RWKV-7 (261a) & 2.0498$\pm$0.0114 & 632.34 & 2.0871 & +0.0001 & 0.4996 \\
+220 & n=3 & 0.15 (1.66 B) & 8 KiB diag (261a) & 2.0451$\pm$0.0027 & 622.93 & 2.0848 & +0.0000 & 0.1646 \\
+220 & n=3 & 0.15 (1.66 B) & 32 KiB RWKV-7 (261a) & 2.0368$\pm$0.0133 & 607.12 & 2.0727 & +0.0001 & 0.1655 \\
+660 & n=2 & n/a & \texttt{0-mem} (261b) & 1.7840$\pm$0.0052 & 273.86 & 1.7725 & +0.0000 & --- \\
+660 & n=2 & 0.95 (61.57 B) & 8 KiB diag (261b) & 1.7721$\pm$0.0059 & 263.86 & 1.7544 & +0.0052 & 0.9391 \\
+660 & n=2 & 0.95 (61.57 B) & 32 KiB RWKV-7 (261b) & 1.7805$\pm$0.0081 & 270.96 & 1.7643 & +0.0041 & 0.9380 \\
+660 & n=2 & 0.50 (4.56 B) & 8 KiB diag (261b) & 1.7856$\pm$0.0050 & 275.28 & 1.7721 & +0.0016 & 0.5217 \\
+660 & n=2 & 0.50 (4.56 B) & 32 KiB RWKV-7 (261b) & 1.7695$\pm$0.0023 & 261.70 & 1.7512 & +0.0018 & 0.5288 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Negative Results (\texttt{NR-19 \#1..\#5}):} (1)~\texttt{Exp 258 repeat\_8b\_bpb} denominator typo (invalid 1.4434 on 5 arms, 1.4435 on \texttt{RWKV-7 s=0}; approx.\ $1/\ln 2=1.4427$ with integer-truncation effects) excluded; \texttt{259--261b} exhibit plausible values (runner checks author-attested). (2)~Naive \texttt{259} reversal reversed at \texttt{w\_init=0.15} (\texttt{261a}); small \texttt{ww\_d.bias.grad} norms (0.0000--0.0041) are consistent with limited decay adaptation (embedding tying/clipping unisolated). (3)~\texttt{261a} includes 1 seed-0 \texttt{0-mem} parity control (13 runs total); \texttt{261b} uses \texttt{n=2} and omits \texttt{w\_init=0.15}; \texttt{261b} 0.95 edge is 1/2 seeds. (4)~Max UTF-8 scale 22.6M params (7.37~MB/seed, \texttt{lr=8e-4}, FP16 blocks) vs.\ BPE 15.84M (\texttt{bs=32}, 2.70M/8.11M tok/seed, \texttt{lr=1.5e-3}); unfused dual-branch loops hurt two-tier wall time. (5)~Across UTF-8 experiments \texttt{258} and \texttt{260}, every \emph{fully decayed} arm shows positive \texttt{clean\_gain} (+0.0060 to +0.0085) but negative \texttt{dist2048} ($-$0.0034 to $-$0.0075; half-decayed \texttt{258 s=0} is $-$0.0124; half-lives approx.\ 1.49--1.97~B, mechanism unisolated).
+
+\section{Verified 64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Verified 64-hex lowercase \texttt{SHA-256} digests of all 5 new reports, 3 Paper~\#18 refs, 4 runners, exact audit, and dataset strings.}\label{tab:sha19}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+\texttt{Report 258 (arkon\_full\_decayed\_24kib\_and\_norms\_wikitext2\_report.json)} & \nolinkurl{653e5412f1be605f9217f71e3d4cd6cfcf4b2965f59e9534e67944e00d021f78} \\
+\texttt{Report 259 (arkon\_bpe\_gpt2\_slot\_factorial\_wikitext2\_report.json)} & \nolinkurl{a9b3a1bbcea6e8a99149720bf09d2bea929e3c5e13d3dda6538c9e9ec1b1797d} \\
+\texttt{Report 260 (arkon\_scale\_l8\_d512\_h8\_wikitext2\_report.json)} & \nolinkurl{4b3019a21d95455ad54895faa31d76d69511629ebb5f3a9b1ba4afe247d8b4ec} \\
+\texttt{Report 261a (arkon\_bpe\_diag\_init\_sweep\_wikitext2\_report.json)} & \nolinkurl{13184e9c34bab043b1ed019f7036f5f4ecec7ddfdaa410bc51736a2e9d8e5604} \\
+\texttt{Report 261b (arkon\_bpe\_diag\_long\_660\_wikitext2\_report.json)} & \nolinkurl{a52eb4093473aa660b113aa496b19c86b212e0014cfbf9ab0e7f978c506797bb} \\
+\texttt{Ref Paper \#18 Report 252 (arkon\_unbiased\_realtext\_slot\_report.json)} & \nolinkurl{8e52d7271dcb0750a690ea0f432ae775b43c332a9f2bebd932aa72dd03e8979a} \\
+\texttt{Ref Paper \#18 Report 253 (arkon\_decayed\_rwkv7\_control\_wikitext2\_report.json)} & \nolinkurl{422256c1f19cb2510dd959537ef1c56bea3c20b41242c9d4e92e7ec03f4f3e3d} \\
+\texttt{Ref Paper \#18 Report 254 (arkon\_decayed\_orth\_slots\_wikitext2\_report.json)} & \nolinkurl{5d1e08009c680bab30393f0c0d5537dc99ac01e0d3c6c28207edf8013e3433e3} \\
+\texttt{Runner 258 (258\_test\_full\_decayed\_24kib\_and\_norms\_t4.py)} & \nolinkurl{ba86ed1d8b534204c1fa99c445890039549e304215452379d805e7ac3e2c549e} \\
+\texttt{Runner 259 (259\_test\_bpe\_tokenization\_transfer\_t4.py)} & \nolinkurl{dce441eefd63397a39916362cfa7fb886adf03af90c1bfbd7139c42a775477c5} \\
+\texttt{Runner 260 (260\_test\_scale\_l8\_d512\_h8\_wikitext2\_t4.py)} & \nolinkurl{00850946786902c98a45ee6f06d45dff393d9c86469061ccf58a23142a27d033} \\
+\texttt{Runner 261 (261\_diag\_bpe\_decay\_horizon\_t4.py)} & \nolinkurl{22c9ab7639535429a64a6ee4b31d55d8fd91572018b833e8823582a8430d71ce} \\
+\texttt{Exact Audit (arkon\_v1\_0\_23\_paper19\_exact\_audit.json)} & \nolinkurl{406876598d51bfef9084822c3b58d0a1176dd4fdcf7428a6bbf43cb35e38349c} \\
+\texttt{Dataset wikitext-2-raw-v1 train (10,951,562 B)} & \nolinkurl{c58d555a94ada0882d1e8c0b3dc7ba68e1c269da5ad9e7a057300245d130c4e8} \\
+\texttt{Dataset wikitext-2-raw-v1 test (1,292,013 B)} & \nolinkurl{aca2f46735043bcfd0a44eca981d04627b9cdf74c4c9a04bf0856d04066f58fc} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Cost (author-reported, not measured cloud cost):} \$350 all-time subscriptions (AI Pro / AI Ultra; purchased 2026-12-13; unverified Google revocation 2026-12-18). \$0 servers/hosting/ads/investment. All 5 Colab \texttt{Tesla T4} VMs deleted cleanly (0 orphan T4 VMs, 0~B local weights).
+\end{document}

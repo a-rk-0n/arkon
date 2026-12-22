@@ -4,6 +4,11 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.23] — 2026-12-22 UTC (`Arkon v1.0.23: Full-Decayed 24 KiB Split-Heads, 22.6M Scale Transfer & BPE Decay-Horizon Trap — Preprint #19`)
+
+- **Systems Preprint #19 (`258–261b`, `72` runs, `4.84 h` Colab `T4`, prior Preprint #18 `10.5281/zenodo.25528169`):** Closes `NR-18 #5` (`24 KiB full diag(w)` **`2.6419 bpb`**, `-0.0318` vs half-decayed, `slot norm 1.79×→1.01×`, `dist2048 -0.0044`; `undecayed_delta_32kib` explodes `2.53×→3.34×` at `8,192 B` while `RWKV-7` holds `1.00×`; `Exp 258 repeat_8b_bpb` denominator typo excluded per `NR-19 #1`).
+- **Scale & BPE Transfer (`NR-18 #4`):** `L=8, D=512, H=8` (`22.6M`, UTF-8): `RWKV-7` leads (`2.4132` vs `2.4617`, `48 KiB full` overtakes `Gated DeltaNet`), narrowing the `1× vs 4×` gap **`44.2%`** (`2.01×` CUDA speedup, `19.4%` lower `mean_train_wall_sec`). On `gpt2 r50k_base` BPE (`12.87M` tied emb, `4.5562 B/tok`), catches the `w_init=0.95` decay-horizon trap (`259`: `8 KiB 2.0443` < `32 KiB 2.0770` → `261a w_init=0.15`: `32 KiB 2.0368` #1 on mean, `2/3` seeds; `261b 660` steps `w=0.50`: `32 KiB 1.7695` #1, `8 KiB` leads at `0.95` `1/2` seeds).
+
 ## [1.0.22] — 2026-12-22 UTC (`Arkon v1.0.22: Blind Slot-1 Shift → Decayed QR-Orthogonal Slot-Delta Banks — 7 T4 Runs & 3×2 WikiText-2 Factorial`)
 
 - **Systems Preprint #18 (`248 → 254`, `7.41 h` Colab `T4`, prior Preprint #17 `10.5281/zenodo.25508453`):** Refutes blind slot-1 FIFO shifts (`6.19–8.37%`; `arm1` emb-shift `static_before=5.21%` vs. `53.39%` `arm0`, after 64 noise chunks `11.33%`), catches & removes the fixed-position template shortcut (`rot64_k1=0.00%` on `8 KiB` → `RandMQAR` `sym64` `27.60–38.54%`, `8 KiB` `+4.25..+4.98 pp` 3-seed mean at `gap128`), and completes the exact `3×2` `WikiText-2-raw-v1` factorial (`384 B → 4,096 B`, serialized 4 d.p. `n=1` parity `2.8807==2.8807` & `2.5797==2.5797`).

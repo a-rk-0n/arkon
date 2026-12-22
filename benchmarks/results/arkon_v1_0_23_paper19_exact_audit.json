@@ -1,0 +1,215 @@
+{
+  "schema_version": "arkon_paper19_exact_audit_1.4_r5_postfreeze",
+  "paper_number": 19,
+  "release_version": "1.0.23",
+  "release_date_utc": "2026-12-22",
+  "follows_preprint_doi": "10.5281/zenodo.25528169",
+  "follows_concept_doi": "10.5281/zenodo.25528168",
+  "rounding_rule": "Decimal(ROUND_HALF_UP) applied to published aggregate fields",
+  "total_experiments": 5,
+  "total_runs": 72,
+  "total_remote_t4_wall_sec": 17435.78,
+  "total_remote_t4_wall_hours": 4.84,
+  "dataset_sha256": {
+    "train": "c58d555a94ada0882d1e8c0b3dc7ba68e1c269da5ad9e7a057300245d130c4e8",
+    "test": "aca2f46735043bcfd0a44eca981d04627b9cdf74c4c9a04bf0856d04066f58fc"
+  },
+  "bpe_bytes_per_token": {
+    "train": 4.5562,
+    "test": 4.5395
+  },
+  "bpe_tied_embedding_params": 12865792,
+  "bpe_rwkv7_total_params": 15837188,
+  "bpe_tied_embedding_pct_of_rwkv7_total": 81.2,
+  "post_r4_freeze_polish": "Applied Astra R4 M16-M20 (explicit 22,599,176/3,102,468 ratio, FP16-equiv storage wording, n/a for 0-mem norm sentinels, 'approximately byte-horizon-matched', author-attested runner note) after Consilium R4 Freeze Ready (9/9, 9.59/10). Verified 12,865,792/15,837,188 = 81.2379% -> 81.2% (Grok R4 81.2503% miscomputed).",
+  "bpe_660_step_epochs": 3.4,
+  "exp258_full_decayed_24kib_closure": {
+    "two_tier_full_diag_24kib_bpb": 2.6419,
+    "two_tier_full_diag_24kib_sd": 0.0099,
+    "horizon_ratio_8192_over_384": 21.3,
+    "paper18_n3_refs": {
+      "half_24kib_253": 2.6737,
+      "half_24kib_dist2048_253": -0.0127,
+      "gated_deltanet_32kib_253": 2.6404,
+      "orth8_diag_254": 2.6745,
+      "rwkv7_32kib_253": 2.5876,
+      "rwkv7_32kib_w_253": 0.671,
+      "rwkv7_32kib_hl_bytes_253": 1.74
+    },
+    "delta_vs_half_decayed_253_n3": -0.0318,
+    "delta_vs_orth8_diag_254_n3": -0.0326,
+    "delta_vs_rwkv7_32kib_253_n3": 0.0543,
+    "gap_closed_formula": "(2.6745 - 2.6419) / (2.6745 - 2.5876)",
+    "gap_closed_pct_vs_253_254_n3": 37.5,
+    "descriptive_vs_258_s0_parity": {
+      "undec_orth8_s0": 2.8807,
+      "half_s0": 2.6649,
+      "half_s0_dist2048": -0.0124,
+      "half_s0_slot_4096_vs_384": 1.79,
+      "half_s0_mat_4096_vs_384": 1.01,
+      "half_s0_total_8192_vs_384": 1.72,
+      "orth8_s0": 2.6492,
+      "rwkv7_s0": 2.5797,
+      "rwkv7_s0_hl_bytes": 1.72,
+      "delta_vs_half_s0": -0.023,
+      "delta_vs_orth8_s0": -0.0073,
+      "gap_closed_pct_mixed_n3_vs_s0": 10.5
+    },
+    "slot_norm_ratio_4096_vs_384": 1.01,
+    "mat_norm_ratio_4096_vs_384": 1.0,
+    "norm_ratio_4096_vs_384": 1.01,
+    "norm_ratio_8192_vs_384": 1.0,
+    "undecayed_delta_32kib_norm_4096_vs_384": 2.53,
+    "undecayed_delta_32kib_norm_8192_vs_384": 3.34,
+    "undecayed_delta_32kib_ratio_of_agg_norms_8192_vs_384": 3.35,
+    "undecayed_delta_32kib_ext_late_bpb": 3.4346,
+    "fully_decayed_half_life_range_bytes_258_260": [
+      1.49,
+      1.97
+    ],
+    "microbench_h4_speedup_orth8_vs_rwkv32": 2.13,
+    "microbench_h4_speedup_orth8_vs_24f": 2.87,
+    "excluded_bug_field": "repeat_8b_bpb (invalid near-constant 1.4434 on 5 arms, 1.4435 on RWKV-7 s=0; approx. 1/ln(2)=1.4427 with integer-truncation effects from summing floating losses as divisor in Exp 258 only)"
+  },
+  "exp260_scale_l8_d512_h8": {
+    "param_ratio_vs_l4_d256": 7.28,
+    "nomem_0kib_bpb": 2.5587,
+    "orth_16kib_diag_bpb": 2.4617,
+    "gated_deltanet_64kib_bpb": 2.4565,
+    "two_tier_48kib_full_bpb": 2.4314,
+    "rwkv7_64kib_diag_bpb": 2.4132,
+    "ordering_note_vs_small_scale": "RWKV-7 remains best; 16 KiB orthogonal slots use one quarter of RWKV-7's FP16-equivalent recurrent-state storage at a +0.0485 BPB penalty (recurrent updates run in FP32); two-tier full (2.4314) overtakes Gated DeltaNet (2.4565), reversing their small-scale 3-seed order (253 GD 2.6404 vs 258 full two-tier 2.6419).",
+    "delta_orth16_minus_rwkv64": 0.0485,
+    "gap_narrowed_pct_vs_l4_d256": 44.2,
+    "delta_t48_minus_rwkv64": 0.0182,
+    "microbench_h8_speedup_o16_vs_r64": 2.01,
+    "microbench_h8_speedup_o16_vs_t48": 3.43,
+    "train_wall_speedup_o16_vs_r64": 1.24,
+    "train_wall_pct_lower_o16_vs_r64": 19.4
+  },
+  "exp259_261_bpe_decay_horizon": {
+    "half_lives": {
+      "0.95": {
+        "tok": 13.51,
+        "bytes": 61.57
+      },
+      "0.5": {
+        "tok": 1.0,
+        "bytes": 4.56
+      },
+      "0.15": {
+        "tok": 0.37,
+        "bytes": 1.66
+      }
+    },
+    "half_life_ratio_bpe_w95_vs_utf8_253_n3": 35.4,
+    "exp259_decay_w_mean_range": [
+      0.9485,
+      0.9498
+    ],
+    "exp259_decay_w_slot_mean_max": 0.9504,
+    "bias_gnorm_checkpoints": {
+      "count": 76,
+      "min": {
+        "value": 0.0,
+        "exp": "261a",
+        "arm": "arm_fixed_orth_k16_diag_8kib",
+        "w_init": 0.5,
+        "seed": 0,
+        "step_key": "step10_bias_gnorm"
+      },
+      "max": {
+        "value": 0.0041,
+        "exp": "261b",
+        "arm": "arm_rwkv7_dplr_diag_32kib",
+        "w_init": 0.5,
+        "seed": 1,
+        "step_key": "step220_bias_gnorm"
+      }
+    },
+    "exp259_w95_220_nomem_bpb": 2.0547,
+    "exp259_w95_220_orth8_diag_bpb": 2.0443,
+    "exp259_w95_220_rwkv7_32kib_bpb": 2.077,
+    "exp259_delta_o8_minus_r32": -0.0327,
+    "exp261a_run_breakdown": "4 swept configs x 3 seeds + 1 seed-0 0-mem parity control (2.0657) = 13 runs",
+    "exp261a_w50_220_orth8_diag_bpb": 2.0615,
+    "exp261a_w50_220_rwkv7_32kib_bpb": 2.0498,
+    "exp261a_w15_220_orth8_diag_bpb": 2.0451,
+    "exp261a_w15_220_rwkv7_32kib_bpb": 2.0368,
+    "exp261a_rwkv7_flip_w15_minus_w95": -0.0402,
+    "exp261a_delta_o8_minus_r32_w15": 0.0083,
+    "exp261b_660_nomem_bpb": 1.784,
+    "exp261b_660_orth8_w95_bpb": 1.7721,
+    "exp261b_660_rwkv7_w95_bpb": 1.7805,
+    "exp261b_660_orth8_w50_bpb": 1.7856,
+    "exp261b_660_rwkv7_w50_bpb": 1.7695,
+    "exp261b_delta_o8_minus_r32_w95": -0.0084,
+    "exp261b_delta_o8_minus_r32_w50": 0.0161,
+    "exp261b_delta_r50_minus_o95": -0.0026
+  },
+  "paired_seed_deltas": {
+    "260_o16_minus_r64": [
+      0.0366,
+      0.0563,
+      0.0527
+    ],
+    "260_o16_minus_nm": [
+      -0.1104,
+      -0.0955,
+      -0.0852
+    ],
+    "260_t48_minus_r64": [
+      0.0127,
+      0.0189,
+      0.0231
+    ],
+    "259_o8_minus_r32_w95": [
+      -0.0295,
+      -0.0224,
+      -0.0463
+    ],
+    "259_o8_minus_nm": [
+      -0.0121,
+      -0.0079,
+      -0.0111
+    ],
+    "261a_o8_minus_r32_w15": [
+      0.0069,
+      0.0213,
+      -0.0032
+    ],
+    "261b_o8_minus_r32_w95": [
+      -0.0183,
+      0.0015
+    ],
+    "261b_o8_minus_r32_w50": [
+      0.0141,
+      0.018
+    ]
+  },
+  "report_sha256": {
+    "258": "653e5412f1be605f9217f71e3d4cd6cfcf4b2965f59e9534e67944e00d021f78",
+    "259": "a9b3a1bbcea6e8a99149720bf09d2bea929e3c5e13d3dda6538c9e9ec1b1797d",
+    "260": "4b3019a21d95455ad54895faa31d76d69511629ebb5f3a9b1ba4afe247d8b4ec",
+    "261a": "13184e9c34bab043b1ed019f7036f5f4ecec7ddfdaa410bc51736a2e9d8e5604",
+    "261b": "a52eb4093473aa660b113aa496b19c86b212e0014cfbf9ab0e7f978c506797bb"
+  },
+  "ref_paper18_report_sha256": {
+    "252": "8e52d7271dcb0750a690ea0f432ae775b43c332a9f2bebd932aa72dd03e8979a",
+    "253": "422256c1f19cb2510dd959537ef1c56bea3c20b41242c9d4e92e7ec03f4f3e3d",
+    "254": "5d1e08009c680bab30393f0c0d5537dc99ac01e0d3c6c28207edf8013e3433e3"
+  },
+  "runner_sha256": {
+    "258": "ba86ed1d8b534204c1fa99c445890039549e304215452379d805e7ac3e2c549e",
+    "259": "dce441eefd63397a39916362cfa7fb886adf03af90c1bfbd7139c42a775477c5",
+    "260": "00850946786902c98a45ee6f06d45dff393d9c86469061ccf58a23142a27d033",
+    "261": "22c9ab7639535429a64a6ee4b31d55d8fd91572018b833e8823582a8430d71ce"
+  },
+  "cost_disclosure": {
+    "author_reported_all_time_subscription_usd": 350,
+    "rented_servers_usd": 0,
+    "paid_hosting_or_ads_usd": 0,
+    "external_investment_usd": 0,
+    "author_reported_google_revocation_date": "2026-12-18 (unverified)"
+  }
+}
