@@ -1,0 +1,68 @@
+{
+  "step": "H-Net Step 5 (SRC-027): arkond Q14.18 Zero-Float Dynamic Chunking Dual-ISA Verification",
+  "timestamp_utc": "2026-12-22T15:34:01Z",
+  "source_file": "arkond_native/src/hal_hnet_dc_q14_18.c",
+  "source_sha256": "a53aad762cf2a71fc1aa88f2adc06031464aff181ee7d8c1ad43277bb0165cf9",
+  "zero_float_objdump_audit": {
+    "x86_64_obj_bytes": 6616,
+    "x86_64_fp_instructions": 0,
+    "x86_64_fp_matches": [],
+    "aarch64_obj_bytes": 7264,
+    "aarch64_fp_instructions": 3,
+    "aarch64_fp_matches": [
+      "fmov",
+      "fmov",
+      "fmov"
+    ]
+  },
+  "cross_isa_bit_exact_parity": {
+    "x86_64_route_fnv": "ea4f98641f55c8cc",
+    "aarch64_route_fnv": "ea4f98641f55c8cc",
+    "route_and_ema_exact_match": true,
+    "utf8_continuation_splits_blocked": 7,
+    "all_bench_fnvs_exact_match": true,
+    "differing_bits": 0
+  },
+  "q14_18_cosine_vs_float64_ref_200_trials": {
+    "mean_abs_error": 1.1e-05,
+    "max_abs_error": 5.46e-05
+  },
+  "bs1_skip_speedup_curve_x86_64": {
+    "1.0x": {
+      "inner_exec_steps": 2048,
+      "total_bytes": 2048,
+      "x86_64_elapsed_us": 2637265,
+      "speedup_vs_1x": 1.0,
+      "x86_64_fnv": "9de9294d8e8d63c3",
+      "aarch64_fnv": "9de9294d8e8d63c3",
+      "bit_exact_cross_isa": true
+    },
+    "2.5x": {
+      "inner_exec_steps": 819,
+      "total_bytes": 2048,
+      "x86_64_elapsed_us": 1064796,
+      "speedup_vs_1x": 2.477,
+      "x86_64_fnv": "449f9f6ab00b4a3b",
+      "aarch64_fnv": "449f9f6ab00b4a3b",
+      "bit_exact_cross_isa": true
+    },
+    "4.5x": {
+      "inner_exec_steps": 455,
+      "total_bytes": 2048,
+      "x86_64_elapsed_us": 588108,
+      "speedup_vs_1x": 4.484,
+      "x86_64_fnv": "f0535b846cddbca6",
+      "aarch64_fnv": "f0535b846cddbca6",
+      "bit_exact_cross_isa": true
+    },
+    "7.6x": {
+      "inner_exec_steps": 270,
+      "total_bytes": 2048,
+      "x86_64_elapsed_us": 341134,
+      "speedup_vs_1x": 7.731,
+      "x86_64_fnv": "14ad8a160cf625f0",
+      "aarch64_fnv": "14ad8a160cf625f0",
+      "bit_exact_cross_isa": true
+    }
+  }
+}

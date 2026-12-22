@@ -1,0 +1,446 @@
+{
+  "step": "H-Net Step 2 (SRC-027): Micro-WKV-7 + Learnable DC + RFC-3629 UTF-8 Atomic Guard",
+  "timestamp_utc": "2026-12-22T16:08:46Z",
+  "gpu": "Tesla T4",
+  "elapsed_sec": 1494.7,
+  "mamba_ssm_imported": false,
+  "unit_tests": {
+    "ema_parallel_vs_step_max_abs_diff": 4.76837158203125e-07,
+    "router_wq_minus_eye_max_abs": 0.0,
+    "router_wk_minus_eye_max_abs": 0.0,
+    "ratio_loss_at_exact_target_N4": 1.0,
+    "ratio_loss_at_collapse_all_ones": 4.0,
+    "utf8_unguarded_mid_codepoint_splits": 30,
+    "utf8_guarded_mid_codepoint_splits": 0,
+    "stage_lr_groups_base_1e3_mult_3_1": [
+      0.001,
+      0.003
+    ],
+    "stand65c_d512_h8x64_v257_params": 7533568,
+    "stand65c_d512_h8x64_v257_bf16_mib": 14.369,
+    "stand65c_d512_h8x64_v257_wkv_state_fp32_kib": 384.0,
+    "all_unit_checks_passed": true
+  },
+  "corpus": {
+    "train_total_bytes": 413423,
+    "train_sha256": "9820360073e86a23eb3982c640542ed4e04ed72071e5a6e25c4115edee147f54",
+    "en_train_bytes": 280000,
+    "ru_train_bytes": 75285,
+    "code_train_bytes": 50532,
+    "zh_train_bytes": 7600,
+    "val_domain_bytes": {
+      "en_wikitext": 32000,
+      "ru_wiki": 32000,
+      "code_raw": 15506,
+      "zh_wiki": 3520
+    },
+    "val_domain_sha256": {
+      "en_wikitext": "10d737b76377633f",
+      "ru_wiki": "493adf0f2e9db766",
+      "code_raw": "81b0b17579781038",
+      "zh_wiki": "de1835d2ec9bba09"
+    }
+  },
+  "hyperparams": {
+    "d_model": 256,
+    "head_dim": 64,
+    "n_outer": 1,
+    "n_main": 2,
+    "vocab_size": 256,
+    "target_ratio_n": 4.0,
+    "ratio_loss_weight": 0.03,
+    "lr_base": 0.0012,
+    "lr_multiplier": [
+      3.0,
+      1.0
+    ],
+    "steps": 180,
+    "batch_size": 32,
+    "seq_len": 128,
+    "seeds": [
+      42,
+      137
+    ],
+    "bytes_per_run": 737280
+  },
+  "arm_summary": {
+    "arm_static_hash_filter": {
+      "overall_val_bpb_mean": 4.2013,
+      "overall_val_bpb_sd": 0.16,
+      "avg_compression_n_mean": 3.003,
+      "total_mid_codepoint_splits_sum": 0,
+      "utf8_valid_chunks_pct_mean": 99.5,
+      "bytes_per_sec_mean": 3680.5,
+      "per_domain_bpb_mean": {
+        "en_wikitext": 3.1302,
+        "ru_wiki": 2.2273,
+        "code_raw": 3.4146,
+        "zh_wiki": 8.0333
+      }
+    },
+    "arm_fixed_stride_4": {
+      "overall_val_bpb_mean": 4.074,
+      "overall_val_bpb_sd": 0.1363,
+      "avg_compression_n_mean": 6.766,
+      "total_mid_codepoint_splits_sum": 0,
+      "utf8_valid_chunks_pct_mean": 99.05,
+      "bytes_per_sec_mean": 4601.6,
+      "per_domain_bpb_mean": {
+        "en_wikitext": 3.2339,
+        "ru_wiki": 2.2719,
+        "code_raw": 3.5267,
+        "zh_wiki": 7.2637
+      }
+    },
+    "arm_dc_no_utf8_guard": {
+      "overall_val_bpb_mean": 4.0938,
+      "overall_val_bpb_sd": 0.2745,
+      "avg_compression_n_mean": 3.904,
+      "total_mid_codepoint_splits_sum": 1459,
+      "utf8_valid_chunks_pct_mean": 61.0,
+      "bytes_per_sec_mean": 3751.3,
+      "per_domain_bpb_mean": {
+        "en_wikitext": 3.1266,
+        "ru_wiki": 2.2939,
+        "code_raw": 3.4783,
+        "zh_wiki": 7.4764
+      }
+    },
+    "arm_dc_utf8_atomic": {
+      "overall_val_bpb_mean": 3.96,
+      "overall_val_bpb_sd": 0.0165,
+      "avg_compression_n_mean": 23.331,
+      "total_mid_codepoint_splits_sum": 0,
+      "utf8_valid_chunks_pct_mean": 99.0,
+      "bytes_per_sec_mean": 4115.9,
+      "per_domain_bpb_mean": {
+        "en_wikitext": 3.1032,
+        "ru_wiki": 2.2851,
+        "code_raw": 3.3698,
+        "zh_wiki": 7.0817
+      }
+    }
+  },
+  "all_runs": [
+    {
+      "arm": "arm_static_hash_filter",
+      "seed": 42,
+      "params": 2575104,
+      "train_sec": 205.08,
+      "bytes_per_sec": 3595.0,
+      "train_bpb_start": 7.758,
+      "train_bpb_end": 2.9847,
+      "train_avg_chunk_bytes_end": 3.019,
+      "overall_val_bpb": 4.3145,
+      "avg_compression_n": 3.003,
+      "total_mid_codepoint_splits": 0,
+      "utf8_valid_chunks_pct": 99.5,
+      "per_domain": {
+        "en_wikitext": {
+          "val_bpb": 3.1449,
+          "avg_chunk_bytes": 2.705,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "ru_wiki": {
+          "val_bpb": 2.2212,
+          "avg_chunk_bytes": 3.765,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 99.08
+        },
+        "code_raw": {
+          "val_bpb": 3.4793,
+          "avg_chunk_bytes": 2.535,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "zh_wiki": {
+          "val_bpb": 8.4126,
+          "avg_chunk_bytes": 3.007,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 98.68
+        }
+      }
+    },
+    {
+      "arm": "arm_static_hash_filter",
+      "seed": 137,
+      "params": 2575104,
+      "train_sec": 195.77,
+      "bytes_per_sec": 3766.0,
+      "train_bpb_start": 7.7465,
+      "train_bpb_end": 2.9219,
+      "train_avg_chunk_bytes_end": 3.016,
+      "overall_val_bpb": 4.0882,
+      "avg_compression_n": 3.003,
+      "total_mid_codepoint_splits": 0,
+      "utf8_valid_chunks_pct": 99.5,
+      "per_domain": {
+        "en_wikitext": {
+          "val_bpb": 3.1155,
+          "avg_chunk_bytes": 2.705,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "ru_wiki": {
+          "val_bpb": 2.2335,
+          "avg_chunk_bytes": 3.765,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 99.08
+        },
+        "code_raw": {
+          "val_bpb": 3.3498,
+          "avg_chunk_bytes": 2.535,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "zh_wiki": {
+          "val_bpb": 7.654,
+          "avg_chunk_bytes": 3.007,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 98.68
+        }
+      }
+    },
+    {
+      "arm": "arm_fixed_stride_4",
+      "seed": 42,
+      "params": 2575104,
+      "train_sec": 159.48,
+      "bytes_per_sec": 4623.0,
+      "train_bpb_start": 7.8271,
+      "train_bpb_end": 3.0409,
+      "train_avg_chunk_bytes_end": 4.423,
+      "overall_val_bpb": 4.1704,
+      "avg_compression_n": 6.766,
+      "total_mid_codepoint_splits": 0,
+      "utf8_valid_chunks_pct": 99.05,
+      "per_domain": {
+        "en_wikitext": {
+          "val_bpb": 3.2301,
+          "avg_chunk_bytes": 4.031,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "ru_wiki": {
+          "val_bpb": 2.271,
+          "avg_chunk_bytes": 7.529,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 98.16
+        },
+        "code_raw": {
+          "val_bpb": 3.6229,
+          "avg_chunk_bytes": 4.0,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "zh_wiki": {
+          "val_bpb": 7.5576,
+          "avg_chunk_bytes": 11.506,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 94.94
+        }
+      }
+    },
+    {
+      "arm": "arm_fixed_stride_4",
+      "seed": 137,
+      "params": 2575104,
+      "train_sec": 160.97,
+      "bytes_per_sec": 4580.2,
+      "train_bpb_start": 7.7282,
+      "train_bpb_end": 3.033,
+      "train_avg_chunk_bytes_end": 4.394,
+      "overall_val_bpb": 3.9777,
+      "avg_compression_n": 6.766,
+      "total_mid_codepoint_splits": 0,
+      "utf8_valid_chunks_pct": 99.05,
+      "per_domain": {
+        "en_wikitext": {
+          "val_bpb": 3.2376,
+          "avg_chunk_bytes": 4.031,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "ru_wiki": {
+          "val_bpb": 2.2728,
+          "avg_chunk_bytes": 7.529,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 98.16
+        },
+        "code_raw": {
+          "val_bpb": 3.4306,
+          "avg_chunk_bytes": 4.0,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "zh_wiki": {
+          "val_bpb": 6.9699,
+          "avg_chunk_bytes": 11.506,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 94.94
+        }
+      }
+    },
+    {
+      "arm": "arm_dc_no_utf8_guard",
+      "seed": 42,
+      "params": 2575104,
+      "train_sec": 193.34,
+      "bytes_per_sec": 3813.5,
+      "train_bpb_start": 7.6366,
+      "train_bpb_end": 2.9102,
+      "train_avg_chunk_bytes_end": 3.604,
+      "overall_val_bpb": 3.8997,
+      "avg_compression_n": 3.74,
+      "total_mid_codepoint_splits": 317,
+      "utf8_valid_chunks_pct": 78.56,
+      "per_domain": {
+        "en_wikitext": {
+          "val_bpb": 3.0852,
+          "avg_chunk_bytes": 3.483,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "ru_wiki": {
+          "val_bpb": 2.2689,
+          "avg_chunk_bytes": 2.968,
+          "mid_codepoint_splits": 2,
+          "utf8_valid_chunks_pct": 98.7
+        },
+        "code_raw": {
+          "val_bpb": 3.4356,
+          "avg_chunk_bytes": 6.38,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "zh_wiki": {
+          "val_bpb": 6.8092,
+          "avg_chunk_bytes": 2.129,
+          "mid_codepoint_splits": 315,
+          "utf8_valid_chunks_pct": 43.87
+        }
+      }
+    },
+    {
+      "arm": "arm_dc_no_utf8_guard",
+      "seed": 137,
+      "params": 2575104,
+      "train_sec": 199.85,
+      "bytes_per_sec": 3689.1,
+      "train_bpb_start": 7.7005,
+      "train_bpb_end": 3.0089,
+      "train_avg_chunk_bytes_end": 3.576,
+      "overall_val_bpb": 4.2879,
+      "avg_compression_n": 4.068,
+      "total_mid_codepoint_splits": 1142,
+      "utf8_valid_chunks_pct": 43.43,
+      "per_domain": {
+        "en_wikitext": {
+          "val_bpb": 3.168,
+          "avg_chunk_bytes": 3.969,
+          "mid_codepoint_splits": 5,
+          "utf8_valid_chunks_pct": 98.06
+        },
+        "ru_wiki": {
+          "val_bpb": 2.319,
+          "avg_chunk_bytes": 2.073,
+          "mid_codepoint_splits": 943,
+          "utf8_valid_chunks_pct": 0.0
+        },
+        "code_raw": {
+          "val_bpb": 3.521,
+          "avg_chunk_bytes": 5.835,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "zh_wiki": {
+          "val_bpb": 8.1435,
+          "avg_chunk_bytes": 4.395,
+          "mid_codepoint_splits": 194,
+          "utf8_valid_chunks_pct": 32.4
+        }
+      }
+    },
+    {
+      "arm": "arm_dc_utf8_atomic",
+      "seed": 42,
+      "params": 2575104,
+      "train_sec": 180.56,
+      "bytes_per_sec": 4083.2,
+      "train_bpb_start": 7.6352,
+      "train_bpb_end": 2.9058,
+      "train_avg_chunk_bytes_end": 3.772,
+      "overall_val_bpb": 3.9483,
+      "avg_compression_n": 11.178,
+      "total_mid_codepoint_splits": 0,
+      "utf8_valid_chunks_pct": 98.99,
+      "per_domain": {
+        "en_wikitext": {
+          "val_bpb": 3.0746,
+          "avg_chunk_bytes": 3.025,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "ru_wiki": {
+          "val_bpb": 2.2584,
+          "avg_chunk_bytes": 9.526,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 97.67
+        },
+        "code_raw": {
+          "val_bpb": 3.3562,
+          "avg_chunk_bytes": 4.853,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "zh_wiki": {
+          "val_bpb": 7.1038,
+          "avg_chunk_bytes": 27.307,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 88.0
+        }
+      }
+    },
+    {
+      "arm": "arm_dc_utf8_atomic",
+      "seed": 137,
+      "params": 2575104,
+      "train_sec": 177.71,
+      "bytes_per_sec": 4148.7,
+      "train_bpb_start": 7.7017,
+      "train_bpb_end": 2.9126,
+      "train_avg_chunk_bytes_end": 4.164,
+      "overall_val_bpb": 3.9716,
+      "avg_compression_n": 35.485,
+      "total_mid_codepoint_splits": 0,
+      "utf8_valid_chunks_pct": 99.0,
+      "per_domain": {
+        "en_wikitext": {
+          "val_bpb": 3.1318,
+          "avg_chunk_bytes": 3.402,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "ru_wiki": {
+          "val_bpb": 2.3117,
+          "avg_chunk_bytes": 5.432,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 98.67
+        },
+        "code_raw": {
+          "val_bpb": 3.3834,
+          "avg_chunk_bytes": 5.107,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 100.0
+        },
+        "zh_wiki": {
+          "val_bpb": 7.0596,
+          "avg_chunk_bytes": 128.0,
+          "mid_codepoint_splits": 0,
+          "utf8_valid_chunks_pct": 43.75
+        }
+      }
+    }
+  ]
+}

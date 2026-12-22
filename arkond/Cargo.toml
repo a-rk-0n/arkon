@@ -1,6 +1,6 @@
 [package]
 name = "arkond"
-version = "1.0.23"
+version = "1.0.24"
 edition = "2021"
 description = "Standalone portable zero-float Rust + C11 Q14.18 fixed-point recurrent daemon and ROSA-256 index for RWKV-7 0.1B-7.2B (x86_64 & ARM64, 0 external Cargo crates)."
 license = "Apache-2.0"

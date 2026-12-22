@@ -1,6 +1,6 @@
 {
   "project": "Arkon (Ark-On / a-rk-on)",
-  "version": "1.0.23",
+  "version": "1.0.24",
   "release_date": "2026-12-22",
   "license": "Apache-2.0",
   "zenodo_doi": "10.5281/zenodo.25537581",
@@ -55,7 +55,7 @@
       "filename": "arkond-linux-x86_64",
       "bytes": 953616,
       "size_kib": 931.27,
-      "sha256": "1010089a1b454514a55d3617933774214664f59701e52bad73b84c2d44e257bf"
+      "sha256": "fa8c7f356d94021b048f2566d8591371a0f0fb66cd6358787cdd10483c04c6e2"
     },
     "aux_modules_tar_gz": {
       "filename": "arkon_aux_modules_v1_0_1.tar.gz",
@@ -102,7 +102,7 @@
       "filename": "arkond-linux-aarch64",
       "bytes": 922464,
       "size_kib": 900.84,
-      "sha256": "55ba9fd8fc7457b574f6075ffceb420d906b8017817307e439136d953008e3c7",
+      "sha256": "3f0a04b56d518e2f7a281940e2a6af79c897a011cc2e9f3ba55456815761e5da",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/arkond-linux-aarch64"
     },
     "arkon_paper3_tri_engine_pdf": {
@@ -223,6 +223,13 @@
       "sha256": "08db9086d54942a96ac0055d904ab05a0ceb8d2946963f42401d33cf3d188332",
       "zenodo_preprint_doi": "10.5281/zenodo.25537818",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper19_Slot_Delta_Full24KiB_Scale_and_BPE_Decay_Trap_v1_0_23.pdf"
+    },
+    "arkon_paper20_h_rwkv7_v2_dc_pdf": {
+      "filename": "Arkon_Paper20_HRWKV7_v2_Dynamic_Chunking_UTF8_LowRank_Q14_18_v1_0_24.pdf",
+      "bytes": 324555,
+      "sha256": "abbf477750ccb209967ee5f9ef965479b990c9bfddd66bb1473312dd10809357",
+      "zenodo_preprint_doi": null,
+      "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper20_HRWKV7_v2_Dynamic_Chunking_UTF8_LowRank_Q14_18_v1_0_24.pdf"
     }
   },
   "mirrors": {
@@ -314,7 +321,8 @@
       "release_v1_0_20": "2026-12-21 UTC",
       "release_v1_0_21": "2026-12-21 UTC",
       "release_v1_0_22": "2026-12-22 UTC",
-      "release_v1_0_23": "2026-12-22 UTC"
+      "release_v1_0_23": "2026-12-22 UTC",
+      "release_v1_0_24": "2026-12-22 UTC"
     },
     "hardware_and_cloud": {
       "local_laptop": "TCL B220G (Qualcomm Snapdragon 7c, 8-core Kryo 468 ARM64 [7c series] / 4 GB RAM / 128 GB SSD)",
@@ -390,7 +398,8 @@
     "paper_18_slot_delta_banks_preprint_doi": "10.5281/zenodo.25528169",
     "arkon_v1_0_22_doi": "10.5281/zenodo.25527874",
     "paper_19_scale_bpe_decay_trap_concept_doi": "10.5281/zenodo.25537817",
-    "paper_19_scale_bpe_decay_trap_preprint_doi": "10.5281/zenodo.25537818"
+    "paper_19_scale_bpe_decay_trap_preprint_doi": "10.5281/zenodo.25537818",
+    "arkon_v1_0_23_doi": "10.5281/zenodo.25537581"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -806,7 +815,7 @@
       {
         "id": 1,
         "category": "CERN Zenodo Software Archive",
-        "name": "CERN Zenodo — Arkon v1.0.23 Software Release",
+        "name": "CERN Zenodo — Arkon v1.0.24 Software Release",
         "url": "https://doi.org/10.5281/zenodo.25537581",
         "concept_doi_url": "https://doi.org/10.5281/zenodo.25245857",
         "api_verify_url": "https://zenodo.org/api/records/25537581",
@@ -817,19 +826,19 @@
       {
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
-        "name": "CERN Zenodo — Arkon Systems Preprint #19 (+ Papers #3..#18)",
-        "url": "https://doi.org/10.5281/zenodo.25537818",
+        "name": "CERN Zenodo — Arkon Systems Preprint #20 (+ Papers #3..#19)",
+        "url": "https://zenodo.org/deposit",
         "api_verify_url": "https://zenodo.org/api/records/25537818",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
-        "purpose_ru": "Официальная научная публикация Статьи №19 в CERN Zenodo (PDF + LaTeX + Markdown + 5 JSON 258–261b + exact audit + логи консилиума + SHA256SUMS).",
-        "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #19 (PDF + LaTeX + Markdown + 5 JSON reports 258-261b + exact audit + Consilium logs + SHA256SUMS)."
+        "purpose_ru": "Официальная научная публикация Статьи №20 в CERN Zenodo (PDF + LaTeX + Markdown + 9 JSON H-RWKV-7 v2 + exact audit + логи консилиума + SHA256SUMS).",
+        "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #20 (PDF + LaTeX + Markdown + 9 H-RWKV-7 v2 JSON reports + exact audit + Consilium logs + SHA256SUMS)."
       },
       {
         "id": 3,
         "category": "GitHub Primary Source & Releases",
         "name": "GitHub — a-rk-on/arkon (Primary Canonical Repository)",
         "url": "https://github.com/a-rk-on/arkon",
-        "release_url": "https://github.com/a-rk-on/arkon/releases/tag/v1.0.23",
+        "release_url": "https://github.com/a-rk-on/arkon/releases/tag/v1.0.24",
         "api_verify_url": "https://api.github.com/repos/a-rk-on/arkon/releases/tags/v1.0.21",
         "ownership": "Official Primary Organization (a-rk-on)",
         "purpose_ru": "Главный канонический репозиторий исходного кода Arkon, сборки GitHub Actions OIDC, бинарников arkond (x86_64/ARM64) и SHA256SUMS.txt.",
@@ -840,7 +849,7 @@
         "category": "GitHub Resilience Mirror",
         "name": "GitHub — a-rk-0n/arkon (Official Resilience Mirror)",
         "url": "https://github.com/a-rk-0n/arkon",
-        "release_url": "https://github.com/a-rk-0n/arkon/releases/tag/v1.0.23",
+        "release_url": "https://github.com/a-rk-0n/arkon/releases/tag/v1.0.24",
         "api_verify_url": "https://api.github.com/repos/a-rk-0n/arkon/releases/tags/v1.0.21",
         "ownership": "Official Mirror Organization (a-rk-0n, with digit zero)",
         "purpose_ru": "Наше официальное резервное зеркало на GitHub (организация a-rk-0n через цифру 0) для отказоустойчивости и защиты от подмены имён.",
@@ -851,7 +860,7 @@
         "category": "GitLab Primary Mirror",
         "name": "GitLab — a-rk-on/arkon (Independent Host Mirror)",
         "url": "https://gitlab.com/a-rk-on/arkon",
-        "release_url": "https://gitlab.com/a-rk-on/arkon/-/releases/v1.0.23",
+        "release_url": "https://gitlab.com/a-rk-on/arkon/-/releases/v1.0.24",
         "api_verify_url": "https://gitlab.com/api/v4/projects/a-rk-on%2Farkon/releases/v1.0.21",
         "ownership": "Official GitLab Group (a-rk-on)",
         "purpose_ru": "Независимое официальное зеркало исходного кода и релизов Arkon на GitLab (вне инфраструктуры GitHub).",
@@ -862,7 +871,7 @@
         "category": "GitLab Resilience Mirror",
         "name": "GitLab — a-rk-0n/arkon (Secondary Independent Mirror)",
         "url": "https://gitlab.com/a-rk-0n/arkon",
-        "release_url": "https://gitlab.com/a-rk-0n/arkon/-/releases/v1.0.23",
+        "release_url": "https://gitlab.com/a-rk-0n/arkon/-/releases/v1.0.24",
         "api_verify_url": "https://gitlab.com/api/v4/projects/a-rk-0n%2Farkon/releases/v1.0.21",
         "ownership": "Official GitLab Mirror Group (a-rk-0n)",
         "purpose_ru": "Второе резервное официальное зеркало кода и релизов Arkon на GitLab (группа a-rk-0n).",
@@ -915,7 +924,7 @@
       {
         "id": 11,
         "category": "Rust crates.io Registry",
-        "name": "crates.io — arkond (1.0.23 Canonical Zero-Float Binary Crate)",
+        "name": "crates.io — arkond (1.0.24 Canonical Zero-Float Binary Crate)",
         "url": "https://crates.io/crates/arkond",
         "install_cmd": "cargo install arkond --version '=1.0.21'",
         "api_verify_url": "https://crates.io/api/v1/crates/arkond",
@@ -926,7 +935,7 @@
       {
         "id": 12,
         "category": "Rust crates.io Official Alias",
-        "name": "crates.io — arkon (1.0.23 Short-Name Namespace Crate)",
+        "name": "crates.io — arkon (1.0.24 Short-Name Namespace Crate)",
         "url": "https://crates.io/crates/arkon",
         "api_verify_url": "https://crates.io/api/v1/crates/arkon",
         "ownership": "Official Reserved Alias Crate (points to arkond)",
@@ -936,7 +945,7 @@
       {
         "id": 13,
         "category": "Rust crates.io Official Alias",
-        "name": "crates.io — a-rk-on (1.0.23 Organization Brand Crate)",
+        "name": "crates.io — a-rk-on (1.0.24 Organization Brand Crate)",
         "url": "https://crates.io/crates/a-rk-on",
         "api_verify_url": "https://crates.io/api/v1/crates/a-rk-on",
         "ownership": "Official Reserved Brand Crate",
@@ -946,7 +955,7 @@
       {
         "id": 14,
         "category": "Rust crates.io Official Alias",
-        "name": "crates.io — a-rk-0n (1.0.23 Anti-Typosquatting Mirror Crate)",
+        "name": "crates.io — a-rk-0n (1.0.24 Anti-Typosquatting Mirror Crate)",
         "url": "https://crates.io/crates/a-rk-0n",
         "api_verify_url": "https://crates.io/api/v1/crates/a-rk-0n",
         "ownership": "Official Anti-Typosquatting Crate",
@@ -956,8 +965,8 @@
       {
         "id": 15,
         "category": "Python PyPI Registry (OIDC Attested)",
-        "name": "PyPI — arkond==1.0.23 (Canonical Python Package)",
-        "url": "https://pypi.org/project/arkond/1.0.23/",
+        "name": "PyPI — arkond==1.0.24 (Canonical Python Package)",
+        "url": "https://pypi.org/project/arkond/1.0.24/",
         "install_cmd": "pip install arkond==1.0.21",
         "api_verify_url": "https://pypi.org/pypi/arkond/json",
         "ownership": "Official Primary PyPI Package (GitHub Actions OIDC Trusted Publisher)",
@@ -967,8 +976,8 @@
       {
         "id": 16,
         "category": "Python PyPI Official SDK Alias",
-        "name": "PyPI — pyarkon==1.0.23 (Official Python SDK Alias)",
-        "url": "https://pypi.org/project/pyarkon/1.0.23/",
+        "name": "PyPI — pyarkon==1.0.24 (Official Python SDK Alias)",
+        "url": "https://pypi.org/project/pyarkon/1.0.24/",
         "install_cmd": "pip install pyarkon==1.0.21",
         "api_verify_url": "https://pypi.org/pypi/pyarkon/json",
         "ownership": "Official Synchronized PyPI Alias (OIDC Attested)",
@@ -978,8 +987,8 @@
       {
         "id": 17,
         "category": "Python PyPI Official Engine Alias",
-        "name": "PyPI — a-rk-on-engine==1.0.23 (Official Namespace Package)",
-        "url": "https://pypi.org/project/a-rk-on-engine/1.0.23/",
+        "name": "PyPI — a-rk-on-engine==1.0.24 (Official Namespace Package)",
+        "url": "https://pypi.org/project/a-rk-on-engine/1.0.24/",
         "install_cmd": "pip install a-rk-on-engine==1.0.21",
         "api_verify_url": "https://pypi.org/pypi/a-rk-on-engine/json",
         "ownership": "Official Namespace-Protected PyPI Package (OIDC Attested)",
@@ -989,7 +998,7 @@
       {
         "id": 18,
         "category": "Model & Precompiled Binary Hubs",
-        "name": "Hugging Face (a-rk-on/arkon + a-rk-0n/arkon) & Ollama (a-rk-on/arkon:v1.0.23)",
+        "name": "Hugging Face (a-rk-on/arkon + a-rk-0n/arkon) & Ollama (a-rk-on/arkon:v1.0.24)",
         "url": "https://huggingface.co/a-rk-on/arkon",
         "mirror_hf_url": "https://huggingface.co/a-rk-0n/arkon",
         "ollama_url": "https://ollama.com/a-rk-on/arkon",
@@ -1034,7 +1043,7 @@
         "purpose": "Official CERN Zenodo archival record for OMRI."
       }
     ],
-    "release_version": "1.0.23"
+    "release_version": "1.0.24"
   },
   "linear_recurrence_mathematical_nodes_v1_0_14": {
     "flagship_paper_10": {
@@ -1131,8 +1140,8 @@
       {
         "dimension_ru": "5. Публикация отрицательных результатов (Negative Results) и ошибок",
         "dimension_en": "5. Upfront Negative Results (NR) & Failure Boundaries",
-        "arkon_ru": "Препринты опубликованной серии CERN Zenodo содержат явный раздел Negative Results (в v1.0.14 — NR #1..#9, включая наш баг порядка clone_st в NR #9 (v1.0.14, исправлен assert'ом clones_first в v1.0.15 и закрыт в v1.0.17 Препринте №13: 16/16 trimmed -1, tok 24281, p=6.10e-5)) + открытые сырые JSON-логи замеров и отчёты Консилиума. В v1.0.15 — отчётливый отрицательный результат Larkum BAC на замороженной 2.9B (NR #6) и опровержение собственного диагноза Paper #10 NR #9. В v1.0.16 — пять честных границ (NR #1..#5): Entity Sight 4/32 и Top-1 3/8 без Procrustes, порог tau=0.62 для 2.9B (4.69% S_proc), слепой суффикс Focus 0/12, пол QR в BF16 0.001773 и GCC 13.3 orig_rc=0. В v1.0.17 закрыт NR #9 (16/16 trimmed identity, токен 24281 'User') и реальные активации ChannelMix (32/32 vs 23/32 WH, p_Holm,9=0.0352, FI=2); открыты NR-13 #1..#4 (оверфит Procrustes M=8, ΔlogP -0.13863, AUROC 0.72119, pure q_state 4/24, BF16 QR 0.003748). В v1.0.18 (Preprint #14, 7/8 unit-level p_Holm,8<0.05): M3 Dual Ridge q_state 23/24 vs 4/24 ABTT, M5 5/5 higher recall (p_sign=0.0625; 160/160 vs 136/160 WH) + cond. M=96 94/96 vs 23/96 WH, M4 9-feat probe AUROC 0.77045 (snippet 0.98438); честные NR-14 #1..#4 (CV 0.28314 vs OOS 0.00357 template shortcut, prose KL 0.003549, ΔNLL CI через 0). В v1.0.19 (Preprint #15, честный negative result по Granite-4.0-H-Tiny -> 4×RWKV-7 DPLR, 0 B KV, 29.1973 MiB state): MQAR-Fuzzy 25/120 < 45/120 scalar (H1 reversed, p_Holm,7=0.0264, FI_sym=3), zero-skip обошёл обе ветки на Slice D (KL 0.04610 vs 0.31838/1.52562), NoROSA NIAH 0/36 (proxy 36/36), Python 0/24 vs 24/24 Teacher. В v1.0.20 (Preprint #16, 0 шагов AdamW, только Ridge CV): подтверждено, что AdamW ломал язык (Slice D KL scalar 1.52562→0.05269, RWKV-7 0.31838→0.05671, Python синтаксис 24/24, Top-1 46/48/45/48), но замороженные проекции W_r/W_k/W_v не дают памяти: MQAR-Fuzzy 25/120 < 35/120 scalar (H1 reversed, p_Holm,7=0.0117, FI_sym=2, FI_holm=1), NIAH 0/36, Python 0/24 vs 4/24 zero-skip. В v1.0.21 (Preprint #17, Mojo 1.3.0 + MAX 26.8.0): 142/142 проверок ARKTPN01 с 0 LSB; на 8192×16384 sp0 M=1 0.9942 ms vs cuBLAS FP16 1.0862 ms (1.09x, 8.52× меньше VRAM), sp75 M=1 0.6549 ms (1.64x vs FP16, 18.09x vs AVX2). Честно зафиксированы границы: SMEM staging замедлил M=1 в 1.47–2.50×; на 1024×4096 sp75 M=1 побеждает C11 AVX2 (0.3271 vs 0.4341 ms); FP16 baseline без CPU квантизации активаций; ядро ограничено распаковкой (~13.5% от 219.2 GB/s copy roofline). В v1.0.22 (Preprint #18, 7 T4-экспериментов 248–254, 7.41 ч): опровергнут слепой сдвиг в слот #1 (6.19–8.37%), раскрыт шорткат rot64_k1=0.00% на 8 KiB, добавлен контроль decay (253: RWKV-7 32 KiB 2.5876 bpb), и найдена Парето-точка 8 KiB QR-orth V-слоты + sink + diag(w) (2.6745 bpb, 4.0× меньше памяти, -19.1% время / 1.24× speedup). В v1.0.23 (Preprint #19, 5 T4-прогонов 258–261b, 72 запусков, 4.84 ч): закрыт full-decayed 24 KiB (2.6419 bpb, slot norm 1.01×), масштаб L=8/D=512 (разрыв 1× vs 4× сузился на 44.2%), найдена и опровергнута ловушка w_init=0.95 на BPE (259: 8 KiB 2.0443 < 32 KiB 2.0770 → 261a w_init=0.15: 32 KiB 2.0368), и честно исключён собственный баг repeat_8b_bpb в Exp 258.",
-        "arkon_en": "Preprints in our published CERN Zenodo series include an explicit Negative Results table (NR #1..#9 in v1.0.14, including our v1.0.14 Slice D clone_st ordering bug (fixed via clones_first assert in v1.0.15 and closed in v1.0.17 Paper #13: 16/16 trimmed -1, tok 24281, p=6.10e-5)) plus raw JSON logs and Consilium audit outputs. v1.0.15 adds the upfront frozen-trunk Larkum BAC negative result (NR #6) and falsifies our own Paper #10 NR #9 hypothesis. v1.0.16 discloses NR #1..#5 upfront: uncalibrated 2.9B Entity Sight (4/32, 3/8 Top-1), tau=0.62 autopilot over-trigger (4.69% S_proc), 0/12 blind-suffix Focus, 0.001773 BF16 QR floor, and GCC 13.3 orig_rc=0. v1.0.17 forensically closes Paper #10 NR #9 (16/16 trimmed identity, dropped tok 24281 'User') and real-activation ChannelMix (32/32 vs 23/32 WH, p_Holm,9=0.0352, FI=2), while disclosing NR-13 #1..#4 upfront (M=8 Procrustes overfit, ΔlogP -0.13863, AUROC 0.72119, pure q_state 4/24, BF16 QR 0.003748). v1.0.18 (Preprint #14, 7/8 unit-level p_Holm,8<0.05): M3 Dual Ridge q_state 23/24 vs 4/24 ABTT, M5 5/5 higher recall (p_sign=0.0625; 160/160 vs 136/160 WH) + cond. M=96 94/96 vs 23/96 WH, M4 9-feat probe AUROC 0.77045 (snippet 0.98438); honest NR-14 #1..#4 (CV 0.28314 vs OOS 0.00357 template shortcut, prose KL 0.003549, ΔNLL CI spans 0). v1.0.19 (Preprint #15, honest negative result on Granite-4.0-H-Tiny -> 4×RWKV-7 DPLR, 0 B KV, 29.1973 MiB state): MQAR-Fuzzy 25/120 < 45/120 scalar (H1 reversed, p_Holm,7=0.0264, FI_sym=3), zero-skip beat both arms on Slice D (KL 0.04610 vs 0.31838/1.52562), NoROSA NIAH 0/36 (proxy 36/36), Python 0/24 vs 24/24 Teacher. v1.0.20 (Preprint #16, 0 AdamW steps, Ridge-CV only): confirmed AdamW caused drift (Slice D KL scalar 1.52562→0.05269, RWKV-7 0.31838→0.05671, Python syntax 24/24, Top-1 46/48/45/48), yet frozen W_r/W_k/W_v still fail recall: MQAR-Fuzzy 25/120 < 35/120 scalar (H1 reversed, p_Holm,7=0.0117, FI_sym=2, FI_holm=1), NIAH 0/36, Python 0/24 vs 4/24 zero-skip. v1.0.21 (Preprint #17, Mojo 1.3.0 + MAX 26.8.0): 142/142 0-LSB ARKTPN01 checks; 8192×16384 sp0 M=1 0.9942 ms vs cuBLAS FP16 1.0862 ms (1.09x, 8.52× less VRAM), sp75 M=1 0.6549 ms (1.64x vs FP16, 18.09x vs AVX2). Honest boundaries: dynamic SMEM staging hurt M=1 by 1.47–2.50×; C11 AVX2 wins small 1024×4096 sp75 M=1 (0.3271 vs 0.4341 ms); FP16 baseline excludes CPU activation quantization; unpack-bound (~13.5% of 219.2 GB/s raw copy roofline). v1.0.22 (Preprint #18, 7 chained T4 runs 248-254, 7.41 h): refuted blind slot-1 shift (6.19-8.37%), exposed rot64_k1=0.00% shortcut on 8 KiB arms, ran decay control (253: RWKV-7 32 KiB 2.5876 bpb), and mapped Pareto point 8 KiB QR-orth V-slots + sink + diag(w) (2.6745 bpb, 4.0x less state, 19.1% lower wall time / 1.24× speedup). v1.0.23 (Preprint #19, 5 T4 experiments 258-261b, 72 runs, 4.84 h): closed full-decayed 24 KiB (2.6419 bpb, slot norm 1.01x), L=8/D=512 scale transfer (44.2% narrower 1x vs 4x gap), caught & refuted the BPE w_init=0.95 trap (259: 8 KiB 2.0443 < 32 KiB 2.0770 -> 261a w_init=0.15: 32 KiB 2.0368), and explicitly excluded self-caught Exp 258 repeat_8b_bpb bug.",
+        "arkon_ru": "Препринты опубликованной серии CERN Zenodo содержат явный раздел Negative Results (в v1.0.14 — NR #1..#9, включая наш баг порядка clone_st в NR #9 (v1.0.14, исправлен assert'ом clones_first в v1.0.15 и закрыт в v1.0.17 Препринте №13: 16/16 trimmed -1, tok 24281, p=6.10e-5)) + открытые сырые JSON-логи замеров и отчёты Консилиума. В v1.0.15 — отчётливый отрицательный результат Larkum BAC на замороженной 2.9B (NR #6) и опровержение собственного диагноза Paper #10 NR #9. В v1.0.16 — пять честных границ (NR #1..#5): Entity Sight 4/32 и Top-1 3/8 без Procrustes, порог tau=0.62 для 2.9B (4.69% S_proc), слепой суффикс Focus 0/12, пол QR в BF16 0.001773 и GCC 13.3 orig_rc=0. В v1.0.17 закрыт NR #9 (16/16 trimmed identity, токен 24281 'User') и реальные активации ChannelMix (32/32 vs 23/32 WH, p_Holm,9=0.0352, FI=2); открыты NR-13 #1..#4 (оверфит Procrustes M=8, ΔlogP -0.13863, AUROC 0.72119, pure q_state 4/24, BF16 QR 0.003748). В v1.0.18 (Preprint #14, 7/8 unit-level p_Holm,8<0.05): M3 Dual Ridge q_state 23/24 vs 4/24 ABTT, M5 5/5 higher recall (p_sign=0.0625; 160/160 vs 136/160 WH) + cond. M=96 94/96 vs 23/96 WH, M4 9-feat probe AUROC 0.77045 (snippet 0.98438); честные NR-14 #1..#4 (CV 0.28314 vs OOS 0.00357 template shortcut, prose KL 0.003549, ΔNLL CI через 0). В v1.0.19 (Preprint #15, честный negative result по Granite-4.0-H-Tiny -> 4×RWKV-7 DPLR, 0 B KV, 29.1973 MiB state): MQAR-Fuzzy 25/120 < 45/120 scalar (H1 reversed, p_Holm,7=0.0264, FI_sym=3), zero-skip обошёл обе ветки на Slice D (KL 0.04610 vs 0.31838/1.52562), NoROSA NIAH 0/36 (proxy 36/36), Python 0/24 vs 24/24 Teacher. В v1.0.20 (Preprint #16, 0 шагов AdamW, только Ridge CV): подтверждено, что AdamW ломал язык (Slice D KL scalar 1.52562→0.05269, RWKV-7 0.31838→0.05671, Python синтаксис 24/24, Top-1 46/48/45/48), но замороженные проекции W_r/W_k/W_v не дают памяти: MQAR-Fuzzy 25/120 < 35/120 scalar (H1 reversed, p_Holm,7=0.0117, FI_sym=2, FI_holm=1), NIAH 0/36, Python 0/24 vs 4/24 zero-skip. В v1.0.21 (Preprint #17, Mojo 1.3.0 + MAX 26.8.0): 142/142 проверок ARKTPN01 с 0 LSB; на 8192×16384 sp0 M=1 0.9942 ms vs cuBLAS FP16 1.0862 ms (1.09x, 8.52× меньше VRAM), sp75 M=1 0.6549 ms (1.64x vs FP16, 18.09x vs AVX2). Честно зафиксированы границы: SMEM staging замедлил M=1 в 1.47–2.50×; на 1024×4096 sp75 M=1 побеждает C11 AVX2 (0.3271 vs 0.4341 ms); FP16 baseline без CPU квантизации активаций; ядро ограничено распаковкой (~13.5% от 219.2 GB/s copy roofline). В v1.0.22 (Preprint #18, 7 T4-экспериментов 248–254, 7.41 ч): опровергнут слепой сдвиг в слот #1 (6.19–8.37%), раскрыт шорткат rot64_k1=0.00% на 8 KiB, добавлен контроль decay (253: RWKV-7 32 KiB 2.5876 bpb), и найдена Парето-точка 8 KiB QR-orth V-слоты + sink + diag(w) (2.6745 bpb, 4.0× меньше памяти, -19.1% время / 1.24× speedup). В v1.0.23 (Preprint #19, 5 T4-прогонов 258–261b, 72 запусков, 4.84 ч): закрыт full-decayed 24 KiB (2.6419 bpb, slot norm 1.01×), масштаб L=8/D=512 (разрыв 1× vs 4× сузился на 44.2%), найдена и опровергнута ловушка w_init=0.95 на BPE (259: 8 KiB 2.0443 < 32 KiB 2.0770 → 261a w_init=0.15: 32 KiB 2.0368), и честно исключён собственный баг repeat_8b_bpb в Exp 258. В v1.0.24 (Preprint #20, H-RWKV-7 v2, 9 отчётов, 36 GPU-прогонов, 0 mamba_ssm): RFC-3629 обнуляет внутренние разрывы UTF-8 (1459→0), per-window смягчает коллапс CJK (126.0→5.051 B/chunk), Q14.18 I+U·Vᵀ 0-FP x86_64==ARM64 (20.70× на d=1024), а на номинальных 1.47 MB/run честно зафиксировано, что BPE-pretok выигрывает ID (+0.2234), но H-RWKV-7 v2 бьёт BPE-nopretok на OOD (-0.1808) и без стат. значимых отличий от BPE-pretok на OOD (+0.0180) при −30.4% параметров.",
+        "arkon_en": "Preprints in our published CERN Zenodo series include an explicit Negative Results table (NR #1..#9 in v1.0.14, including our v1.0.14 Slice D clone_st ordering bug (fixed via clones_first assert in v1.0.15 and closed in v1.0.17 Paper #13: 16/16 trimmed -1, tok 24281, p=6.10e-5)) plus raw JSON logs and Consilium audit outputs. v1.0.15 adds the upfront frozen-trunk Larkum BAC negative result (NR #6) and falsifies our own Paper #10 NR #9 hypothesis. v1.0.16 discloses NR #1..#5 upfront: uncalibrated 2.9B Entity Sight (4/32, 3/8 Top-1), tau=0.62 autopilot over-trigger (4.69% S_proc), 0/12 blind-suffix Focus, 0.001773 BF16 QR floor, and GCC 13.3 orig_rc=0. v1.0.17 forensically closes Paper #10 NR #9 (16/16 trimmed identity, dropped tok 24281 'User') and real-activation ChannelMix (32/32 vs 23/32 WH, p_Holm,9=0.0352, FI=2), while disclosing NR-13 #1..#4 upfront (M=8 Procrustes overfit, ΔlogP -0.13863, AUROC 0.72119, pure q_state 4/24, BF16 QR 0.003748). v1.0.18 (Preprint #14, 7/8 unit-level p_Holm,8<0.05): M3 Dual Ridge q_state 23/24 vs 4/24 ABTT, M5 5/5 higher recall (p_sign=0.0625; 160/160 vs 136/160 WH) + cond. M=96 94/96 vs 23/96 WH, M4 9-feat probe AUROC 0.77045 (snippet 0.98438); honest NR-14 #1..#4 (CV 0.28314 vs OOS 0.00357 template shortcut, prose KL 0.003549, ΔNLL CI spans 0). v1.0.19 (Preprint #15, honest negative result on Granite-4.0-H-Tiny -> 4×RWKV-7 DPLR, 0 B KV, 29.1973 MiB state): MQAR-Fuzzy 25/120 < 45/120 scalar (H1 reversed, p_Holm,7=0.0264, FI_sym=3), zero-skip beat both arms on Slice D (KL 0.04610 vs 0.31838/1.52562), NoROSA NIAH 0/36 (proxy 36/36), Python 0/24 vs 24/24 Teacher. v1.0.20 (Preprint #16, 0 AdamW steps, Ridge-CV only): confirmed AdamW caused drift (Slice D KL scalar 1.52562→0.05269, RWKV-7 0.31838→0.05671, Python syntax 24/24, Top-1 46/48/45/48), yet frozen W_r/W_k/W_v still fail recall: MQAR-Fuzzy 25/120 < 35/120 scalar (H1 reversed, p_Holm,7=0.0117, FI_sym=2, FI_holm=1), NIAH 0/36, Python 0/24 vs 4/24 zero-skip. v1.0.21 (Preprint #17, Mojo 1.3.0 + MAX 26.8.0): 142/142 0-LSB ARKTPN01 checks; 8192×16384 sp0 M=1 0.9942 ms vs cuBLAS FP16 1.0862 ms (1.09x, 8.52× less VRAM), sp75 M=1 0.6549 ms (1.64x vs FP16, 18.09x vs AVX2). Honest boundaries: dynamic SMEM staging hurt M=1 by 1.47–2.50×; C11 AVX2 wins small 1024×4096 sp75 M=1 (0.3271 vs 0.4341 ms); FP16 baseline excludes CPU activation quantization; unpack-bound (~13.5% of 219.2 GB/s raw copy roofline). v1.0.22 (Preprint #18, 7 chained T4 runs 248-254, 7.41 h): refuted blind slot-1 shift (6.19-8.37%), exposed rot64_k1=0.00% shortcut on 8 KiB arms, ran decay control (253: RWKV-7 32 KiB 2.5876 bpb), and mapped Pareto point 8 KiB QR-orth V-slots + sink + diag(w) (2.6745 bpb, 4.0x less state, 19.1% lower wall time / 1.24× speedup). v1.0.23 (Preprint #19, 5 T4 experiments 258-261b, 72 runs, 4.84 h): closed full-decayed 24 KiB (2.6419 bpb, slot norm 1.01x), L=8/D=512 scale transfer (44.2% narrower 1x vs 4x gap), caught & refuted the BPE w_init=0.95 trap (259: 8 KiB 2.0443 < 32 KiB 2.0770 -> 261a w_init=0.15: 32 KiB 2.0368), and explicitly excluded self-caught Exp 258 repeat_8b_bpb bug. v1.0.24 (Preprint #20, H-RWKV-7 v2, 9 reports, 36 GPU runs, 0 mamba_ssm): RFC-3629 zeroes interior UTF-8 splits (1459->0), per-window mitigates CJK collapse (126.0→5.051 B/chunk), zero-float Q14.18 I+U*V^T x86_64==ARM64 (20.70× at d=1024), and on nominal 1.47 MB/run honestly reports BPE-pretok winning ID (+0.2234), while H-RWKV-7 v2 beats BPE-nopretok on OOD (-0.1808) and shows no statistically detectable difference vs BPE-pretok on OOD (+0.0180) at -30.4% params.",
         "corp_ru": "Коммерческие техрепорты обычно фокусируются на сводных бенчмарках; полные посидовые журналы и скрипты проверки часто не публикуются.",
         "corp_en": "Commercial technical reports typically focus on headline benchmark aggregates; full per-seed JSON logs and executable failure-boundary harnesses are often withheld."
       },
@@ -1153,7 +1162,7 @@
         "corp_en": "Closed commercial services typically rely on paid subscriptions or metered per-token API pricing (exact terms vary by vendor)."
       }
     ],
-    "arkon_version": "1.0.23"
+    "arkon_version": "1.0.24"
   },
   "subcortical_hdc_ternary_engram_v1_0_15": {
     "flagship_paper_11": {
@@ -1421,5 +1430,35 @@
     },
     "exact_audit": "benchmarks/results/arkon_v1_0_23_paper19_exact_audit.json",
     "consilium_reviews": "benchmarks/results/arkon_paper19_consilium_reviews.json"
+  },
+  "h_rwkv7_v2_dynamic_chunking_v1_0_24": {
+    "flagship_paper_20": {
+      "markdown": "docs/Arkon_Paper20_HRWKV7_v2_Dynamic_Chunking_UTF8_LowRank_Q14_18.md",
+      "latex": "paper/arkon_paper20_h_rwkv7_v2_dc.tex",
+      "pdf": "paper/Arkon_Paper20_HRWKV7_v2_Dynamic_Chunking_UTF8_LowRank_Q14_18_v1_0_24.pdf",
+      "follows_preprint_doi": "10.5281/zenodo.25537818",
+      "zenodo_concept_doi": null,
+      "zenodo_preprint_doi": null,
+      "consilium_audit_verdict": "9.69 / 10 Freeze Ready",
+      "publication_status": "Self-deposited CERN Zenodo scientific preprint (multi-vendor LLM Consilium audited; not peer-reviewed by a journal or conference)."
+    },
+    "total_reports": 9,
+    "total_trained_gpu_runs": 36,
+    "gpu_train_plus_step6_hours": 2.59,
+    "mamba_ssm_imported_any": false,
+    "hal_hnet_dc_q14_18_standalone_additive": true,
+    "v2_ablation_bal_perwin_lowr_bpb": "3.3472",
+    "duel_v2_id_ood": [
+      "3.1289",
+      "4.1666"
+    ],
+    "duel_v2_minus_nopretok_ood": "-0.1808",
+    "duel_v2_minus_pretok_ood": "+0.0180",
+    "step5b_lowrank_q14_18_speedup_d256_d1024": [
+      "3.31×",
+      "20.70×"
+    ],
+    "exact_audit": "benchmarks/results/arkon_v1_0_24_paper20_exact_audit.json",
+    "consilium_reviews": "benchmarks/results/arkon_paper20_consilium_reviews.json"
   }
 }

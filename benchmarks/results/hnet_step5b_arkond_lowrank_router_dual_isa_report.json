@@ -1,0 +1,75 @@
+{
+  "step": "H-Net Step 5b (SRC-027): arkond Q14.18 Low-Rank Identity-Residual Router (I + U*V^T) Dual-ISA Verification",
+  "timestamp_utc": "2026-12-22T18:31:26Z",
+  "source_file": "arkond_native/src/hal_hnet_dc_q14_18.c",
+  "source_sha256": "69d2f46ebd8ef68b9bedfe95d6f6914e13d8905759c565020b04504e4d19cc58",
+  "zero_float_objdump_audit": {
+    "x86_64_obj_bytes": 11792,
+    "x86_64_fp_instructions": 0,
+    "aarch64_obj_bytes": 15216,
+    "aarch64_fp_arithmetic_instructions": 0,
+    "aarch64_fmov_gpr_simd_moves": 15
+  },
+  "regression_and_identity": {
+    "step5_regression_expected_fnv": "ea4f98641f55c8cc",
+    "step5_regression_x86_64_fnv": "ea4f98641f55c8cc",
+    "step5_regression_aarch64_fnv": "ea4f98641f55c8cc",
+    "step5_regression_exact": true,
+    "step0_v_zero_and_r0_exact_identity_x86": true,
+    "step0_v_zero_and_r0_exact_identity_arm64": true
+  },
+  "lowrank_stream_cross_isa_parity": {
+    "x86_64_fnv": "56667af0aefe76ca",
+    "aarch64_fnv": "56667af0aefe76ca",
+    "utf8_continuation_splits_blocked": 0,
+    "differing_bits": 0
+  },
+  "accuracy_vs_float64_ref": {
+    "standard_200_trials_d256_r32": {
+      "proj_max_abs_err_mean": 5.6e-06,
+      "proj_max_abs_err_worst": 7.9e-06,
+      "prob_p_mean_abs_err": 5.3e-06,
+      "prob_p_max_abs_err": 1.85e-05,
+      "discrete_boundary_agreement_pct": 100.0
+    },
+    "extreme_scale_12x_20_trials": {
+      "prob_p_mean_abs_err": 5.3e-06,
+      "prob_p_max_abs_err": 1.38e-05,
+      "discrete_boundary_agreement_pct": 100.0
+    }
+  },
+  "paired_full_vs_lowrank_benchmarks": {
+    "d256_r32": {
+      "d": 256,
+      "r": 32,
+      "iters": 600,
+      "full_router_params": 131072,
+      "lowrank_router_params": 32768,
+      "param_compression_x": 4.0,
+      "full_router_bytes_q18": 524288,
+      "lowrank_router_bytes_q18": 131072,
+      "x86_64_full_us_per_step": 327.35,
+      "x86_64_lowr_us_per_step": 99.0,
+      "x86_64_speedup_x": 3.31,
+      "x86_64_fnv": "9b314afb513c4787",
+      "aarch64_fnv": "9b314afb513c4787",
+      "bit_exact_cross_isa": true
+    },
+    "d1024_r64": {
+      "d": 1024,
+      "r": 64,
+      "iters": 60,
+      "full_router_params": 2097152,
+      "lowrank_router_params": 262144,
+      "param_compression_x": 8.0,
+      "full_router_bytes_q18": 8388608,
+      "lowrank_router_bytes_q18": 1048576,
+      "x86_64_full_us_per_step": 15776.63,
+      "x86_64_lowr_us_per_step": 762.22,
+      "x86_64_speedup_x": 20.7,
+      "x86_64_fnv": "2ba687a88b9c5b12",
+      "aarch64_fnv": "2ba687a88b9c5b12",
+      "bit_exact_cross_isa": true
+    }
+  }
+}

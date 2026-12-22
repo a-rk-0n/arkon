@@ -1,0 +1,222 @@
+{
+  "step": "H-Net Step 4 (SRC-027): Arkon-Zero Iso-FLOP Byte-Duel (vocab=256, 1-Stage H-RWKV-7, 0 mamba_ssm)",
+  "timestamp_utc": "2026-12-22T16:22:26Z",
+  "gpu": "Tesla T4",
+  "elapsed_sec": 2306.94,
+  "mamba_ssm_imported": false,
+  "honest_scale_disclaimer": "Mechanism duel trained on 901,120 UTF-8 bytes (~0.90 MB) per run with ~6-8M params (3.194 B/tok in-corpus BPE). Do NOT extrapolate Cartesia's 3.67B / 1T-token 10x efficiency claim to this small-scale duel; results measure byte/ISO-FLOP behavior only at this scale.",
+  "corpus": {
+    "train_bytes": 612106,
+    "train_sha256": "595fc20358a8ee7a95d59224cb439d4cf96b695f0d9a555a748bd60e2628a65c",
+    "val_domain_bytes": {
+      "en_wikitext": 36000,
+      "ru_wiki": 35164,
+      "code_id": 15506,
+      "ood_1c_mojo": 25152
+    }
+  },
+  "iso_flop_matching": {
+    "in_corpus_bpe_vocab": 2048,
+    "bpe_bytes_per_token": 3.1941,
+    "bpe_matched_n_layers": 13,
+    "bpe_flops_per_byte": 13788092.8,
+    "h_rwkv7_flops_per_byte": 13773502.6,
+    "iso_flop_gap_pct": -0.11,
+    "total_utf8_bytes_per_run": 901120
+  },
+  "arkon_zero_3b_byte_blueprint": {
+    "vocab_size": 256,
+    "target_ratio_n": 4.5,
+    "estimated_total_params_b": 0.6063,
+    "outer_flops_share_pct": 24.17,
+    "flops_per_byte_gflops": 0.996
+  },
+  "arm_summary": {
+    "arm_bpe_rwkv7": {
+      "params": 8039424,
+      "overall_val_bpb_mean": 3.05,
+      "overall_val_bpb_sd": 0.0066,
+      "avg_compression_n_mean": 3.194,
+      "mid_codepoint_splits_sum": 0,
+      "train_sec_mean": 364.74,
+      "per_domain_bpb_mean": {
+        "en_wikitext": 3.1138,
+        "ru_wiki": 2.3416,
+        "code_id": 3.2603,
+        "ood_1c_mojo": 3.8503
+      }
+    },
+    "arm_static_patch_rwkv7": {
+      "params": 4887296,
+      "overall_val_bpb_mean": 3.0718,
+      "overall_val_bpb_sd": 0.0403,
+      "avg_compression_n_mean": 3.925,
+      "mid_codepoint_splits_sum": 0,
+      "train_sec_mean": 351.17,
+      "per_domain_bpb_mean": {
+        "en_wikitext": 3.0455,
+        "ru_wiki": 2.2695,
+        "code_id": 3.3691,
+        "ood_1c_mojo": 3.6029
+      }
+    },
+    "arm_h_rwkv7_1stage": {
+      "params": 4887296,
+      "overall_val_bpb_mean": 3.1304,
+      "overall_val_bpb_sd": 0.1157,
+      "avg_compression_n_mean": 4.087,
+      "mid_codepoint_splits_sum": 0,
+      "train_sec_mean": 386.59,
+      "per_domain_bpb_mean": {
+        "en_wikitext": 3.158,
+        "ru_wiki": 2.2838,
+        "code_id": 3.4933,
+        "ood_1c_mojo": 3.5866
+      }
+    }
+  },
+  "arm_h_rwkv7_1stage_plus_rosa256_evals": [
+    {
+      "n_queries": 7,
+      "pure_h_rwkv7_exact_id_hits": 0,
+      "pure_h_rwkv7_exact_id_pct": 0.0,
+      "pure_h_rwkv7_byte_acc_pct": 0.78,
+      "with_rosa256_strict_chunk_hits": 2,
+      "with_rosa256_combined_recall_pct": 42.86,
+      "with_rosa256_byte_acc_pct": 47.66,
+      "seed": 42
+    },
+    {
+      "n_queries": 7,
+      "pure_h_rwkv7_exact_id_hits": 0,
+      "pure_h_rwkv7_exact_id_pct": 0.0,
+      "pure_h_rwkv7_byte_acc_pct": 0.0,
+      "with_rosa256_strict_chunk_hits": 1,
+      "with_rosa256_combined_recall_pct": 85.71,
+      "with_rosa256_byte_acc_pct": 92.19,
+      "seed": 137
+    }
+  ],
+  "all_runs": [
+    {
+      "arm": "arm_bpe_rwkv7",
+      "seed": 42,
+      "params": 8039424,
+      "steps": 220,
+      "train_sec": 362.59,
+      "avg_compression_n": 3.194,
+      "mid_codepoint_splits": 0,
+      "overall_val_bpb": 3.0547,
+      "per_domain_bpb": {
+        "en_wikitext": 3.0753,
+        "ru_wiki": 2.3516,
+        "code_id": 3.2737,
+        "ood_1c_mojo": 3.8866
+      }
+    },
+    {
+      "arm": "arm_bpe_rwkv7",
+      "seed": 137,
+      "params": 8039424,
+      "steps": 220,
+      "train_sec": 366.88,
+      "avg_compression_n": 3.194,
+      "mid_codepoint_splits": 0,
+      "overall_val_bpb": 3.0453,
+      "per_domain_bpb": {
+        "en_wikitext": 3.1523,
+        "ru_wiki": 2.3316,
+        "code_id": 3.2469,
+        "ood_1c_mojo": 3.8141
+      }
+    },
+    {
+      "arm": "arm_static_patch_rwkv7",
+      "seed": 42,
+      "params": 4887296,
+      "steps": 220,
+      "train_sec": 359.37,
+      "overall_val_bpb": 3.0433,
+      "avg_compression_n": 3.925,
+      "mid_codepoint_splits": 0,
+      "per_domain_bpb": {
+        "en_wikitext": 3.01,
+        "ru_wiki": 2.238,
+        "code_id": 3.3273,
+        "ood_1c_mojo": 3.5978
+      },
+      "per_domain_chunk_bytes": {
+        "en_wikitext": 2.985,
+        "ru_wiki": 5.238,
+        "code_id": 2.977,
+        "ood_1c_mojo": 4.501
+      }
+    },
+    {
+      "arm": "arm_static_patch_rwkv7",
+      "seed": 137,
+      "params": 4887296,
+      "steps": 220,
+      "train_sec": 342.97,
+      "overall_val_bpb": 3.1003,
+      "avg_compression_n": 3.925,
+      "mid_codepoint_splits": 0,
+      "per_domain_bpb": {
+        "en_wikitext": 3.0811,
+        "ru_wiki": 2.3011,
+        "code_id": 3.4109,
+        "ood_1c_mojo": 3.608
+      },
+      "per_domain_chunk_bytes": {
+        "en_wikitext": 2.985,
+        "ru_wiki": 5.238,
+        "code_id": 2.977,
+        "ood_1c_mojo": 4.501
+      }
+    },
+    {
+      "arm": "arm_h_rwkv7_1stage",
+      "seed": 42,
+      "params": 4887296,
+      "steps": 220,
+      "train_sec": 352.95,
+      "overall_val_bpb": 3.0486,
+      "avg_compression_n": 3.912,
+      "mid_codepoint_splits": 0,
+      "per_domain_bpb": {
+        "en_wikitext": 3.016,
+        "ru_wiki": 2.2611,
+        "code_id": 3.359,
+        "ood_1c_mojo": 3.5584
+      },
+      "per_domain_chunk_bytes": {
+        "en_wikitext": 3.489,
+        "ru_wiki": 3.871,
+        "code_id": 4.039,
+        "ood_1c_mojo": 4.249
+      }
+    },
+    {
+      "arm": "arm_h_rwkv7_1stage",
+      "seed": 137,
+      "params": 4887296,
+      "steps": 220,
+      "train_sec": 420.23,
+      "overall_val_bpb": 3.2122,
+      "avg_compression_n": 4.262,
+      "mid_codepoint_splits": 0,
+      "per_domain_bpb": {
+        "en_wikitext": 3.2999,
+        "ru_wiki": 2.3065,
+        "code_id": 3.6277,
+        "ood_1c_mojo": 3.6149
+      },
+      "per_domain_chunk_bytes": {
+        "en_wikitext": 3.061,
+        "ru_wiki": 7.938,
+        "code_id": 2.207,
+        "ood_1c_mojo": 3.842
+      }
+    }
+  ]
+}

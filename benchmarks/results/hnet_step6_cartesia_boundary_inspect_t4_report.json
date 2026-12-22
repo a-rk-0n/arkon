@@ -1,0 +1,132 @@
+{
+  "step": "H-Net Step 6 (SRC-027): Public cartesia-ai/hnet_1stage_L Inspection",
+  "timestamp_utc": "2026-12-22T15:32:06Z",
+  "gpu": "Tesla T4",
+  "elapsed_sec": 60.17,
+  "checkpoint_repo": "cartesia-ai/hnet_1stage_L",
+  "checkpoint_bytes": 2717693627,
+  "checkpoint_license": "Apache-2.0",
+  "config": {
+    "arch_layout": [
+      "m4",
+      [
+        "T22"
+      ],
+      "m4"
+    ],
+    "d_model": [
+      1024,
+      1536
+    ],
+    "d_intermediate": [
+      0,
+      4096
+    ],
+    "vocab_size": 256,
+    "ssm_cfg": {
+      "chunk_size": 256,
+      "d_conv": 4,
+      "d_state": 128,
+      "expand": 2
+    },
+    "attn_cfg": {
+      "num_heads": [
+        16,
+        16
+      ],
+      "rotary_emb_dim": [
+        32,
+        48
+      ],
+      "window_size": [
+        1023,
+        -1
+      ]
+    },
+    "tie_embeddings": false
+  },
+  "n_state_dict_keys": 214,
+  "inspection_mode": "emb_plus_pretrained_router_only",
+  "mamba_ssm_note": "ModuleNotFoundError: No module named 'mamba_ssm'",
+  "pretrained_router_stats": {
+    "q_shape": [
+      1024,
+      1024
+    ],
+    "k_shape": [
+      1024,
+      1024
+    ],
+    "q_frob_dist_from_eye": 175.0901,
+    "k_frob_dist_from_eye": 226.9436,
+    "q_diag_mean": 0.0817,
+    "k_diag_mean": 0.103,
+    "q_minus_k_frob": 241.1306,
+    "q_top5_sv": [
+      160.0802,
+      57.306,
+      26.3416,
+      13.4098,
+      3.5747
+    ]
+  },
+  "pretrained_residual_proj_stats": {
+    "shape": [
+      1024,
+      1024
+    ],
+    "frob_norm": 531.7856,
+    "dtype_in_ckpt": "torch.float32"
+  },
+  "dynamic_boundaries_by_domain": {
+    "ru_prose": {
+      "num_bytes": 168,
+      "num_chunks": 138,
+      "avg_chunk_bytes": 1.217,
+      "mid_codepoint_splits": 73,
+      "mean_p": 0.7591,
+      "segmented_preview": "�|�|�|��|�|у�|�|�|�|�|��|�|�|�|�|�|�|�|�|� |�|�|�|�|д�|�л�|� |�|�|�|�|�|��|�|�|��|�|�|�| |�|��|�|�|�|�|�|�|�|�|��|�| |�|�|�|��|�|�|�|�|�|�|�|�|�|�|�|�|�| |�|�| |�|�|�|��|�|�|�|�|��|�|у |�|�|�|�|�|�|�|�|�|�|я�|�|�|�я |�|�"
+    },
+    "code_1c_bsl": {
+      "num_bytes": 127,
+      "num_chunks": 79,
+      "avg_chunk_bytes": 1.608,
+      "mid_codepoint_splits": 44,
+      "mean_p": 0.609,
+      "segmented_preview": "д�|�|�|�|.|�|��|�|�|�|�|�|�|��|�|�|�|�|�()|; |�|�_�|�|�|��|�|=\"С�|�|л�|�д�|�|�|�|�|�|�|�|�|�|�|�|�|�|йВ�|�|�|�|85|\"; |С�|�|�|��|�|�|��|�|ь�|�|уд�|��|�|�|��|�|�|��|�|�|��|�|�|�й(�|�_�|�|�|��|�)|;"
+    },
+    "code_mojo": {
+      "num_bytes": 71,
+      "num_chunks": 27,
+      "avg_chunk_bytes": 2.63,
+      "mid_codepoint_splits": 0,
+      "mean_p": 0.3447,
+      "segmented_preview": "def| wkv7|_|step|(|mut| st:| |Span|[Float32|]):| var| sa| |= -|st|[|0|]| |*| k|[|0|]|; return| sa"
+    },
+    "code_sql": {
+      "num_bytes": 79,
+      "num_chunks": 49,
+      "avg_chunk_bytes": 1.612,
+      "mid_codepoint_splits": 0,
+      "mean_p": 0.5265,
+      "segmented_preview": "S|E|L|E|C|T| u|.|id,SU|M|(|t|.amount|)| |F|R|O|M| ledger| t| |W|H|E|R|E| t|.|status|='|S|E|T|T|L|E|D'| |G|R|OU|P| |BY| u|.|id|;"
+    },
+    "minified_json": {
+      "num_bytes": 83,
+      "num_chunks": 35,
+      "avg_chunk_bytes": 2.371,
+      "mid_codepoint_splits": 0,
+      "mean_p": 0.4275,
+      "segmented_preview": "{\"|arkon|\"|:|\"|1|.|0.|21|\"|,\"|fp_|ops|\"|:0,\"|doi|\"|:|\"|10.|5281/zenodo|.|2550755|6|\"|,\"|isa|\"|:|\"x8|6_64|==|arm|64|\"}"
+    },
+    "cjk_zh": {
+      "num_bytes": 105,
+      "num_chunks": 60,
+      "avg_chunk_bytes": 1.75,
+      "mid_codepoint_splits": 39,
+      "mean_p": 0.5469,
+      "segmented_preview": "�|�|��|��|�|�|�|块�|��|�|�|�|�|���|�|�|�|���|�|��|��藏|�|�|�|��|的|�|��|�|�|�|�|���|��|�|�|��|��|�|�|��|�|�|�|�|�语|义|�|�|�|界|�|��|�|�|��|�|�|�词�|��。"
+    }
+  },
+  "honest_caveat": "If inspection_mode is emb_plus_pretrained_router_only, boundaries reflect raw pretrained byte embeddings projected through Cartesia's pretrained W_q/W_k WITHOUT the Mamba-2 outer encoder (requires mamba_ssm CUDA build); router_stats and residual_proj_stats are exact weights from hnet_1stage_L.pt."
+}

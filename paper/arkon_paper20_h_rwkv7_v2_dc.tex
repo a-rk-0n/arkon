@@ -1,0 +1,186 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.25cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{Byte-Native \texttt{H-RWKV-7 v2}: UTF-8-Atomic Dynamic Chunking, Per-Window Balanced Multilingual Routing, Low-Rank \texttt{Q14.18} Cross-ISA Parity, and an Iso-FLOP Duel Against BPE}\\[3pt]\large Arkon v1.0.24 --- Systems Preprint \#20 (\emph{Prior Preprint \#19 DOI: \nolinkurl{10.5281/zenodo.25537818}})\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Prepared for Self-Deposition (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-22}
+\begin{document}
+\maketitle
+\begin{abstract}
+We integrate and evaluate \textbf{\texttt{H-RWKV-7 v2}}, a zero-KV-cache byte-native dynamic-chunking (\texttt{DC}) stack inspired by public \texttt{goombalab/hnet} (\texttt{arXiv:2507.07955v2}, v1/\texttt{LH-Net}) across 9 immutable reports: \textbf{36 trained GPU runs} (\texttt{Step 2}: 8, \texttt{Step 4}: 6, \texttt{v2\_abl}: 10, \texttt{v2\_duel}: 12; summed per-run \texttt{train\_sec} = 1472.76+2204.99+1499.00+4094.09 = 9270.84~s, plus 60.17~s eval-only \texttt{Step 6} = 9331.01~s $\approx$ 2.59~h selected T4 time, 0~B local weights; \texttt{mamba\_ssm\_imported=false} logged in \texttt{Steps 2, 4, v2\_abl, v2\_duel}), \texttt{Step 1} (0~GPU), \texttt{Step 3} (eval-only \texttt{ROSA-256} trigger probe, excluded from the 36 trained runs), and \texttt{Steps 5/5b} (CPU ISO-C11). Reported $\pm$ denotes sample SD ($s$, $n-1$ denominator); decimal MB ($10^6$~B). (1)~\textbf{Bigram surrogate \& UTF-8 atomicity (\texttt{Steps 1, 2, 3, 6}):} On a bigram-LM scoring surrogate (not neural NLL), \texttt{utf8\_bytes\_256} shows 0/25 mismatches (0.00000~BPB bias) vs.\ 8/25 (32.0\%, max 15.167~BPB) for \texttt{rwkv\_world\_v20230424\_65529}. Our unguarded \texttt{LH-Net}-v1-inspired routing implementation produced 1,459 splits (\texttt{Step 2}, \texttt{ru\_wiki} s=137: 0.0\% valid), and router-only inspection of \texttt{cartesia-ai/hnet\_1stage\_L} produced 156 splits (\texttt{Step 6}: 73 RU, 44 1C/BSL, 39 CJK; \texttt{Step 3} probes: 0 splits). Separately, \texttt{RFC-3629} interior-boundary shielding plus pure-PyTorch $O(\log M)$ parallel-depth affine doubling scan (max diff $4.77\times 10^{-7}$) yields 0 counted interior splits and 3.9600$\pm$0.0165~BPB; under 1.8\% \texttt{zh}, \texttt{zh\_wiki} chunks are 27.307/128.000~B with complete-chunk UTF-8 validity 88.0\% (s=42) and 43.75\% (s=137, \texttt{all\_runs[7]}), distinguishing interior protection from full-chunk validity. (2)~\textbf{\texttt{v2} ablation (10 runs, \texttt{n=2}):} Using \texttt{scripts/250} weights (68:18:12:2 imbalanced from 20.86\% \texttt{zh} pool; 25$\times$4 balanced), per-window byte-unit \texttt{ratio\_loss} and low-rank $I+UV^\top$ ($V=0$, $r=32$, 4.0$\times$ router compression) shrink \texttt{zh} chunks 126.000$\to$5.051~B/chunk ($\Delta=-0.1483$~BPB); \texttt{bal\_perwin\_lowr} reaches lower observed 2-seed mean 3.3472$\pm$0.0067~BPB (descriptive 5.5$\times$ lower sample SD) and lifts \texttt{s=42} CJK-delimiterless \texttt{ROSA-256} strict recall vs.\ \texttt{imbal\_global\_full} 0.0\%$\to$66.67\%. (3)~\textbf{Expanded 2$\times$\texttt{T4} approximately iso-FLOP duel (12 runs, \texttt{n=3}, 925,534~B train, nominal 1,474,560~B/run byte-equivalent exposure):} Per-metric outcomes (5/18 unadjusted 95\% CIs exclude 0; 13/18 span 0): \texttt{H-RWKV-7 v2} (4.79M, est.\ 14.94M~FLOP/B) beats \texttt{BPE-nopretok} on OOD ($-$0.1808 [$-$0.3327, $-$0.0288]; \texttt{1C/BSL} $-$0.1823 [$-$0.3065, $-$0.0580]); \texttt{BPE-pretok} (6.88M, est.\ 15.32M~FLOP/B) wins ID (+0.2234 [+0.1536, +0.2932]), \texttt{id\_zh} (+0.3960 [+0.3289, +0.4632]), and \texttt{ood\_mojo} (+0.0863 [+0.0353, +0.1373]). On OOD macro (+0.0180 [$-$0.0463, +0.0822]) and \texttt{ood\_sql} ($-$0.1070 [$-$0.3187, +0.1047], 3/3 seeds negative), no statistically detectable difference is observed (unadjusted 95\% CI; 30.4\% fewer params, \texttt{BPE-pretok} 20.0\% vs.\ byte-level 0.0\% boundary mismatch, 66.67\% 3-seed CJK-delimiterless strict \texttt{ROSA-256} recall). (4)~\textbf{Zero-float C11 \texttt{Q14.18} (\texttt{Steps 5, 5b}, standalone \texttt{hal\_hnet\_dc\_q14\_18.c}):} \texttt{Step 5} (\texttt{a53aad76...}: 0 FP \texttt{x86\_64}, 3 \texttt{fmov} \texttt{aarch64}, \texttt{bs=1} skip 7.731$\times$); \texttt{Step 5b} (\texttt{69d2f46e...}: 0 FP \texttt{x86\_64}, 0 FP arith / 15 \texttt{fmov} \texttt{aarch64}, 0 differing bits on tested streams, paired speedups 3.31$\times$ [$d$=256, $r$=32] and 20.70$\times$ [$d$=1024, $r$=64]). Not yet linked into released \texttt{arkond} \texttt{build.rs}. Prepared for self-deposition (not peer-reviewed); author-reported spend \$350 (unverified Google revocation 2026-12-18).
+\end{abstract}
+
+\section{Prompt-Boundary Audit \& Micro \texttt{DC} Verification (\texttt{Steps 1 \& 2})}
+\begin{table}[htbp]\centering\scriptsize
+\caption{\texttt{Step 1} prompt-boundary bigram-surrogate audit (25 canonical cases, 0~GPU, \texttt{OMRI} slice untouched; $^*$JSON \texttt{macro\_bytes\_per\_token} = pooled bytes/tokens).}\label{tab:s1}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Tokenizer & Vocab & Mismatch & $|\Delta\text{BPB}|>10^{-4}$ & Mean $|\Delta|$ & Max $|\Delta|$ & Pooled B/tok$^*$ \\
+\midrule
+\texttt{utf8\_bytes\_256} & 256 & 0/25 (0.0\%) & 0/25 & 0.000 & 0.000 & 1.0000 \\
+\texttt{in\_corpus\_byte\_bpe\_pretok\_530} & 530 & 3/25 (12.0\%) & 3/25 & 0.238 & 3.116 & 1.7158 \\
+\texttt{in\_corpus\_byte\_bpe\_nopretok\_585} & 585 & 11/25 (44.0\%) & 12/25 & 2.256 & 14.312 & 1.6801 \\
+\texttt{rwkv\_world\_v20230424\_65529} & 65,530 & 8/25 (32.0\%) & 9/25 & 1.590 & 15.167 & 3.5975 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{\texttt{Step 2} micro \texttt{H-RWKV-7 DC} ablation (\texttt{Tesla T4}, 0 \texttt{mamba\_ssm}, \texttt{n=2}, 737,280~B/run; \texttt{train\_total\_bytes}=413,423~B vs.\ 413,417~B domain sum, 6~B discrepancy consistent with separators, 1.8\% \texttt{zh}; guarded \texttt{zh\_wiki} complete-chunk valid 88.0\% [s=42] / 43.75\% [s=137] despite 0 counted interior splits).}\label{tab:s2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Arm & Val BPB & \texttt{en} & \texttt{ru} & \texttt{code} & \texttt{zh} & Avg $N$ & Splits & Valid UTF-8 \\
+\midrule
+\texttt{arm\_dc\_utf8\_atomic} & 3.9600$\pm$0.0165 & 3.1032 & 2.2851 & 3.3698 & 7.0817 & 23.331 & 0 & 99.00\% \\
+\texttt{arm\_fixed\_stride\_4} & 4.0740$\pm$0.1363 & 3.2339 & 2.2719 & 3.5267 & 7.2637 & 6.766 & 0 & 99.05\% \\
+\texttt{arm\_dc\_no\_utf8\_guard} & 4.0938$\pm$0.2745 & 3.1266 & 2.2939 & 3.4783 & 7.4764 & 3.904 & 1,459 & 61.00\% \\
+\texttt{arm\_static\_hash\_filter} & 4.2013$\pm$0.1600 & 3.1302 & 2.2273 & 3.4146 & 8.0333 & 3.003 & 0 & 99.50\% \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Dynamic \texttt{ROSA-256} (\texttt{Step 3}), Preliminary Duel (\texttt{Step 4}), \texttt{v2} Ablation \& 2$\times$\texttt{T4} Duel}
+\begin{table}[htbp]\centering\scriptsize
+\caption{\texttt{Step 3} dynamic \texttt{ROSA-256} triggers across 6 domains (\texttt{Tesla T4}).}\label{tab:s3}
+\begin{tabular}{lcccc}
+\toprule
+Trigger & Avg B/chunk & Strict Recall & Combined Recall & Splits \\
+\midrule
+\texttt{dc\_trained\_trigger} & 14.947 & 30.55\% & 30.55\% & 0 \\
+\texttt{frozen\_cosine\_trigger} & 6.256 & 23.61\% & 54.45\% & 0 \\
+\texttt{static\_hash\_filter} & 1.710 & 15.28\% & 100.00\% & 0 \\
+\texttt{static\_ws\_punct} & 137.647 & 0.00\% & 66.67\% & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{\texttt{Step 4} preliminary byte-native duel (612,106~B train, 901,120~B/run, \texttt{n=2}, gap $-$0.11\%; \texttt{+ROSA-256} combined recall 42.86\%/85.71\%, strict 2/7 \& 1/7; dense blueprint 0.6063B).}\label{tab:s4}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Arm & Params & Val BPB & \texttt{en} & \texttt{ru} & \texttt{code\_id} & \texttt{ood\_1c\_mojo} \\
+\midrule
+\texttt{arm\_bpe\_rwkv7} & 8.04M & 3.0500$\pm$0.0066 & 3.1138 & 2.3416 & 3.2603 & 3.8503 \\
+\texttt{arm\_static\_patch\_rwkv7} & 4.89M & 3.0718$\pm$0.0403 & 3.0455 & 2.2695 & 3.3691 & 3.6029 \\
+\texttt{arm\_h\_rwkv7\_1stage} & 4.89M & 3.1304$\pm$0.1157 & 3.1580 & 2.2838 & 3.4933 & 3.5866 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{\texttt{v2} ablation: per-window byte-unit \texttt{ratio\_loss} and low-rank $I+UV^\top$ ($r=32$, \texttt{n=2}; \texttt{scripts/250} sampling 68:18:12:2 vs.\ 25$\times$4 from 20.86\% \texttt{zh} pool).}\label{tab:v2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Arm & Router Params & Val BPB & \texttt{en/ru/code/zh} BPB & \texttt{en/ru/code/zh} B/chunk & Splits (Valid) \\
+\midrule
+\texttt{bal\_perwin\_lowr} & 32,768 & 3.3472$\pm$0.0067 & 3.4547/2.3542/3.1933/4.3864 & 3.196/3.846/3.414/3.922 & 0 (100.00\%) \\
+\texttt{bal\_perwin\_full} & 131,072 & 3.3632$\pm$0.0366 & 3.4680/2.4031/3.2532/4.3285 & 3.769/3.931/3.712/3.800 & 0 (100.00\%) \\
+\texttt{bal\_perdom\_lowr} & 32,768 & 3.3756$\pm$0.0168 & 3.4676/2.3827/3.2335/4.4186 & 4.364/3.727/4.014/3.170 & 0 (100.00\%) \\
+\texttt{imbal\_perwin\_lowr} & 32,768 & 3.6101$\pm$0.0037 & 3.1735/2.5060/3.4897/5.2710 & 3.036/3.685/3.904/5.051 & 0 (100.00\%) \\
+\texttt{imbal\_global\_full} & 131,072 & 3.7584$\pm$0.0021 & 3.3080/2.6338/3.5387/5.5532 & 4.531/12.011/6.331/126.000 & 0 (100.00\%) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{Expanded approximately iso-FLOP duel (2$\times$\texttt{T4}, 12 runs, \texttt{n=3}, balanced 25$\times$4, nominal 1,474,560~B/run byte-equivalent exposure; est.\ FLOP/B gap $-$2.53\% vs.\ pretok, +3.51\% vs.\ nopretok).}\label{tab:duel}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Arm & Params & ID Macro BPB & OOD Macro BPB & \texttt{1C/BSL} & \texttt{Mojo} & \texttt{SQL} & Macro B/chunk \\
+\midrule
+\texttt{arm\_bpe\_rwkv7\_pretok} & 6.88M & 2.9055$\pm$0.0207 & 4.1487$\pm$0.0173 & 2.9874 & 4.0431 & 5.4155 & 2.463 \\
+\texttt{arm\_bpe\_rwkv7\_nopretok} & 6.88M & 3.2005$\pm$0.0567 & 4.3474$\pm$0.0567 & 3.2442 & 4.3034 & 5.4946 & 2.616 \\
+\texttt{arm\_static\_patch\_rwkv7} & 4.89M & 3.0450$\pm$0.0370 & 4.1560$\pm$0.0282 & 3.0677 & 4.0592 & 5.3411 & 3.253 \\
+\texttt{arm\_h\_rwkv7\_v2\_lowrank\_perwin} & 4.79M & 3.1289$\pm$0.0465 & 4.1666$\pm$0.0087 & 3.0620 & 4.1294 & 5.3086 & 2.700 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{table}[htbp]\centering\scriptsize
+\caption{Paired deltas (\texttt{v2 $-$ Base}, 95\% CI with \texttt{df=2}, $t=4.303$, unadjusted for multiplicity).}\label{tab:pd}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+Contrast & Metric & Mean $\Delta$ & 95\% CI & Status \\
+\midrule
+v2 $-$ BPE-pretok & ID macro & +0.2234 & [+0.1536, +0.2932] & CI$>$0 \\
+v2 $-$ BPE-pretok & ID ZH & +0.3960 & [+0.3289, +0.4632] & CI$>$0 \\
+v2 $-$ BPE-pretok & OOD macro & +0.0180 & [-0.0463, +0.0822] & spans 0 \\
+v2 $-$ BPE-pretok & OOD 1C/BSL & +0.0746 & [-0.0193, +0.1684] & spans 0 \\
+v2 $-$ BPE-pretok & OOD Mojo & +0.0863 & [+0.0353, +0.1373] & CI$>$0 \\
+v2 $-$ BPE-pretok & OOD SQL & -0.1070 & [-0.3187, +0.1047] & spans 0 \\
+v2 $-$ BPE-nopretok & ID macro & -0.0716 & [-0.2758, +0.1326] & spans 0 \\
+v2 $-$ BPE-nopretok & ID ZH & +0.2048 & [-0.0250, +0.4347] & spans 0 \\
+v2 $-$ BPE-nopretok & OOD macro & -0.1808 & [-0.3327, -0.0288] & CI$<$0 \\
+v2 $-$ BPE-nopretok & OOD 1C/BSL & -0.1823 & [-0.3065, -0.0580] & CI$<$0 \\
+v2 $-$ BPE-nopretok & OOD Mojo & -0.1740 & [-0.3978, +0.0498] & spans 0 \\
+v2 $-$ BPE-nopretok & OOD SQL & -0.1860 & [-0.5622, +0.1901] & spans 0 \\
+v2 $-$ Static-Patch & ID macro & +0.0839 & [-0.0985, +0.2662] & spans 0 \\
+v2 $-$ Static-Patch & ID ZH & +0.0159 & [-0.1190, +0.1508] & spans 0 \\
+v2 $-$ Static-Patch & OOD macro & +0.0106 & [-0.0620, +0.0833] & spans 0 \\
+v2 $-$ Static-Patch & OOD 1C/BSL & -0.0057 & [-0.0617, +0.0503] & spans 0 \\
+v2 $-$ Static-Patch & OOD Mojo & +0.0702 & [-0.0329, +0.1734] & spans 0 \\
+v2 $-$ Static-Patch & OOD SQL & -0.0325 & [-0.2363, +0.1712] & spans 0 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Zero-Float \texttt{Q14.18} Dual-ISA Kernels (\texttt{Steps 5 \& 5b}) \& Negative Results}
+\noindent\textbf{Summary:} Standalone \texttt{hal\_hnet\_dc\_q14\_18.c} has two SHA-tracked revisions (\texttt{Step 5}: \texttt{a53aad76...}; \texttt{Step 5b}: \texttt{69d2f46e...}). \texttt{Step 5}: 0 FP insns (\texttt{x86\_64}), 3 \texttt{fmov} (\texttt{aarch64} JSON \texttt{aarch64\_fp\_instructions: 3}), \texttt{ea4f98641f55c8cc}, 0 diff bits on tested stream, 7 UTF-8 splits blocked, cosine MAE $1.1\times 10^{-5}$, \texttt{bs=1} skip 1.000$\times$/2.477$\times$/4.484$\times$/7.731$\times$. \texttt{Step 5b} ($I+UV^\top$): 0 FP insns (\texttt{x86\_64}), 0 FP arith / 15 \texttt{fmov} (\texttt{aarch64}), Step 5 reg exact, 64-step stream \texttt{56667af0aefe76ca} (0 diff bits, 0 random-stream splits blocked), \texttt{prob\_p} MAE $5.3\times 10^{-6}$ (100.0\% discrete agreement vs.\ \texttt{float64}), paired $d$=256/$r$=32: 4.0$\times$ smaller, 3.31$\times$ faster (327.35$\to$99.00~$\mu$s); $d$=1024/$r$=64: 8.0$\times$ smaller, 20.70$\times$ faster (15,776.63$\to$762.22~$\mu$s).
+
+\noindent\textbf{Negative Results (\texttt{NR-20 \#1..\#6}):} (1)~\texttt{BPE-pretok} beats \texttt{H-RWKV-7 v2} on 1.47~MB exposure ID (+0.2234 [+0.1536, +0.2932]), \texttt{id\_zh} (+0.3960 [+0.3289, +0.4632]), and \texttt{ood\_mojo} (+0.0863 [+0.0353, +0.1373]); OOD macro (+0.0180 [$-$0.0463, +0.0822]), \texttt{ood\_sql} ($-$0.1070 [$-$0.3187, +0.1047]), and \texttt{Static-Patch} (+0.0106) show no statistically detectable difference at the unadjusted 95\% level. (2)~Corpora 413,423--925,534~B (documented exposures 737,280--1,474,560~B/run; \texttt{v2\_abl} omits exposure bytes); exact params 2,476,800--8,039,424 (\texttt{v2\_duel} BPE is 6,883,328, overriding its disclaimer prose 7.3--8.0M); 1.02B/2.94B MoE blueprints untrained. (3)~\texttt{n=2} (\texttt{Steps 2/4/v2}) and \texttt{n=3} (duel, wide \texttt{df=2} CIs, unadjusted). (4)~\texttt{Step 6} is router-only (no \texttt{mamba\_ssm}). (5)~\texttt{hal\_hnet\_dc\_q14\_18.c} is not yet linked into released \texttt{arkond} \texttt{build.rs}; \texttt{Step 5} and \texttt{5b} used distinct source revisions; \texttt{Step 5b} random stream crossed 0 continuation thresholds; AArch64 parity-checked under QEMU, timings \texttt{x86\_64} only. (6)~In the \texttt{s=42} \texttt{v2} recheck only, \texttt{ROSA-256} strict recall was 0\% on \texttt{minified\_json}/concat (\texttt{mojo} 100\%$\to$66.67\%); expanded 3-seed duel equals 1/6 = 16.67\% (\texttt{json}) and 4/9 = 44.44\% (concat; rounded mean 44.45\%).
+
+\section{Verified 64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Verified 64-hex lowercase \texttt{SHA-256} digests of all 9 reports, 5 core sources, 8 runners, exact audit, and duel corpus bundle.}\label{tab:sha20}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+\texttt{Report step1 (hnet\_step1\_prompt\_boundary\_bpb\_audit.json)} & \nolinkurl{152bffd48a3c9b154ca0cdfda312d30c47b9e1ac086e60fa3c113fce903147f3} \\
+\texttt{Report step2 (hnet\_step2\_micro\_wkv7\_dc\_t4\_report.json)} & \nolinkurl{504ecd531e770ea4529211c1bdef6697f97ad163c85a4be35821a037196dd87b} \\
+\texttt{Report step3 (hnet\_step3\_rosa\_dynamic\_boundary\_t4\_report.json)} & \nolinkurl{4092d82b4b6d15cd068d438f24e47502cd7e89df6c776dd9dbd20d4ed09e8f6b} \\
+\texttt{Report step4 (hnet\_step4\_arkon\_zero\_byte\_duel\_t4\_report.json)} & \nolinkurl{9c6c2855a4e157c0c3673c4790e336ba275416def24d38910860a018fb621faa} \\
+\texttt{Report step5 (hnet\_step5\_arkond\_q14\_18\_dc\_dual\_isa\_report.json)} & \nolinkurl{40b93bdcc7d0147d946a56b19fc604e65cd5179f797fdf862de9f6ddaffdc130} \\
+\texttt{Report step5b (hnet\_step5b\_arkond\_lowrank\_router\_dual\_isa\_report.json)} & \nolinkurl{db2f08c8627009bb2ee21cc946b7db17a54161345dc6f53b31875e5aacdbb462} \\
+\texttt{Report step6 (hnet\_step6\_cartesia\_boundary\_inspect\_t4\_report.json)} & \nolinkurl{a5525b590446972c06c29852c87488ff7520b475dfca2d78c4a704464ff8e5f1} \\
+\texttt{Report v2\_abl (hnet\_v2\_lowrank\_perwindow\_3b\_moe\_t4\_report.json)} & \nolinkurl{3bdc140da5fb0c3fd91e76f112cf82e8cb657c9fe9ad7b44a936a34a7e331a4f} \\
+\texttt{Report v2\_duel (hnet\_v2\_expanded\_iso\_flop\_duel\_t4\_report.json)} & \nolinkurl{1535fa1aeb7dda100b7547b7f0ab7ef09ac482b6e83b89bc3893071f3dd59201} \\
+\texttt{Source tpu\_pallas\_wkv7/arkon\_prompt\_boundary\_bpb\_audit.py (Step 5b / current)} & \nolinkurl{082c315dead6c4d11d61e8eb0faa03a9b4895fab953b99102bec20a6279633db} \\
+\texttt{Source tpu\_pallas\_wkv7/arkon\_hnet\_dc\_micro\_wkv7.py (Step 5b / current)} & \nolinkurl{5a07ab9d620c3e035324657d413ec180d29f2cd9e6414519c52bc8828d3a5dd7} \\
+\texttt{Source tpu\_pallas\_wkv7/arkon\_rosa\_dynamic\_boundary.py (Step 5b / current)} & \nolinkurl{51bd6f535eea14003d7097eb3b16c6ecae20f8ba9bf721fd1bdcad0ff859fa74} \\
+\texttt{Source tpu\_pallas\_wkv7/arkon\_zero\_h\_rwkv7.py (Step 5b / current)} & \nolinkurl{34c84db7dbbdad888b4e57467b6524a9f46dd3cd002f4b72513c0594632fea44} \\
+\texttt{Source arkond\_native/src/hal\_hnet\_dc\_q14\_18.c (Step 5b / current)} & \nolinkurl{69d2f46ebd8ef68b9bedfe95d6f6914e13d8905759c565020b04504e4d19cc58} \\
+\texttt{Source arkond\_native/src/hal\_hnet\_dc\_q14\_18.c (Step 5 historical run)} & \nolinkurl{a53aad762cf2a71fc1aa88f2adc06031464aff181ee7d8c1ad43277bb0165cf9} \\
+\texttt{Runner 245\_run\_hnet\_prompt\_boundary\_bpb\_audit.py} & \nolinkurl{708664582c8e2e59cce34c2d9ae52f04021239e8b34aef5382e325e29d2c0d9b} \\
+\texttt{Runner 246\_hnet\_steps2\_3\_micro\_wkv7\_dc\_and\_rosa\_t4.py} & \nolinkurl{76c556c387d2ca737b9e07fd245dc0599ae698c20c9bfb5c2887fabfb20655f4} \\
+\texttt{Runner 247\_hnet\_step4\_arkon\_zero\_byte\_duel\_t4.py} & \nolinkurl{885e8744258a57de67152c4fbed856fb1042c7e49442ac8ff42195985f5c6d23} \\
+\texttt{Runner 248\_hnet\_step5\_arkond\_q14\_18\_dc\_dual\_isa.py} & \nolinkurl{c45e3989779a1f35e398042b23c05c7431c278a787a5b5f3dbfe5bda7312eee0} \\
+\texttt{Runner 249\_hnet\_step6\_cartesia\_boundary\_inspect\_t4.py} & \nolinkurl{a9f1546c6d052a4b0c57dade0d035e71ed4f6c28cbda57e29262b175e9fa65b1} \\
+\texttt{Runner 250\_hnet\_v2\_lowrank\_perwindow\_and\_3b\_moe\_t4.py} & \nolinkurl{64a13d65545d6082104af775a14523138835029a6ab7eef4f4d58b1137824186} \\
+\texttt{Runner 251\_hnet\_v2\_expanded\_iso\_flop\_duel\_t4.py} & \nolinkurl{66cd72f32a7a91f0f80f40dec6a0a655647b73be16c03c1f50efe9596c708190} \\
+\texttt{Runner 252\_hnet\_step5b\_arkond\_lowrank\_router\_dual\_isa.py} & \nolinkurl{801240b307fecf04a456d4a17a57186f049ad2b15ebb78519d26096147f7a420} \\
+\texttt{Exact Audit (arkon\_v1\_0\_24\_paper20\_exact\_audit.json)} & \nolinkurl{4c1bea4a4ec40125826bb368576bf2e83af871de7b61c4a8142263ba19c7d39d} \\
+\texttt{Expanded Duel Corpus Bundle (sha256)} & \nolinkurl{11cb6565249f7a1e736c433d2d6337761246f909b79713ee8159596baf66de78} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Cost (author-reported, not measured cloud cost):} \$350 all-time subscriptions (AI Pro / AI Ultra; purchased 2026-12-13; unverified Google revocation 2026-12-18). \$0 servers/hosting/ads/investment. All Colab \texttt{Tesla T4} VMs deleted cleanly (0~B local weights).
+\end{document}

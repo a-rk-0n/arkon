@@ -4,6 +4,11 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.24] — 2026-12-22 UTC (`Arkon v1.0.24: Byte-Native H-RWKV-7 v2, UTF-8-Atomic Dynamic Chunking & Low-Rank Q14.18 Dual-ISA — Preprint #20`)
+
+- **Systems Preprint #20 (`Steps 1–6, 5b`, `v2` ablation, `2×T4` approx. iso-FLOP duel; `36` trained GPU runs, `2.59 h` `T4`, `0` `mamba_ssm`, prior Preprint #19 `10.5281/zenodo.25537818`):** `RFC-3629` zeroes interior mid-codepoint splits (`1459→0`, `3.9600 BPB`; `zh_wiki` full-chunk valid `88.0% / 43.75%`); `per-window` byte-unit `ratio_loss` + low-rank `I+U·Vᵀ` router mitigates CJK collapse (`126.0→5.051 B/chunk`; `bal_perwin_lowr` **`3.3472 ± 0.0067 BPB`**).
+- **Expanded `2×T4` Approx. Iso-FLOP Duel (nominal `1.47 MB/run`, `n=3`, per-metric: 5/18 CIs excl. 0) & Standalone `Q14.18`:** `H-RWKV-7 v2` beats `BPE-nopretok` on OOD (**`-0.1808`**, `95% CI [−0.3327, −0.0288]`), no statistically detectable difference vs. `BPE-pretok` on OOD (`+0.0180`, `−30.4%` params; `BPE-pretok` wins ID `+0.2234` & `id_zh +0.3960`), `0.0%` vs. `20.0%` (`BPE-pretok`) boundary mismatch. Standalone additive `hal_hnet_dc_q14_18.c`: `0` FP (`x86_64`), `0` FP arith (`aarch64` `Step 5b`), `0` diff bits, `bs=1` skip **`7.731×`**, low-rank speedups **`3.31×` / `20.70×`**.
+
 ## [1.0.23] — 2026-12-22 UTC (`Arkon v1.0.23: Full-Decayed 24 KiB Split-Heads, 22.6M Scale Transfer & BPE Decay-Horizon Trap — Preprint #19`)
 
 - **Systems Preprint #19 (`258–261b`, `72` runs, `4.84 h` Colab `T4`, prior Preprint #18 `10.5281/zenodo.25528169`):** Closes `NR-18 #5` (`24 KiB full diag(w)` **`2.6419 bpb`**, `-0.0318` vs half-decayed, `slot norm 1.79×→1.01×`, `dist2048 -0.0044`; `undecayed_delta_32kib` explodes `2.53×→3.34×` at `8,192 B` while `RWKV-7` holds `1.00×`; `Exp 258 repeat_8b_bpb` denominator typo excluded per `NR-19 #1`).
