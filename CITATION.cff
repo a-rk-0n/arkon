@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, the ARKBSH01 container, TPU v5e-1 Pallas/Neu
 title: "Arkon (Ark-On / a-rk-on) v1.0.26: ARKBSH01 Engineering Byte-Plane Container vs PNG RGBA & Step 5b Targeted UTF-8 Guard"
 version: "1.0.26"
 date-released: "2026-12-22"
-doi: "10.5281/zenodo.25544428"
+doi: "10.5281/zenodo.25545962"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
