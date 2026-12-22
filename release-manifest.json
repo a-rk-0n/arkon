@@ -207,7 +207,7 @@
       "filename": "Arkon_Paper17_Mojo13_MAX268_WKV7_D256_and_DP4A_ARKTPN01_v1_0_21.pdf",
       "bytes": 213687,
       "sha256": "04e97903cda9fb5ce443702d6b620e6e3aff823ac12897257811f9382471e15c",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25508453",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper17_Mojo13_MAX268_WKV7_D256_and_DP4A_ARKTPN01_v1_0_21.pdf"
     }
   },
@@ -366,7 +366,9 @@
     "arkon_v1_0_19_doi": "10.5281/zenodo.25502666",
     "paper_16_granite4_ridge_only_concept_doi": "10.5281/zenodo.25506564",
     "paper_16_granite4_ridge_only_preprint_doi": "10.5281/zenodo.25506565",
-    "arkon_v1_0_20_doi": "10.5281/zenodo.25506491"
+    "arkon_v1_0_20_doi": "10.5281/zenodo.25506491",
+    "paper_17_mojo13_arktpn01_dp4a_concept_doi": "10.5281/zenodo.25508452",
+    "paper_17_mojo13_arktpn01_dp4a_preprint_doi": "10.5281/zenodo.25508453"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -794,8 +796,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Systems Preprint #17 (+ Papers #3..#16)",
-        "url": "https://doi.org/10.5281/zenodo.25506565",
-        "api_verify_url": "https://zenodo.org/api/records/25506565",
+        "url": "https://doi.org/10.5281/zenodo.25508453",
+        "api_verify_url": "https://zenodo.org/api/records/25508453",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная научная публикация Статьи №17 в CERN Zenodo (1-стр. LaTeX PDF + LaTeX + Markdown + 3 отчёта Tesla T4 JSON + ops_v13 smoke + exact audit + SHA256SUMS).",
         "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #17 (1-page LaTeX PDF + LaTeX + Markdown + 3 Tesla T4 JSON reports + ops_v13 smoke + exact audit + SHA256SUMS)."
@@ -1313,8 +1315,8 @@
       "pdf_sha256": "04e97903cda9fb5ce443702d6b620e6e3aff823ac12897257811f9382471e15c",
       "additive_package": "mojo_wkv7/operations_v13/",
       "legacy_package_untouched": "mojo_wkv7/operations/",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25508452",
+      "zenodo_preprint_doi": "10.5281/zenodo.25508453",
       "consilium_audit_verdict": "Self-deposited preprint (142/142 0-LSB & exact SHA audit; no external LLM consilium run)",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (author-reported until independently replicated; not peer-reviewed by an academic journal or conference)."
     },
