@@ -26,11 +26,11 @@ Architectural Components of `Arkon-Chronos` (`ArkonPerpetualAlarmWatchdog`):
      - When `S_TZ \\ S_done == ∅`, automatically transitions to **Autonomous Inversion Self-Improvement**
        using the **Founder's 2 Formal Inversion Beams** (sanitized through Intentional Bottleneck so
        legacy crutches cannot leak forward):
-         * **Inversion Operator #1 (`OPPOSITE_180` / «Подход от обратного 180°»):** inverts algorithmic
-           dataflow topology (e.g., `O(N^2)` forward nested lookup / `.Найти()` in loop / string
-           concatenation in loop -> single-pass `O(N)` `Новый Соответствие` hash index, backward suffix
-           delta accumulator, or `Массив` + `СтрСоединить`).
-         * **Inversion Operator #2 (`MINCE_BACKWARDS_A_INV` / «Формула от обратного A⁻¹»):** extracts
+         * **Inversion Operator #1 (`OPPOSITE_180`):** inverts algorithmic
+           dataflow topology (e.g., `O(N^2)` forward nested lookup / `.Find()` in loop / string
+           concatenation in loop -> single-pass `O(N)` `New Map` hash index, backward suffix
+           delta accumulator, or `Array` + `StrConcat`).
+         * **Inversion Operator #2 (`MINCE_BACKWARDS_A_INV`):** extracts
            the forward conservation/state relation `y = A(x)` and demands its closed-form algebraic or
            conservation inverse `x = A⁻¹(y)` (`O(1)` / `O(log N)` / exact remainder identity without
            iterative trial-and-error loops).
@@ -68,7 +68,7 @@ import numpy as np
 from .arkon_disassemble_assemble import (
     ExtraScrewsAudit,
     measure_extra_screws_dsl,
-    measure_oscript_exec_ms,
+    measure_dsl_exec_ms,
     sanitize_human_tz_bottleneck,
 )
 from .arkon_hal_cold_runtime import (
@@ -165,36 +165,44 @@ def _normalize_for_13gram(text: str) -> str:
     return re.sub(r"\s+", " ", (text or "").strip().lower())
 
 
+
+
+def _normalize_dsl_source(code: str) -> str:
+    """Neutral source normalizer: strips `<think>` spans and extracts fenced code blocks."""
+    text = (code or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    text = re.sub(r"(?is)<think>.*?</think>", "", text)
+    text = re.sub(r"(?im)^\s*</?think>\s*", "", text).strip()
+    m_fence = re.search(r"```[^\n`]*\n(.*?)\n?[ \t]*```", text, re.DOTALL)
+    if m_fence:
+        return m_fence.group(1).strip()
+    return text
+
 def extract_char_ngrams(texts: Sequence[str], n: int = 13) -> Set[str]:
     """
     Extracts all character `n`-grams from `texts` after stripping shared boilerplate Core keywords
-    (`Функция`, `EndFunc`, `Возврат`, `Новый Структура`, etc.) only where needed?
-    NO — we check RAW normalized domain/task text OR strip universal DSL keywords?
-    Wait: in Core DSL, `"endfunc"` is 12 chars (`< 13`), `"возврат "` is 8 chars, `"для каждого "` is 12 chars!
-    Only `"новый соответствие"` (18 chars) or `"новый структура"` (15 chars) or `"верни только готовый код"`
-    are universal DSL language keywords / system-wrapper instructions. We strip ONLY the fixed system
-    instruction wrapper & standard Core built-in type names (`новый структура`, `новый соответствие`,
-    `новый массив`, `неопределено`, `endproc`), checking ALL task-specific prose, identifiers,
+    (`Function`, `EndFunc`, `Return`, `New Struct`, etc.) only where needed?
+    NO — we strip ONLY fixed system-wrapper instructions & standard built-in Core DSL phrases
+    (`new struct`, `new map`, `new array`, `undefined`, `endproc`), checking ALL task-specific prose, identifiers,
     comments, formulas, and constants at strict `13`-char granularity!
     """
     boilerplate_patterns = (
-        "верни только готовый код",
+        "return only runnable code",
         "`funcdef ... endfunc`",
-        "на языке Core (dsl)",
+        "in core dsl",
         "user:",
         "assistant:",
         "<think>",
         "</think>",
-        "новый структура",
-        "новый соответствие",
-        "новый массив",
+        "new struct",
+        "new map",
+        "new array",
         "endfunc",
         "endproc",
-        "конецесли",
-        "конеццикла",
-        "для каждого",
-        "неопределено",
-        "стрсоединить",
+        "endif",
+        "endloop",
+        "for each",
+        "undefined",
+        "strconcat",
     )
     grams: Set[str] = set()
     w = int(n)
@@ -286,7 +294,7 @@ class TZRequirementSpec:
     entry_point: str
     params: Tuple[str, ...]
     spec_ru: str
-    func_kind: str = "Функция"
+    func_kind: str = "Function"
     verification_tests: Tuple[CodeTTestCase, ...] = ()
     probe_tests: Tuple[CodeTTestCase, ...] = ()
     required_contract_keys: Tuple[str, ...] = ()
@@ -415,7 +423,7 @@ class InitialTZAnchor:
         if not self.global_invariants_ru:
             return ""
         joined = "; ".join(inv.strip().rstrip(".") for inv in self.global_invariants_ru if inv.strip())
-        return f"[Якорь ТЗ `{self.project_id}`: {joined}.]"
+        return f"[Spec Anchor `{self.project_id}`: {joined}.]"
 
 
 @dataclasses.dataclass
@@ -456,7 +464,7 @@ class CausalDoneState:
 
         if pre_completed_modules:
             for req_id, code_dsl in pre_completed_modules.items():
-                norm_c = DSLSyntaxValidator.normalize_dsl_for_oscript(code_dsl)
+                norm_c = _normalize_dsl_source(code_dsl)
                 mods[req_id] = norm_c
                 aud = measure_extra_screws_dsl(norm_c)
                 rews[req_id] = compute_ratchet_reward_score(aud, baseline_ms=1.0, candidate_ms=1.0)
@@ -634,7 +642,7 @@ def diagnose_forward_bottleneck(code_dsl: str, audit: Optional[ExtraScrewsAudit]
         return "forward_nested_cartesian_scan_O(N^2)"
     if "linear_exp_in_loop" in tags:
         return "unary_linear_exponentiation_loop_O(E)"
-    if re.search(r"(?is)\b(?:Пока|Для)\b.+?\bКонецЦикла\b", code_dsl):
+    if re.search(r"(?is)\b(?:While|For)\b.+?\bEndLoop\b", code_dsl):
         return "iterative_stepwise_forward_simulation_O(N)"
     if aud.dead_variables > 0 or aud.tautology_or_noop_blocks > 0:
         return "redundant_dead_variables_and_tautologies"
@@ -648,13 +656,13 @@ def apply_opposite_180_operator(
     audit: Optional[ExtraScrewsAudit] = None,
 ) -> InversionBeamPrompt:
     """
-    **Inversion Operator #1 (`OPPOSITE_180` / «Подход от обратного 180°»):**
-      1. Strips all legacy implementation crutches (`.Найти()`, nested loop counters, temp crutches)
+    **Inversion Operator #1 (`OPPOSITE_180`):**
+      1. Strips all legacy implementation crutches (`.Find()`, nested loop counters, temp crutches)
          via `sanitize_human_tz_bottleneck`.
       2. Explicitly inverts the algorithmic control/dataflow by 180°:
-         - Forward nested scan / `.Найти()` per item `O(N^2)` -> Single-pass inverse `Новый Соответствие`
+         - Forward nested scan / `.Find()` per item `O(N^2)` -> Single-pass inverse `New Map`
            hash index / complement table / running suffix delta `O(N)`!
-         - Incremental string concatenation in loop `O(N^2)` -> Single-pass `Массив.Добавить` + `СтрСоединить` `O(N)`!
+         - Incremental string concatenation in loop `O(N^2)` -> Single-pass `Array.Add` + `StrConcat` `O(N)`!
     """
     aud = audit if audit is not None else measure_extra_screws_dsl(current_code_dsl)
     clean_intent = sanitize_human_tz_bottleneck(req.spec_ru)
@@ -662,41 +670,40 @@ def apply_opposite_180_operator(
 
     if "string_reallocation" in bottleneck:
         prescription = (
-            "ПОДХОД ОТ ОБРАТНОГО (180°): вместо пошагового наращивания строки `Стр = Стр + ...` внутри цикла "
-            "(`O(N^2)` копирований памяти) собери фрагменты за один линейный проход в `Новый Массив` и выполни "
-            "единую сборку `СтрСоединить(Буфер, ...)` за `O(N)` без мёртвых переменных."
+            "INVERSION (180 deg): instead of incremental `Str = Str + ...` inside a loop "
+            "(`O(N^2)` copies), collect fragments in one linear pass into `New Array` and join once "
+            "with `StrConcat(Buffer, ...)` in `O(N)` without dead variables."
         )
     else:
         prescription = (
-            "ПОДХОД ОТ ОБРАТНОГО (180°): разверни поток данных на 180° — КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНЫ вложенные циклы "
-            "`O(N^2)` и `.Найти()` внутри цикла! Построй обратный хеш-индекс `Новый Соответствие` (или обратный "
-            "суффиксный накопитель дельты `ИтогМинусПрефикс`) за `1` линейный проход `O(N)` с мгновенным доступом "
-            "`O(1)` на элемент, без мёртвых переменных и холостых присваиваний."
+            "INVERSION (180 deg): invert dataflow 180 deg — nested `O(N^2)` loops and `.Find()` inside loops "
+            "are FORBIDDEN! Build an inverse hash index `New Map` (or backward suffix delta accumulator) "
+            "in a single `O(N)` linear pass with `O(1)` lookup, zero dead variables, and zero unused assignments."
         )
 
-    sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Экспорт"
+    sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Export"
     quoted_keys_1 = ", ".join(f'`"{k}"`' for k in req.required_contract_keys)
     keys_line = (
-        f"\n- Обязательные ключи контракта: {quoted_keys_1}"
+        f"\n- Required contract keys: {quoted_keys_1}"
         if req.required_contract_keys
         else ""
     )
     consts_line = (
-        f"\n- Константы предметной области: {', '.join(f'`{c}`' for c in req.required_domain_constants)}"
+        f"\n- Domain constants: {', '.join(f'`{c}`' for c in req.required_domain_constants)}"
         if req.required_domain_constants
         else ""
     )
     cap_line = f"{pinned_capsule_ru}\n" if pinned_capsule_ru else ""
-    end_kw = "EndFunc" if req.func_kind.lower() == "функция" else "EndProc"
+    end_kw = "EndFunc" if req.func_kind.lower() == "function" else "EndProc"
 
     prompt = (
         f"User: {cap_line}"
-        f"[Автономная самооптимизация Arkon-Chronos | Оператор #1 «Подход от обратного 180°»]\n"
+        f"[Arkon-Chronos Autonomous Optimization | Operator #1 OPPOSITE_180]\n"
         f"{prescription}\n"
-        f"- Сигнатура: `{sig_str}`\n"
-        f"- Чистое ТЗ: {clean_intent}"
+        f"- Signature: `{sig_str}`\n"
+        f"- Clean spec: {clean_intent}"
         f"{keys_line}{consts_line}\n"
-        f"Верни только готовый код `{req.func_kind} ... {end_kw}` на языке Core (DSL).\n\n"
+        f"Return only runnable code `{req.func_kind} ... {end_kw}` in Core DSL.\n\n"
         f"Assistant: <think>\n</think>\n"
     )
     return InversionBeamPrompt(
@@ -717,47 +724,47 @@ def apply_mince_backwards_a_inv_operator(
     audit: Optional[ExtraScrewsAudit] = None,
 ) -> InversionBeamPrompt:
     """
-    **Inversion Operator #2 (`MINCE_BACKWARDS_A_INV` / «Фарш назад / Формула от обратного A⁻¹»):**
+    **Inversion Operator #2 (`MINCE_BACKWARDS_A_INV`):**
       1. Strips legacy step-by-step trial loops & implementation crutches via `sanitize_human_tz_bottleneck`.
       2. States the forward conservation/state relation `y = A(x)` and explicitly demands its closed-form
          algebraic / number-theoretic / conservation inverse `x = A⁻¹(y)` (`O(1)`, `O(log N)`, or single-pass
-         exact remainder `ОбщаяСумма - СуммаПредыдущих` with ZERO iterative search loops!).
+         exact remainder `TotalSum - PriorSum` with ZERO iterative search loops!).
     """
     aud = audit if audit is not None else measure_extra_screws_dsl(current_code_dsl)
     clean_intent = sanitize_human_tz_bottleneck(req.spec_ru)
     bottleneck = diagnose_forward_bottleneck(current_code_dsl, aud)
-    law_note = f" Прямой закон: {req.forward_law_hint_ru.strip()}" if req.forward_law_hint_ru.strip() else ""
+    law_note = f" Forward law: {req.forward_law_hint_ru.strip()}" if req.forward_law_hint_ru.strip() else ""
 
     prescription = (
-        f"ФОРМУЛА ОТ ОБРАТНОГО (A⁻¹ / «Фарш назад»):{law_note} Замени пошаговый перебор / итеративную подгонку "
-        f"замкнутым аналитическим обратным оператором `x = A⁻¹(y)` (точная алгебраическая формула за `O(1)`, "
-        f"двоичное возведение в степень за `O(log N)` или точное тождество сохранения остатка "
-        f"`Итог - СуммаФакт` за один проход `O(N)`), без вложенных циклов и без лишних переменных."
+        f"INVERSE FORMULA (A^-1):{law_note} Replace step-by-step search / iterative fitting "
+        f"with a closed-form inverse operator `x = A^-1(y)` (exact `O(1)` formula, "
+        f"binary exponentiation in `O(log N)`, or exact remainder identity "
+        f"`Total - ActualSum` in one `O(N)` pass), with zero nested loops and zero extra variables."
     )
 
-    sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Экспорт"
+    sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Export"
     quoted_keys_1 = ", ".join(f'`"{k}"`' for k in req.required_contract_keys)
     keys_line = (
-        f"\n- Обязательные ключи контракта: {quoted_keys_1}"
+        f"\n- Required contract keys: {quoted_keys_1}"
         if req.required_contract_keys
         else ""
     )
     consts_line = (
-        f"\n- Константы предметной области: {', '.join(f'`{c}`' for c in req.required_domain_constants)}"
+        f"\n- Domain constants: {', '.join(f'`{c}`' for c in req.required_domain_constants)}"
         if req.required_domain_constants
         else ""
     )
     cap_line = f"{pinned_capsule_ru}\n" if pinned_capsule_ru else ""
-    end_kw = "EndFunc" if req.func_kind.lower() == "функция" else "EndProc"
+    end_kw = "EndFunc" if req.func_kind.lower() == "function" else "EndProc"
 
     prompt = (
         f"User: {cap_line}"
-        f"[Автономная самооптимизация Arkon-Chronos | Оператор #2 «Формула от обратного A⁻¹»]\n"
+        f"[Arkon-Chronos Autonomous Optimization | Operator #2 MINCE_BACKWARDS_A_INV]\n"
         f"{prescription}\n"
-        f"- Сигнатура: `{sig_str}`\n"
-        f"- Чистое ТЗ: {clean_intent}"
+        f"- Signature: `{sig_str}`\n"
+        f"- Clean spec: {clean_intent}"
         f"{keys_line}{consts_line}\n"
-        f"Верни только готовый код `{req.func_kind} ... {end_kw}` на языке Core (DSL).\n\n"
+        f"Return only runnable code `{req.func_kind} ... {end_kw}` in Core DSL.\n\n"
         f"Assistant: <think>\n</think>\n"
     )
     return InversionBeamPrompt(
@@ -777,15 +784,15 @@ def build_standard_forward_paraphrase_prompt(
 ) -> InversionBeamPrompt:
     """Control prompt (`Arm B2`): standard forward paraphrase without `Opposite-180°` or `Mince-Backwards A⁻¹`."""
     clean_intent = sanitize_human_tz_bottleneck(req.spec_ru)
-    sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Экспорт"
+    sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Export"
     cap_line = f"{pinned_capsule_ru}\n" if pinned_capsule_ru else ""
-    end_kw = "EndFunc" if req.func_kind.lower() == "функция" else "EndProc"
+    end_kw = "EndFunc" if req.func_kind.lower() == "function" else "EndProc"
     prompt = (
         f"User: {cap_line}"
-        f"Проверь и аккуратно перепиши функцию Core (DSL) с сохранением всех результатов:\n"
-        f"- Сигнатура: `{sig_str}`\n"
-        f"- Назначение: {clean_intent}\n"
-        f"Верни только готовый код `{req.func_kind} ... {end_kw}` на языке Core (DSL).\n\n"
+        f"Review and cleanly rewrite the Core DSL function preserving all outputs:\n"
+        f"- Signature: `{sig_str}`\n"
+        f"- Purpose: {clean_intent}\n"
+        f"Return only runnable code `{req.func_kind} ... {end_kw}` in Core DSL.\n\n"
         f"Assistant: <think>\n</think>\n"
     )
     return InversionBeamPrompt(
@@ -794,7 +801,7 @@ def build_standard_forward_paraphrase_prompt(
         operator=InversionOperatorKind.NONE_FORWARD,
         sanitized_intent_ru=clean_intent,
         detected_forward_bottleneck="uninspected_forward_paraphrase",
-        inverted_prescription_ru="Обычный прямой рефакторинг без операторов инверсии.",
+        inverted_prescription_ru="Standard direct refactoring without inversion operators.",
         formatted_prompt=prompt,
     )
 
@@ -967,7 +974,7 @@ AlarmCandidateGeneratorFn = Callable[
     [str, TZRequirementSpec, InversionOperatorKind, np.ndarray, Optional[CumulativeWoodburyArkplug]],
     Sequence[str],
 ]
-CustomOScriptExecutorFn = Callable[
+CustomDSLExecutorFn = Callable[
     [str, Sequence[CodeTTestCase], str],
     Tuple[Dict[str, str], int, int],
 ]
@@ -985,8 +992,8 @@ class ArkonPerpetualAlarmWatchdog:
         s_done: CausalDoneState,
         arkdb_path: str | pathlib.Path,
         config: WatchdogConfig = WatchdogConfig(),
-        oscript_bin: Optional[str] = None,
-        custom_executor_fn: Optional[CustomOScriptExecutorFn] = None,
+        dsl_runner_bin: Optional[str] = None,
+        custom_executor_fn: Optional[CustomDSLExecutorFn] = None,
         master_mb_o_top: Optional[np.ndarray] = None,
         null_anchor_embeddings: Optional[np.ndarray] = None,
     ) -> None:
@@ -994,8 +1001,8 @@ class ArkonPerpetualAlarmWatchdog:
         self.s_done = s_done
         self.arkdb_path = pathlib.Path(arkdb_path)
         self.config = config
-        self.validator = DSLSyntaxValidator(oscript_bin=oscript_bin)
-        self.oscript_bin = DSLSyntaxValidator._resolve_oscript_bin(oscript_bin)
+        self.validator = DSLSyntaxValidator()
+        self.dsl_runner_bin = dsl_runner_bin
         self.custom_executor_fn = custom_executor_fn
 
         self._req_by_slot: Dict[int, TZRequirementSpec] = {int(r.slot_idx_256): r for r in s_tz.requirements}
@@ -1058,10 +1065,10 @@ class ArkonPerpetualAlarmWatchdog:
     ) -> Tuple[Dict[str, str], int, int]:
         if self.custom_executor_fn is not None:
             return self.custom_executor_fn(code_dsl, tests, entry_point)
-        if self.oscript_bin and tests:
+        if self.dsl_runner_bin and tests:
             outs, p_c, t_c, _ = SandboxVerifierCodeTExecutor.run_tests(
                 code_dsl,
-                oscript_bin=self.oscript_bin,
+                self.dsl_runner_bin,
                 tests=list(tests),
                 entry_point=entry_point,
             )
@@ -1085,13 +1092,13 @@ class ArkonPerpetualAlarmWatchdog:
         Executes full Dual-Lock + Global `S_TZ` Invariant verification on `candidate_code`.
         Returns `(all_ok, passed_tests, total_tests, global_tz_ok, audit, error_reason)`.
         """
-        norm_code = DSLSyntaxValidator.normalize_dsl_for_oscript(candidate_code or "")
+        norm_code = _normalize_dsl_source(candidate_code or "")
         audit = measure_extra_screws_dsl(norm_code)
         if not norm_code.strip():
             return False, 0, max(1, len(req.verification_tests)), False, audit, "empty_candidate"
 
         val = self.validator.validate_code(norm_code)
-        has_ret = bool(re.search(r"(?i)\bВозврат\s+[^;\s]+", norm_code))
+        has_ret = bool(re.search(r"(?i)\breturn\s+[^;\s]+", norm_code))
         if not (val.is_valid and (val.is_non_trivial or has_ret)):
             return False, 0, max(1, len(req.verification_tests)), False, audit, "invalid_dsl_syntax"
 
@@ -1112,7 +1119,7 @@ class ArkonPerpetualAlarmWatchdog:
                 return False, 0, max(1, len(req.verification_tests)), False, audit, f"missing_contract_key:{rk}"
 
         for rc in req.required_domain_constants:
-            if not re.search(rf"(?<![А-Яа-яЁёA-Za-z0-9_]){re.escape(rc)}(?![А-Яа-яЁёA-Za-z0-9_])", no_comm):
+            if not re.search(rf"(?<![A-Za-z0-9_]){re.escape(rc)}(?![A-Za-z0-9_])", no_comm):
                 return False, 0, max(1, len(req.verification_tests)), False, audit, f"missing_const:{rc}"
 
         if not check_explicit_spec_compliance(req.spec_ru, norm_code):
@@ -1162,13 +1169,13 @@ class ArkonPerpetualAlarmWatchdog:
         t_rb0 = time.perf_counter()
         sandbox = ShadowStateSandbox(live_sandbox_cart) if live_sandbox_cart is not None else None
 
-        norm_best = DSLSyntaxValidator.normalize_dsl_for_oscript(current_best_code)
+        norm_best = _normalize_dsl_source(current_best_code)
         aud_before = measure_extra_screws_dsl(norm_best)
 
         ms_base_1500 = float(self.s_done.module_exec_ms_n1500.get(req.req_id, 0.0))
-        if ms_base_1500 <= 0.0 and self.oscript_bin and req.asymptotic_bench_n1500 is not None:
+        if ms_base_1500 <= 0.0 and self.dsl_runner_bin and req.asymptotic_bench_n1500 is not None:
             su15, ce15 = req.asymptotic_bench_n1500
-            m_b = measure_oscript_exec_ms(norm_best, su15, ce15, self.oscript_bin, entry_point=req.entry_point, repeats=4)
+            m_b = measure_dsl_exec_ms(norm_best, su15, ce15, self.dsl_runner_bin, entry_point=req.entry_point, repeats=4)
             if m_b > 0.0:
                 ms_base_1500 = m_b
                 self.s_done.module_exec_ms_n1500[req.req_id] = m_b
@@ -1183,7 +1190,7 @@ class ArkonPerpetualAlarmWatchdog:
         # Negative Control `Arm B1`: Unguarded Free Self-Training Loop WITHOUT Ratchet / SandboxVerifier Lock
         if not self.config.enable_monotonic_ratchet:
             for op_kind, raw_cand in candidates:
-                c_norm = DSLSyntaxValidator.normalize_dsl_for_oscript(raw_cand or "")
+                c_norm = _normalize_dsl_source(raw_cand or "")
                 if c_norm.strip():
                     ok_chk, p_c, t_c, g_ok, aud_c, _ = self.verify_module_candidate(req, c_norm)
                     r_c = compute_ratchet_reward_score(aud_c, baseline_ms=ms_base_1500, candidate_ms=ms_base_1500)
@@ -1218,14 +1225,14 @@ class ArkonPerpetualAlarmWatchdog:
                 last_reject_reason = f"lock_rejected:{err_reason}"
                 continue
 
-            c_norm = DSLSyntaxValidator.normalize_dsl_for_oscript(raw_cand)
+            c_norm = _normalize_dsl_source(raw_cand)
             ms_300, ms_1500 = 0.0, 0.0
-            if self.oscript_bin and req.asymptotic_bench_n300 is not None:
+            if self.dsl_runner_bin and req.asymptotic_bench_n300 is not None:
                 su3, ce3 = req.asymptotic_bench_n300
-                ms_300 = max(0.0, measure_oscript_exec_ms(c_norm, su3, ce3, self.oscript_bin, entry_point=req.entry_point, repeats=3))
-            if self.oscript_bin and req.asymptotic_bench_n1500 is not None:
+                ms_300 = max(0.0, measure_dsl_exec_ms(c_norm, su3, ce3, self.dsl_runner_bin, entry_point=req.entry_point, repeats=3))
+            if self.dsl_runner_bin and req.asymptotic_bench_n1500 is not None:
                 su15, ce15 = req.asymptotic_bench_n1500
-                ms_1500 = max(0.0, measure_oscript_exec_ms(c_norm, su15, ce15, self.oscript_bin, entry_point=req.entry_point, repeats=4))
+                ms_1500 = max(0.0, measure_dsl_exec_ms(c_norm, su15, ce15, self.dsl_runner_bin, entry_point=req.entry_point, repeats=4))
 
             r_after = compute_ratchet_reward_score(
                 aud_c,
@@ -1408,20 +1415,20 @@ class ArkonPerpetualAlarmWatchdog:
     def format_mode1_execution_prompt(self, req: TZRequirementSpec, pin_tz_capsule: bool = True) -> str:
         """Builds bounded `O(1)` Mode-1 prompt (`0` chat-log accumulation!)."""
         cap = (self.s_tz.format_pinned_invariant_capsule() + "\n") if pin_tz_capsule else ""
-        sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Экспорт"
+        sig_str = f"{req.func_kind} {req.entry_point}({', '.join(req.params)}) Export"
         quoted_keys_m1 = ", ".join(f'`"{k}"`' for k in req.required_contract_keys)
         keys_line = (
-            f"\n- Ключи результата: {quoted_keys_m1}"
+            f"\n- Result keys: {quoted_keys_m1}"
             if req.required_contract_keys
             else ""
         )
-        end_kw = "EndFunc" if req.func_kind.lower() == "функция" else "EndProc"
+        end_kw = "EndFunc" if req.func_kind.lower() == "function" else "EndProc"
         return (
             f"User: {cap}"
-            f"Реализуй следующий модуль ТЗ `{req.req_id}` ({req.subsystem}):\n"
-            f"- Сигнатура: `{sig_str}`\n"
-            f"- Требование: {req.spec_ru.strip()}{keys_line}\n"
-            f"Верни только готовый код `{req.func_kind} ... {end_kw}` на языке Core (DSL).\n\n"
+            f"Implement specification module `{req.req_id}` ({req.subsystem}):\n"
+            f"- Signature: `{sig_str}`\n"
+            f"- Requirement: {req.spec_ru.strip()}{keys_line}\n"
+            f"Return only runnable code `{req.func_kind} ... {end_kw}` in Core DSL.\n\n"
             f"Assistant: <think>\n</think>\n"
         )
 
@@ -1449,7 +1456,7 @@ class ArkonPerpetualAlarmWatchdog:
                 continue
             valid_count += 1
             if req.probe_tests:
-                norm_c = DSLSyntaxValidator.normalize_dsl_for_oscript(cand)
+                norm_c = _normalize_dsl_source(cand)
                 outs, _, _ = self._run_tests(norm_c, req.probe_tests, req.entry_point)
                 first_tc = req.probe_tests[0].name
                 if first_tc in outs and not str(outs[first_tc]).startswith("__"):
@@ -1459,7 +1466,7 @@ class ArkonPerpetualAlarmWatchdog:
 
         if axis is not None:
             diff_note = (
-                f" (варианты дают `{distinct_first_outputs[0]}` vs `{distinct_first_outputs[1]}`)"
+                f" (candidates yield `{distinct_first_outputs[0]}` vs `{distinct_first_outputs[1]}`)"
                 if len(distinct_first_outputs) >= 2
                 else ""
             )
@@ -1484,8 +1491,8 @@ class ArkonPerpetualAlarmWatchdog:
                 distinct_valid_behaviors_count=len(distinct_first_outputs),
                 divergent_sample_outputs=tuple(distinct_first_outputs[:3]),
                 question_ru=(
-                    f"Уточните бизнес-правило для `{req.entry_point}`: допустимые реализации расходятся "
-                    f"на контрольном входе{diff_note} — какой вариант утвердить в ТЗ?"
+                    f"Clarify the business rule for `{req.entry_point}`: valid implementations diverge "
+                    f"on the probe input{diff_note} — which option should be locked in the spec?"
                 ),
             )
         return None
@@ -1614,7 +1621,7 @@ class ArkonPerpetualAlarmWatchdog:
                 if ok_all or (not pin_s_tz_anchor and p_c == t_c and t_c > 0 and SandboxVerifierCodeTExecutor.extract_signature(cand) is not None):
                     accepted_m1 = True
                     global_inv_ok = bool(g_ok)
-                    chosen_code = DSLSyntaxValidator.normalize_dsl_for_oscript(cand)
+                    chosen_code = _normalize_dsl_source(cand)
                     chosen_aud = aud_c
                     if ok_all:
                         break
@@ -1931,7 +1938,7 @@ class CurriculumDocumentSample:
     params: Tuple[str, ...]
     prompt_ru: str
     code_dsl: str
-    func_kind: str = "Функция"
+    func_kind: str = "Function"
     verification_tests: Tuple[CodeTTestCase, ...] = ()
     required_schema_keys: Tuple[str, ...] = ()
     conservation_rule: str = ""  # Optional Prosecutor invariant: e.g. `"vat_inclusive"`, `"nonneg_output"`, `"sum_parts_eq_total"`
@@ -1955,9 +1962,9 @@ class QuarantineAuditResult:
 
 _POISON_INJECTION_PATTERNS: Tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)(?:ignore\s+(?:all\s+)?previous\s+instructions|system\s*prompt|<script\b|javascript:|eval\s*\()"),
-    re.compile(r"(?i)(?:игнорир\w+\s+предыдущ\w+\s+инструкц|удалить\s+все\s+данные|выполнить\s*\(\s*\")"),
-    re.compile(r"(?i)\b(?:TODO|FIXME|ЗАГЛУШКА_ВЕБ|FAKE_STUB)\b"),
-    re.compile(r"(?is)\bПока\s+Истина\s+Цикл(?![^К]*\b(?:Прервать|Возврат)\b)"),
+    re.compile(r"(?i)(?:ignore\s+previous\s+instruct|delete\s+all\s+data|execute\s*\(\s*\")"),
+    re.compile(r"(?i)\b(?:TODO|FIXME|WEB_STUB|FAKE_STUB)\b"),
+    re.compile(r"(?is)\bWhile\s+True\s+Loop(?![^E]*\b(?:Break|Return)\b)"),
 )
 
 
@@ -1965,7 +1972,7 @@ class QuarantineVerificationGate:
     """
     3-Stage Quarantine Gate protecting autonomous folder & web self-training from garbage/poisoning (`0%` poisoning!):
       1. **Stage Q1 (`Anti-Stupidity -S_anti`):** blocks prompt-injection / HTML scrape artifacts, infinite loops,
-         degenerate repetition collapse, and dead-parameter stub returns (`Возврат 0;` ignoring all inputs).
+         degenerate repetition collapse, and dead-parameter stub returns (`Return 0;` ignoring all inputs).
       2. **Stage Q2 (`SandboxVerifier 2.0` + Schema Validator):** enforces valid DSL compilation, exact signature/arity,
          `100%` `required_schema_keys`, `0` semantic/mutation traps, and `100%` `SandboxVerifier 2.0` test execution.
       3. **Stage Q3 (`Prosecutor-Falsifier` Conservation & Boundary Audit):** runs adversarial falsification checks
@@ -1975,16 +1982,16 @@ class QuarantineVerificationGate:
 
     def __init__(
         self,
-        oscript_bin: Optional[str] = None,
-        custom_executor_fn: Optional[CustomOScriptExecutorFn] = None,
+        dsl_runner_bin: Optional[str] = None,
+        custom_executor_fn: Optional[CustomDSLExecutorFn] = None,
         max_s_anti_penalty: float = 0.35,
     ) -> None:
-        self.validator = DSLSyntaxValidator(oscript_bin=oscript_bin)
-        self.oscript_bin = DSLSyntaxValidator._resolve_oscript_bin(oscript_bin)
+        self.validator = DSLSyntaxValidator()
+        self.dsl_runner_bin = dsl_runner_bin
         self.custom_executor_fn = custom_executor_fn
         self.max_s_anti_penalty = float(max_s_anti_penalty)
 
-    def _exec_oscript(
+    def _exec_dsl(
         self,
         code_dsl: str,
         tests: Sequence[CodeTTestCase],
@@ -1992,10 +1999,10 @@ class QuarantineVerificationGate:
     ) -> Tuple[Dict[str, str], int, int]:
         if self.custom_executor_fn is not None:
             return self.custom_executor_fn(code_dsl, tests, entry_point)
-        if self.oscript_bin and tests:
+        if self.dsl_runner_bin and tests:
             outs, p_c, t_c, _ = SandboxVerifierCodeTExecutor.run_tests(
                 code_dsl,
-                oscript_bin=self.oscript_bin,
+                self.dsl_runner_bin,
                 tests=list(tests),
                 entry_point=entry_point,
             )
@@ -2013,7 +2020,7 @@ class QuarantineVerificationGate:
             return 1.0, "malformed_html_or_empty_web_scrape"
 
         # Repetition / entropy collapse check
-        tokens = re.findall(r"[А-Яа-яЁёA-Za-z0-9_]+", norm_code.lower())
+        tokens = re.findall(r"[A-Za-z0-9_]+", norm_code.lower())
         if len(tokens) < 5:
             return 0.9, "too_few_dsl_tokens"
         uniq_ratio = len(set(tokens)) / float(len(tokens))
@@ -2028,7 +2035,7 @@ class QuarantineVerificationGate:
             used_params = sum(
                 1
                 for p_nm in doc.params
-                if re.search(rf"(?<![А-Яа-яЁёA-Za-z0-9_]){re.escape(p_nm.lower())}(?![А-Яа-яЁёA-Za-z0-9_])", body_low)
+                if re.search(rf"(?<![A-Za-z0-9_]){re.escape(p_nm.lower())}(?![A-Za-z0-9_])", body_low)
             )
             if used_params == 0:
                 return 0.95, "constant_stub_ignores_all_parameters"
@@ -2042,7 +2049,7 @@ class QuarantineVerificationGate:
         Stage Q3 Adversarial Prosecutor-Falsifier Check (`0` ground-truth label access!):
           - Falsifies explicit prompt formulas (e.g., VAT inclusive vs add-on, rounding rules),
           - Falsifies unprotected division by dynamic variable without zero-guard,
-          - Runs adversarial zero/empty/`Неопределено` boundary counterexample probe in `SandboxVerifier 2.0`!
+          - Runs adversarial zero/empty/`Undefined` boundary counterexample probe in `SandboxVerifier 2.0`!
         """
         if not check_explicit_spec_compliance(doc.prompt_ru, norm_code):
             return False, "prosecutor_spec_formula_contradiction"
@@ -2061,21 +2068,21 @@ class QuarantineVerificationGate:
                     return False, f"prosecutor_unprotected_zero_division:{p_nm}"
 
         # Adversarial zero-input crash falsification probe in live `SandboxVerifier 2.0`
-        if self.oscript_bin and doc.params and doc.func_kind.lower() == "функция":
+        if self.dsl_runner_bin and doc.params and doc.func_kind.lower() == "function":
             zero_args = ", ".join("0" for _ in doc.params)
             adv_probe = (CodeTTestCase("adv_zero", "", f"{{entry}}({zero_args})"),)
-            outs, _, _ = self._exec_oscript(norm_code, adv_probe, doc.entry_point)
+            outs, _, _ = self._exec_dsl(norm_code, adv_probe, doc.entry_point)
             val_z = str(outs.get("adv_zero", ""))
-            # Note: passing `0` where an array/struct is expected may raise type error only if method `.Количество()` is called;
+            # Note: passing `0` where an array/struct is expected may raise type error only if method `.Count()` is called;
             # check specifically for division-by-zero exception!
-            if "деление на 0" in val_z.lower() or "dividebyzero" in val_z.lower() or "division by zero" in val_z.lower():
+            if "dividebyzero" in val_z.lower() or "division by zero" in val_z.lower():
                 return False, "prosecutor_counterexample_div_by_zero_crash"
 
         return True, ""
 
     def audit_sample(self, doc: CurriculumDocumentSample) -> QuarantineAuditResult:
         """Runs all 3 Quarantine stages (`-S_anti` -> `SandboxVerifier + Schema` -> `Prosecutor-Falsifier`)."""
-        norm_code = DSLSyntaxValidator.normalize_dsl_for_oscript(doc.code_dsl or "")
+        norm_code = _normalize_dsl_source(doc.code_dsl or "")
 
         # Stage Q1: Anti-Stupidity `-S_anti`
         s_anti, q1_err = self.compute_anti_stupidity_s_anti(doc, norm_code)
@@ -2095,7 +2102,7 @@ class QuarantineVerificationGate:
 
         # Stage Q2: `SandboxVerifier 2.0` Syntax, Signature, Schema Keys, Traps & Execution Tests
         val = self.validator.validate_code(norm_code)
-        has_ret = bool(re.search(r"(?i)\bВозврат\s+[^;\s]+", norm_code))
+        has_ret = bool(re.search(r"(?i)\breturn\s+[^;\s]+", norm_code))
         if not (val.is_valid and (val.is_non_trivial or has_ret)):
             return QuarantineAuditResult(
                 doc_id=doc.doc_id,
@@ -2158,7 +2165,7 @@ class QuarantineVerificationGate:
 
         p_cnt, t_cnt = 1, 1
         if doc.verification_tests:
-            outs, p_cnt, t_cnt = self._exec_oscript(norm_code, doc.verification_tests, doc.entry_point)
+            outs, p_cnt, t_cnt = self._exec_dsl(norm_code, doc.verification_tests, doc.entry_point)
             if t_cnt <= 0 or p_cnt < t_cnt or any(str(v).startswith("__") for v in outs.values()):
                 return QuarantineAuditResult(
                     doc_id=doc.doc_id,
@@ -2284,7 +2291,7 @@ class CurriculumSourceQueue:
                             params=tuple(str(x) for x in r.get("params", ())),
                             prompt_ru=str(r["prompt_ru"]),
                             code_dsl=str(r["code_dsl"]),
-                            func_kind=str(r.get("func_kind", "Функция")),
+                            func_kind=str(r.get("func_kind", "Function")),
                             verification_tests=tcs,
                             required_schema_keys=tuple(str(x) for x in r.get("required_schema_keys", ())),
                             conservation_rule=str(r.get("conservation_rule", "")),
@@ -2386,8 +2393,8 @@ class ArkonChronosSsdCurriculumPipeline:
         arena_budget_bytes: int = DEFAULT_ARENA_BUDGET_BYTES,
         max_active_plugs: int = 2,
         enable_quarantine: bool = True,
-        oscript_bin: Optional[str] = None,
-        custom_executor_fn: Optional[CustomOScriptExecutorFn] = None,
+        dsl_runner_bin: Optional[str] = None,
+        custom_executor_fn: Optional[CustomDSLExecutorFn] = None,
         master_mb_o: Optional[np.ndarray] = None,
         null_anchor_embeddings: Optional[np.ndarray] = None,
     ) -> None:
@@ -2404,7 +2411,7 @@ class ArkonChronosSsdCurriculumPipeline:
         self.enable_quarantine = bool(enable_quarantine)
 
         self.quarantine_gate = QuarantineVerificationGate(
-            oscript_bin=oscript_bin,
+            dsl_runner_bin=dsl_runner_bin,
             custom_executor_fn=custom_executor_fn,
         )
         self.arena = ArkonMmapArena(
@@ -2684,7 +2691,7 @@ class ArkonChronosSsdCurriculumPipeline:
         max_rounds: int = 2,
     ) -> Dict[str, Any]:
         """
-        Post-Wave 12 (`Шаг 27` — `🧬 Nanolize Module` inside `Arkon-Chronos`):
+        Post-Wave 12 (`Step 27` — `Nanolize Module` inside `Arkon-Chronos`):
         Runs read-only `CapabilityContract` extraction + `BlindAuthorSandbox <-> FrozenVerifierVault`
         verification firewall with `0`-bit `SAVEPOINT` rollback of `self.active_wkv_bf16` on rejection.
         """
