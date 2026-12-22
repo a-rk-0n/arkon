@@ -1,8 +1,8 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, mojo_wkv7/operations_v13 (WKV-7 D=64/128/256 & SWAR dp4a ARKTPN01), or prior v1.0.7-v1.0.20 subsystems, please cite this software and its CERN Zenodo preprints."
-title: "Arkon (Ark-On / a-rk-on) v1.0.21: Mojo 1.3.0 + MAX 26.8.0, WKV-7 D=256 & Zero-SMEM SWAR dp4a ARKTPN01 (1.60 bpw)"
-version: "1.0.21"
-date-released: "2026-12-21"
+message: "If you use Arkon, arkond, the QR-orthogonal slot-delta banks & 3x2 WikiText-2 benchmark, or prior v1.0.7-v1.0.21 subsystems, please cite this software and its CERN Zenodo preprints."
+title: "Arkon (Ark-On / a-rk-on) v1.0.22: From Blind Slot-1 Weight Shifting to Decayed QR-Orthogonal Slot-Delta Banks (7-Exp Ablation & 3x2 WikiText-2 Factorial)"
+version: "1.0.22"
+date-released: "2026-12-22"
 doi: "10.5281/zenodo.25507556"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"

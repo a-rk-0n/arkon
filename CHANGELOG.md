@@ -4,6 +4,12 @@ All notable releases, architectural changes, external audit fixes, and reproduci
 
 ---
 
+## [1.0.22] — 2026-12-22 UTC (`Arkon v1.0.22: Blind Slot-1 Shift → Decayed QR-Orthogonal Slot-Delta Banks — 7 T4 Runs & 3×2 WikiText-2 Factorial`)
+
+- **Systems Preprint #18 (`248 → 254`, `7.41 h` Colab `T4`, prior Preprint #17 `10.5281/zenodo.25508453`):** Refutes blind slot-1 FIFO shifts (`6.19–8.37%`; `arm1` emb-shift `static_before=5.21%` vs. `53.39%` `arm0`, after 64 noise chunks `11.33%`), catches & removes the fixed-position template shortcut (`rot64_k1=0.00%` on `8 KiB` → `RandMQAR` `sym64` `27.60–38.54%`, `8 KiB` `+4.25..+4.98 pp` 3-seed mean at `gap128`), and completes the exact `3×2` `WikiText-2-raw-v1` factorial (`384 B → 4,096 B`, serialized 4 d.p. `n=1` parity `2.8807==2.8807` & `2.5797==2.5797`).
+- **Pareto Frontier (`0`-mem `2.9525` bpb):** Quality peak **`RWKV-7 DPLR diag(w)` (`32 KiB`) `2.5876 bpb`** (`1.00×` endpoint norm ratio); memory-efficiency Pareto point **`8 KiB` fixed QR-orth `V`-slots + sink + `diag(w)` `2.6745 bpb`** (`4.0×` less state, `19.1%` lower measured wall time / `1.24×` speedup, `1.01×` endpoint norm ratio, `2.40×` larger scalar→`diag(w)` jump than `32 KiB`, nearly tied with `24 KiB` `2.6737`; full-decayed `24 KiB` not tested).
+- **Provenance & Docs Hygiene:** 9-model Consilium R1 `9.30` → R2 `9.64/10 Freeze Ready` (renumbered from draft #17 to #18 after live `v1.0.21` shipped Mojo 1.3 / Paper #17; post-R2 copy-edits `R2-01..R2-05` applied with zero numeric changes); updated stale `NR #9` (`clone_st`) wording and fixed stale `llms.txt` Paper #10 link.
+
 ## [1.0.21] — 2026-12-21 UTC (`Arkon v1.0.21: Mojo 1.3.0 + MAX 26.8.0, WKV-7 D=256 & Zero-SMEM SWAR dp4a ARKTPN01`)
 
 - **Additive Operator Package (`mojo_wkv7/operations_v13/`, legacy `operations/` untouched):** Fixes all 3 undocumented `MAX 26.8.0` breaking changes (`ctx: DeviceContext`, `Some[Input/Output & Tensor] + TileTensorable`, non-capturing `thin` `enqueue_function`); `CustomOpLibrary` load **`8.185 → 4.649 s` (`-43.2%`)**, `rwkv7_native_cpu` ELF **`368,624 → 358,624 B` (`-2.71%`)**.

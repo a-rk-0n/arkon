@@ -1,0 +1,114 @@
+{
+  "schema_version": "arkon_paper18_exact_audit_1.0",
+  "release_version": "1.0.22",
+  "release_date_utc": "2026-12-22",
+  "motto": "Science ≈ Result(Criticism) | Honesty, Reproducibility, Openness",
+  "follows_preprint_doi": "10.5281/zenodo.25508453",
+  "total_experiments": 7,
+  "total_remote_t4_wall_sec": 26669.42,
+  "total_remote_t4_wall_hours": 7.41,
+  "dataset_wikitext2_train_sha256": "c58d555a94ada0882d1e8c0b3dc7ba68e1c269da5ad9e7a057300245d130c4e8",
+  "dataset_wikitext2_test_sha256": "aca2f46735043bcfd0a44eca981d04627b9cdf74c4c9a04bf0856d04066f58fc",
+  "cross_account_parity_checks": {
+    "252_vs_253_arm0_fixed_orth_k16_sink_s0_overall_bpb": 2.8807,
+    "253_vs_254_arm_rwkv7_dplr_diag_32kib_s0_overall_bpb": 2.5797,
+    "exact_match_at_serialized_4dp_json_precision": true,
+    "note": "JSON values agree at serialized 4 d.p. precision across separate run logs; raw unrounded float tensors were not archived."
+  },
+  "report_sha256": {
+    "248": "9d6a48166828cc82eab654cca506ebebf1ebc0b8faa56eb554470abe7b81a958",
+    "249": "4f335de15bd21a4891ecbd4e795d7b593e391b641ef807e92173c7529f1ad4dc",
+    "250": "0031c178321b9e1dba860f265191d593f1b2b5f1926db65f658663da7c2c8c39",
+    "251": "e7e6569802752d9cddd0db41e95e76468e774153d2051d04aafa4d0ee3d3235b",
+    "252": "8e52d7271dcb0750a690ea0f432ae775b43c332a9f2bebd932aa72dd03e8979a",
+    "253": "422256c1f19cb2510dd959537ef1c56bea3c20b41242c9d4e92e7ec03f4f3e3d",
+    "254": "5d1e08009c680bab30393f0c0d5537dc99ac01e0d3c6c28207edf8013e3433e3"
+  },
+  "runner_sha256": {
+    "248": "75062e726ffb0de826b4d2ffc76b019872f756f440460cb61760fb44a5c69bff",
+    "249": "e9b417b41beca4f762fa89c862e84441cb9fbc1856991596371d4428649cfc6f",
+    "250": "f6a509ff51809bebd44c351e670d0bfc6f59a3f13b56f4d192f34011cc373f55",
+    "251": "7b5a18fe73090a3b2257feb548b3177b75d83667544bbdeda93007f189874f3a",
+    "252": "b1c4efce764ca2f9f63a80cca3c42ff8e122026013806145f3444ba585a1e8f7",
+    "253": "6fe86dff780540dc632203fe71fdd41db94b1fdf9a024ecea2d2ca22be235d8c",
+    "254": "2ebc6cfa3f104311d26f5683780aad9c499d67edeee15d7d9829c5611e17c326"
+  },
+  "wikitext2_3x2_factorial_bpb": {
+    "nomem_0kib": {
+      "mean": 2.9525,
+      "sd": 0.0539
+    },
+    "no_decay_8kib_fixed_orth": {
+      "mean": 2.9193,
+      "sd": 0.0396
+    },
+    "no_decay_8kib_dyn_orth": {
+      "mean": 2.9185,
+      "sd": 0.0093
+    },
+    "no_decay_24kib_two_tier": {
+      "mean": 2.9662,
+      "sd": 0.0191
+    },
+    "no_decay_32kib_delta": {
+      "mean": 3.0359,
+      "sd": 0.0413
+    },
+    "scalar_decay_8kib_fixed_orth": {
+      "mean": 2.801,
+      "sd": 0.0103
+    },
+    "scalar_decay_32kib_gated_deltanet": {
+      "mean": 2.6404,
+      "sd": 0.0106
+    },
+    "diag_w_decay_8kib_fixed_orth": {
+      "mean": 2.6745,
+      "sd": 0.0221
+    },
+    "diag_w_decay_24kib_half_decayed": {
+      "mean": 2.6737,
+      "sd": 0.0081
+    },
+    "diag_w_decay_32kib_rwkv7_dplr": {
+      "mean": 2.5876,
+      "sd": 0.0069
+    }
+  },
+  "derived_deltas_and_ratios": {
+    "nodecay_8kib_minus_32kib_bpb": -0.1166,
+    "scalar_8kib_minus_32kib_bpb": 0.1606,
+    "diag_8kib_minus_32kib_bpb": 0.0869,
+    "orth8_scalar_to_diag_bpb": -0.1265,
+    "mat32_scalar_to_diag_bpb": -0.0528,
+    "scalar_to_diag_gain_ratio_8_vs_32": 2.4,
+    "orth8_nodecay_to_diag_bpb": -0.2448,
+    "mat32_nodecay_to_diag_bpb": -0.4483,
+    "orth8_diag_minus_nomem_bpb": -0.278,
+    "mat32_diag_minus_nomem_bpb": -0.3649,
+    "orth8_diag_minus_24kib_halfdiag_bpb": 0.0008,
+    "orth8_diag_minus_mat32_scalar_bpb": 0.0341,
+    "speedup_orth8_diag_vs_mat32_diag": 1.24,
+    "speedup_orth8_diag_vs_24kib_halfdiag": 2.12,
+    "half_life_bytes_rwkv7_diag": 1.74,
+    "half_life_bytes_orth8_diag": 1.97,
+    "half_life_bytes_gdn_scalar": 1.6,
+    "orth_cos_drop_arm0_to_arm2_250_pct": -43.4,
+    "orth_cos_drop_arm1_to_arm2_250_pct": -34.0,
+    "randmqar_g128_persist_edge_a0_pp": 4.98,
+    "randmqar_g128_persist_edge_a1_pp": 4.25,
+    "p249_gap64_l1_edge_pp": 48.78,
+    "p250_gap64_l1_edge_pp": 47.23,
+    "p252b_arm3_seed2_overall_bpb": 2.9966
+  },
+  "caveats_and_scope": {
+    "model_scale": "L=4, D=256, H=4 (compact controlled lab scale; not multi-billion-parameter validation)",
+    "seeds_per_cell": 3,
+    "byte_level_corpus": "Salesforce/wikitext-2-raw-v1 UTF-8 bytes (vocab=256; train 10,951,562 B, test 1,292,013 B, 60 articles)",
+    "art_clean_gain_scale": "Small positive transfer at 7.37M B/seed (3-seed decayed means: +0.0033 to +0.0071 bpb; individual decayed seeds: +0.0024 to +0.0083 bpb; ~0.000 without decay), so relative retention % divides by near-zero when undecayed and raw bpb deltas are reported instead.",
+    "publication_status": "Self-deposited CERN Zenodo scientific preprint (multi-vendor LLM Consilium audited; not peer-reviewed by a journal or conference)."
+  },
+  "paper_number": 18,
+  "prior_preprint_title": "Paper #17 (Arkon v1.0.21): Mojo 1.3.0 + MAX 26.8.0, WKV-7 D=256 & Zero-SMEM SWAR dp4a ARKTPN01",
+  "renumbering_disclosure": "9-model R1 (9.30/10) -> R2 (9.64/10, Freeze Ready) Consilium audited this manuscript under draft label Preprint #17 / v1.0.21 prior to renumbering to Preprint #18 / v1.0.22 because live v1.0.21 had already shipped Mojo 1.3.0 / Paper #17 (DOI 10.5281/zenodo.25508453). Post-R2 copy-edits R2-01..R2-05 applied with zero numeric changes."
+}

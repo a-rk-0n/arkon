@@ -1,0 +1,99 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.4cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref,xcolor}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black}
+\title{\textbf{From Blind Slot-1 Weight Shifting to Decayed QR-Orthogonal Slot-Delta Banks: A 7-Experiment Controlled Ablation and 3$\times$2 WikiText-2 Factorial Study}\\[4pt]\large Arkon v1.0.22 --- Systems Preprint \#18 (\emph{Condensed Companion; Prior Preprint \#17 DOI: \nolinkurl{10.5281/zenodo.25508453}})\\\small \texttt{Science $\approx$ Result(Criticism) | Honesty, Reproducibility, Openness}}
+\author{Mike Mantush (ORCID: \texttt{0009-0004-8539-6661})\\Self-Deposited Preprint (Not Journal/Conference Peer-Reviewed) --- Apache-2.0}
+\date{2026-12-22}
+\begin{document}
+\maketitle
+\begin{abstract}
+Across 7 strictly chained Colab \texttt{Tesla T4} experiments (\texttt{248}--\texttt{254}, 26669.42~s $\approx$ 7.41~h remote GPU, 3 seeds per cell, \texttt{L=4, D=256, H=4}, 0~B local disk), we test replacing growing KV-caches with blind slot-1 FIFO weight shifting and its principled evolutions. (1)~\textbf{Blind slot-1 shifting fails} (\texttt{248}--\texttt{249}, synthetic tokens: 6.19\%--8.37\% vs.\ 6.25\% chance; literal embedding shift \texttt{arm1} shows \texttt{static\_before}=5.21\% vs.\ 53.39\% non-shifting \texttt{arm0}, rising to 11.33\% after 64 noise chunks, \texttt{static\_after\_64noise\_pct}; LRU \texttt{gap64 lag1}=7.46\%, overall=15.49\%). (2)~\textbf{Fixed-position shortcut caught \& removed} (\texttt{250}--\texttt{252A}, synthetic tokens): QR-orthogonality + damped \texttt{k\_drift} cut key overlap -43.4\% vs.\ \texttt{arm0} (0.3264$\to$0.1846; -34.0\% vs.\ delta-only \texttt{arm1}) and read-masked noise sinks learned 4.38$\times$ filler selectivity, yet \texttt{rot64\_k1}=0.00\% on the three 8~KiB arms (6.25\%/8.07\% on 24/32~KiB) exposed a fixed-position shortcut; randomized \texttt{RandMQAR} (\texttt{252A}) collapses \texttt{g0} to 40.39\%--41.73\% (\texttt{g0/g16/g64}: 38.89\%--42.77\% overall) while preserving a +4.98/+4.25~pp 3-seed mean edge for 8~KiB orthogonal banks at \texttt{gap128} (4,096 filler tokens; seed 1 favors \texttt{arm3}). (3)~\textbf{Complete 3$\times$2 \texttt{WikiText-2-raw-v1} UTF-8 byte factorial} (\texttt{252B}--\texttt{254}, trained 384~B$\to$streamed 4,096~B, serialized 4~d.p.\ cross-run \texttt{n=1} parity 2.8807==2.8807 and 2.5797==2.5797~bpb; 0-memory=2.9525~bpb): undecayed 32~KiB delta matrices degrade sharply in late-window BPB (3.0359 overall, late 3.1357~bpb) vs.\ 8~KiB QR-orth \texttt{V}-slots (2.9193~bpb; norm 1.55$\times$ on \texttt{253 s=0}, \texttt{n=1} parity at 2.8807~bpb), \emph{but} learned decay (\texttt{253}) reverses this: \texttt{RWKV-7 DPLR diag(w)} (32~KiB, $w$=0.6710, constant-equivalent half-life 1.74~B) achieves \textbf{2.5876~bpb} (observed mean endpoint norm ratio 1.00$\times$) vs.\ scalar \texttt{Gated DeltaNet} 2.6404~bpb. Adding \texttt{diag(w)} to 8~KiB QR-orth \texttt{V}-slots + sink (\texttt{254}) lowers BPB by 0.2448 ($\Delta=-0.2448$) to \textbf{2.6745~bpb} (2.40$\times$ larger scalar$\to$\texttt{diag(w)} jump than 32~KiB: $-$0.1265 vs.\ $-$0.0528~bpb), nearly matching 3$\times$-larger 24~KiB half-decayed two-tier (2.6737~bpb, $\Delta=+0.0008$~bpb; full-decayed 24~KiB not tested) with 52.9\% lower measured wall time (2.12$\times$ speedup) and 19.1\% lower measured wall time (1.24$\times$ speedup) than 32~KiB \texttt{RWKV-7} (189.2~s vs.\ 233.9~s), observed mean endpoint norm ratio 1.01$\times$, and smaller 2,048~B distractor drift ($-$0.0031 vs.\ $-$0.0049~bpb) at one-quarter (4.0$\times$ smaller) \texttt{FP16} recurrent-state footprint. All results are compact-scale (\texttt{L=4, D=256}) and self-deposited (not peer-reviewed). Author-reported spend: \$350 all-time (unverified Google revocation 2026-12-18).
+\end{abstract}
+
+\section{Experimental Progression (\texttt{248}--\texttt{252A}, Synthetic-Token MQAR)}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Headline progression from blind FIFO shifting to randomized \texttt{RandMQAR} (3 seeds, chance 6.25\%, synthetic tokens).}\label{tab:prog}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Run & Representative Arm (FP16 State) & Primary Recall / Retention & Secondary Diagnostic & Honest Finding \\
+\midrule
+248 & \texttt{arm3\_fifo\_weight\_bptt} (4 KiB) & 8.37$\pm$2.67\% (emb-shift 6.67\%) & \texttt{arm1} static 5.21$\to$11.33\% (vs.\ \texttt{arm0} 53.39\%) & Near chance \\
+249 & \texttt{arm2\_kv\_slot\_addr\_k32} (8 KiB) & \texttt{gap64 L1}: 78.30\% vs.\ 29.52\% (32 KiB) & LRU \texttt{gap64 L1}: 7.46\% (ov.\ 15.49\%) & Addressing beats shifting \\
+250 & \texttt{arm2\_kv\_slot\_orth\_delta\_k8} (8 KiB) & \texttt{gap64}: 71.31\% (\texttt{L1} 94.45\%) & $|$cos$|$: 0.3264$\to$0.1846 ($-$43.4\% vs.\ \texttt{arm0}) & Delta w/o QR fails (16.88\%) \\
+251 & \texttt{arm3\_two\_tier\_24kib} (24 KiB) & \texttt{gap0}: 100.00$\pm$0.00\% & sink: 4.38$\times$; rotated \texttt{k1}: 6.25\% (8~KiB arms: 0.00\%) & Shortcut exposed \\
+252A & \texttt{arm0\_fixed\_orth\_k16\_sink} (8 KiB) & \texttt{g0}: 40.39\%, \texttt{g128 P}: 21.66\% vs.\ 16.68\% & \texttt{sym64}: 29.86/34.55/36.11\% & Fixed-pos.\ shortcut removed \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Real \texttt{WikiText-2-raw-v1} UTF-8 Byte 3$\times$2 Factorial (\texttt{252B}--\texttt{254}, 384~B$\to$4,096~B)}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Complete \texttt{Salesforce/wikitext-2-raw-v1} UTF-8 byte-level comparison (3 seeds, \texttt{bs=64, 300 steps = 7,372,800 B/seed}, lower BPB is better). Serialized 4~d.p.\ parity: 252/253 \texttt{arm0 s=0} = 2.8807~bpb; 253/254 \texttt{RWKV-7 s=0} = 2.5797~bpb.}\label{tab:wt2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Arm (Run) & State & Decay & Overall BPB & Late BPB & Dist2048 & Norm & Mean $w$ & Wall (s) \\
+\midrule
+\texttt{arm\_rwkv7\_dplr\_diag\_32kib} (253) & 32.00 KiB & diag($w_t$) & 2.5876$\pm$0.0069 & 2.5792 & -0.0049 & 1.00$\times$ & 0.6710 & 233.9 \\
+\texttt{arm\_gated\_deltanet\_32kib} (253) & 32.00 KiB & scalar $\alpha_t$ & 2.6404$\pm$0.0106 & 2.6307 & -0.0030 & 0.99$\times$ & 0.6488 & 235.8 \\
+\texttt{arm\_two\_tier\_dplr\_24kib} (253) & 24.00 KiB & half diag($w_t$) & 2.6737$\pm$0.0081 & 2.6691 & -0.0127 & 1.41$\times$ & 0.6402 & 401.8 \\
+\texttt{arm\_fixed\_orth\_k16\_diag\_8kib} (254) & 8.00 KiB & diag($w_t$) & 2.6745$\pm$0.0221 & 2.6647 & -0.0031 & 1.01$\times$ & 0.7034 & 189.2 \\
+\texttt{arm\_fixed\_orth\_k16\_scalar\_8kib} (254) & 8.00 KiB & scalar $\alpha_t$ & 2.8010$\pm$0.0103 & 2.7917 & -0.0027 & 1.00$\times$ & 0.6379 & 193.4 \\
+\texttt{arm1\_orth\_delta\_k8\_sink} (252) & 8.00 KiB & none (1.0) & 2.9185$\pm$0.0093 & 2.9134 & -0.0079 & --- & --- & 421.6 \\
+\texttt{arm0\_fixed\_orth\_k16\_sink} (252) & 8.00 KiB & none (1.0) & 2.9193$\pm$0.0396 & 2.9155 & -0.0142 & 1.55$\times$ (s=0) & --- & 168.9 \\
+\texttt{arm\_nomem\_local64} (252) & 0.00 KiB & n/a & 2.9525$\pm$0.0539 & 2.9426 & +0.0000 & --- & --- & 52.4 \\
+\texttt{arm2\_two\_tier\_24kib} (252) & 24.00 KiB & none (1.0) & 2.9662$\pm$0.0191 & 3.0139 & -0.0770 & --- & --- & 379.1 \\
+\texttt{arm3\_delta\_matrix\_k64} (252) & 32.00 KiB & none (1.0) & 3.0359$\pm$0.0413 & 3.1357 & -0.1414 & --- & --- & 210.4 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Compact 3$\times$2 Factorial Interaction \& Pareto Frontier}
+\begin{table}[htbp]\centering\scriptsize
+\caption{3$\times$2 interaction summary (\texttt{overall\_bpb}; 0-memory local baseline = 2.9525~bpb; UTF-8 bytes).}\label{tab:fact}
+\begin{tabular}{lccc}
+\toprule
+Decay Mechanism & 8.00 KiB QR-Orth \texttt{V}-Slots & 32.00 KiB Delta Matrix & $\Delta$ (8 $-$ 32 KiB) \\
+\midrule
+None ($w=1.0$, 252B) & 2.9193 (norm 1.55$\times$ on 253 s=0 parity) & 3.0359 (late 3.1357) & -0.1166 \\
+Scalar $\alpha_t$ (254/253) & 2.8010 (norm 1.00$\times$) & 2.6404 (norm 0.99$\times$) & +0.1606 \\
+Per-channel \texttt{diag($w_t$)} (254/253) & \textbf{2.6745} (norm 1.01$\times$, 189.2~s) & \textbf{2.5876} (norm 1.00$\times$, 233.9~s) & +0.0869 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Key Negative Results (\texttt{NR-18 \#1..\#5}):} Blind slot-1 shifts stay near chance (6.19\%--8.37\%); fixed-template MQAR caused \texttt{rot64\_k1}=0\% shortcut on the three 8~KiB arms; undecayed delta comparisons misled until \texttt{253} added decay; all runs are compact \texttt{L=4, D=256} synthetic-token or UTF-8 byte-level ($n=3$ seeds; 3-seed decayed \texttt{clean\_gain} means +0.0033 to +0.0071~bpb, individual seeds +0.0024 to +0.0083~bpb; unstable near-zero-divisor \texttt{art\_retention\_pct} outliers excluded); half-decayed 24~KiB (2.6737~bpb) numerically edged 8~KiB \texttt{diag(w)} (2.6745~bpb, $\Delta=+0.0008$~bpb) while full-decayed 24~KiB was not tested.
+
+\section{Verified 64-Hex \texttt{SHA-256} Provenance \& Cost Disclosure}
+\begin{table}[htbp]\centering\scriptsize
+\caption{Verified 64-hex lowercase \texttt{SHA-256} digests of all seven immutable reports, exact audit, and logged \texttt{wikitext-2-raw-v1} dataset strings.}\label{tab:sha}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Artifact & Full 64-Hex \texttt{SHA-256} \\
+\midrule
+\texttt{arkon\_state\_to\_weight\_shift\_hypothesis\_report.json} & \nolinkurl{9d6a48166828cc82eab654cca506ebebf1ebc0b8faa56eb554470abe7b81a958} \\
+\texttt{arkon\_addressed\_slot\_register\_report.json} & \nolinkurl{4f335de15bd21a4891ecbd4e795d7b593e391b641ef807e92173c7529f1ad4dc} \\
+\texttt{arkon\_hybrid\_slot\_delta\_report.json} & \nolinkurl{0031c178321b9e1dba860f265191d593f1b2b5f1926db65f658663da7c2c8c39} \\
+\texttt{arkon\_balanced\_sink\_two\_tier\_report.json} & \nolinkurl{e7e6569802752d9cddd0db41e95e76468e774153d2051d04aafa4d0ee3d3235b} \\
+\texttt{arkon\_unbiased\_realtext\_slot\_report.json} & \nolinkurl{8e52d7271dcb0750a690ea0f432ae775b43c332a9f2bebd932aa72dd03e8979a} \\
+\texttt{arkon\_decayed\_rwkv7\_control\_wikitext2\_report.json} & \nolinkurl{422256c1f19cb2510dd959537ef1c56bea3c20b41242c9d4e92e7ec03f4f3e3d} \\
+\texttt{arkon\_decayed\_orth\_slots\_wikitext2\_report.json} & \nolinkurl{5d1e08009c680bab30393f0c0d5537dc99ac01e0d3c6c28207edf8013e3433e3} \\
+\texttt{arkon\_v1\_0\_22\_paper18\_exact\_audit.json} & \nolinkurl{47deba52c49be1c8244a8f9c8e8565af885ab1bc18d492397444e934a80f233e} \\
+\texttt{wikitext-2-raw-v1 train (10,951,562 B)} & \nolinkurl{c58d555a94ada0882d1e8c0b3dc7ba68e1c269da5ad9e7a057300245d130c4e8} \\
+\texttt{wikitext-2-raw-v1 test (1,292,013 B)} & \nolinkurl{aca2f46735043bcfd0a44eca981d04627b9cdf74c4c9a04bf0856d04066f58fc} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Cost (author-reported subscription expenditure, not measured cloud experiment cost):} \$350 all-time (100\% AI Pro / AI Ultra subscriptions; AI Ultra purchased 2026-12-13; unverified author-reported Google subscription revocation 2026-12-18). \$0 rented dedicated servers, \$0 paid hosting or ads, \$0 external investment.
+
+\noindent\textbf{Renumbering \& Post-R2 Disclosure:} Audited by the 9-model Consilium (R1 9.30/10 $\to$ R2 9.64/10, Freeze Ready) under draft label Preprint \#17 / v1.0.21 prior to renumbering to Preprint \#18 / v1.0.22 (live v1.0.21 already shipped Mojo 1.3.0 / Paper \#17, DOI \nolinkurl{10.5281/zenodo.25508453}). Post-R2 copy-edits (R2-01..R2-05) applied with zero numeric changes.
+\end{document}
