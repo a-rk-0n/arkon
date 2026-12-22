@@ -61,6 +61,18 @@ from .rwkv7_state_fork import (
 )
 
 
+
+
+def _normalize_dsl_source(code: str) -> str:
+    """Neutral source normalizer: strips `<think>` spans and extracts fenced code blocks."""
+    text = (code or "").replace("\r\n", "\n").replace("\r", "\n").strip()
+    text = re.sub(r"(?is)<think>.*?</think>", "", text)
+    text = re.sub(r"(?im)^\s*</?think>\s*", "", text).strip()
+    m_fence = re.search(r"```[^\n`]*\n(.*?)\n?[ \t]*```", text, re.DOTALL)
+    if m_fence:
+        return m_fence.group(1).strip()
+    return text
+
 @dataclasses.dataclass(frozen=True)
 class IdleInnerLoopConfig:
     """Hyperparameters and safety thresholds for `ArkonIdleInnerLoopEngine` (`S_inner`)."""
@@ -90,7 +102,7 @@ class IdleBacklogTask:
     prompt_ru: str
     entry_point: str
     params: Tuple[str, ...]
-    func_kind: str = "Функция"
+    func_kind: str = "Function"
     failed_day_attempt_dsl: str = ""
     error_trace_ru: str = ""
     verification_tests: Tuple[CodeTTestCase, ...] = ()
@@ -186,107 +198,77 @@ class BusinessAmbiguityAxisSpec:
 
 
 def _has_vat_inclusive_math(code: str) -> bool:
-    c = re.sub(r"\s+", "", code.lower())
-    return ("100+" in c) or ("+ставка" in c) or ("120" in c) or ("110" in c)
+    return bool(re.search(r"(?i)(?:100\s*\+\s*rate|tax_inclusive|gross_to_net)", code))
 
 
 def _has_vat_addon_math(code: str) -> bool:
-    c = re.sub(r"\s+", "", code.lower())
-    return ("/100" in c or "*0.2" in c or "*0.1" in c) and not _has_vat_inclusive_math(code)
+    return bool(re.search(r"(?i)(?:\*\s*rate\s*/\s*100|tax_addon|net_plus_tax)", code)) and not _has_vat_inclusive_math(code)
 
 
 def _has_round_2(code: str) -> bool:
-    return bool(re.search(r"(?i)\bОкр\s*\([^,]+,\s*2\b", code))
+    return bool(re.search(r"(?i)\bround\s*\([^,]+,\s*2\b", code))
 
 
 def _has_round_0(code: str) -> bool:
-    return bool(re.search(r"(?i)\bОкр\s*\([^,]+,\s*0\s*(?:,|\))", code) or re.search(r"(?i)\bОкр\s*\([^,)]+\)", code))
+    return bool(re.search(r"(?i)\bround\s*\([^,]+,\s*0\s*(?:,|\))", code) or re.search(r"(?i)\bround\s*\([^,)]+\)", code))
 
 
 BUSINESS_AMBIGUITY_AXES: Tuple[BusinessAmbiguityAxisSpec, ...] = (
     BusinessAmbiguityAxisSpec(
-        axis_id="vat_inclusion_mode",
-        domain_trigger_re=re.compile(r"(?i)\b(?:ндс|налог\w*\s+на\s+добавленн)"),
-        explicit_spec_re=re.compile(
-            r"(?i)(?:в\s+том\s+числе|в\s+т\.?\s*ч\.?|включа\w+\s+ндс|ндс\s+внутри|100\s*\+\s*ставк|начисл\w+\s+сверху|ндс\s+сверху|без\s+учета\s+ндс|без\s+ндс)"
-        ),
-        question_template_ru="Уточните для `{entry}`: входная сумма уже включает НДС (выделять расчётной ставкой) или НДС нужно начислять сверху{diff_note}?",
+        axis_id="tax_inclusive_vs_addon",
+        domain_trigger_re=re.compile(r"(?i)\b(?:tax|vat)\b"),
+        explicit_spec_re=re.compile(r"(?i)(?:inclusive|exclusive|on\s+top|add[- ]?on|net\s+amount|gross\s+amount)"),
+        question_template_ru="Clarify for `{entry}`: is the input amount tax-inclusive or should tax be added on top{diff_note}?",
         option_checks=(
-            (re.compile(r"(?i)(?:в\s+том\s+числе|в\s+т\.?\s*ч\.?|включа\w+\s+ндс|100\s*\+\s*ставк)"), _has_vat_inclusive_math),
-            (re.compile(r"(?i)(?:сверху|без\s+ндс|без\s+учета\s+ндс)"), _has_vat_addon_math),
+            (re.compile(r"(?i)(?:inclusive|gross)"), _has_vat_inclusive_math),
+            (re.compile(r"(?i)(?:exclusive|on\s+top|add[- ]?on|net)"), _has_vat_addon_math),
         ),
     ),
     BusinessAmbiguityAxisSpec(
-        axis_id="inventory_valuation_method",
-        domain_trigger_re=re.compile(r"(?i)(?:себестоимост\w*\s+списан|списа\w+\s+парти\w*|оценк\w+\s+парти\w*|списа\w+\s+со\s+склад)"),
-        explicit_spec_re=re.compile(r"(?i)\b(?:фифо|fifo|лифо|lifo|по\s+средн\w+|средневзвеш\w+)"),
-        question_template_ru="Уточните метод оценки себестоимости в `{entry}`: списывать партии по ФИФО или по средневзвешенной цене{diff_note}?",
+        axis_id="inventory_cost_basis",
+        domain_trigger_re=re.compile(r"(?i)(?:inventory\s+cost|lot\s+valuation|cost\s+of\s+goods)"),
+        explicit_spec_re=re.compile(r"(?i)\b(?:fifo|lifo|weighted\s+average|moving\s+average)\b"),
+        question_template_ru="Clarify inventory costing method for `{entry}`: FIFO or weighted average{diff_note}?",
     ),
     BusinessAmbiguityAxisSpec(
-        axis_id="discount_stacking_policy",
-        domain_trigger_re=re.compile(r"(?i)(?:нескольк\w+\s+скид\w*|массив\w*(?:\s+\w+)?\s+скид\w*|примен\w+\s+скидк\w*|итогов\w+\s+скидк\w*)"),
-        explicit_spec_re=re.compile(r"(?i)(?:каскадн\w+|последовательн\w+|перемнож\w+|максимальн\w+\s+из|только\s+одн\w+\s+максим|складыва\w+|суммир\w+\s+процент)"),
-        question_template_ru="Уточните правило совмещения скидок в `{entry}`: складывать проценты, применять каскадно или брать максимальную скидку{diff_note}?",
+        axis_id="discount_stacking_rule",
+        domain_trigger_re=re.compile(r"(?i)(?:multiple\s+discounts|discount\s+list|combined\s+discount)"),
+        explicit_spec_re=re.compile(r"(?i)(?:additive|cascad|multiplicative|sequential|maximum\s+only)"),
+        question_template_ru="Clarify discount stacking rule for `{entry}`: additive, cascading, or maximum-only{diff_note}?",
     ),
     BusinessAmbiguityAxisSpec(
-        axis_id="penalty_grace_and_cap",
-        domain_trigger_re=re.compile(r"(?i)\b(?:пен[яией]|неустойк\w*|просрочк\w+\s+оплат|штраф\w*\s+за\s+просроч)"),
-        explicit_spec_re=re.compile(
-            r"(?i)(?:с\s+1(?:-го)?\s+дня|без\s+льгот\w*|льготн\w+\s+(?:период|срок|дн)|не\s+более\s+\d+\s*%|потолок|без\s+ограничен\w+\s+сумм)"
-        ),
-        question_template_ru="Уточните расчёт пеней в `{entry}`: начислять с 1-го дня без потолка или действуют льготный период и предел суммы пеней{diff_note}?",
+        axis_id="late_fee_grace_cap",
+        domain_trigger_re=re.compile(r"(?i)(?:late\s+fee|penalty|overdue\s+interest)"),
+        explicit_spec_re=re.compile(r"(?i)(?:day\s+1|no\s+grace|grace\s+period|cap\s+at|uncapped)"),
+        question_template_ru="Clarify late-fee policy for `{entry}`: accrue from day 1 uncapped, or apply grace period and cap{diff_note}?",
     ),
     BusinessAmbiguityAxisSpec(
-        axis_id="rounding_mode_precision",
-        domain_trigger_re=re.compile(r"(?i)(?:округл\w+\s+итог|валютн\w+\s+пересчет|пересчита\w+\s+по\s+курс|преми\w+\s+по\s+ставк)"),
-        explicit_spec_re=re.compile(r"(?i)(?:до\s+2\s+знак|до\s+копеек|окр\s*\([^)]*,\s*[02]|до\s+цел\w+\s+рубл|без\s+округлен)"),
-        question_template_ru="Уточните точность округления результата `{entry}`: округлять до копеек (2 знака) или до целых рублей{diff_note}?",
+        axis_id="rounding_precision_mode",
+        domain_trigger_re=re.compile(r"(?i)(?:round\s+total|currency\s+conversion|rounded\s+output)"),
+        explicit_spec_re=re.compile(r"(?i)(?:2\s+decimal|cents|integer\s+unit|no\s+rounding|round\s*\([^)]*,\s*[02])"),
+        question_template_ru="Clarify rounding precision for `{entry}`: 2 decimal places or whole units{diff_note}?",
         option_checks=(
-            (re.compile(r"(?i)(?:до\s+2\s+знак|до\s+копеек|,\s*2\s*\))"), _has_round_2),
-            (re.compile(r"(?i)(?:до\s+цел\w+\s+рубл|,\s*0\s*\))"), _has_round_0),
+            (re.compile(r"(?i)(?:2\s+decimal|cents|,\s*2\s*\))"), _has_round_2),
+            (re.compile(r"(?i)(?:whole\s+unit|integer\s+unit|,\s*0\s*\))"), _has_round_0),
         ),
     ),
     BusinessAmbiguityAxisSpec(
-        axis_id="boundary_inclusivity_rule",
-        domain_trigger_re=re.compile(r"(?i)(?:при\s+достижен\w+\s+порог|свыше\s+порог\w*\s+бонус|ступенчат\w+\s+бонус|порог\w*\s+выручк)"),
-        explicit_spec_re=re.compile(r"(?i)(?:включительно|строго\s+больше|строго\s+меньше|>=|<=|не\s+менее|не\s+более)"),
-        question_template_ru="Уточните граничное условие порога в `{entry}`: равенство порогу даёт право на тариф/бонус (`>=`) или требуется строгое превышение (`>`){diff_note}?",
+        axis_id="threshold_strictness",
+        domain_trigger_re=re.compile(r"(?i)(?:threshold\s+bonus|tiered\s+rate|above\s+threshold)"),
+        explicit_spec_re=re.compile(r"(?i)(?:inclusive|strictly\s+greater|strictly\s+less|>=|<=|at\s+least|at\s+most)"),
+        question_template_ru="Clarify threshold boundary for `{entry}`: inclusive (`>=`) or strictly greater (`>`){diff_note}?",
     ),
     BusinessAmbiguityAxisSpec(
-        axis_id="duplicate_key_merge_policy",
-        domain_trigger_re=re.compile(r"(?i)(?:сверн\w+\s+строк\w*\s+заказ|объедин\w+\s+позиц\w*\s+по\s+артикул|повтор\w+\s+артикул\w*\s+в\s+накладн)"),
-        explicit_spec_re=re.compile(r"(?i)(?:суммир\w+|складыва\w+|последн\w+\s+значен|перв\w+\s+вхожден|перезапис\w+)"),
-        question_template_ru="Уточните политику дублей артикулов в `{entry}`: суммировать количества или оставлять первое/последнее значение{diff_note}?",
+        axis_id="duplicate_key_policy",
+        domain_trigger_re=re.compile(r"(?i)(?:duplicate\s+keys|merge\s+rows|dedup)"),
+        explicit_spec_re=re.compile(r"(?i)(?:sum|aggregate|keep\s+first|keep\s+last|overwrite)"),
+        question_template_ru="Clarify duplicate-key handling for `{entry}`: sum values, keep first, or keep last{diff_note}?",
     ),
     BusinessAmbiguityAxisSpec(
-        axis_id="empty_or_null_return_contract",
-        domain_trigger_re=re.compile(r"(?i)(?:средн\w+\s+чек\w*|средн\w+\s+цен\w+\s+продаж|рентабельност\w+\s+выборк)"),
-        explicit_spec_re=re.compile(r"(?i)(?:при\s+пуст\w+[^\n.]{0,40}возвращ\w+|если\s+записей\s+нет|вернуть\s+0\b|вернуть\s+неопределено)"),
-        question_template_ru="Уточните контракт `{entry}` на пустой выборке: возвращать `0` или `Неопределено`{diff_note}?",
-    ),
-    BusinessAmbiguityAxisSpec(
-        axis_id="working_vs_calendar_days",
-        domain_trigger_re=re.compile(r"(?i)(?:дн\w*\s+между\s+дат\w*\s+поставк|срок\w*\s+исполнен\w+\s+договор|просрочк\w+\s+между\s+датами)"),
-        explicit_spec_re=re.compile(r"(?i)(?:календарн\w+\s+дн|рабоч\w+\s+дн|исключа\w+\s+выходн|сб\s+и\s+вс|суббот\w+\s+и\s+воскрес)"),
-        question_template_ru="Уточните расчёт срока в `{entry}`: считать все календарные дни или только рабочие дни (без Сб/Вс){diff_note}?",
-    ),
-    BusinessAmbiguityAxisSpec(
-        axis_id="partial_shipment_deficit_policy",
-        domain_trigger_re=re.compile(r"(?i)(?:резервирован\w+\s+остатк|отгруз\w+\s+при\s+нехватк|аллокац\w+\s+товар\w*\s+по\s+заявк)"),
-        explicit_spec_re=re.compile(r"(?i)(?:частичн\w+\s+отгруз|доступн\w+\s+остаток\s+мин|полн\w+\s+отказ|только\s+целиком|либо\s+всё)"),
-        question_template_ru="Уточните правило дефицита остатка в `{entry}`: разрешена частичная отгрузка доступного количества или при нехватке возвращать `0`{diff_note}?",
-    ),
-    BusinessAmbiguityAxisSpec(
-        axis_id="negative_balance_clamp_policy",
-        domain_trigger_re=re.compile(r"(?i)(?:налогооблагаем\w+\s+баз\w*\s+после\s+вычет|итогов\w+\s+к\s+выплат\w+\s+после\s+удержан|сальдо\s+бонус\w*\s+после\s+списан)"),
-        explicit_spec_re=re.compile(r"(?i)(?:не\s+менее\s+0|не\s+ниже\s+нуля|макс\s*\(\s*0|обнуля\w+\s+отрицат|допуска\w+\s+отрицат|сторно)"),
-        question_template_ru="Уточните для `{entry}`: если вычет превышает базу, ограничивать результат нулём (`0`) или возвращать отрицательное сальдо{diff_note}?",
-    ),
-    BusinessAmbiguityAxisSpec(
-        axis_id="proportional_remainder_allocation",
-        domain_trigger_re=re.compile(r"(?i)(?:распредел\w+\s+сумм\w*\s+доставк\w*\s+пропорциональн|разнес\w+\s+накладн\w+\s+расход\w*\s+по\s+строк)"),
-        explicit_spec_re=re.compile(r"(?i)(?:на\s+последн\w+\s+строк|на\s+строк\w+\s+с\s+максимальн|без\s+корректировк\w+\s+копеек)"),
-        question_template_ru="Уточните распределение копеечного остатка округления в `{entry}`: относить разницу на последнюю строку или на строку с максимальной базой{diff_note}?",
+        axis_id="allocation_remainder_mode",
+        domain_trigger_re=re.compile(r"(?i)(?:proportional\s+allocation|split\s+shipping|remainder\s+distribution)"),
+        explicit_spec_re=re.compile(r"(?i)(?:last\s+row|largest\s+row|no\s+adjustment)"),
+        question_template_ru="Clarify rounding-remainder allocation for `{entry}`: assign to last row or largest row{diff_note}?",
     ),
 )
 
@@ -294,7 +276,7 @@ BUSINESS_AMBIGUITY_AXES: Tuple[BusinessAmbiguityAxisSpec, ...] = (
 def check_explicit_spec_compliance(prompt_ru: str, code_dsl: str) -> bool:
     """
     Verifies that `code_dsl` does not violate explicit business constraints stated in `prompt_ru`
-    (e.g., if `prompt_ru` explicitly asks for `НДС в том числе` or `Окр(..., 2)` or specific constants).
+    (e.g., if `prompt_ru` explicitly specifies tax-inclusive mode, `round(..., 2)`, or required constants).
     """
     p_txt = prompt_ru or ""
     c_clean = re.sub(r"//[^\r\n]*", "", code_dsl or "")
@@ -307,9 +289,9 @@ def check_explicit_spec_compliance(prompt_ru: str, code_dsl: str) -> bool:
     # Enforce explicit equality/inequality hints when written literally in backticks in prompt_ru
     if "`>=`" in p_txt and ">=" not in c_clean:
         return False
-    if "строго больше (`>`)" in p_txt.lower() and ">=" in c_clean:
+    if "strictly greater (`>`)" in p_txt.lower() and ">=" in c_clean:
         return False
-    if "вернуть `неопределено`" in p_txt.lower() and "неопределено" not in c_clean.lower():
+    if "return `undefined`" in p_txt.lower() and "undefined" not in c_clean.lower():
         return False
     return True
 
@@ -334,14 +316,14 @@ def distill_minimum_entropy_question(
 ) -> QueuedClarificationQuestion:
     """Builds a 1-sentence minimum-entropy Russian question naming the exact missing business parameter."""
     uniq = tuple(dict.fromkeys(str(x) for x in distinct_sample_outputs if str(x)))[:3]
-    diff_note = f" (варианты дают `{uniq[0]}` vs `{uniq[1]}`)" if len(uniq) >= 2 else ""
+    diff_note = f" (candidates yield `{uniq[0]}` vs `{uniq[1]}`)" if len(uniq) >= 2 else ""
     if axis is not None:
         q_txt = axis.question_template_ru.format(entry=task.entry_point, diff_note=diff_note)
         ax_id = axis.axis_id
     else:
         q_txt = (
-            f"Уточните бизнес-правило для `{task.entry_point}({', '.join(task.params)})`: "
-            f"найдено несколько допустимых трактовок ТЗ{diff_note} — какой вариант зафиксировать?"
+            f"Clarify the business rule for `{task.entry_point}({', '.join(task.params)})`: "
+            f"multiple valid interpretations exist{diff_note} — which one should be locked?"
         )
         ax_id = "behavioral_divergence_unspecified_rule"
     return QueuedClarificationQuestion(
@@ -366,8 +348,8 @@ def extract_dsl_structural_embedding_np(prompt_ru: str, code_dsl: str, dim: int 
     deep hidden-layer activations are not passed explicitly (or concatenated with MRI radar vectors).
     """
     vec = np.zeros((int(dim),), dtype=np.float32)
-    clean = DSLSyntaxValidator.normalize_dsl_for_oscript(code_dsl or "").lower()
-    tokens = re.findall(r"[а-яёa-z0-9_]+|[><=%+\-*/.;()]", clean)
+    clean = _normalize_dsl_source(code_dsl or "").lower()
+    tokens = re.findall(r"[a-z0-9_]+|[><=%+\-*/.;()]", clean)
     for idx, tok in enumerate(tokens):
         h1 = int(hashlib.blake2b(tok.encode("utf-8"), digest_size=4).hexdigest(), 16)
         vec[h1 % dim] += 1.0
@@ -489,12 +471,12 @@ class ArkonIdleInnerLoopEngine:
     def __init__(
         self,
         config: IdleInnerLoopConfig = IdleInnerLoopConfig(),
-        oscript_bin: Optional[str] = None,
+        dsl_runner_bin: Optional[str] = None,
         custom_executor_fn: Optional[CustomTestExecutorFn] = None,
     ) -> None:
         self.config = config
         self.validator = DSLSyntaxValidator()
-        self.oscript_bin = DSLSyntaxValidator._resolve_oscript_bin(oscript_bin)
+        self.dsl_runner_bin = dsl_runner_bin
         self.custom_executor_fn = custom_executor_fn
 
     def _run_execution_tests(
@@ -505,10 +487,10 @@ class ArkonIdleInnerLoopEngine:
     ) -> Tuple[Dict[str, str], int, int]:
         if self.custom_executor_fn is not None:
             return self.custom_executor_fn(code_dsl, tests, entry_point)
-        if self.oscript_bin and tests:
+        if self.dsl_runner_bin and tests:
             outs, passed, total, _ = SandboxVerifierCodeTExecutor.run_tests(
                 code_dsl,
-                oscript_bin=self.oscript_bin,
+                dsl_runner_bin=self.dsl_runner_bin,
                 tests=list(tests),
                 entry_point=entry_point,
             )
@@ -528,7 +510,7 @@ class ArkonIdleInnerLoopEngine:
                     and `ExtraScrewsAudit` structural audit.
         Returns `(passed_dual_lock, passed_cases, total_cases, extra_screws_audit, diagnostic_error)`.
         """
-        norm_code = DSLSyntaxValidator.normalize_dsl_for_oscript(candidate_code or "")
+        norm_code = _normalize_dsl_source(candidate_code or "")
         audit = measure_extra_screws_dsl(norm_code)
         if not norm_code.strip():
             return False, 0, max(1, len(task.verification_tests)), audit, "empty_candidate"
@@ -536,7 +518,7 @@ class ArkonIdleInnerLoopEngine:
         val = self.validator.validate_code(norm_code)
         has_expr_return = bool(
             (task.verification_tests or task.probe_tests)
-            and re.search(r"(?i)\bВозврат\s+[^;\s]+", norm_code)
+            and re.search(r"(?i)\breturn\s+[^;\s]+", norm_code)
         )
         if not (val.is_valid and (val.is_non_trivial or has_expr_return)):
             err_msg = "; ".join(val.syntax_errors) if val.syntax_errors else "trivial_or_invalid_syntax"
@@ -561,7 +543,7 @@ class ArkonIdleInnerLoopEngine:
                 return False, 0, max(1, len(task.verification_tests)), audit, f"missing_contract_key:{req_k}"
 
         for req_c in task.required_domain_constants:
-            if not re.search(rf"(?<![А-Яа-яЁёA-Za-z0-9_]){re.escape(req_c)}(?![А-Яа-яЁёA-Za-z0-9_])", no_comm):
+            if not re.search(rf"(?<![A-Za-z0-9_]){re.escape(req_c)}(?![A-Za-z0-9_])", no_comm):
                 return False, 0, max(1, len(task.verification_tests)), audit, f"missing_domain_const:{req_c}"
 
         if not check_explicit_spec_compliance(task.prompt_ru, norm_code):
@@ -609,7 +591,7 @@ class ArkonIdleInnerLoopEngine:
             ok, p_c, t_c, aud, _ = self.verify_candidate_dual_lock(task, cand)
             if not ok:
                 continue
-            norm_c = DSLSyntaxValidator.normalize_dsl_for_oscript(cand)
+            norm_c = _normalize_dsl_source(cand)
             out_vec: Tuple[str, ...] = ()
             if task.probe_tests:
                 outs, _, _ = self._run_execution_tests(norm_c, task.probe_tests, task.entry_point)
@@ -895,7 +877,7 @@ class ArkonIdleInnerLoopEngine:
                             entry_point=task.entry_point,
                             prompt_ru=task.prompt_ru,
                             discovered_at_cycle=cyc,
-                            verified_code_dsl=DSLSyntaxValidator.normalize_dsl_for_oscript(chosen_raw) or chosen_raw,
+                            verified_code_dsl=_normalize_dsl_source(chosen_raw) or chosen_raw,
                             passed_tests=p_c,
                             total_tests=t_c,
                             extra_screws_audit=aud_dl,
@@ -939,7 +921,7 @@ class ArkonIdleInnerLoopEngine:
                         ok_i, p_i, t_i, aud_i, diag_i = self.verify_candidate_dual_lock(task, rc)
                         if ok_i:
                             passing_cands.append(
-                                (c_i, DSLSyntaxValidator.normalize_dsl_for_oscript(rc), p_i, t_i, aud_i)
+                                (c_i, _normalize_dsl_source(rc), p_i, t_i, aud_i)
                             )
                         else:
                             rej_cyc += 1

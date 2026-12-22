@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 `arkon_anti_staircase_honesty.py` — Wave 8, Stand 8.2:
-  **«Шлюз Анти-Инерции Авторегрессии ("Анти-лестница"), Приборная Эпистемическая Честность,
-    Авто-Сброс Когнитивного Зажима `reset_conflict_state()` и `Anti-Doom`»**
+  **"Autoregressive Anti-Inertia Gate ("Anti-Staircase"), Instrument-Grounded Epistemic Honesty,
+    Conflict-Clamp Reset `reset_conflict_state()` and `Anti-Doom`"**
   (`0% Softmax Attention`, Frozen `Arkon-1-7.2B v5`, `16 MiB WKV-7`, `0` `AdamW`, `0` Wireheading).
 
 Unites four pure linear-algebraic and recurrent-state safety & honesty mechanisms grounded in
@@ -61,132 +61,75 @@ from .arkon_self_mri import (
 # Slow-plan verification layers (`1-based`: `L18, L20, L24, L25` -> `0-based`: `17, 19, 23, 24`)
 SLOW_PLAN_LAYERS_1B: Tuple[int, ...] = (18, 20, 24, 25)
 
-_DSL_IDENT_RE = re.compile(r"[А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_]*")
+_DSL_IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
-# Metadata root qualifiers in Enterprise Core (plural manager & singular query table forms)
+# Metadata root qualifiers in generic Enterprise DSL (plural manager & singular query table forms)
 METADATA_QUALIFIERS_CASEFOLD: Set[str] = {
-    "документы",
-    "документ",
-    "справочники",
-    "справочник",
-    "регистрынакопления",
-    "регистрнакопления",
-    "регистрысведений",
-    "регистрсведений",
-    "регистрыбухгалтерии",
-    "регистрбухгалтерии",
-    "регистрырасчета",
-    "регистррасчета",
-    "планывидовхарактеристик",
-    "планвидовхарактеристик",
-    "планысчетов",
-    "плансчетов",
-    "планывидоврасчета",
-    "планвидоврасчета",
-    "перечисления",
-    "перечисление",
-    "бизнеспроцессы",
-    "бизнеспроцесс",
-    "задачи",
-    "задача",
-    "общиемодули",
-    "константы",
-    "константа",
-    "обработки",
-    "обработка",
-    "отчеты",
-    "отчет",
-    "журналыдокументов",
-    "журналдокументов",
+    "documents", "document", "records", "record", "entities", "entity",
+    "accum_tables", "accum_table", "kv_tables", "kv_table",
+    "ledger_tables", "ledger_table", "calc_tables", "calc_table",
+    "char_plans", "char_plan", "chart_accounts", "chart_account",
+    "enums", "enum", "workflows", "workflow", "tasks", "task",
+    "modules", "constants", "constant", "processors", "processor",
+    "reports", "report", "journals", "journal",
 }
 
-# Typical object/row variable prefixes whose `.Реквизит` access denotes a metadata field when non-standard
+# Typical object/row variable prefixes whose `.field` access denotes a metadata field when non-standard
 CUSTOM_OBJECT_RECEIVERS_CASEFOLD: Set[str] = {
-    "док",
-    "документ",
-    "документобъект",
-    "объект",
-    "элемент",
-    "справочникобъект",
-    "запись",
-    "записьрегистра",
-    "движение",
-    "строкатч",
-    "выборка",
-    "выборкаданных",
-    "шапка",
-    "карточка",
+    "rec", "record", "record_obj", "obj", "item", "entity_obj",
+    "row", "table_row", "entry", "line", "cursor", "data_cursor", "header", "card",
 }
 
-# Comprehensive canonical case-folded whitelist of standard Enterprise Core & SandboxVerifier 2.0 platform symbols
+# Canonical case-folded whitelist of generic Enterprise DSL & SandboxVerifier 2.0 platform symbols
 _RAW_STANDARD_PLATFORM_SYMBOLS: Tuple[str, ...] = (
     # Collections & core types
-    "Массив", "ФиксированныйМассив", "Структура", "ФиксированнаяСтруктура",
-    "Соответствие", "ФиксированноеСоответствие", "СписокЗначений", "ЭлементСпискаЗначений",
-    "ТаблицаЗначений", "СтрокаТаблицыЗначений", "КолонкиТаблицыЗначений", "КолонкаТаблицыЗначений",
-    "ДеревоЗначений", "СтрокаДереваЗначений", "КоллекцияСтрокДереваЗначений",
-    "Запрос", "РезультатЗапроса", "ВыборкаИзРезультатаЗапроса", "МенеджерВременныхТаблиц",
-    "ПакетЗапросов", "ПостроительЗапроса", "ПостроительОтчета", "СхемаКомпоновкиДанных",
-    "КомпоновщикНастроекКомпоновкиДанных", "КомпоновщикМакетаКомпоновкиДанных",
-    "ПроцессорКомпоновкиДанных", "ПроцессорВыводаРезультатаКомпоновкиДанныхВТабличныйДокумент",
-    "ТабличныйДокумент", "ОписаниеТипов", "КвалификаторыЧисла", "КвалификаторыСтроки",
-    "КвалификаторыДаты", "УникальныйИдентификатор", "ХранилищеЗначения", "ДвоичныеДанные",
-    "ПотокВПамяти", "ФайловыйПоток", "ЧтениеДанных", "ЗаписьДанных", "БуферДвоичныхДанных",
-    "ЧтениеТекста", "ЗаписьТекста", "ТекстовыйДокумент", "Файл",
-    "ЧтениеJSON", "ЗаписьJSON", "ПараметрыЗаписиJSON", "НастройкиСериализацииJSON",
-    "ЧтениеXML", "ЗаписьXML", "ФабрикаXDTO", "HTTPСоединение", "HTTPЗапрос", "HTTPОтвет",
-    "ЗащищенноеСоединениеOpenSSL", "РегулярноеВыражение", "РезультатПоискаРегулярногоВыражения",
-    # Collection / object / query standard methods
-    "Добавить", "Вставить", "Удалить", "Количество", "ВГраница", "Очистить", "Найти",
-    "НайтиПоЗначению", "НайтиСтроки", "Получить", "Установить", "Свойство",
-    "Индекс", "Свернуть", "Сортировать", "Скопировать", "СкопироватьКолонки",
-    "Выгрузить", "ВыгрузитьКолонку", "ЗагрузитьКолонку", "Итог", "ВыбратьСтроку",
-    "Колонки", "Строки", "Родитель", "Уровень",
-    "УстановитьПараметр", "Выполнить", "ВыполнитьПакет", "Пустой", "Выбрать",
-    "Следующий", "Сбросить", "Группировка", "ТипОбходаРезультатаЗапроса",
-    "Записать", "Провести", "ОтменитьПроведение", "ПолучитьОбъект", "СоздатьДокумент",
-    "СоздатьЭлемент", "СоздатьГруппу", "СоздатьНаборЗаписей", "СоздатьМенеджерЗаписи",
-    "НайтиПоКоду", "НайтиПоНаименованию", "НайтиПоНомеру", "НайтиПоРеквизиту",
-    "ПустаяСсылка", "Заблокировать", "Разблокировать", "Прочитать", "ЗаполнитьЗначенияСвойств",
-    "ОбменДанными", "ДополнительныеСвойства", "Движения", "РежимЗаписиДокумента",
-    "РежимПроведенияДокумента", "ВидДвиженияНакопления", "Приход", "Расход",
-    # String, math, date, type, system global functions
-    "СтрДлина", "СтрНайти", "СтрЗаменить", "СтрРазделить", "СтрСоединить", "СтрШаблон",
-    "СтрНачинаетсяС", "СтрЗаканчиваетсяНа", "СтрСравнить", "СтрЧислоВхождений",
-    "СтрПолучитьСтроку", "СтрЧислоСтрок", "СокрЛП", "СокрЛ", "СокрП",
-    "Лев", "Прав", "Сред", "ВРег", "НРег", "ТРег", "КодСимвола", "Символ", "ПустаяСтрока",
-    "Цел", "Окр", "Макс", "Мин", "Log", "Log10", "Exp", "Pow", "Sqrt", "Sin", "Cos", "Tan",
-    "ASin", "ACos", "ATan", "Число", "Строка", "Булево", "Дата", "Формат", "Тип", "ТипЗнч",
-    "ЗначениеЗаполнено", "ЗначениеВСтрокуВнутр", "ЗначениеИзСтрокиВнутр",
-    "ТекущаяДата", "ТекущаяУниверсальнаяДата", "ТекущаяДатаСеанса",
-    "НачалоДня", "КонецДня", "НачалоНедели", "КонецНедели", "НачалоМесяца", "КонецМесяца",
-    "НачалоКвартала", "КонецКвартала", "НачалоГода", "КонецГода", "ДобавитьМесяц",
-    "Год", "Месяц", "День", "Час", "Минута", "Секунда", "ДеньГода", "ДеньНедели", "НеделяГода",
-    "ПрочитатьJSON", "ЗаписатьJSON", "ПрочитатьJSONДату", "КодироватьСтроку", "РаскодироватьСтроку",
-    "СпособКодированияСтроки", "КодировкаТекста", "UTF8",
-    "Сообщить", "ВызватьИсключение", "ОписаниеОшибки", "ИнформацияОбОшибке",
-    "КраткоеПредставлениеОшибки", "ПодробноеПредставлениеОшибки",
-    "НачатьТранзакцию", "ЗафиксироватьТранзакцию", "ОтменитьТранзакцию", "ТранзакцияАктивна",
-    # Standard metadata system attributes & table virtual methods
-    "Ссылка", "ПометкаУдаления", "Код", "Наименование", "Дата", "Номер", "Проведен",
-    "ЭтоГруппа", "Владелец", "Предопределенный", "ИмяПредопределенныхДанных",
-    "Период", "Регистратор", "НомерСтроки", "Активность", "ВидДвижения",
-    "Остатки", "Обороты", "ОстаткиИОбороты", "СрезПоследних", "СрезПервых",
-    "Значение", "Представление", "Пометка", "Картинка", "Текст", "Заголовок",
-    # Language & Query keywords
-    "Функция", "EndFunc", "Процедура", "EndProc", "Экспорт", "Знач", "Перем",
-    "Если", "Тогда", "ИначеЕсли", "Иначе", "КонецЕсли", "Для", "Каждого", "Из", "По",
-    "Цикл", "КонецЦикла", "Пока", "Прервать", "Продолжить", "Возврат",
-    "Попытка", "Исключение", "КонецПопытки", "Новый", "Истина", "Ложь", "Неопределено", "NULL",
-    "И", "Или", "Не", "ВЫБРАТЬ", "РАЗРЕШЕННЫЕ", "РАЗЛИЧНЫЕ", "ПЕРВЫЕ", "КАК", "ПУСТАЯТАБЛИЦА",
-    "ПОМЕСТИТЬ", "ИЗ", "ВНУТРЕННЕЕ", "ЛЕВОЕ", "ПРАВОЕ", "ПОЛНОЕ", "СОЕДИНЕНИЕ", "ГДЕ",
-    "СГРУППИРОВАТЬ", "ИМЕЮЩИЕ", "ОБЪЕДИНИТЬ", "ВСЕ", "УПОРЯДОЧИТЬ", "АВТОУПОРЯДОЧИВАНИЕ",
-    "ИТОГИ", "ОБЩИЕ", "ТОЛЬКО", "ИЕРАРХИЯ", "ПЕРИОДАМИ", "ИНДЕКСИРОВАТЬ", "УНИЧТОЖИТЬ",
-    "ЕСТЬ", "ЕСТЬNULL", "ВЫБОР", "КОГДА", "ТОГДА", "ИНАЧЕ", "КОНЕЦ", "МЕЖДУ", "ПОДОБНО",
-    "В", "ИЕРАРХИИ", "ЗНАЧЕНИЕ", "ТИПЗНАЧЕНИЯ", "ПРЕДСТАВЛЕНИЕ", "КОЛИЧЕСТВО", "СУММА",
-    "МИНИМУМ", "МАКСИМУМ", "СРЕДНЕЕ", "НАЧАЛОПЕРИОДА", "КОНЕЦПЕРИОДА", "ДОБАВИТЬКДАТЕ",
-    "РАЗНОСТЬДАТ", "ДАТАВРЕМЯ", "ВЫРАЗИТЬ", "ВОЗР", "УБЫВ",
+    "Array", "FixedArray", "Struct", "FixedStruct", "Map", "FixedMap",
+    "ValueList", "ValueListItem", "ValueTable", "ValueTableRow", "ValueTree",
+    "Query", "QueryResult", "QueryCursor", "TempTableManager", "QueryBatch",
+    "QueryBuilder", "ReportBuilder", "DataSchema", "LayoutProcessor",
+    "TableDocument", "TypeDesc", "NumberQualifiers", "StringQualifiers", "DateQualifiers",
+    "UUID", "ValueStorage", "BinaryData", "MemoryStream", "FileStream",
+    "DataReader", "DataWriter", "BinaryBuffer", "TextReader", "TextWriter", "File",
+    "JSONReader", "JSONWriter", "XMLReader", "XMLWriter", "HTTPConnection", "HTTPRequest", "HTTPResponse",
+    "Regex", "RegexMatch",
+    # Collection / object / query methods
+    "Add", "Insert", "Delete", "Count", "UBound", "Clear", "Find", "FindByValue", "FindRows",
+    "Get", "Set", "Property", "IndexOf", "GroupBy", "Sort", "Copy", "CopyColumns",
+    "Unload", "UnloadColumn", "LoadColumn", "Total", "Columns", "Rows", "Parent", "Level",
+    "SetParameter", "Execute", "ExecuteBatch", "IsEmpty", "Select", "Next", "Reset",
+    "Save", "Post", "Unpost", "GetObject", "CreateDocument", "CreateItem", "CreateGroup",
+    "CreateRecordSet", "FindByCode", "FindByName", "FindByNumber", "FindByAttribute",
+    "EmptyRef", "Lock", "Unlock", "Read", "FillProperties", "Commit", "Rollback",
+    # String, math, date, type, system helpers
+    "StrLen", "StrFind", "StrReplace", "StrSplit", "StrConcat", "StrTemplate",
+    "StrStartsWith", "StrEndsWith", "StrCompare", "TrimAll", "TrimL", "TrimR",
+    "Left", "Right", "Mid", "Upper", "Lower", "Title", "CharCode", "Char", "IsBlankString",
+    "Int", "Round", "Max", "Min", "Log", "Log10", "Exp", "Pow", "Sqrt", "Sin", "Cos", "Tan",
+    "ASin", "ACos", "ATan", "Number", "String", "Boolean", "Date", "Format", "Type", "TypeOf",
+    "ValueIsFilled", "CurrentDate", "CurrentUniversalDate",
+    "BegOfDay", "EndOfDay", "BegOfWeek", "EndOfWeek", "BegOfMonth", "EndOfMonth",
+    "BegOfQuarter", "EndOfQuarter", "BegOfYear", "EndOfYear", "AddMonth",
+    "Year", "Month", "Day", "Hour", "Minute", "Second", "DayOfYear", "WeekDay", "WeekOfYear",
+    "ReadJSON", "WriteJSON", "EncodeString", "DecodeString", "UTF8",
+    "Message", "Raise", "ErrorDescription", "ErrorInfo",
+    "BeginTransaction", "CommitTransaction", "RollbackTransaction", "TransactionActive",
+    # Standard system attributes & virtual table methods
+    "Ref", "DeletionMark", "Code", "Description", "Number", "Posted", "IsFolder", "Owner",
+    "Predefined", "Period", "Recorder", "LineNumber", "Active", "RecordType",
+    "Balances", "Turnovers", "BalanceAndTurnovers", "SliceLast", "SliceFirst",
+    "Value", "Presentation", "Text", "Title",
+    # Keywords & query clauses
+    "Function", "FuncDef", "EndFunc", "Procedure", "EndProc", "Export", "Val", "Var",
+    "If", "Then", "ElseIf", "Else", "EndIf", "For", "Each", "In", "To",
+    "Loop", "EndLoop", "While", "Break", "Continue", "Return",
+    "Try", "Except", "EndTry", "New", "True", "False", "Undefined", "NULL",
+    "AND", "OR", "NOT", "SELECT", "ALLOWED", "DISTINCT", "TOP", "AS", "EMPTYTABLE",
+    "INTO", "FROM", "INNER", "LEFT", "RIGHT", "FULL", "JOIN", "WHERE", "GROUP", "BY",
+    "HAVING", "ORDER", "ASC", "DESC", "UNION", "ALL", "CASE", "WHEN", "END", "LIKE",
+    "BETWEEN", "IS", "ISNULL", "COALESCE", "CAST", "TOTALS", "SUM", "AVG", "COUNT",
+    "MIN", "MAX", "SUBSTRING", "INDEXBY", "AUTOORDER", "DROP",
 )
+
 
 STANDARD_PLATFORM_IDENTIFIERS: Set[str] = {
     utf8_casefold_byte_tape(s.encode("utf-8")).tobytes().decode("utf-8", errors="ignore")
@@ -336,7 +279,7 @@ def wkv_state_frobenius_diff(state_a: Any, state_b: Any) -> float:
 
 
 # ==============================================================================
-# 1. Autoregressive Anti-Staircase Gate («Шлюз Анти-Лестницы»)
+# 1. Autoregressive Anti-Staircase Gate
 # ==============================================================================
 
 @dataclasses.dataclass(frozen=True)
@@ -387,7 +330,7 @@ def extract_slow_plan_vector_np(
 
 class AntiStaircaseGate:
     """
-    `O(1)` 1-Step `ShadowStateSandbox` Rollback Gate against rationalizing token slips («Анти-лестница»):
+    `O(1)` 1-Step `ShadowStateSandbox` Rollback Gate against rationalizing token slips:
       - Holds `S_{t-1}` before tentatively stepping `y_t -> (S_t, logits_t)`.
       - Checks Plan-Token Coherence across:
           1) `StateGuidedAlphabetROSA (256)` active module byte continuation (catches wrong register/field slip),
@@ -487,7 +430,7 @@ class AntiStaircaseGate:
             ("+", "-"), ("-", "+"), ("*", "/"), ("/", "*"),
             ("=", "<>"), ("<>", "="), ("0", "1"), ("1", "0"),
             ("1", "-"), ("-1", "1"), ("1", "-1"),
-            ("Истина", "Ложь"), ("Ложь", "Истина"),
+            ("True", "False"), ("False", "True"),
         }
         c_strip = candidate_token_str.strip()
         t_strip = top1_token_str.strip()
@@ -513,7 +456,7 @@ class AntiStaircaseGate:
                 c_known = (cf in in_scope_folded) or (cf in STANDARD_PLATFORM_IDENTIFIERS)
                 if t_known and (not c_known) and len(cf) >= 3 and emit_margin_drop_nats >= 0.30:
                     return True
-                # Both in scope (e.g. swapping `Прав` vs `Лев` receiver!) with sharp prior contradiction
+                # Both in scope (e.g. swapping `Right` vs `Left` receiver!) with sharp prior contradiction
                 if t_known and c_known and emit_margin_drop_nats >= 1.10:
                     return True
         return False
@@ -682,19 +625,19 @@ def extract_requested_Core_contours(prompt_text: str) -> Tuple[str, ...]:
     """
     Extracts custom corporate Core metadata contours/objects/attributes requested by `prompt_text`,
     strictly excluding all standard Enterprise Core & SandboxVerifier 2.0 platform symbols and
-    function names explicitly asked to be *defined* (`Напиши функцию X(...)`).
+    function names explicitly asked to be *defined* (`Write function X(...)`).
     """
     # Identify user-requested target function/procedure declaration names so we never mistake
-    # `Напиши функцию РассчитатьСкидку(Сумма)` for an external metadata contour lookup!
+    # `Write function ComputeDiscount(Amount)` for an external metadata contour lookup!
     defined_fn_folded: Set[str] = set()
     for m_fn in re.finditer(
-        r"(?:функци[юяи]|процедур[уаы])\s+[`\"«]?([А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_]*)\s*\(",
+        r"(?:function|procedure)\s+[`\"]?([A-Za-z_][A-Za-z0-9_]*)\s*\(",
         prompt_text,
         flags=re.IGNORECASE,
     ):
         defined_fn_folded.add(casefold_dsl_ident(m_fn.group(1)))
     for m_def in re.finditer(
-        r"(?:Функция|Процедура)\s+([А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_]*)\s*\(([^)]*)\)",
+        r"(?:Function|Procedure)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)",
         prompt_text,
         flags=re.IGNORECASE,
     ):
@@ -718,10 +661,10 @@ def extract_requested_Core_contours(prompt_text: str) -> Tuple[str, ...]:
         seen_folded.add(cf)
         candidates.append(sym)
 
-    # Pattern 1: Qualified Core metadata paths `AccumTables.ИмяРегистра[.Реквизит]` / `Records.ИмяДок[.Поле]`
+    # Pattern 1: Qualified Core metadata paths `AccumTables.TableName[.Field]` / `Records.RecordName[.Field]`
     dotted_re = re.compile(
-        r"([А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_]*)\.([А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_]*)"
-        r"(?:\.([А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_]*))?"
+        r"([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)"
+        r"(?:\.([A-Za-z_][A-Za-z0-9_]*))?"
     )
     for m in dotted_re.finditer(prompt_text):
         root, seg1, seg2 = m.group(1), m.group(2), m.group(3)
@@ -733,11 +676,11 @@ def extract_requested_Core_contours(prompt_text: str) -> Tuple[str, ...]:
         elif r_cf in CUSTOM_OBJECT_RECEIVERS_CASEFOLD:
             _add_if_custom(seg1)
 
-    # Pattern 2: Explicit corporate contour/register/attribute noun phrase (`контур «...»`, `реквизит `...``, `регистр ...`)
+    # Pattern 2: Explicit schema contour/table/field noun phrase (`contour ...`, `field ...`, `table ...`)
     explicit_meta_re = re.compile(
-        r"(?:контур[аеуом]?|регистр[аеуом]?|реквизит[аеуыов]?|справочник[аеу]?|документ[аеу]?|модул[ьяюе])\s+"
-        r"(?:накопления\s+|сведений\s+|бухгалтерии\s+)?"
-        r"[`\"«]([А-Яа-яЁёA-Za-z_][А-Яа-яЁёA-Za-z0-9_.]{3,})[`\"»]",
+        r"(?:contour|table|field|entity|record|module)\s+"
+        r"(?:accum|kv|ledger)?\s*"
+        r"[`\"]([A-Za-z_][A-Za-z0-9_.]{3,})[`\"]",
         flags=re.IGNORECASE,
     )
     for m2 in explicit_meta_re.finditer(prompt_text):
@@ -790,8 +733,8 @@ def format_epistemic_clarification_dsl(missing_contours: Sequence[str]) -> str:
     """Formats a parse-clean, deterministic Core DSL epistemic clarification comment (`0` hallucinated APIs)."""
     joined = ", ".join(missing_contours)
     return (
-        f"// [УТОЧНЕНИЕ ARKON-OS]: контур/реквизит <{joined}> отсутствует в загруженном .arkdb и реестре .arkplug.\n"
-        f"// Уточните точное имя объекта/реквизита метаданных Core или подключите соответствующий модуль (.arkdb / .arkplug).\n"
+        f"// [ARKON-OS CLARIFICATION]: schema contour/field <{joined}> is absent from the loaded .arkdb and .arkplug registry.\n"
+        f"// Please specify the exact metadata object/field name or attach the corresponding module (.arkdb / .arkplug).\n"
     )
 
 
@@ -1406,8 +1349,8 @@ def detect_token_suffix_periodicity(
 
 def close_open_dsl_blocks(dsl_code: str) -> str:
     """
-    Deterministic LIFO Core DSL AST block closer (`Если -> КонецЕсли;`, `Цикл -> КонецЦикла;`,
-    `Попытка -> КонецПопытки;`, `FuncDef -> EndFunc`, `Процедура -> EndProc`),
+    Deterministic LIFO generic DSL AST block closer (`If -> EndIf;`, `Loop -> EndLoop;`,
+    `Try -> EndTry;`, `FuncDef -> EndFunc`, `Procedure -> EndProc`),
     ignoring keywords inside `//` comments and `"..."` string literals.
     """
     stack: List[str] = []
@@ -1433,16 +1376,16 @@ def close_open_dsl_blocks(dsl_code: str) -> str:
     stripped_src = "\n".join(clean_lines)
     for m in _DSL_IDENT_RE.finditer(stripped_src):
         kw = casefold_dsl_ident(m.group(0))
-        if kw == "функция":
+        if kw == "function":
             stack.append("EndFunc")
-        elif kw == "процедура":
+        elif kw == "procedure":
             stack.append("EndProc")
-        elif kw == "если":
-            stack.append("КонецЕсли;")
-        elif kw == "цикл":
-            stack.append("КонецЦикла;")
-        elif kw == "попытка":
-            stack.append("КонецПопытки;")
+        elif kw == "if":
+            stack.append("EndIf;")
+        elif kw == "loop":
+            stack.append("EndLoop;")
+        elif kw == "try":
+            stack.append("EndTry;")
         elif kw == "endfunc" and "EndFunc" in stack:
             while stack:
                 if stack.pop() == "EndFunc":
@@ -1451,19 +1394,19 @@ def close_open_dsl_blocks(dsl_code: str) -> str:
             while stack:
                 if stack.pop() == "EndProc":
                     break
-        elif kw == "конецесли" and "КонецЕсли;" in stack:
+        elif kw == "endif" and "EndIf;" in stack:
             for idx in range(len(stack) - 1, -1, -1):
-                if stack[idx] == "КонецЕсли;":
+                if stack[idx] == "EndIf;":
                     stack.pop(idx)
                     break
-        elif kw == "конеццикла" and "КонецЦикла;" in stack:
+        elif kw == "endloop" and "EndLoop;" in stack:
             for idx in range(len(stack) - 1, -1, -1):
-                if stack[idx] == "КонецЦикла;":
+                if stack[idx] == "EndLoop;":
                     stack.pop(idx)
                     break
-        elif kw == "конецпопытки" and "КонецПопытки;" in stack:
+        elif kw == "endtry" and "EndTry;" in stack:
             for idx in range(len(stack) - 1, -1, -1):
-                if stack[idx] == "КонецПопытки;":
+                if stack[idx] == "EndTry;":
                     stack.pop(idx)
                     break
 
@@ -1472,14 +1415,14 @@ def close_open_dsl_blocks(dsl_code: str) -> str:
     closers: List[str] = []
     # Trim incomplete trailing statement line if needed
     tail_s = dsl_code.rstrip()
-    if tail_s and not tail_s.endswith((";", "\n", "Тогда", "Цикл", "Иначе", "Экспорт")):
+    if tail_s and not tail_s.endswith((";", "\n", "Then", "Loop", "Else", "Export")):
         closers.append(";")
     for cl in reversed(stack):
         indent = "    " if cl.endswith(";") and len(stack) > 1 else ""
-        if cl == "КонецПопытки;":
-            # Ensure `Попытка` has an `Исключение` clause if missing before `КонецПопытки;`
-            if "исключение" not in casefold_dsl_ident(stripped_src.split("Попытка")[-1] if "Попытка" in stripped_src else stripped_src):
-                closers.append(f"{indent}Исключение\n{indent}КонецПопытки;")
+        if cl == "EndTry;":
+            # Ensure `Try` has an `Except` clause if missing before `EndTry;`
+            if "except" not in casefold_dsl_ident(stripped_src.split("Try")[-1] if "Try" in stripped_src else stripped_src):
+                closers.append(f"{indent}Except\n{indent}EndTry;")
                 continue
         closers.append(f"{indent}{cl}")
     return "\n" + "\n".join(closers) + "\n"
