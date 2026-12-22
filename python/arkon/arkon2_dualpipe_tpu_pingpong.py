@@ -1,5 +1,5 @@
 """
-`tpu_pallas_wkv7/arkon2_dualpipe_tpu_pingpong.py` — Two-Stream `Selena / Hexagon-Style` Ping-Pong Pipeline
+`tpu_pallas_wkv7/arkon2_dualpipe_tpu_pingpong.py` — Two-Stream `Dual-Stream / Hexagon-Style` Ping-Pong Pipeline
 for `Google TPU v5e-1 / v5e-8` & Dual-GPU (`Стенд 16.7`):
   1. Inference `B = 2` Systolic Tile Packing (`Author || Orthogonal Prosecutor` inside one `[128 x 128]` MXU tile
      for a single HBM weight read, `0` extra weight memory bandwidth!).
