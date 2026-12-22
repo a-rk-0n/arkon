@@ -228,7 +228,7 @@
       "filename": "Arkon_Paper20_HRWKV7_v2_Dynamic_Chunking_UTF8_LowRank_Q14_18_v1_0_24.pdf",
       "bytes": 324555,
       "sha256": "abbf477750ccb209967ee5f9ef965479b990c9bfddd66bb1473312dd10809357",
-      "zenodo_preprint_doi": null,
+      "zenodo_preprint_doi": "10.5281/zenodo.25541040",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper20_HRWKV7_v2_Dynamic_Chunking_UTF8_LowRank_Q14_18_v1_0_24.pdf"
     }
   },
@@ -399,7 +399,9 @@
     "arkon_v1_0_22_doi": "10.5281/zenodo.25527874",
     "paper_19_scale_bpe_decay_trap_concept_doi": "10.5281/zenodo.25537817",
     "paper_19_scale_bpe_decay_trap_preprint_doi": "10.5281/zenodo.25537818",
-    "arkon_v1_0_23_doi": "10.5281/zenodo.25537581"
+    "arkon_v1_0_23_doi": "10.5281/zenodo.25537581",
+    "paper_20_h_rwkv7_v2_dc_concept_doi": "10.5281/zenodo.25541039",
+    "paper_20_h_rwkv7_v2_dc_preprint_doi": "10.5281/zenodo.25541040"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -827,8 +829,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Systems Preprint #20 (+ Papers #3..#19)",
-        "url": "https://zenodo.org/deposit",
-        "api_verify_url": "https://zenodo.org/api/records/25537818",
+        "url": "https://doi.org/10.5281/zenodo.25541040",
+        "api_verify_url": "https://zenodo.org/api/records/25541040",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная научная публикация Статьи №20 в CERN Zenodo (PDF + LaTeX + Markdown + 9 JSON H-RWKV-7 v2 + exact audit + логи консилиума + SHA256SUMS).",
         "purpose_en": "Official self-deposited CERN Zenodo scientific preprint #20 (PDF + LaTeX + Markdown + 9 H-RWKV-7 v2 JSON reports + exact audit + Consilium logs + SHA256SUMS)."
@@ -1437,8 +1439,8 @@
       "latex": "paper/arkon_paper20_h_rwkv7_v2_dc.tex",
       "pdf": "paper/Arkon_Paper20_HRWKV7_v2_Dynamic_Chunking_UTF8_LowRank_Q14_18_v1_0_24.pdf",
       "follows_preprint_doi": "10.5281/zenodo.25537818",
-      "zenodo_concept_doi": null,
-      "zenodo_preprint_doi": null,
+      "zenodo_concept_doi": "10.5281/zenodo.25541039",
+      "zenodo_preprint_doi": "10.5281/zenodo.25541040",
       "consilium_audit_verdict": "9.69 / 10 Freeze Ready",
       "publication_status": "Self-deposited CERN Zenodo scientific preprint (multi-vendor LLM Consilium audited; not peer-reviewed by a journal or conference)."
     },
