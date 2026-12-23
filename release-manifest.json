@@ -256,7 +256,7 @@
       "filename": "Arkon_Paper24_DNA4_FWHT_ARKAR002_Snapdragon_MMAP_NEON_AVX2_v1_0_28.pdf",
       "bytes": 202750,
       "sha256": "d8953e7727b60e137be44acef23b8c42daee0813f97337f6d2f48f82eccdde5f",
-      "zenodo_preprint_doi": "pending",
+      "zenodo_preprint_doi": "10.5281/zenodo.25567511",
       "hf_url": "https://huggingface.co/a-rk-on/arkon/resolve/main/paper/Arkon_Paper24_DNA4_FWHT_ARKAR002_Snapdragon_MMAP_NEON_AVX2_v1_0_28.pdf"
     }
   },
@@ -441,7 +441,9 @@
     "arkon_v1_0_27_doi": "10.5281/zenodo.25558191",
     "paper_23_arkon_int34_svadam_snapdragon_concept_doi": "10.5281/zenodo.25559439",
     "paper_23_arkon_int34_svadam_snapdragon_preprint_doi": "10.5281/zenodo.25559440",
-    "arkon_v1_0_28_doi": "10.5281/zenodo.25566470"
+    "arkon_v1_0_28_doi": "10.5281/zenodo.25566470",
+    "paper_24_arkon_dna4_fwht_arkar002_snapdragon_concept_doi": "10.5281/zenodo.25567510",
+    "paper_24_arkon_dna4_fwht_arkar002_snapdragon_preprint_doi": "10.5281/zenodo.25567511"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -869,8 +871,8 @@
         "id": 2,
         "category": "CERN Zenodo Preprint Archive",
         "name": "CERN Zenodo — Arkon Technical Note / Preprint #24 (+ Notes/Papers #3..#23)",
-        "url": "https://doi.org/10.5281/zenodo.25559440",
-        "api_verify_url": "https://zenodo.org/api/records/25559440",
+        "url": "https://doi.org/10.5281/zenodo.25567511",
+        "api_verify_url": "https://zenodo.org/api/records/25567511",
         "ownership": "Official Self-Deposited Scientific Preprint (Not Journal/Conference Peer-Reviewed)",
         "purpose_ru": "Официальная публикация инженерной заметки №22 в CERN Zenodo (PDF + LaTeX + Markdown + ARKBSH01 кодек/декодер/тесты + отчёты 253/254 + Step 5b UTF-8 + логи консилиума + SHA256SUMS).",
         "purpose_en": "Official self-deposited CERN Zenodo engineering note #22 (PDF + LaTeX + Markdown + ARKBSH01 codec/decoder/tests + reports 253/254 + Step 5b UTF-8 + Consilium logs + SHA256SUMS)."
@@ -1606,8 +1608,8 @@
       "latex": "paper/arkon_paper24_dna4_fwht_arkar002_snapdragon_arm64.tex",
       "pdf": "paper/Arkon_Paper24_DNA4_FWHT_ARKAR002_Snapdragon_MMAP_NEON_AVX2_v1_0_28.pdf",
       "follows_preprint_doi": "10.5281/zenodo.25559440",
-      "zenodo_concept_doi": "pending",
-      "zenodo_preprint_doi": "pending",
+      "zenodo_concept_doi": "10.5281/zenodo.25567510",
+      "zenodo_preprint_doi": "10.5281/zenodo.25567511",
       "consilium_audit_verdict": "9.59 / 10 Freeze Ready (R2 pre-polish)",
       "document_kind": "Empirical FWHT/INT4_sym ablation, ARKAR002 827.88 MiB format, live Snapdragon 7c scalar-dense --mmap execution, isolated NEON GEMV benchmarks, and cloud Xeon AVX2 profiling (prior art: ziq-ao/DNA4-RWKV, BlinkDL RWKV-7 arXiv:2503.14456).",
       "publication_status": "Self-deposited CERN Zenodo technical note / preprint (multi-vendor LLM Consilium audited; not peer-reviewed by an academic journal or conference). All 3 additive C11 files remain standalone benchmark sources unlinked from released Rust arkond."

@@ -13,6 +13,9 @@ authors:
     orcid: "https://orcid.org/0009-0004-8539-6661"
 identifiers:
   - type: doi
+    value: "10.5281/zenodo.25567511"
+    description: "Arkon Engineering Technical Note / Preprint #24 CERN Zenodo (v1.0.28)"
+  - type: doi
     value: "10.5281/zenodo.25559440"
     description: "Arkon Engineering Technical Note / Preprint #23 CERN Zenodo (v1.0.27)"
   - type: doi

@@ -10,7 +10,7 @@
 ## 1. Official 18 Synchronized Arkon v1.0.28 Endpoints (Primary `a-rk-on` + Official Mirror `a-rk-0n` + Package Aliases)
 
 1. [CERN Zenodo — Arkon v1.0.28 Software Release](https://doi.org/10.5281/zenodo.25566470) (concept_doi_url=https://doi.org/10.5281/zenodo.25245857; api_verify_url=https://zenodo.org/api/records/25566470) — Immutable CERN Zenodo archival software snapshot for Arkon v1.0.28 (Concept DOI 10.5281/zenodo.25245857 always resolves to latest). / Постоянный архивный слепок ПО Arkon v1.0.28 в CERN Zenodo (Concept DOI 10.5281/zenodo.25245857 всегда ведёт на актуальный релиз).
-2. [CERN Zenodo — Arkon Technical Note / Preprint #24 (+ Notes/Papers #3..#23)](pending Zenodo deposit)
+2. [CERN Zenodo — Arkon Technical Note / Preprint #24 (+ Notes/Papers #3..#23)](https://doi.org/10.5281/zenodo.25567511) (api_verify_url=https://zenodo.org/api/records/25567511)
 3. [GitHub — a-rk-on/arkon (Primary Canonical Repository)](https://github.com/a-rk-on/arkon) (release_url=https://github.com/a-rk-on/arkon/releases/tag/v1.0.28; api_verify_url=https://api.github.com/repos/a-rk-on/arkon/releases/tags/v1.0.28) — Primary canonical source repository for Arkon, GitHub Actions OIDC builds, Dual-ISA arkond binaries, and SHA256SUMS.txt. / Главный канонический репозиторий исходного кода Arkon, сборки GitHub Actions OIDC, бинарников arkond (x86_64/ARM64) и SHA256SUMS.txt.
 4. [GitHub — a-rk-0n/arkon (Official Resilience Mirror)](https://github.com/a-rk-0n/arkon) (release_url=https://github.com/a-rk-0n/arkon/releases/tag/v1.0.28; api_verify_url=https://api.github.com/repos/a-rk-0n/arkon/releases/tags/v1.0.28) — Official resilience & anti-typosquatting mirror on GitHub under our secondary organization a-rk-0n (with digit zero). / Наше официальное резервное зеркало на GitHub (организация a-rk-0n через цифру 0) для отказоустойчивости и защиты от подмены имён.
 5. [GitLab — a-rk-on/arkon (Independent Host Mirror)](https://gitlab.com/a-rk-on/arkon) (release_url=https://gitlab.com/a-rk-on/arkon/-/releases/v1.0.28; api_verify_url=https://gitlab.com/api/v4/projects/a-rk-on%2Farkon/releases/v1.0.28) — Independent official source and release mirror on GitLab (decoupled from GitHub infrastructure). / Независимое официальное зеркало исходного кода и релизов Arkon на GitLab (вне инфраструктуры GitHub).
@@ -31,7 +31,7 @@
 ## 2. Official CERN Zenodo DOI Ledger (Concept DOI vs Pinned Version/Preprint DOI)
 
 - Arkon Software Suite: Concept DOI https://doi.org/10.5281/zenodo.25245857 | Current v1.0.28 DOI https://doi.org/10.5281/zenodo.25566470
-- Technical Note / Preprint #24 (v1.0.28 DNA4-RWKV Signed-FWHT Audit, ARKAR002 827.88 MiB, Live Snapdragon 7c Scalar-Dense --mmap, Isolated NEON & Full-Model AVX2 Profiling): pending Zenodo deposit
+- Technical Note / Preprint #24 (v1.0.28 DNA4-RWKV Signed-FWHT Audit, ARKAR002 827.88 MiB, Live Snapdragon 7c Scalar-Dense --mmap, Isolated NEON & Full-Model AVX2 Profiling): https://doi.org/10.5281/zenodo.25567511
 - Technical Note / Preprint #23 (v1.0.27 PTQ 1.58-bit -> INT3_sym/INT4_sym + INT8 WB64 + SV-Adam, Standalone C11, Snapdragon 7c ARM64 & Full-24L Parity): https://doi.org/10.5281/zenodo.25559440
 - Technical Note #22 (v1.0.26 ARKBSH01 Range:-Compatible Byte-Plane Container vs. PNG RGBA & Step 5b Targeted UTF-8 Guard): https://doi.org/10.5281/zenodo.25546001
 - Systems Preprint #21 (v1.0.25 Single-Chip TPU v5e-1 Pallas VMEM, Neumann Custom-VJP, ReLU2 Top-k Negative, State-Fork CodeT, EAGLE, RLVR+PRISM & 32L Causal MRI): https://doi.org/10.5281/zenodo.25544517
