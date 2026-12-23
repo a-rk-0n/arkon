@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, or the standalone INT3_sym/INT4_sym + SV-Adam benchmarks, please cite this software and its CERN Zenodo preprints/notes."
-title: "Arkon (Ark-On / a-rk-on) v1.0.27: PTQ 1.58-Bit Ternary & Block Pruning to Bit-Exact Zero-Float INT3_sym/INT4_sym + INT8 Woodbury SV-Adam on x86_64 AVX2 and Physical Snapdragon 7c ARM64"
-version: "1.0.27"
+message: "If you use Arkon, arkond, or the standalone ARKAR002 INT3/INT4 benchmarks, please cite this software and its CERN Zenodo preprints/notes."
+title: "Arkon (Ark-On / a-rk-on) v1.0.28: DNA4-RWKV Signed-FWHT Audit, ARKAR002 (827.88 MiB), Live Snapdragon 7c Scalar-Dense mmap, Isolated NEON & Full-Model AVX2"
+version: "1.0.28"
 date-released: "2026-12-23"
 doi: "10.5281/zenodo.25558191"
 license: Apache-2.0
@@ -27,6 +27,3 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.25537818"
     description: "Arkon Systems Paper #19 CERN Zenodo Preprint (v1.0.23)"
-  - type: doi
-    value: "10.5281/zenodo.25528169"
-    description: "Arkon Systems Paper #18 CERN Zenodo Preprint (v1.0.22)"

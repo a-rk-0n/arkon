@@ -1,0 +1,89 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.68in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+
+\title{Auditing DNA4-RWKV Signed-FWHT on Uniform INT4\_sym, ARKAR002 (827.88 MiB), Live Scalar-Dense mmap on Snapdragon 7c ARM64, Isolated NEON Benchmarks, and Full-Model AVX2 Profiling}
+\author{Mike Mantush (ORCID: 0009-0004-8539-6661)\\\small Arkon v1.0.28 Engineering Technical Note / Preprint \#24 (Apache-2.0, 2026-12-23)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Motivated by \texttt{ziq-ao/DNA4-RWKV} (seeded orthogonal rotations, NF4, online adaptation, and arithmetic coding; README notes cross-hardware bitwise identity is not guaranteed under floating-point CUDA/PyTorch), we evaluate kurtosis-minimizing signed FWHT rotation on uniform \texttt{INT4\_sym g=64} dense layers of frozen RWKV7-World-1.5B, implement the unrotated 827.88 MiB \texttt{ARKAR002} container (size reduced by 33.77\% from 1,250.06 MiB \texttt{ARKAR001}), and run all 24 layers live on a physical Qualcomm Snapdragon 7c ARM64 laptop (3,686.7 MiB = 3.60 GiB OS-visible RAM; 4 GB-class SKU) via zero-copy \texttt{--mmap}. Across 6 immutable reports (r282--r287) plus Paper \#23 baseline r279: (1) FWHT lowers kurtosis on 121/121 matrices (avg 5.146 to 3.781) but changes uniform \texttt{INT4\_sym} test PPL from 16.636 to 16.626 (-0.010; 1-seed 16.686) while slightly worsening Shannon entropy (3.5723 to 3.5977 bpw), so FWHT is retired for frozen \texttt{INT4\_sym}. In the FWHT-rotated \texttt{r282} ablation (closest measured proxy; unrotated \texttt{head8} WikiText-2 PPL was not directly measured), keeping \texttt{head} in \texttt{INT8} (+60.32 MiB container delta vs.\ all-INT4) recovered -0.782 dense PPL (16.626 to 15.844) and -0.834 combined experimental \texttt{v2 FWHT ARKAR} PPL (17.803 to 16.969). (2) Zero-float \texttt{ARKAR002} (WikiText-2 \texttt{WB64} calibrated in r283) runs live in a zero-float MSVC 14.44 ARM64 build starting at 522.7 MiB free RAM (pre-SIMD r284 self-test exe 250,368 B; r285 \texttt{--mmap} exe size not logged in JSON and omitted; warm scalar-dense 1$\times$A76: 0.961 s/tok, 1.04 tok/s; A55 is 5.03$\times$ slower by \texttt{compute\_sec}). \texttt{state\_fnv}/\texttt{logits\_fnv} checksum parity is verified on \texttt{en\_paris} only across 3 platforms (x86\_64 AVX2, qemu-aarch64, Snapdragon 7c; \texttt{22369e40152fd03d}), and across 2 platforms (x86\_64, Snapdragon 7c) on \texttt{en\_water} (only 2/12 tokens match FP32) and \texttt{ru\_moscow} (12/12). (3) Separate from pre-SIMD r284 baseline tests, additive NEON/AVX2 2-row-unrolled dense GEMV kernels plus disjoint-row multithreading (0 warnings on GCC/MSVC, 0 FP instructions in all 4 audited GCC objects; no MSVC disassembly) reach 2.90$\times$ combined SIMD+threading end-to-end speedup on cloud Xeon (15,359 to 5,290 ms, 3.02 tok/s) and 6.46$\times$ on the isolated physical Snapdragon 7c \texttt{head} GEMV benchmark (128.192 to 19.858 ms, 6.29 GiB/s raw weights; synthetic-buffer dense total 530.33 to 212.96 ms/tok, 2.49$\times$ projection only, full \texttt{--mmap} NEON rerun unmeasured). This is a self-deposited engineering note (not peer-reviewed); C11 files remain standalone and unlinked from released Rust \texttt{arkond}.
+\end{abstract}
+
+\section{Prior Art \& Scope}
+We reference \url{https://github.com/ziq-ao/DNA4-RWKV} (last push 2026-09-11; RWKV-7 x070 L5-D512, \texttt{enwik9} 105,554,360 B / 0.844435 bpb incl.\ 68,812 B decoder, NF4 + online fine-tuning + AC on RTX 4090), BlinkDL RWKV-7 (\url{https://arxiv.org/abs/2503.14456}), Arkon v1.0.27 (\url{https://doi.org/10.5281/zenodo.25558191}), and Note \#23 (\url{https://doi.org/10.5281/zenodo.25559440}). Our FWHT ablation tests frozen uniform \texttt{INT4\_sym g=64}, not NF4 or online adaptation, and does not refute \texttt{DNA4-RWKV}. Manuscript-recomputed ratios use \texttt{Decimal(ROUND\_HALF\_UP)}; inherited JSON aggregates are reported verbatim with displayed-input sums noted. No model weights remain on local disk (0 B).
+
+\section{Signed-FWHT \& Entropy Audit (r282)}
+Table~\ref{tab:fwht} summarizes the 4-way disjoint WikiText-2 ablation (FP16 test PPL 14.884, BPB 0.86921, dev 10.800; \texttt{head\_eq\_emb=false}, cosine 0.0041; \texttt{dead\_l0\_att\_v1\_v2=[false,false]}; FWHT round-trip err $7.15\times 10^{-7}$). Kurtosis dropped on 121/121 matrices (avg 5.146 to 3.781, max 31.195 to 13.91; W\_val L12 not rotated in production). On \texttt{blocks.12.att.output.weight} (FWHT, 2,097,152 B packed nibbles), zero-order Shannon lower bound is 1,896,906 B ($-$9.55\%), \texttt{zlib -9} on packed nibbles is 1,916,095 B ($-$8.63\%), and \texttt{zlib -9} on unpacked \texttt{uint8} is 2,184,190 B (+4.15\%). Unrotated \texttt{head8} PPL was not directly evaluated (est.\ $\sim$17.0 from all-INT4 norot vs.\ FWHT +0.047).
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{RWKV7-World-1.5B dense \texttt{INT4\_sym/INT3\_sym} + FWHT ablation (r282; combined rows use unrotated \texttt{W\_val INT3\_sym + INT8 WB64}).}
+\label{tab:fwht}
+\begin{tabular}{lcrrr}
+\toprule
+Configuration & bits (\texttt{a/e/h}) & Test PPL & Dev PPL & Full MiB \\
+\midrule
+\texttt{dense\_int8\_q24\_ref} & 8/8/8 & 14.903 & 10.807 & 1,250.06 \\
+\texttt{dense\_int4\_sym\_norot} & 4/4/4 & 16.636 & 11.987 & 767.56 \\
+\texttt{dense\_int4\_sym\_fwht\_1seed} & 4/4/4 & 16.686 & 11.884 & 767.56 \\
+\texttt{dense\_int4\_sym\_fwht\_k100} & 4/4/4 & 16.626 & 11.779 & 767.56 \\
+\texttt{dense\_int4\_fwht\_k100\_emb8} & 4/8/4 & 16.489 & 11.743 & 827.88 \\
+\texttt{dense\_int4\_fwht\_k100\_head8} & 4/4/8 & \textbf{15.844} & \textbf{11.272} & \textbf{827.88} \\
+\texttt{dense\_int4\_fwht\_k100\_emb8\_head8} & 4/8/8 & 15.719 & 11.237 & 888.19 \\
+\texttt{dense\_int3\_sym\_norot} & 3/4/3 & 25.915 & 19.155 & 655.56 \\
+\texttt{dense\_int3\_sym\_fwht\_k100} & 3/4/3 & 23.966 & 16.704 & 655.56 \\
+\midrule
+\texttt{v1\_dense\_i8\_wval\_i3\_wb64} (noWB / +WB) & 8/8/8 & 16.338 / 15.935 & -- & 1,250.06 \\
+\texttt{v2\_dense\_i4\_norot\_wval\_i3\_wb64} & 4/4/4 & 18.345 / 17.850 & -- & 767.56 \\
+\texttt{v2\_dense\_i4\_fwht\_k100\_wval\_i3\_wb64} (+SV16) & 4/4/4 & 18.314 / 17.803 (17.571) & (12.468) & 767.56 \\
+\texttt{v2\_dense\_i4\_fwht\_head8\_wval\_i3\_wb64} (proxy*) & 4/4/8 & 17.480 / \textbf{16.969} & -- & \textbf{827.88} \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}\\\raggedright\tiny *Closest measured proxy for unrotated \texttt{ARKAR002} (\texttt{FWHT} applied on \texttt{att/fk} in r282; unrotated \texttt{head8} PPL unmeasured, est.\ $\sim$17.0).
+\end{table*}
+
+\section{ARKAR002 Live Snapdragon 7c \& NEON/AVX2 Results (r283--r287)}
+\texttt{ARKAR002} (827.88 MiB, reduced 33.77\% / $-$422.18 MiB vs.\ \texttt{ARKAR001}) uses disjoint \texttt{WikiText-2 train[:140000]} \texttt{INT8 WB64} calibration (closing r279's prompt-activation caveat), zero-copy \texttt{--mmap}, and retains the \texttt{ARKAR001} header/load path (magic guard verified in r284; no old-container regression run). Native MSVC 14.44 ARM64 passed 14/14 self-tests with 0 warnings (r284); GCC x86\_64 and aarch64 passed with 0 warnings and 0 FP instructions across all 4 objects (r283/r287). Live on physical 3.60 GiB Snapdragon 7c (r285, pre-SIMD scalar dense, start free RAM 522.7 MiB, end 1,246.0 MiB): \texttt{en\_paris} cold \texttt{load\_ms=70}, 22.32 s (1.395 s/tok), warm 1$\times$A76 15.38 s (0.961 s/tok, 1.04 tok/s), 2$\times$A76 15.54 s, 8t 19.25 s, 1$\times$A55 77.43 s; \texttt{en\_water} warm 17.29 s (0.961 s/tok, 2/12 vs.\ FP32); \texttt{ru\_moscow} warm 16.83 s (0.935 s/tok, 12/12 vs.\ FP32). Note: \texttt{qemu-aarch64} ran \texttt{en\_paris} only.
+
+Table~\ref{tab:simd} reports the additive NEON/AVX2 2-row-unrolled dense GEMV kernels and disjoint-row \texttt{ThreadPool} (after fixing \texttt{PoolJob} positional initializers and per-pool \texttt{wargs[]}). Snapdragon \texttt{INT8} overflow stress ($\pm 2^{17}\times\pm 127$, 2,048 elems) matched bit-for-bit (\texttt{639696587}). Full-file r287 \texttt{x86\_avx2\_2t} FNV checksums matched r283/r285 identically (\texttt{en\_paris}: 5,290 ms, stages \texttt{att=1376, lr=395, wkv=212, wo=470, fk=1791, wv=552, head=450}, unattr.\ 44 ms; \texttt{qemu\_arm\_1t}: 41,179 ms compute).
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Isolated physical Snapdragon 7c dense GEMV (r286, ms) and full 827.88 MiB \texttt{ARKAR002} cloud Xeon/\texttt{qemu} end-to-end timing (r287, \texttt{en\_paris}, 5+12 tokens, 16 forward steps).}
+\label{tab:simd}
+\begin{tabular}{lrrrrr}
+\toprule
+r286 SD 7c Matrix & SCAL 1$\times$A76 & NEON 1$\times$A76 & NEON 2$\times$A76 & NEON 8t & Speedup (2$\times$A76) \\
+\midrule
+\texttt{att\_2048x2048\_i4} & 2.029 & 1.547 & \textbf{1.05} & 1.044 & 1.93$\times$ \\
+\texttt{fk\_8192x2048\_i4} & 8.64 & 6.652 & \textbf{3.846} & 3.601 & 2.25$\times$ \\
+\texttt{head\_65536x2048\_i8} & 128.192 & 41.21 & \textbf{19.858} & 22.587 & 6.46$\times$ \\
+24$\times$(4$\times$att+fk)+head & 530.33* & 349.37 & \textbf{212.96} & 209.23* & 2.49$\times$ \\
+\midrule
+r287 Full AR (\texttt{en\_paris}) & Total ms & s/tok & \texttt{fk / att} & \texttt{wv / head} & \texttt{x86} vs.\ \texttt{scal\_1t} \\
+\midrule
+\texttt{x86\_scal\_1t} & 15359 & 0.960 & 4331 / 3302 & 2307 / 2898 & 1.00$\times$ \\
+\texttt{x86\_avx2\_1t} & 5827 & 0.364 & 2060 / 1573 & 554 / 496 & 2.64$\times$ \\
+\texttt{x86\_avx2\_2t} & \textbf{5290} & \textbf{0.331} & 1791 / 1376 & 552 / 450 & \textbf{2.90$\times$} \\
+\texttt{qemu\_arm\_1t} & 41179 & -- & 14425 / 10856 & 4396 / 4217 & -- (n/c$^\dagger$) \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}\\\raggedright\tiny *r286 JSON-reported aggregates (internal precision unavailable): displayed-row sums give \texttt{SCAL 1$\times$A76=530.336} ($\to$ \texttt{530.34} vs.\ \texttt{530.33}) and \texttt{NEON 8t=209.235} ($\to$ \texttt{209.24} vs.\ \texttt{209.23}); \texttt{2.49$\times$/2.53$\times$} unchanged. $^\dagger$r283 logged qemu \texttt{wall} (60.84 s) vs.\ r287 \texttt{elapsed\_ms} (41,179 ms compute); excluded from x86 speedup. Residual \texttt{Total$-$StageSum} (44 ms for \texttt{x86\_avx2\_2t}) covers uninstrumented \texttt{emb/LN/GN}/I/O/thread overhead.
+\end{table*}
+
+\section{Limitations \& Provenance}
+Unmeasured items: unrotated \texttt{head8} WikiText-2 PPL, \texttt{SV-Adam} on 827.88 MiB, live \texttt{NEON 2$\times$A76} full 828 MiB \texttt{--mmap} rerun on Snapdragon, \texttt{qemu-aarch64} on \texttt{en\_water}/\texttt{ru\_moscow}, and MSVC \texttt{dumpbin} FP audit. \texttt{r282} \texttt{WB64} calibration used FP16 dense activations; \texttt{r287} reports 0 FP instructions on audited GCC objects. Author-reported all-time subscription spend (not attested by raw JSON): \$350 (AI Pro / AI Ultra, unverified revocation 2026-12-18); \$0 dedicated servers or ads. Exact Audit SHA-256:\\\nolinkurl{930e3baa3c29128100fe19408380e9d1}\\*\nolinkurl{c8f7709fd47041551cb53a51cb39db57}.
+
+\end{document}

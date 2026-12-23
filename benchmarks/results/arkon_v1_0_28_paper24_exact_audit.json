@@ -1,0 +1,407 @@
+{
+  "schema_version": "arkon_v1_0_28_paper24_exact_audit_v1",
+  "release_version": "1.0.28",
+  "paper_number": 24,
+  "release_date_utc": "2026-12-23",
+  "prior_dois": {
+    "arkon_v1_0_27_software": "10.5281/zenodo.25558191",
+    "arkon_software_concept": "10.5281/zenodo.25245857",
+    "paper23_note": "10.5281/zenodo.25559440",
+    "paper23_concept": "10.5281/zenodo.25559439",
+    "paper22_note": "10.5281/zenodo.25546001",
+    "dna4_rwkv_repo": "https://github.com/ziq-ao/DNA4-RWKV"
+  },
+  "report_sha256": {
+    "r282": {
+      "filename": "fwht_int4_dense_layers_arkar_t4_report.json",
+      "bytes": 8344,
+      "sha256": "66cc115f2e8437a13955134b1e845e8709c85bca379c507071c236a20aa3ed88",
+      "timestamp_utc": "2026-12-23T10:16:22Z"
+    },
+    "r283": {
+      "filename": "arkond_arkar002_24layer_ar_report.json",
+      "bytes": 5298,
+      "sha256": "4812b149e91cc86758928278237546a63f9fecce2b306dc7f83d36f413bceed7",
+      "timestamp_utc": "2026-12-23T10:29:37Z"
+    },
+    "r284": {
+      "filename": "arkar002_msvc_arm64_selftest_report.json",
+      "bytes": 4909,
+      "sha256": "1a9b1e5d2182eaa114e1b4853c5853efcb5bfb6f88138b6be2961e36f4054433",
+      "timestamp_utc": "2026-12-23T10:37:30Z"
+    },
+    "r285": {
+      "filename": "arkar002_live_physical_snapdragon_report.json",
+      "bytes": 4716,
+      "sha256": "62fd91a5a879f68fa5f0237881cd8611c21df03f5ed9090e8d351636a1756e79",
+      "timestamp_utc": "2026-12-23T11:24:35Z"
+    },
+    "r286": {
+      "filename": "arkar002_dense_neon_mt_snapdragon_report.json",
+      "bytes": 3929,
+      "sha256": "6c0b66c6fd6bca6689827da55663a1ab9bd4db121d3894873e8fac69221ff50d",
+      "timestamp_utc": "2026-12-23T11:37:49Z"
+    },
+    "r287": {
+      "filename": "arkar002_simd_mt_linux_qemu_report.json",
+      "bytes": 4787,
+      "sha256": "8fd5fff614ea654bbf2bdbd5f7236c0ebeb87b6c7f110d3e616efc79a88eb4fc",
+      "timestamp_utc": "2026-12-23T11:41:25Z"
+    },
+    "r279": {
+      "filename": "arkond_int34_24layer_ar_report.json",
+      "bytes": 4049,
+      "sha256": "9a539ee8390a8928c9d220a6503798badae4abc1d94558c3348fb1708875fe18",
+      "timestamp_utc": "2026-12-23T01:14:05Z"
+    }
+  },
+  "source_sha256": {
+    "arkond_ar_c": {
+      "path": "arkond_native/src/arkond_int34_ar.c",
+      "bytes": 77752,
+      "sha256": "f0cde71379c35e8b7cb704489a5cb1bce61f68cc0010c601edd1faf514139823"
+    },
+    "hal_int34_c": {
+      "path": "arkond_native/src/hal_int34_sym_bitplane_q14_18.c",
+      "bytes": 32691,
+      "sha256": "06c7d9c9c540c3d718c4f9ed63f6f15bc36328f4431468f723677bf9754e0431"
+    },
+    "hal_q14_c": {
+      "path": "arkond_native/src/hal_q14_18.c",
+      "bytes": 90910,
+      "sha256": "8b0b550a4619484ff89eb59a3f1429d2c88ceb003257f71cd48d2ba52c395082"
+    },
+    "s282": {
+      "path": "scripts/282_fwht_int4_dense_layers_arkar_t4.py",
+      "bytes": 47084,
+      "sha256": "2c4934b7cbf7587233bfb1a965877e7ea38d44a88c1b7c91afbf3d6ad97a8524"
+    },
+    "s283": {
+      "path": "scripts/283_arkond_arkar002_24layer_ar_t4.py",
+      "bytes": 33622,
+      "sha256": "c564cf66430f1f72fffc0b7296ff12d5fea056ce09fba2314f7d28516c29b8a7"
+    },
+    "s284": {
+      "path": "scripts/284_verify_arkar002_msvc_arm64_selftest.py",
+      "bytes": 6590,
+      "sha256": "a73a0e77a2de64a56fc1b57df0d60855a83ad30b1d3c087d4dff6e54cdb14ac2"
+    },
+    "s285": {
+      "path": "scripts/285_run_live_arkar002_snapdragon_arm64.py",
+      "bytes": 37522,
+      "sha256": "c5837bbacd91a0f8095ba3aa22c90a710fb993c9116377e9288ba783be0ab31f"
+    },
+    "s286": {
+      "path": "scripts/286_bench_dense_neon_mt_snapdragon_arm64.py",
+      "bytes": 15367,
+      "sha256": "08b4908fda32ca5db502bc3bf561130df7557f26df7fe5e282ca41cd588795e8"
+    },
+    "s287": {
+      "path": "scripts/287_verify_arkar002_simd_mt_linux_qemu.py",
+      "bytes": 28068,
+      "sha256": "da6015617f796cde944e1f063e933f5fa792aea1031400cb10efe8544c2f2728"
+    }
+  },
+  "checksum_parity_matrix": {
+    "en_paris_3platform_x86_qemu_sd7c": {
+      "state_fnv": "22369e40152fd03d",
+      "logits_fnv": "66b646d55433c4f1",
+      "verified_in": [
+        "r283_x86_t1",
+        "r283_x86_t2",
+        "r283_qemu_t1",
+        "r285_sd7c_mmap_2t_and_1a76_2a76_8t_1a55",
+        "r287_x86_avx2_t1_t2",
+        "r287_x86_scal_t1",
+        "r287_qemu_t1"
+      ]
+    },
+    "en_water_2platform_x86_sd7c": {
+      "state_fnv": "6279242a9e4e13f4",
+      "logits_fnv": "14a9c4a2de4f29a3",
+      "note": "qemu-aarch64 not executed on en_water in r283/r287",
+      "verified_in": [
+        "r283_x86_t1",
+        "r285_sd7c_mmap_2t",
+        "r287_x86_avx2_t1"
+      ]
+    },
+    "ru_moscow_2platform_x86_sd7c": {
+      "state_fnv": "d27f3afc1e6deb49",
+      "logits_fnv": "549443ea886b8325",
+      "note": "qemu-aarch64 not executed on ru_moscow in r283/r287",
+      "verified_in": [
+        "r283_x86_t1",
+        "r285_sd7c_mmap_2t",
+        "r287_x86_avx2_t1"
+      ]
+    }
+  },
+  "stage_sums_ms": {
+    "r287_x86_scal_1t": 15316,
+    "r287_x86_avx2_1t": 5797,
+    "r287_x86_avx2_2t": 5246,
+    "r287_qemu_1t": 41032
+  },
+  "derived_ratios_and_rounding": {
+    "r282_i4_fwht_k100_vs_norot_test_ppl": {
+      "formula": "16.626 - 16.636",
+      "diff_6dp": "-0.010000",
+      "rounded": "-0.010"
+    },
+    "r282_i4_fwht_1seed_vs_norot_test_ppl": {
+      "formula": "16.686 - 16.636",
+      "diff_6dp": "0.050000",
+      "rounded": "0.050"
+    },
+    "r282_i4_fwht_k100_vs_norot_dev_ppl": {
+      "formula": "11.779 - 11.987",
+      "diff_6dp": "-0.208000",
+      "rounded": "-0.208"
+    },
+    "r282_i3_fwht_k100_vs_norot_test_ppl": {
+      "formula": "23.966 - 25.915",
+      "diff_6dp": "-1.949000",
+      "rounded": "-1.949"
+    },
+    "r282_head8_vs_all_i4_fwht_dense_ppl": {
+      "formula": "15.844 - 16.626",
+      "diff_6dp": "-0.782000",
+      "rounded": "-0.782"
+    },
+    "r282_emb8_vs_all_i4_fwht_dense_ppl": {
+      "formula": "16.489 - 16.626",
+      "diff_6dp": "-0.137000",
+      "rounded": "-0.137"
+    },
+    "r282_combo_head8_vs_v2_i4_wb_ppl": {
+      "formula": "16.969 - 17.803",
+      "diff_6dp": "-0.834000",
+      "rounded": "-0.834"
+    },
+    "r282_combo_v2_fwht_vs_norot_wb_ppl": {
+      "formula": "17.803 - 17.850",
+      "diff_6dp": "-0.047000",
+      "rounded": "-0.047"
+    },
+    "r282_combo_svadam_gain_ppl": {
+      "formula": "17.571 - 17.803",
+      "diff_6dp": "-0.232000",
+      "rounded": "-0.232"
+    },
+    "r282_l12_zlib9_nibble_saving_pct": {
+      "formula": "(1 - 1916095/2097152)*100",
+      "ratio_6dp": "8.633471",
+      "rounded": "8.63"
+    },
+    "r282_l12_ac_minus_zlib_pp": {
+      "formula": "(1916095 - 1896906) / 2097152 * 100",
+      "diff_6dp": "0.915003",
+      "rounded": "0.92"
+    },
+    "r283_size_saving_mib": {
+      "formula": "1250.06 - 827.88",
+      "diff_6dp": "422.180000",
+      "rounded": "422.18"
+    },
+    "r283_wall_en_paris_vs_279_x": {
+      "formula": "16.44 / 9.18",
+      "ratio_6dp": "1.790850",
+      "rounded": "1.79"
+    },
+    "r283_wall_en_water_vs_279_x": {
+      "formula": "18.03 / 10.25",
+      "ratio_6dp": "1.759024",
+      "rounded": "1.76"
+    },
+    "r283_wall_ru_moscow_vs_279_x": {
+      "formula": "19.49 / 9.63",
+      "ratio_6dp": "2.023884",
+      "rounded": "2.02"
+    },
+    "r283_qemu_vs_279_x": {
+      "formula": "115.4 / 60.84",
+      "ratio_6dp": "1.896778",
+      "rounded": "1.90"
+    },
+    "r285_total_phys_gib": {
+      "formula": "3686.7 / 1024",
+      "ratio_6dp": "3.600293",
+      "rounded": "3.60"
+    },
+    "r285_a55_vs_a76_compute_x": {
+      "formula": "77.43 / 15.38",
+      "ratio_6dp": "5.034460",
+      "rounded": "5.03"
+    },
+    "r285_a76_1t_tok_per_sec": {
+      "formula": "16 / 15.38",
+      "ratio_6dp": "1.040312",
+      "rounded": "1.04"
+    },
+    "r285_ru_moscow_tok_per_sec": {
+      "formula": "18 / 16.826",
+      "ratio_6dp": "1.069773",
+      "rounded": "1.07"
+    },
+    "r285_avg_dl_mib_per_s": {
+      "formula": "827.88 / 1461.1",
+      "ratio_6dp": "0.566614",
+      "rounded": "0.57"
+    },
+    "r286_head_neon1_vs_scal1_x": {
+      "formula": "128.192 / 41.21",
+      "ratio_6dp": "3.110701",
+      "rounded": "3.11"
+    },
+    "r286_head_neon2_vs_scal2_x": {
+      "formula": "78.144 / 19.858",
+      "ratio_6dp": "3.935139",
+      "rounded": "3.94"
+    },
+    "r286_head_neon2_vs_scal1_x": {
+      "formula": "128.192 / 19.858",
+      "ratio_6dp": "6.455434",
+      "rounded": "6.46"
+    },
+    "r286_fk_neon2_vs_scal1_x": {
+      "formula": "8.64 / 3.846",
+      "ratio_6dp": "2.246490",
+      "rounded": "2.25"
+    },
+    "r286_att_neon2_vs_scal1_x": {
+      "formula": "2.029 / 1.05",
+      "ratio_6dp": "1.932381",
+      "rounded": "1.93"
+    },
+    "r286_proj_dense_neon2_vs_scal1_x": {
+      "formula": "530.33 / 212.96",
+      "ratio_6dp": "2.490280",
+      "rounded": "2.49"
+    },
+    "r282_head8_mib_delta_vs_all_i4": {
+      "formula": "827.88 - 767.56",
+      "diff_6dp": "60.320000",
+      "rounded": "60.32"
+    },
+    "r285_en_paris_cold_vs_warm_2t_sec": {
+      "formula": "22.32 - 15.54 (matched T=2)",
+      "diff_6dp": "6.780000",
+      "rounded": "6.78"
+    },
+    "r286_disp_row_sum_neon8_ms": {
+      "formula": "24*(4*1.044+3.601)+22.587 (HALF_UP vs r286 209.23)",
+      "diff_6dp": "209.235000",
+      "rounded": "209.24"
+    },
+    "r286_proj_dense_neon8_vs_scal1_x": {
+      "formula": "530.33 / 209.235 (displayed-row 209.235; r286 JSON 209.23)",
+      "ratio_6dp": "2.534614",
+      "rounded": "2.53"
+    },
+    "r286_disp_row_sum_scal1_ms": {
+      "formula": "24*(4*2.029+8.64)+128.192",
+      "diff_6dp": "530.336000",
+      "rounded": "530.34"
+    },
+    "r286_disp_row_sum_neon2_ms": {
+      "formula": "24*(4*1.05+3.846)+19.858",
+      "diff_6dp": "212.962000",
+      "rounded": "212.96"
+    },
+    "r286_proj_dense_saved_ms_neon2_vs_scal1": {
+      "formula": "530.33 - 212.96",
+      "diff_6dp": "317.370000",
+      "rounded": "317.37"
+    },
+    "r286_head_i8_raw_weights_gibs_neon2": {
+      "formula": "(65536*2048 / 1024^3) / 0.019858",
+      "ratio_6dp": "6.294692",
+      "rounded": "6.29"
+    },
+    "r287_x86_avx2_1t_vs_scal_1t_x": {
+      "formula": "15359 / 5827",
+      "ratio_6dp": "2.635833",
+      "rounded": "2.64"
+    },
+    "r287_x86_avx2_2t_vs_scal_1t_x": {
+      "formula": "15359 / 5290",
+      "ratio_6dp": "2.903403",
+      "rounded": "2.90"
+    },
+    "r287_x86_avx2_2t_vs_r283_1t_x": {
+      "formula": "8648 / 5290",
+      "ratio_6dp": "1.634783",
+      "rounded": "1.63"
+    },
+    "r287_x86_avx2_2t_tok_per_sec": {
+      "formula": "16 / 5.290",
+      "ratio_6dp": "3.024575",
+      "rounded": "3.02"
+    },
+    "r287_x86_avx2_2t_s_per_tok": {
+      "formula": "5.290 / 16",
+      "ratio_6dp": "0.330625",
+      "rounded": "0.331"
+    },
+    "r287_x86_avx2_1t_s_per_tok": {
+      "formula": "5.827 / 16",
+      "ratio_6dp": "0.364188",
+      "rounded": "0.364"
+    },
+    "r287_x86_scal_1t_s_per_tok": {
+      "formula": "15.359 / 16",
+      "ratio_6dp": "0.959938",
+      "rounded": "0.960"
+    },
+    "r287_head_avx2_2t_vs_scal_1t_x": {
+      "formula": "2898 / 450",
+      "ratio_6dp": "6.440000",
+      "rounded": "6.44"
+    },
+    "r287_wv_avx2_2t_vs_scal_1t_x": {
+      "formula": "2307 / 552",
+      "ratio_6dp": "4.179348",
+      "rounded": "4.18"
+    },
+    "r287_fk_avx2_2t_vs_scal_1t_x": {
+      "formula": "4331 / 1791",
+      "ratio_6dp": "2.418202",
+      "rounded": "2.42"
+    },
+    "r287_att_avx2_2t_vs_scal_1t_x": {
+      "formula": "3302 / 1376",
+      "ratio_6dp": "2.399709",
+      "rounded": "2.40"
+    },
+    "r287_avx2_1t_residual_ms": {
+      "formula": "5827 - stage_sum",
+      "diff_6dp": "30.000000",
+      "rounded": "30"
+    },
+    "r287_avx2_2t_residual_ms": {
+      "formula": "5290 - stage_sum",
+      "diff_6dp": "44.000000",
+      "rounded": "44"
+    },
+    "r287_scal_1t_residual_ms": {
+      "formula": "15359 - stage_sum",
+      "diff_6dp": "43.000000",
+      "rounded": "43"
+    },
+    "r287_qemu_residual_ms": {
+      "formula": "41179 - stage_sum",
+      "diff_6dp": "147.000000",
+      "rounded": "147"
+    }
+  },
+  "self_tests_summary": {
+    "r284_msvc_arm64_neon_plus_scalar": 14,
+    "r284_warnings": 0,
+    "r283_gcc_warnings_zero": true,
+    "r287_gcc_warnings_zero": true,
+    "r283_fp_objdump_all_4_zero": true,
+    "r287_fp_objdump_all_4_zero": true,
+    "msvc_disassembly_performed": false
+  }
+}

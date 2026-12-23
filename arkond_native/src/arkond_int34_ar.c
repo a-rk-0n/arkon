@@ -30,9 +30,13 @@
   #include <process.h>
 #else
   #define _GNU_SOURCE
+  #include <fcntl.h>
   #include <pthread.h>
   #include <sched.h>
+  #include <sys/mman.h>
+  #include <sys/stat.h>
   #include <time.h>
+  #include <unistd.h>
 #endif
 
 #include <stdio.h>
@@ -40,6 +44,18 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+
+#if defined(__AVX2__) && !defined(ARKINT_FORCE_SCALAR)
+  #include <immintrin.h>
+  #define ARKAR_USE_AVX2 1
+#elif (defined(__ARM_NEON) || defined(__ARM_NEON__) || defined(_M_ARM64)) && !defined(ARKINT_FORCE_SCALAR)
+  #if defined(_MSC_VER)
+    #include <arm64_neon.h>
+  #else
+    #include <arm_neon.h>
+  #endif
+  #define ARKAR_USE_NEON 1
+#endif
 
 /* Exported zero-float Q24 LUT primitives from `hal_q14_18.c` */
 extern int64_t arkon_inv_sqrt_q32_to_q24(int64_t v_in);
@@ -120,8 +136,12 @@ typedef enum {
     TASK_INT3 = 1,
     TASK_INT4 = 2,
     TASK_WB_H = 3,
-    TASK_WB_B = 4
+    TASK_WB_B = 4,
+    TASK_GEMV_I8 = 5,
+    TASK_GEMV_I4 = 6
 } TaskKind;
+
+struct Q24Mat;
 
 typedef struct {
     int kind;
@@ -135,7 +155,19 @@ typedef struct {
     int32_t *h_q;
     int32_t *out_q18;
     int32_t d_in, d_out;
+    /* Dense SIMD GEMV fields (kept at end for clean zero-initialization) */
+    const int32_t *x_even;
+    const int32_t *x_odd;
+    int pre;
+    const struct Q24Mat *mat;
+    int64_t *out_q16;
 } PoolJob;
+
+struct ThreadPool;
+typedef struct {
+    struct ThreadPool *pool;
+    int tid;
+} WorkerArg;
 
 typedef struct ThreadPool {
     int n_threads;
@@ -145,6 +177,7 @@ typedef struct ThreadPool {
     PoolJob job;
     int32_t *acc_bufs[AR_MAX_THREADS];
     int32_t acc_cap;
+    WorkerArg wargs[AR_MAX_THREADS];
 #if defined(_WIN32)
     HANDLE threads[AR_MAX_THREADS];
     CRITICAL_SECTION mu;
@@ -158,12 +191,8 @@ typedef struct ThreadPool {
 #endif
 } ThreadPool;
 
-typedef struct {
-    ThreadPool *pool;
-    int tid;
-} WorkerArg;
-
-static WorkerArg g_wargs[AR_MAX_THREADS];
+static void ar_gemv_i8_q24_slice(const int32_t *x_tmp, int pre, const struct Q24Mat *m, int64_t *out_q16, int r0, int r1);
+static void ar_gemv_i4_u16_slice(const int32_t *x_even, const int32_t *x_odd, int pre, const struct Q24Mat *m, int64_t *out_q16, int r0, int r1);
 
 static void exec_worker_slice(const PoolJob *jb, int32_t *acc, int tid, int n_threads) {
     if (jb->kind == TASK_INT3 || jb->kind == TASK_INT4) {
@@ -188,6 +217,16 @@ static void exec_worker_slice(const PoolJob *jb, int32_t *acc, int tid, int n_th
         const int32_t r1 = (jb->d_out * (tid + 1)) / n_threads;
         if (r1 <= r0) return;
         arkint_woodbury_r64_i8_b_add_slice(jb->h_q, jb->wb_b, jb->wb_bm, jb->wb_bs, jb->out_q18, jb->d_out, r0, r1);
+    } else if (jb->kind == TASK_GEMV_I8) {
+        const int32_t r0 = (jb->d_out * tid) / n_threads;
+        const int32_t r1 = (jb->d_out * (tid + 1)) / n_threads;
+        if (r1 <= r0) return;
+        ar_gemv_i8_q24_slice(jb->x_q18, jb->pre, jb->mat, jb->out_q16, r0, r1);
+    } else if (jb->kind == TASK_GEMV_I4) {
+        const int32_t r0 = (jb->d_out * tid) / n_threads;
+        const int32_t r1 = (jb->d_out * (tid + 1)) / n_threads;
+        if (r1 <= r0) return;
+        ar_gemv_i4_u16_slice(jb->x_even, jb->x_odd, jb->pre, jb->mat, jb->out_q16, r0, r1);
     }
 }
 
@@ -264,16 +303,16 @@ static void pool_init(ThreadPool *tp, int n_threads, int max_d_out) {
     InitializeConditionVariable(&tp->cv_work);
     InitializeConditionVariable(&tp->cv_done);
     for (int t = 1; t < n_threads; ++t) {
-        g_wargs[t].pool = tp; g_wargs[t].tid = t;
-        tp->threads[t] = (HANDLE)_beginthreadex(NULL, 0, worker_entry, &g_wargs[t], 0, NULL);
+        tp->wargs[t].pool = tp; tp->wargs[t].tid = t;
+        tp->threads[t] = (HANDLE)_beginthreadex(NULL, 0, worker_entry, &tp->wargs[t], 0, NULL);
     }
 #else
     pthread_mutex_init(&tp->mu, NULL);
     pthread_cond_init(&tp->cv_work, NULL);
     pthread_cond_init(&tp->cv_done, NULL);
     for (int t = 1; t < n_threads; ++t) {
-        g_wargs[t].pool = tp; g_wargs[t].tid = t;
-        pthread_create(&tp->threads[t], NULL, worker_entry, &g_wargs[t]);
+        tp->wargs[t].pool = tp; tp->wargs[t].tid = t;
+        pthread_create(&tp->threads[t], NULL, worker_entry, &tp->wargs[t]);
     }
 #endif
 }
@@ -422,14 +461,387 @@ static void ar_l2_norm64_q16(const int64_t *x, int64_t *out) {
     }
 }
 
-typedef struct {
+typedef struct Q24Mat {
+    int bits; /* 8 = per-row INT8 Q24, 4 = row-major bias-8 INT4_sym nibble + g=64 u16 */
     const int8_t   *w_i8;
     const uint32_t *mult;
     const uint8_t  *rs;
+    const uint8_t  *w_nib;
+    const uint16_t *sc16;
     int d_in, d_out;
 } Q24Mat;
 
-static void ar_gemv_i8_q24(const int64_t *x_q16, const Q24Mat *m, int64_t *out_q16, int32_t *x_tmp) {
+static inline void ar_decode_u16_scale(uint16_t u, uint32_t *mult_q24, uint8_t *rshift) {
+    uint32_t m10 = ((uint32_t)u >> 6) & 0x3FFu;
+    uint32_t rs  = (uint32_t)u & 0x3Fu;
+    if (u == 0 || m10 == 0) {
+        *mult_q24 = 0u;
+        *rshift = 24u;
+    } else {
+        *mult_q24 = m10 << 14;
+        *rshift = (uint8_t)(rs < 1u ? 1u : (rs > 62u ? 62u : rs));
+    }
+}
+
+/*
+ * Zero-float SIMD + Multithreaded INT8 GEMV slice `[r0, r1)`.
+ * Overflow bound: `|x_tmp[k]| <= 2^17`, `|w[k]| <= 128`.
+ * Chunked at `256` elements (`<= 64` terms per `int32x4` lane -> `<= 1.073e9 < INT32_MAX`,
+ * `<= 32` terms per `int32x8` AVX2 lane -> `<= 5.37e8 << INT32_MAX`) before widening to `int64_t`!
+ * Bit-exact across `NEON`, `AVX2`, `scalar`, and ANY thread count (`r0..r1` disjoint).
+ */
+static void ar_gemv_i8_q24_slice(const int32_t *x_tmp, int pre, const Q24Mat *m, int64_t *out_q16, int r0, int r1) {
+    const int din = m->d_in;
+    int r = r0;
+#if defined(ARKAR_USE_NEON)
+    for (; r + 2 <= r1; r += 2) {
+        const int8_t *wr0 = m->w_i8 + (size_t)r * (size_t)din;
+        const int8_t *wr1 = wr0 + (size_t)din;
+        int64x2_t a0 = vdupq_n_s64(0);
+        int64x2_t a1 = vdupq_n_s64(0);
+        int k = 0;
+        for (; k + 256 <= din; k += 256) {
+            int32x4_t c00 = vdupq_n_s32(0), c01 = vdupq_n_s32(0);
+            int32x4_t c10 = vdupq_n_s32(0), c11 = vdupq_n_s32(0);
+            for (int kk = 0; kk < 256; kk += 16) {
+                int32x4_t vx0 = vld1q_s32(x_tmp + k + kk);
+                int32x4_t vx1 = vld1q_s32(x_tmp + k + kk + 4);
+                int32x4_t vx2 = vld1q_s32(x_tmp + k + kk + 8);
+                int32x4_t vx3 = vld1q_s32(x_tmp + k + kk + 12);
+
+                int8x16_t vw0 = vld1q_s8(wr0 + k + kk);
+                int16x8_t w0l = vmovl_s8(vget_low_s8(vw0));
+                int16x8_t w0h = vmovl_s8(vget_high_s8(vw0));
+                c00 = vmlaq_s32(c00, vmovl_s16(vget_low_s16(w0l)),  vx0);
+                c01 = vmlaq_s32(c01, vmovl_s16(vget_high_s16(w0l)), vx1);
+                c00 = vmlaq_s32(c00, vmovl_s16(vget_low_s16(w0h)),  vx2);
+                c01 = vmlaq_s32(c01, vmovl_s16(vget_high_s16(w0h)), vx3);
+
+                int8x16_t vw1 = vld1q_s8(wr1 + k + kk);
+                int16x8_t w1l = vmovl_s8(vget_low_s8(vw1));
+                int16x8_t w1h = vmovl_s8(vget_high_s8(vw1));
+                c10 = vmlaq_s32(c10, vmovl_s16(vget_low_s16(w1l)),  vx0);
+                c11 = vmlaq_s32(c11, vmovl_s16(vget_high_s16(w1l)), vx1);
+                c10 = vmlaq_s32(c10, vmovl_s16(vget_low_s16(w1h)),  vx2);
+                c11 = vmlaq_s32(c11, vmovl_s16(vget_high_s16(w1h)), vx3);
+            }
+            a0 = vpadalq_s32(a0, c00);
+            a0 = vpadalq_s32(a0, c01);
+            a1 = vpadalq_s32(a1, c10);
+            a1 = vpadalq_s32(a1, c11);
+        }
+        int64_t acc0 = vgetq_lane_s64(a0, 0) + vgetq_lane_s64(a0, 1);
+        int64_t acc1 = vgetq_lane_s64(a1, 0) + vgetq_lane_s64(a1, 1);
+        for (; k < din; ++k) {
+            int32_t xv = x_tmp[k];
+            if (xv != 0) {
+                acc0 += (int64_t)xv * (int64_t)wr0[k];
+                acc1 += (int64_t)xv * (int64_t)wr1[k];
+            }
+        }
+        int64_t sc0 = ar_shr_tz(acc0 * (int64_t)m->mult[r],     m->rs[r]);
+        int64_t sc1 = ar_shr_tz(acc1 * (int64_t)m->mult[r + 1], m->rs[r + 1]);
+        out_q16[r]     = (pre > 0) ? (sc0 * (1LL << pre)) : sc0;
+        out_q16[r + 1] = (pre > 0) ? (sc1 * (1LL << pre)) : sc1;
+    }
+    for (; r < r1; ++r) {
+        const int8_t *wr = m->w_i8 + (size_t)r * (size_t)din;
+        int64x2_t a0 = vdupq_n_s64(0);
+        int k = 0;
+        for (; k + 256 <= din; k += 256) {
+            int32x4_t c0 = vdupq_n_s32(0), c1 = vdupq_n_s32(0);
+            for (int kk = 0; kk < 256; kk += 16) {
+                int8x16_t vw = vld1q_s8(wr + k + kk);
+                int16x8_t wl = vmovl_s8(vget_low_s8(vw));
+                int16x8_t wh = vmovl_s8(vget_high_s8(vw));
+                c0 = vmlaq_s32(c0, vmovl_s16(vget_low_s16(wl)),  vld1q_s32(x_tmp + k + kk));
+                c1 = vmlaq_s32(c1, vmovl_s16(vget_high_s16(wl)), vld1q_s32(x_tmp + k + kk + 4));
+                c0 = vmlaq_s32(c0, vmovl_s16(vget_low_s16(wh)),  vld1q_s32(x_tmp + k + kk + 8));
+                c1 = vmlaq_s32(c1, vmovl_s16(vget_high_s16(wh)), vld1q_s32(x_tmp + k + kk + 12));
+            }
+            a0 = vpadalq_s32(a0, c0);
+            a0 = vpadalq_s32(a0, c1);
+        }
+        int64_t acc = vgetq_lane_s64(a0, 0) + vgetq_lane_s64(a0, 1);
+        for (; k < din; ++k) {
+            int32_t xv = x_tmp[k];
+            if (xv != 0) acc += (int64_t)xv * (int64_t)wr[k];
+        }
+        int64_t sc = ar_shr_tz(acc * (int64_t)m->mult[r], m->rs[r]);
+        out_q16[r] = (pre > 0) ? (sc * (1LL << pre)) : sc;
+    }
+#elif defined(ARKAR_USE_AVX2)
+    for (; r + 2 <= r1; r += 2) {
+        const int8_t *wr0 = m->w_i8 + (size_t)r * (size_t)din;
+        const int8_t *wr1 = wr0 + (size_t)din;
+        __m256i a0_lo = _mm256_setzero_si256(), a0_hi = _mm256_setzero_si256();
+        __m256i a1_lo = _mm256_setzero_si256(), a1_hi = _mm256_setzero_si256();
+        int k = 0;
+        for (; k + 256 <= din; k += 256) {
+            __m256i c0 = _mm256_setzero_si256(), c1 = _mm256_setzero_si256();
+            for (int kk = 0; kk < 256; kk += 8) {
+                __m256i vx = _mm256_loadu_si256((const __m256i *)(x_tmp + k + kk));
+                __m256i w0 = _mm256_cvtepi8_epi32(_mm_loadl_epi64((const __m128i *)(wr0 + k + kk)));
+                __m256i w1 = _mm256_cvtepi8_epi32(_mm_loadl_epi64((const __m128i *)(wr1 + k + kk)));
+                c0 = _mm256_add_epi32(c0, _mm256_mullo_epi32(w0, vx));
+                c1 = _mm256_add_epi32(c1, _mm256_mullo_epi32(w1, vx));
+            }
+            a0_lo = _mm256_add_epi64(a0_lo, _mm256_cvtepi32_epi64(_mm256_castsi256_si128(c0)));
+            a0_hi = _mm256_add_epi64(a0_hi, _mm256_cvtepi32_epi64(_mm256_extracti128_si256(c0, 1)));
+            a1_lo = _mm256_add_epi64(a1_lo, _mm256_cvtepi32_epi64(_mm256_castsi256_si128(c1)));
+            a1_hi = _mm256_add_epi64(a1_hi, _mm256_cvtepi32_epi64(_mm256_extracti128_si256(c1, 1)));
+        }
+        int64_t tmp0[4], tmp1[4];
+        _mm256_storeu_si256((__m256i *)tmp0, _mm256_add_epi64(a0_lo, a0_hi));
+        _mm256_storeu_si256((__m256i *)tmp1, _mm256_add_epi64(a1_lo, a1_hi));
+        int64_t acc0 = tmp0[0] + tmp0[1] + tmp0[2] + tmp0[3];
+        int64_t acc1 = tmp1[0] + tmp1[1] + tmp1[2] + tmp1[3];
+        for (; k < din; ++k) {
+            int32_t xv = x_tmp[k];
+            if (xv != 0) {
+                acc0 += (int64_t)xv * (int64_t)wr0[k];
+                acc1 += (int64_t)xv * (int64_t)wr1[k];
+            }
+        }
+        int64_t sc0 = ar_shr_tz(acc0 * (int64_t)m->mult[r],     m->rs[r]);
+        int64_t sc1 = ar_shr_tz(acc1 * (int64_t)m->mult[r + 1], m->rs[r + 1]);
+        out_q16[r]     = (pre > 0) ? (sc0 * (1LL << pre)) : sc0;
+        out_q16[r + 1] = (pre > 0) ? (sc1 * (1LL << pre)) : sc1;
+    }
+    for (; r < r1; ++r) {
+        const int8_t *wr = m->w_i8 + (size_t)r * (size_t)din;
+        int64_t acc = 0;
+        for (int k = 0; k < din; ++k) {
+            int32_t xv = x_tmp[k];
+            if (xv != 0) acc += (int64_t)xv * (int64_t)wr[k];
+        }
+        int64_t sc = ar_shr_tz(acc * (int64_t)m->mult[r], m->rs[r]);
+        out_q16[r] = (pre > 0) ? (sc * (1LL << pre)) : sc;
+    }
+#else
+    for (; r < r1; ++r) {
+        const int8_t *wr = m->w_i8 + (size_t)r * (size_t)din;
+        int64_t acc = 0;
+        for (int k = 0; k < din; ++k) {
+            int32_t xv = x_tmp[k];
+            if (xv != 0) acc += (int64_t)xv * (int64_t)wr[k];
+        }
+        int64_t sc = ar_shr_tz(acc * (int64_t)m->mult[r], m->rs[r]);
+        out_q16[r] = (pre > 0) ? (sc * (1LL << pre)) : sc;
+    }
+#endif
+}
+
+/*
+ * Zero-float SIMD + Multithreaded row-major bias-8 INT4_sym (`{-7..+7}`, g=64 u16 scale, no FWHT) GEMV.
+ * Uses pre-deinterleaved `x_even[din/2]` and `x_odd[din/2]` so every 16-byte nibble load maps directly
+ * to contiguous `int32x4` / `int32x8` loads with 2-row register sharing (`0` overflow, `0` FP).
+ */
+static void ar_gemv_i4_u16_slice(const int32_t *x_even, const int32_t *x_odd, int pre, const Q24Mat *m, int64_t *out_q16, int r0, int r1) {
+    const int din = m->d_in;
+    const int n_grp = din >> 6;
+    const int hb = din >> 1;
+    int r = r0;
+#if defined(ARKAR_USE_NEON)
+    const uint8x16_t v_m4 = vdupq_n_u8(0x0Fu);
+    const int8x16_t  v_b8 = vdupq_n_s8(8);
+    for (; r + 2 <= r1; r += 2) {
+        const uint8_t  *pw0 = m->w_nib + (size_t)r * (size_t)hb;
+        const uint8_t  *pw1 = pw0 + (size_t)hb;
+        const uint16_t *sc0 = m->sc16 + (size_t)r * (size_t)n_grp;
+        const uint16_t *sc1 = sc0 + (size_t)n_grp;
+        int64_t oa0 = 0, oa1 = 0;
+        for (int g = 0; g < n_grp; ++g) {
+            const uint8_t *pg0 = pw0 + (size_t)g * 32u;
+            const uint8_t *pg1 = pw1 + (size_t)g * 32u;
+            const int32_t *pe  = x_even + (size_t)g * 32u;
+            const int32_t *po  = x_odd  + (size_t)g * 32u;
+            int32x4_t a0 = vdupq_n_s32(0), a1 = vdupq_n_s32(0);
+            for (int b = 0; b < 32; b += 16) {
+                int32x4_t e0 = vld1q_s32(pe + b),     o0 = vld1q_s32(po + b);
+                int32x4_t e1 = vld1q_s32(pe + b + 4), o1 = vld1q_s32(po + b + 4);
+                int32x4_t e2 = vld1q_s32(pe + b + 8), o2 = vld1q_s32(po + b + 8);
+                int32x4_t e3 = vld1q_s32(pe + b + 12),o3 = vld1q_s32(po + b + 12);
+
+                uint8x16_t vb0 = vld1q_u8(pg0 + b);
+                int8x16_t w0e = vsubq_s8(vreinterpretq_s8_u8(vandq_u8(vb0, v_m4)), v_b8);
+                int8x16_t w0o = vsubq_s8(vreinterpretq_s8_u8(vshrq_n_u8(vb0, 4)),  v_b8);
+                int16x8_t w0el = vmovl_s8(vget_low_s8(w0e)),  w0eh = vmovl_s8(vget_high_s8(w0e));
+                int16x8_t w0ol = vmovl_s8(vget_low_s8(w0o)),  w0oh = vmovl_s8(vget_high_s8(w0o));
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_low_s16(w0el)),  e0);
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_high_s16(w0el)), e1);
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_low_s16(w0eh)),  e2);
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_high_s16(w0eh)), e3);
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_low_s16(w0ol)),  o0);
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_high_s16(w0ol)), o1);
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_low_s16(w0oh)),  o2);
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_high_s16(w0oh)), o3);
+
+                uint8x16_t vb1 = vld1q_u8(pg1 + b);
+                int8x16_t w1e = vsubq_s8(vreinterpretq_s8_u8(vandq_u8(vb1, v_m4)), v_b8);
+                int8x16_t w1o = vsubq_s8(vreinterpretq_s8_u8(vshrq_n_u8(vb1, 4)),  v_b8);
+                int16x8_t w1el = vmovl_s8(vget_low_s8(w1e)),  w1eh = vmovl_s8(vget_high_s8(w1e));
+                int16x8_t w1ol = vmovl_s8(vget_low_s8(w1o)),  w1oh = vmovl_s8(vget_high_s8(w1o));
+                a1 = vmlaq_s32(a1, vmovl_s16(vget_low_s16(w1el)),  e0);
+                a1 = vmlaq_s32(a1, vmovl_s16(vget_high_s16(w1el)), e1);
+                a1 = vmlaq_s32(a1, vmovl_s16(vget_low_s16(w1eh)),  e2);
+                a1 = vmlaq_s32(a1, vmovl_s16(vget_high_s16(w1eh)), e3);
+                a1 = vmlaq_s32(a1, vmovl_s16(vget_low_s16(w1ol)),  o0);
+                a1 = vmlaq_s32(a1, vmovl_s16(vget_high_s16(w1ol)), o1);
+                a1 = vmlaq_s32(a1, vmovl_s16(vget_low_s16(w1oh)),  o2);
+                a1 = vmlaq_s32(a1, vmovl_s16(vget_high_s16(w1oh)), o3);
+            }
+            int32_t gacc0 = vaddvq_s32(a0);
+            if (gacc0 != 0) {
+                uint32_t mult; uint8_t rs;
+                ar_decode_u16_scale(sc0[g], &mult, &rs);
+                oa0 += ar_shr_tz((int64_t)gacc0 * (int64_t)mult, rs);
+            }
+            int32_t gacc1 = vaddvq_s32(a1);
+            if (gacc1 != 0) {
+                uint32_t mult; uint8_t rs;
+                ar_decode_u16_scale(sc1[g], &mult, &rs);
+                oa1 += ar_shr_tz((int64_t)gacc1 * (int64_t)mult, rs);
+            }
+        }
+        out_q16[r]     = (pre > 0) ? (oa0 * (1LL << pre)) : oa0;
+        out_q16[r + 1] = (pre > 0) ? (oa1 * (1LL << pre)) : oa1;
+    }
+    for (; r < r1; ++r) {
+        const uint8_t  *pw = m->w_nib + (size_t)r * (size_t)hb;
+        const uint16_t *sc = m->sc16 + (size_t)r * (size_t)n_grp;
+        int64_t oa = 0;
+        for (int g = 0; g < n_grp; ++g) {
+            const uint8_t *pg = pw + (size_t)g * 32u;
+            const int32_t *pe = x_even + (size_t)g * 32u;
+            const int32_t *po = x_odd  + (size_t)g * 32u;
+            int32x4_t a0 = vdupq_n_s32(0);
+            for (int b = 0; b < 32; b += 16) {
+                uint8x16_t vb = vld1q_u8(pg + b);
+                int8x16_t we = vsubq_s8(vreinterpretq_s8_u8(vandq_u8(vb, v_m4)), v_b8);
+                int8x16_t wo = vsubq_s8(vreinterpretq_s8_u8(vshrq_n_u8(vb, 4)),  v_b8);
+                int16x8_t wel = vmovl_s8(vget_low_s8(we)), weh = vmovl_s8(vget_high_s8(we));
+                int16x8_t wol = vmovl_s8(vget_low_s8(wo)), woh = vmovl_s8(vget_high_s8(wo));
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_low_s16(wel)),  vld1q_s32(pe + b));
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_high_s16(wel)), vld1q_s32(pe + b + 4));
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_low_s16(weh)),  vld1q_s32(pe + b + 8));
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_high_s16(weh)), vld1q_s32(pe + b + 12));
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_low_s16(wol)),  vld1q_s32(po + b));
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_high_s16(wol)), vld1q_s32(po + b + 4));
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_low_s16(woh)),  vld1q_s32(po + b + 8));
+                a0 = vmlaq_s32(a0, vmovl_s16(vget_high_s16(woh)), vld1q_s32(po + b + 12));
+            }
+            int32_t gacc = vaddvq_s32(a0);
+            if (gacc != 0) {
+                uint32_t mult; uint8_t rs;
+                ar_decode_u16_scale(sc[g], &mult, &rs);
+                oa += ar_shr_tz((int64_t)gacc * (int64_t)mult, rs);
+            }
+        }
+        out_q16[r] = (pre > 0) ? (oa * (1LL << pre)) : oa;
+    }
+#elif defined(ARKAR_USE_AVX2)
+    const __m128i v_m4 = _mm_set1_epi8(0x0F);
+    const __m128i v_b8 = _mm_set1_epi8(8);
+    for (; r + 2 <= r1; r += 2) {
+        const uint8_t  *pw0 = m->w_nib + (size_t)r * (size_t)hb;
+        const uint8_t  *pw1 = pw0 + (size_t)hb;
+        const uint16_t *sc0 = m->sc16 + (size_t)r * (size_t)n_grp;
+        const uint16_t *sc1 = sc0 + (size_t)n_grp;
+        int64_t oa0 = 0, oa1 = 0;
+        for (int g = 0; g < n_grp; ++g) {
+            const uint8_t *pg0 = pw0 + (size_t)g * 32u;
+            const uint8_t *pg1 = pw1 + (size_t)g * 32u;
+            const int32_t *pe  = x_even + (size_t)g * 32u;
+            const int32_t *po  = x_odd  + (size_t)g * 32u;
+            __m256i a0 = _mm256_setzero_si256(), a1 = _mm256_setzero_si256();
+            for (int b = 0; b < 32; b += 8) {
+                __m256i ve = _mm256_loadu_si256((const __m256i *)(pe + b));
+                __m256i vo = _mm256_loadu_si256((const __m256i *)(po + b));
+
+                __m128i vb0 = _mm_loadl_epi64((const __m128i *)(pg0 + b));
+                __m256i w0e = _mm256_cvtepi8_epi32(_mm_sub_epi8(_mm_and_si128(vb0, v_m4), v_b8));
+                __m256i w0o = _mm256_cvtepi8_epi32(_mm_sub_epi8(_mm_and_si128(_mm_srli_epi16(vb0, 4), v_m4), v_b8));
+                a0 = _mm256_add_epi32(a0, _mm256_add_epi32(_mm256_mullo_epi32(w0e, ve), _mm256_mullo_epi32(w0o, vo)));
+
+                __m128i vb1 = _mm_loadl_epi64((const __m128i *)(pg1 + b));
+                __m256i w1e = _mm256_cvtepi8_epi32(_mm_sub_epi8(_mm_and_si128(vb1, v_m4), v_b8));
+                __m256i w1o = _mm256_cvtepi8_epi32(_mm_sub_epi8(_mm_and_si128(_mm_srli_epi16(vb1, 4), v_m4), v_b8));
+                a1 = _mm256_add_epi32(a1, _mm256_add_epi32(_mm256_mullo_epi32(w1e, ve), _mm256_mullo_epi32(w1o, vo)));
+            }
+            int32_t t0[8], t1[8];
+            _mm256_storeu_si256((__m256i *)t0, a0);
+            _mm256_storeu_si256((__m256i *)t1, a1);
+            int32_t gacc0 = t0[0]+t0[1]+t0[2]+t0[3]+t0[4]+t0[5]+t0[6]+t0[7];
+            int32_t gacc1 = t1[0]+t1[1]+t1[2]+t1[3]+t1[4]+t1[5]+t1[6]+t1[7];
+            if (gacc0 != 0) {
+                uint32_t mult; uint8_t rs;
+                ar_decode_u16_scale(sc0[g], &mult, &rs);
+                oa0 += ar_shr_tz((int64_t)gacc0 * (int64_t)mult, rs);
+            }
+            if (gacc1 != 0) {
+                uint32_t mult; uint8_t rs;
+                ar_decode_u16_scale(sc1[g], &mult, &rs);
+                oa1 += ar_shr_tz((int64_t)gacc1 * (int64_t)mult, rs);
+            }
+        }
+        out_q16[r]     = (pre > 0) ? (oa0 * (1LL << pre)) : oa0;
+        out_q16[r + 1] = (pre > 0) ? (oa1 * (1LL << pre)) : oa1;
+    }
+    for (; r < r1; ++r) {
+        const uint8_t  *pw = m->w_nib + (size_t)r * (size_t)hb;
+        const uint16_t *sc = m->sc16 + (size_t)r * (size_t)n_grp;
+        int64_t oa = 0;
+        for (int g = 0; g < n_grp; ++g) {
+            const uint8_t *pg = pw + (size_t)g * 32u;
+            const int32_t *pe = x_even + (size_t)g * 32u;
+            const int32_t *po = x_odd  + (size_t)g * 32u;
+            __m256i a0 = _mm256_setzero_si256();
+            for (int b = 0; b < 32; b += 8) {
+                __m128i vb = _mm_loadl_epi64((const __m128i *)(pg + b));
+                __m256i we = _mm256_cvtepi8_epi32(_mm_sub_epi8(_mm_and_si128(vb, v_m4), v_b8));
+                __m256i wo = _mm256_cvtepi8_epi32(_mm_sub_epi8(_mm_and_si128(_mm_srli_epi16(vb, 4), v_m4), v_b8));
+                a0 = _mm256_add_epi32(a0, _mm256_add_epi32(
+                    _mm256_mullo_epi32(we, _mm256_loadu_si256((const __m256i *)(pe + b))),
+                    _mm256_mullo_epi32(wo, _mm256_loadu_si256((const __m256i *)(po + b)))));
+            }
+            int32_t t0[8];
+            _mm256_storeu_si256((__m256i *)t0, a0);
+            int32_t gacc = t0[0]+t0[1]+t0[2]+t0[3]+t0[4]+t0[5]+t0[6]+t0[7];
+            if (gacc != 0) {
+                uint32_t mult; uint8_t rs;
+                ar_decode_u16_scale(sc[g], &mult, &rs);
+                oa += ar_shr_tz((int64_t)gacc * (int64_t)mult, rs);
+            }
+        }
+        out_q16[r] = (pre > 0) ? (oa * (1LL << pre)) : oa;
+    }
+#else
+    for (; r < r1; ++r) {
+        const uint8_t  *pw = m->w_nib + (size_t)r * (size_t)hb;
+        const uint16_t *sc = m->sc16 + (size_t)r * (size_t)n_grp;
+        int64_t oa = 0;
+        for (int g = 0; g < n_grp; ++g) {
+            const uint8_t *pg = pw + (size_t)g * 32u;
+            const int32_t *pe = x_even + (size_t)g * 32u;
+            const int32_t *po = x_odd  + (size_t)g * 32u;
+            int32_t gacc = 0;
+            for (int b = 0; b < 32; ++b) {
+                uint8_t byte = pg[b];
+                gacc += ((int32_t)(byte & 0x0Fu) - 8) * pe[b] + ((int32_t)(byte >> 4) - 8) * po[b];
+            }
+            if (gacc != 0) {
+                uint32_t mult; uint8_t rs;
+                ar_decode_u16_scale(sc[g], &mult, &rs);
+                oa += ar_shr_tz((int64_t)gacc * (int64_t)mult, rs);
+            }
+        }
+        out_q16[r] = (pre > 0) ? (oa * (1LL << pre)) : oa;
+    }
+#endif
+}
+
+static void ar_gemv_i8_q24_mt(const int64_t *x_q16, const Q24Mat *m, int64_t *out_q16, int32_t *x_tmp, ThreadPool *tp) {
     const int din = m->d_in, dout = m->d_out;
     int64_t max_abs = 0;
     for (int k = 0; k < din; ++k) {
@@ -440,16 +852,47 @@ static void ar_gemv_i8_q24(const int64_t *x_q16, const Q24Mat *m, int64_t *out_q
     while ((max_abs >> pre) > (1LL << 17)) pre++;
     for (int k = 0; k < din; ++k) x_tmp[k] = (int32_t)ar_ashr64(x_q16[k], pre);
 
-    for (int r = 0; r < dout; ++r) {
-        const int8_t *wr = m->w_i8 + (size_t)r * (size_t)din;
-        int64_t acc = 0;
-        for (int k = 0; k < din; ++k) {
-            int32_t xv = x_tmp[k];
-            if (xv != 0) acc += (int64_t)xv * (int64_t)wr[k];
-        }
-        int64_t sc = ar_shr_tz(acc * (int64_t)m->mult[r], m->rs[r]);
-        out_q16[r] = (pre > 0) ? (sc * (1LL << pre)) : sc;
+    if (tp && tp->n_threads > 1 && dout >= 256 && ((size_t)din * (size_t)dout) >= 262144u) {
+        PoolJob jb; memset(&jb, 0, sizeof(jb));
+        jb.kind = TASK_GEMV_I8; jb.x_q18 = x_tmp; jb.pre = pre; jb.mat = m;
+        jb.out_q16 = out_q16; jb.d_in = din; jb.d_out = dout;
+        pool_run(tp, &jb);
+    } else {
+        ar_gemv_i8_q24_slice(x_tmp, pre, m, out_q16, 0, dout);
     }
+}
+
+static void ar_gemv_i4_u16_mt(const int64_t *x_q16, const Q24Mat *m, int64_t *out_q16, int32_t *x_even, int32_t *x_odd, ThreadPool *tp) {
+    const int din = m->d_in, dout = m->d_out, hb = din >> 1;
+    int64_t max_abs = 0;
+    for (int k = 0; k < din; ++k) {
+        int64_t a = x_q16[k] < 0 ? -x_q16[k] : x_q16[k];
+        if (a > max_abs) max_abs = a;
+    }
+    int pre = 0;
+    while ((max_abs >> pre) > (1LL << 20)) pre++;
+    for (int b = 0; b < hb; ++b) {
+        x_even[b] = (int32_t)ar_ashr64(x_q16[b * 2], pre);
+        x_odd[b]  = (int32_t)ar_ashr64(x_q16[b * 2 + 1], pre);
+    }
+
+    if (tp && tp->n_threads > 1 && dout >= 256 && ((size_t)din * (size_t)dout) >= 262144u) {
+        PoolJob jb; memset(&jb, 0, sizeof(jb));
+        jb.kind = TASK_GEMV_I4; jb.x_even = x_even; jb.x_odd = x_odd; jb.pre = pre; jb.mat = m;
+        jb.out_q16 = out_q16; jb.d_in = din; jb.d_out = dout;
+        pool_run(tp, &jb);
+    } else {
+        ar_gemv_i4_u16_slice(x_even, x_odd, pre, m, out_q16, 0, dout);
+    }
+}
+
+static inline void ar_gemv_i8_q24(const int64_t *x_q16, const Q24Mat *m, int64_t *out_q16, int32_t *x_tmp) {
+    ar_gemv_i8_q24_mt(x_q16, m, out_q16, x_tmp, NULL);
+}
+
+static inline void ar_gemv_mat_mt(const int64_t *x_q16, const Q24Mat *m, int64_t *out_q16, int32_t *x_tmp, int32_t *x_even, int32_t *x_odd, ThreadPool *tp) {
+    if (m->bits == 4) ar_gemv_i4_u16_mt(x_q16, m, out_q16, x_even, x_odd, tp);
+    else ar_gemv_i8_q24_mt(x_q16, m, out_q16, x_tmp, tp);
 }
 
 static inline int64_t ar_relu2_q16(int64_t x) {
@@ -475,52 +918,139 @@ typedef struct {
 } LayerView;
 
 typedef struct {
-    uint32_t wval_bits, has_wb64, n_layers, d_model, n_head, d_ffn, vocab_size;
+    uint32_t fmt_ver, wval_bits, has_wb64, n_layers, d_model, n_head, d_ffn, vocab_size;
     uint32_t r_w, r_a, r_g, r_v, wb_rank;
+    uint32_t dense_bits, emb_bits, head_bits;
     int int4_backend;
+    int used_mmap;
+    uint64_t load_ms;
     const int32_t *ln0_w, *ln0_b, *lno_w, *lno_b;
     const int8_t *emb_i8; const uint32_t *emb_m; const uint8_t *emb_rs;
+    const uint8_t *emb_nib; const uint16_t *emb_sc16;
     Q24Mat head;
     LayerView *layers;
     uint8_t *raw;
     size_t raw_sz;
+#if defined(_WIN32)
+    HANDLE h_file;
+    HANDLE h_map;
+#else
+    int mmap_fd;
+#endif
 } Model;
 
 static const uint8_t *take_bytes(const uint8_t **cur, const uint8_t *end, size_t n) {
-    if ((size_t)(end - *cur) < n) { fprintf(stderr, "Truncated ARKAR001 tensor (%zu B)\n", n); exit(2); }
+    if ((size_t)(end - *cur) < n) { fprintf(stderr, "Truncated ARKAR tensor (%zu B)\n", n); exit(2); }
     const uint8_t *p = *cur;
     *cur += n;
     return p;
 }
 
-static Q24Mat take_mat(const uint8_t **cur, const uint8_t *end, int d_in, int d_out) {
-    Q24Mat m;
-    m.d_in = d_in; m.d_out = d_out;
-    m.w_i8 = (const int8_t*)take_bytes(cur, end, (size_t)d_out * (size_t)d_in);
-    m.mult = (const uint32_t*)take_bytes(cur, end, (size_t)d_out * 4u);
-    m.rs   = take_bytes(cur, end, (size_t)d_out);
+static Q24Mat take_mat_bits(const uint8_t **cur, const uint8_t *end, int d_in, int d_out, int bits) {
+    Q24Mat m; memset(&m, 0, sizeof(m));
+    m.bits = bits; m.d_in = d_in; m.d_out = d_out;
+    if (bits == 4) {
+        if ((d_in & 63) != 0) { fprintf(stderr, "INT4 row-major d_in must be multiple of 64 (%d)\n", d_in); exit(2); }
+        m.w_nib = take_bytes(cur, end, (size_t)d_out * (size_t)(d_in >> 1));
+        m.sc16  = (const uint16_t*)take_bytes(cur, end, (size_t)d_out * (size_t)(d_in >> 6) * 2u);
+    } else {
+        m.w_i8 = (const int8_t*)take_bytes(cur, end, (size_t)d_out * (size_t)d_in);
+        m.mult = (const uint32_t*)take_bytes(cur, end, (size_t)d_out * 4u);
+        m.rs   = take_bytes(cur, end, (size_t)d_out);
+    }
     return m;
 }
 
-static Model load_model(const char *path, int req_backend) {
-    FILE *fp = fopen(path, "rb");
-    if (!fp) { fprintf(stderr, "Cannot open %s\n", path); exit(2); }
-    fseek(fp, 0, SEEK_END);
-    size_t sz = (size_t)ftell(fp);
-    fseek(fp, 0, SEEK_SET);
-    uint8_t *buf = (uint8_t*)malloc(sz);
-    if (!buf) { fprintf(stderr, "OOM %zu B\n", sz); exit(2); }
-    if (fread(buf, 1, sz, fp) != sz) { fprintf(stderr, "Short read\n"); exit(2); }
-    fclose(fp);
-    if (sz < 64 || memcmp(buf, "ARKAR001", 8) != 0) { fprintf(stderr, "Bad ARKAR001 magic\n"); exit(2); }
+static Q24Mat take_mat(const uint8_t **cur, const uint8_t *end, int d_in, int d_out) {
+    return take_mat_bits(cur, end, d_in, d_out, 8);
+}
+
+static void close_model(Model *m) {
+    if (m->layers) {
+        for (uint32_t li = 0; li < m->n_layers; ++li) free(m->layers[li].wv_nib_owned);
+        free(m->layers);
+    }
+    if (m->used_mmap) {
+#if defined(_WIN32)
+        if (m->raw) UnmapViewOfFile(m->raw);
+        if (m->h_map) CloseHandle(m->h_map);
+        if (m->h_file && m->h_file != INVALID_HANDLE_VALUE) CloseHandle(m->h_file);
+#else
+        if (m->raw && m->raw_sz) munmap(m->raw, m->raw_sz);
+        if (m->mmap_fd >= 0) close(m->mmap_fd);
+#endif
+    } else {
+        free(m->raw);
+    }
+}
+
+static Model load_model(const char *path, int req_backend, int use_mmap) {
+    uint64_t t_load0 = AR_TIME_US();
+    uint8_t *buf = NULL;
+    size_t sz = 0;
+#if defined(_WIN32)
+    HANDLE h_file = INVALID_HANDLE_VALUE, h_map = NULL;
+#else
+    int mmap_fd = -1;
+#endif
+    if (use_mmap) {
+#if defined(_WIN32)
+        h_file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
+        if (h_file == INVALID_HANDLE_VALUE) { fprintf(stderr, "Cannot open (mmap) %s\n", path); exit(2); }
+        LARGE_INTEGER fsz;
+        if (!GetFileSizeEx(h_file, &fsz) || fsz.QuadPart <= 0) { fprintf(stderr, "Bad file size %s\n", path); exit(2); }
+        sz = (size_t)fsz.QuadPart;
+        h_map = CreateFileMappingA(h_file, NULL, PAGE_READONLY, 0, 0, NULL);
+        if (!h_map) { fprintf(stderr, "CreateFileMapping failed %s\n", path); exit(2); }
+        buf = (uint8_t*)MapViewOfFile(h_map, FILE_MAP_READ, 0, 0, 0);
+        if (!buf) { fprintf(stderr, "MapViewOfFile failed %s\n", path); exit(2); }
+#else
+        mmap_fd = open(path, O_RDONLY);
+        if (mmap_fd < 0) { fprintf(stderr, "Cannot open (mmap) %s\n", path); exit(2); }
+        struct stat st;
+        if (fstat(mmap_fd, &st) != 0 || st.st_size <= 0) { fprintf(stderr, "Bad stat %s\n", path); exit(2); }
+        sz = (size_t)st.st_size;
+        void *mp = mmap(NULL, sz, PROT_READ, MAP_PRIVATE, mmap_fd, 0);
+        if (mp == MAP_FAILED) { fprintf(stderr, "mmap failed %s\n", path); exit(2); }
+        buf = (uint8_t*)mp;
+#endif
+    } else {
+        FILE *fp = fopen(path, "rb");
+        if (!fp) { fprintf(stderr, "Cannot open %s\n", path); exit(2); }
+        fseek(fp, 0, SEEK_END);
+        sz = (size_t)ftell(fp);
+        fseek(fp, 0, SEEK_SET);
+        buf = (uint8_t*)malloc(sz);
+        if (!buf) { fprintf(stderr, "OOM %zu B\n", sz); exit(2); }
+        if (fread(buf, 1, sz, fp) != sz) { fprintf(stderr, "Short read\n"); exit(2); }
+        fclose(fp);
+    }
+    int is_v1 = (sz >= 64 && memcmp(buf, "ARKAR001", 8) == 0);
+    int is_v2 = (sz >= 64 && memcmp(buf, "ARKAR002", 8) == 0);
+    if (!is_v1 && !is_v2) { fprintf(stderr, "Bad ARKAR001/ARKAR002 magic\n"); exit(2); }
 
     uint32_t h[14];
     memcpy(h, buf + 8, 56);
     Model m; memset(&m, 0, sizeof(m));
     m.raw = buf; m.raw_sz = sz;
+    m.used_mmap = use_mmap;
+#if defined(_WIN32)
+    m.h_file = h_file; m.h_map = h_map;
+#else
+    m.mmap_fd = mmap_fd;
+#endif
+    m.fmt_ver = is_v2 ? 2u : 1u;
     m.wval_bits = h[1]; m.has_wb64 = h[2]; m.n_layers = h[3];
     m.d_model = h[4]; m.n_head = h[5]; m.d_ffn = h[6]; m.vocab_size = h[7];
     m.r_w = h[8]; m.r_a = h[9]; m.r_g = h[10]; m.r_v = h[11]; m.wb_rank = h[12];
+    if (is_v2) {
+        uint32_t pbits = h[13];
+        m.dense_bits = (pbits & 0xFFu) ? (pbits & 0xFFu) : 4u;
+        m.emb_bits   = ((pbits >> 8) & 0xFFu) ? ((pbits >> 8) & 0xFFu) : 4u;
+        m.head_bits  = ((pbits >> 16) & 0xFFu) ? ((pbits >> 16) & 0xFFu) : 8u;
+    } else {
+        m.dense_bits = 8u; m.emb_bits = 8u; m.head_bits = 8u;
+    }
     m.int4_backend = arkint_select_int4_backend(req_backend);
 
     const uint8_t *cur = buf + 64, *end = buf + sz;
@@ -529,10 +1059,15 @@ static Model load_model(const char *path, int req_backend) {
     m.ln0_b = (const int32_t*)take_bytes(&cur, end, (size_t)D * 4u);
     m.lno_w = (const int32_t*)take_bytes(&cur, end, (size_t)D * 4u);
     m.lno_b = (const int32_t*)take_bytes(&cur, end, (size_t)D * 4u);
-    m.emb_i8 = (const int8_t*)take_bytes(&cur, end, (size_t)V * (size_t)D);
-    m.emb_m  = (const uint32_t*)take_bytes(&cur, end, (size_t)V * 4u);
-    m.emb_rs = take_bytes(&cur, end, (size_t)V);
-    m.head   = take_mat(&cur, end, D, V);
+    if (m.emb_bits == 4) {
+        m.emb_nib  = take_bytes(&cur, end, (size_t)V * (size_t)(D >> 1));
+        m.emb_sc16 = (const uint16_t*)take_bytes(&cur, end, (size_t)V * (size_t)(D >> 6) * 2u);
+    } else {
+        m.emb_i8 = (const int8_t*)take_bytes(&cur, end, (size_t)V * (size_t)D);
+        m.emb_m  = (const uint32_t*)take_bytes(&cur, end, (size_t)V * 4u);
+        m.emb_rs = take_bytes(&cur, end, (size_t)V);
+    }
+    m.head = take_mat_bits(&cur, end, D, V, (int)m.head_bits);
 
     m.layers = (LayerView*)calloc(m.n_layers, sizeof(LayerView));
     const int rb = D / 8, ng = F / 64, hb = D / 2;
@@ -558,11 +1093,11 @@ static Model load_model(const char *path, int req_backend) {
         lv->rk = (const int32_t*)take_bytes(&cur, end, (size_t)D * 4u);
         if (li > 0) lv->v0 = (const int32_t*)take_bytes(&cur, end, (size_t)D * 4u);
 
-        lv->wr  = take_mat(&cur, end, D, D);
-        lv->wk  = take_mat(&cur, end, D, D);
-        lv->wv  = take_mat(&cur, end, D, D);
-        lv->wo  = take_mat(&cur, end, D, D);
-        lv->wfk = take_mat(&cur, end, D, F);
+        lv->wr  = take_mat_bits(&cur, end, D, D, (int)m.dense_bits);
+        lv->wk  = take_mat_bits(&cur, end, D, D, (int)m.dense_bits);
+        lv->wv  = take_mat_bits(&cur, end, D, D, (int)m.dense_bits);
+        lv->wo  = take_mat_bits(&cur, end, D, D, (int)m.dense_bits);
+        lv->wfk = take_mat_bits(&cur, end, D, F, (int)m.dense_bits);
 
         lv->w1 = take_mat(&cur, end, D, (int)m.r_w);
         lv->w2 = take_mat(&cur, end, (int)m.r_w, D);
@@ -597,6 +1132,7 @@ static Model load_model(const char *path, int req_backend) {
             lv->wb_bs = take_bytes(&cur, end, (size_t)D);
         }
     }
+    m.load_ms = (AR_TIME_US() - t_load0) / 1000ULL;
     return m;
 }
 
@@ -618,8 +1154,9 @@ typedef struct {
     int64_t *att_prev, *ffn_prev;
     int64_t *x, *xln, *xr, *xw, *xk, *xv, *xa, *xg;
     int64_t *r, *k, *v, *vf, *w_d, *a, *g, *att_out, *tmp1, *tmp2, *fk, *kf, *fv;
-    int32_t *x_tmp, *kf_q18, *out_q18, h_q[64];
+    int32_t *x_tmp, *x_even, *x_odd, *kf_q18, *out_q18, h_q[64];
     int64_t *logits;
+    uint64_t prof_att_us, prof_lr_us, prof_wkv_us, prof_wo_us, prof_fk_us, prof_wv_us, prof_head_us;
 } State;
 
 static State alloc_state(const Model *m) {
@@ -637,7 +1174,10 @@ static State alloc_state(const Model *m) {
     s.w_d = (int64_t*)calloc(D, 8); s.a = (int64_t*)calloc(D, 8); s.g = (int64_t*)calloc(D, 8);
     s.att_out = (int64_t*)calloc(D, 8); s.tmp1 = (int64_t*)calloc(F, 8); s.tmp2 = (int64_t*)calloc(D, 8);
     s.fk = (int64_t*)calloc(F, 8); s.kf = (int64_t*)calloc(F, 8); s.fv = (int64_t*)calloc(D, 8);
-    s.x_tmp = (int32_t*)calloc(F, 4); s.kf_q18 = (int32_t*)calloc(F, 4);
+    s.x_tmp = (int32_t*)calloc(F, 4);
+    s.x_even = (int32_t*)calloc(F / 2u + 8u, 4);
+    s.x_odd  = (int32_t*)calloc(F / 2u + 8u, 4);
+    s.kf_q18 = (int32_t*)calloc(F, 4);
     s.out_q18 = (int32_t*)calloc(D, 4);
     s.logits = (int64_t*)calloc(V, 8);
     return s;
@@ -652,9 +1192,28 @@ static void reset_state(const Model *m, State *s) {
 static int32_t step_token(const Model *m, State *s, ThreadPool *tp, uint32_t tok_id, int64_t *total_ffn_zeros, int64_t *total_ffn_elems) {
     const int L = (int)m->n_layers, D = (int)m->d_model, H = (int)m->n_head, F = (int)m->d_ffn, V = (int)m->vocab_size;
 
-    const int8_t *erow = m->emb_i8 + (size_t)tok_id * (size_t)D;
-    uint32_t em = m->emb_m[tok_id]; uint8_t ers = m->emb_rs[tok_id];
-    for (int i = 0; i < D; ++i) s->tmp2[i] = ar_shr_tz((int64_t)erow[i] * (int64_t)em, ers);
+    if (m->emb_bits == 4) {
+        const int n_grp = D >> 6;
+        const uint8_t *erow = m->emb_nib + (size_t)tok_id * (size_t)(D >> 1);
+        const uint16_t *esc = m->emb_sc16 + (size_t)tok_id * (size_t)n_grp;
+        for (int g = 0; g < n_grp; ++g) {
+            uint32_t em; uint8_t ers;
+            ar_decode_u16_scale(esc[g], &em, &ers);
+            const uint8_t *pg = erow + (size_t)g * 32u;
+            int64_t *dst = s->tmp2 + (size_t)g * 64u;
+            for (int b = 0; b < 32; ++b) {
+                uint8_t byte = pg[b];
+                int32_t w0 = (int32_t)(byte & 0x0Fu) - 8;
+                int32_t w1 = (int32_t)(byte >> 4) - 8;
+                dst[b * 2]     = ar_shr_tz((int64_t)w0 * (int64_t)em, ers);
+                dst[b * 2 + 1] = ar_shr_tz((int64_t)w1 * (int64_t)em, ers);
+            }
+        }
+    } else {
+        const int8_t *erow = m->emb_i8 + (size_t)tok_id * (size_t)D;
+        uint32_t em = m->emb_m[tok_id]; uint8_t ers = m->emb_rs[tok_id];
+        for (int i = 0; i < D; ++i) s->tmp2[i] = ar_shr_tz((int64_t)erow[i] * (int64_t)em, ers);
+    }
     ar_layernorm_q16(s->tmp2, D, m->ln0_w, m->ln0_b, LN_EPS_Q32, s->x);
 
     for (int li = 0; li < L; ++li) {
@@ -675,37 +1234,42 @@ static int32_t step_token(const Model *m, State *s, ThreadPool *tp, uint32_t tok
             s->xg[i] = lni + ar_mul_q16(df, lv->xg[i]);
         }
 
-        ar_gemv_i8_q24(s->xr, &lv->wr, s->r, s->x_tmp);
-        ar_gemv_i8_q24(s->xk, &lv->wk, s->k, s->x_tmp);
-        ar_gemv_i8_q24(s->xv, &lv->wv, s->v, s->x_tmp);
+        uint64_t tp0 = AR_TIME_US();
+        ar_gemv_mat_mt(s->xr, &lv->wr, s->r, s->x_tmp, s->x_even, s->x_odd, tp);
+        ar_gemv_mat_mt(s->xk, &lv->wk, s->k, s->x_tmp, s->x_even, s->x_odd, tp);
+        ar_gemv_mat_mt(s->xv, &lv->wv, s->v, s->x_tmp, s->x_even, s->x_odd, tp);
+        uint64_t tp1 = AR_TIME_US();
+        s->prof_att_us += (tp1 - tp0);
 
-        ar_gemv_i8_q24(s->xw, &lv->w1, s->tmp1, s->x_tmp);
+        ar_gemv_i8_q24_mt(s->xw, &lv->w1, s->tmp1, s->x_tmp, tp);
         for (int j = 0; j < (int)m->r_w; ++j) s->tmp1[j] = (int64_t)arkon_tanh_q16(s->tmp1[j]);
-        ar_gemv_i8_q24(s->tmp1, &lv->w2, s->tmp2, s->x_tmp);
+        ar_gemv_i8_q24_mt(s->tmp1, &lv->w2, s->tmp2, s->x_tmp, tp);
         for (int i = 0; i < D; ++i) {
             int32_t sig = arkon_sigmoid_q16(s->tmp2[i] + (int64_t)lv->w0[i]);
             int64_t u_q16 = ar_ashr64(W_DECAY_C_Q16 * (int64_t)sig + 32768LL, 16);
             s->w_d[i] = arkon_exp_neg_q16_to_q24(u_q16);
         }
 
-        ar_gemv_i8_q24(s->xa, &lv->a1, s->tmp1, s->x_tmp);
-        ar_gemv_i8_q24(s->tmp1, &lv->a2, s->tmp2, s->x_tmp);
+        ar_gemv_i8_q24_mt(s->xa, &lv->a1, s->tmp1, s->x_tmp, tp);
+        ar_gemv_i8_q24_mt(s->tmp1, &lv->a2, s->tmp2, s->x_tmp, tp);
         for (int i = 0; i < D; ++i) s->a[i] = (int64_t)arkon_sigmoid_q16(s->tmp2[i] + (int64_t)lv->a0[i]);
 
-        ar_gemv_i8_q24(s->xg, &lv->g1, s->tmp1, s->x_tmp);
+        ar_gemv_i8_q24_mt(s->xg, &lv->g1, s->tmp1, s->x_tmp, tp);
         for (int j = 0; j < (int)m->r_g; ++j) s->tmp1[j] = (int64_t)arkon_sigmoid_q16(s->tmp1[j]);
-        ar_gemv_i8_q24(s->tmp1, &lv->g2, s->g, s->x_tmp);
+        ar_gemv_i8_q24_mt(s->tmp1, &lv->g2, s->g, s->x_tmp, tp);
 
         if (li == 0) {
             memcpy(s->vf, s->v, (size_t)D * 8u);
         } else {
-            ar_gemv_i8_q24(s->xv, &lv->v1, s->tmp1, s->x_tmp);
-            ar_gemv_i8_q24(s->tmp1, &lv->v2, s->tmp2, s->x_tmp);
+            ar_gemv_i8_q24_mt(s->xv, &lv->v1, s->tmp1, s->x_tmp, tp);
+            ar_gemv_i8_q24_mt(s->tmp1, &lv->v2, s->tmp2, s->x_tmp, tp);
             for (int i = 0; i < D; ++i) {
                 int64_t nu = (int64_t)arkon_sigmoid_q16(s->tmp2[i] + (int64_t)lv->v0[i]);
                 s->v[i] = s->v[i] + ar_mul_q16(s->vf[i] - s->v[i], nu);
             }
         }
+        uint64_t tp2 = AR_TIME_US();
+        s->prof_lr_us += (tp2 - tp1);
 
         int64_t kk_raw[64], kk[64], ks[64], bb[64], yh[64], ygn[64];
         for (int h = 0; h < H; ++h) {
@@ -745,7 +1309,11 @@ static int32_t step_token(const Model *m, State *s, ThreadPool *tp, uint32_t tok
             }
         }
 
-        ar_gemv_i8_q24(s->att_out, &lv->wo, s->tmp2, s->x_tmp);
+        uint64_t tp3 = AR_TIME_US();
+        s->prof_wkv_us += (tp3 - tp2);
+        ar_gemv_mat_mt(s->att_out, &lv->wo, s->tmp2, s->x_tmp, s->x_even, s->x_odd, tp);
+        uint64_t tp4 = AR_TIME_US();
+        s->prof_wo_us += (tp4 - tp3);
         for (int i = 0; i < D; ++i) s->x[i] += s->tmp2[i];
 
         ar_layernorm_q16(s->x, D, lv->ln2_w, lv->ln2_b, LN_EPS_Q32, s->xln);
@@ -755,7 +1323,10 @@ static int32_t step_token(const Model *m, State *s, ThreadPool *tp, uint32_t tok
             fprev[i] = lni;
             s->tmp2[i] = lni + ar_mul_q16(df, lv->fxk[i]);
         }
-        ar_gemv_i8_q24(s->tmp2, &lv->wfk, s->fk, s->x_tmp);
+        uint64_t tp5 = AR_TIME_US();
+        ar_gemv_mat_mt(s->tmp2, &lv->wfk, s->fk, s->x_tmp, s->x_even, s->x_odd, tp);
+        uint64_t tp6 = AR_TIME_US();
+        s->prof_fk_us += (tp6 - tp5);
         int64_t max_kf = 0, z_cnt = 0;
         for (int k = 0; k < F; ++k) {
             int64_t v = ar_relu2_q16(s->fk[k]);
@@ -776,6 +1347,7 @@ static int32_t step_token(const Model *m, State *s, ThreadPool *tp, uint32_t tok
             s->kf_q18[k] = (p_sh > 0) ? (int32_t)ar_ashr64(s->kf[k], p_sh) : (int32_t)(s->kf[k] << l_sh);
         }
 
+        uint64_t tp7 = AR_TIME_US();
         PoolJob jb; memset(&jb, 0, sizeof(jb));
         jb.kind = (m->wval_bits == 3) ? TASK_INT3 : TASK_INT4;
         jb.backend = m->int4_backend;
@@ -800,6 +1372,7 @@ static int32_t step_token(const Model *m, State *s, ThreadPool *tp, uint32_t tok
             jbb.out_q18 = s->out_q18; jbb.d_in = F; jbb.d_out = D;
             pool_run(tp, &jbb);
         }
+        s->prof_wv_us += (AR_TIME_US() - tp7);
         for (int i = 0; i < D; ++i) {
             int64_t dv = (p_sh > 0) ? ((int64_t)s->out_q18[i] << p_sh) : ar_ashr64((int64_t)s->out_q18[i], l_sh);
             s->x[i] += dv;
@@ -807,7 +1380,9 @@ static int32_t step_token(const Model *m, State *s, ThreadPool *tp, uint32_t tok
     }
 
     ar_layernorm_q16(s->x, D, m->lno_w, m->lno_b, LN_EPS_Q32, s->xln);
-    ar_gemv_i8_q24(s->xln, &m->head, s->logits, s->x_tmp);
+    uint64_t th0 = AR_TIME_US();
+    ar_gemv_mat_mt(s->xln, &m->head, s->logits, s->x_tmp, s->x_even, s->x_odd, tp);
+    s->prof_head_us += (AR_TIME_US() - th0);
     int32_t best_id = 0;
     int64_t best_v = s->logits[0];
     for (int v = 1; v < V; ++v) {
@@ -871,18 +1446,18 @@ static int run_self_test(int req_backend, int n_threads) {
     pool_init(&tp1, 1, d_out);
     pool_init(&tpN, n_threads, d_out);
 
-    PoolJob j3 = {TASK_INT3, 0, x, sg3, m03, m13, NULL, NULL, sc, NULL, NULL, NULL, NULL, NULL, NULL, NULL, o3, d_in, d_out};
-    PoolJob j4p = {TASK_INT4, ARKINT_INT4_BACKEND_4PLANE, x, sg4, m04, m14, m24, nib4, sc, NULL, NULL, NULL, NULL, NULL, NULL, NULL, o4p, d_in, d_out};
-    PoolJob j4n = {TASK_INT4, ARKINT_INT4_BACKEND_NIBBLE, x, sg4, m04, m14, m24, nib4, sc, NULL, NULL, NULL, NULL, NULL, NULL, NULL, o4n, d_in, d_out};
+    PoolJob j3 = {.kind=TASK_INT3, .x_q18=x, .sg=sg3, .m0=m03, .m1=m13, .sc16=sc, .out_q18=o3, .d_in=d_in, .d_out=d_out};
+    PoolJob j4p = {.kind=TASK_INT4, .backend=ARKINT_INT4_BACKEND_4PLANE, .x_q18=x, .sg=sg4, .m0=m04, .m1=m14, .m2=m24, .nib=nib4, .sc16=sc, .out_q18=o4p, .d_in=d_in, .d_out=d_out};
+    PoolJob j4n = {.kind=TASK_INT4, .backend=ARKINT_INT4_BACKEND_NIBBLE, .x_q18=x, .sg=sg4, .m0=m04, .m1=m14, .m2=m24, .nib=nib4, .sc16=sc, .out_q18=o4n, .d_in=d_in, .d_out=d_out};
     pool_run(&tp1, &j3); pool_run(&tp1, &j4p); pool_run(&tp1, &j4n);
     memcpy(owb, o3, (size_t)d_out * 4u);
-    PoolJob jh = {TASK_WB_H, 0, x, NULL, NULL, NULL, NULL, NULL, NULL, ar, NULL, am, NULL, ash, NULL, h_q, NULL, d_in, d_out};
-    PoolJob jb = {TASK_WB_B, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, br, NULL, bm, NULL, bsh, h_q, owb, d_in, d_out};
+    PoolJob jh = {.kind=TASK_WB_H, .x_q18=x, .wb_a=ar, .wb_am=am, .wb_as=ash, .h_q=h_q, .d_in=d_in, .d_out=d_out};
+    PoolJob jb = {.kind=TASK_WB_B, .wb_b=br, .wb_bm=bm, .wb_bs=bsh, .h_q=h_q, .out_q18=owb, .d_in=d_in, .d_out=d_out};
     pool_run(&tp1, &jh); pool_run(&tp1, &jb);
 
     int chosen = arkint_select_int4_backend(req_backend);
     j3.out_q18 = o3_mt;
-    PoolJob j4_mt = {TASK_INT4, chosen, x, sg4, m04, m14, m24, nib4, sc, NULL, NULL, NULL, NULL, NULL, NULL, NULL, o4_mt, d_in, d_out};
+    PoolJob j4_mt = {.kind=TASK_INT4, .backend=chosen, .x_q18=x, .sg=sg4, .m0=m04, .m1=m14, .m2=m24, .nib=nib4, .sc16=sc, .out_q18=o4_mt, .d_in=d_in, .d_out=d_out};
     pool_run(&tpN, &j3); pool_run(&tpN, &j4_mt);
     memcpy(owb_mt, o3_mt, (size_t)d_out * 4u);
     jh.h_q = h_q; jb.out_q18 = owb_mt;
@@ -978,11 +1553,11 @@ static int run_bench_24l(int req_backend, int n_threads, int bits, int has_wb, i
     uint64_t chk_fnv = 14695981039346656037ULL;
     for (int li = 0; li < n_layers; ++li) {
         const BL *p = &bl[unique_layers ? li : 0];
-        PoolJob jb = {(bits == 3) ? TASK_INT3 : TASK_INT4, chosen, x, p->sg, p->m0, p->m1, p->m2, p->nib, p->sc, NULL, NULL, NULL, NULL, NULL, NULL, NULL, out, d_in, d_out};
+        PoolJob jb = {.kind=(bits == 3) ? TASK_INT3 : TASK_INT4, .backend=chosen, .x_q18=x, .sg=p->sg, .m0=p->m0, .m1=p->m1, .m2=p->m2, .nib=p->nib, .sc16=p->sc, .out_q18=out, .d_in=d_in, .d_out=d_out};
         pool_run(&tp, &jb);
         if (has_wb) {
-            PoolJob jh = {TASK_WB_H, 0, x, NULL, NULL, NULL, NULL, NULL, NULL, p->wba, NULL, p->am, NULL, p->as, NULL, h_q, NULL, d_in, d_out};
-            PoolJob jbb = {TASK_WB_B, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, p->wbb, NULL, p->bm, NULL, p->bs, h_q, out, d_in, d_out};
+            PoolJob jh = {.kind=TASK_WB_H, .x_q18=x, .wb_a=p->wba, .wb_am=p->am, .wb_as=p->as, .h_q=h_q, .d_in=d_in, .d_out=d_out};
+            PoolJob jbb = {.kind=TASK_WB_B, .wb_b=p->wbb, .wb_bm=p->bm, .wb_bs=p->bs, .h_q=h_q, .out_q18=out, .d_in=d_in, .d_out=d_out};
             pool_run(&tp, &jh); pool_run(&tp, &jbb);
         }
         chk_fnv ^= fnv64_i32(out, d_out);
@@ -996,13 +1571,13 @@ static int run_bench_24l(int req_backend, int n_threads, int bits, int has_wb, i
         for (int li = 0; li < n_layers; ++li) {
             const BL *p = &bl[unique_layers ? li : 0];
             uint64_t t0 = AR_TIME_US();
-            PoolJob jb = {(bits == 3) ? TASK_INT3 : TASK_INT4, chosen, x, p->sg, p->m0, p->m1, p->m2, p->nib, p->sc, NULL, NULL, NULL, NULL, NULL, NULL, NULL, out, d_in, d_out};
+            PoolJob jb = {.kind=(bits == 3) ? TASK_INT3 : TASK_INT4, .backend=chosen, .x_q18=x, .sg=p->sg, .m0=p->m0, .m1=p->m1, .m2=p->m2, .nib=p->nib, .sc16=p->sc, .out_q18=out, .d_in=d_in, .d_out=d_out};
             pool_run(&tp, &jb);
             uint64_t t1 = AR_TIME_US();
             wval_us_total += (t1 - t0);
             if (has_wb) {
-                PoolJob jh = {TASK_WB_H, 0, x, NULL, NULL, NULL, NULL, NULL, NULL, p->wba, NULL, p->am, NULL, p->as, NULL, h_q, NULL, d_in, d_out};
-                PoolJob jbb = {TASK_WB_B, 0, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, p->wbb, NULL, p->bm, NULL, p->bs, h_q, out, d_in, d_out};
+                PoolJob jh = {.kind=TASK_WB_H, .x_q18=x, .wb_a=p->wba, .wb_am=p->am, .wb_as=p->as, .h_q=h_q, .d_in=d_in, .d_out=d_out};
+                PoolJob jbb = {.kind=TASK_WB_B, .wb_b=p->wbb, .wb_bm=p->bm, .wb_bs=p->bs, .h_q=h_q, .out_q18=out, .d_in=d_in, .d_out=d_out};
                 pool_run(&tp, &jh); pool_run(&tp, &jbb);
                 wb_us_total += (AR_TIME_US() - t1);
             }
@@ -1040,6 +1615,7 @@ static int parse_backend_arg(const char *s) {
 int main(int argc, char **argv) {
     int req_backend = ARKINT_INT4_BACKEND_AUTO;
     int n_threads = 1;
+    int use_mmap = 0;
     uint64_t aff_mask = 0ULL;
     int ai = 1;
     while (ai < argc) {
@@ -1054,6 +1630,9 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[ai], "--affinity") == 0 && ai + 1 < argc) {
             aff_mask = (uint64_t)strtoull(argv[ai + 1], NULL, 0);
             ai += 2;
+        } else if (strcmp(argv[ai], "--mmap") == 0) {
+            use_mmap = 1;
+            ai += 1;
         } else {
             break;
         }
@@ -1080,10 +1659,10 @@ int main(int argc, char **argv) {
     }
 
     if (argc - ai < 3) {
-        fprintf(stderr, "Usage: %s [--backend auto|4plane|nibble] [--threads N] [--affinity 0xM] <model.arkar> <prompt_csv> <gen_n>\n", argv[0]);
+        fprintf(stderr, "Usage: %s [--backend auto|4plane|nibble] [--threads N] [--affinity 0xM] [--mmap] <model.arkar> <prompt_csv> <gen_n>\n", argv[0]);
         return 2;
     }
-    Model m = load_model(argv[ai], req_backend);
+    Model m = load_model(argv[ai], req_backend, use_mmap);
     State s = alloc_state(&m);
     ThreadPool tp;
     pool_init(&tp, n_threads, (int)m.d_model);
@@ -1114,13 +1693,17 @@ int main(int argc, char **argv) {
     uint64_t st_h = fnv64_bytes(s.wkv_q18, (size_t)m.n_layers * m.n_head * 4096u * 4u);
     uint64_t lg_h = fnv64_bytes(s.logits, (size_t)m.vocab_size * 8u);
     uint64_t zpct_x100 = (ztot > 0) ? (uint64_t)((zcnt * 10000LL) / ztot) : 0ULL;
-    printf("\nMETA bits=%u backend=%s threads=%d wb64=%u L=%u prompt=%d gen=%d relu2_zero_x100=%llu elapsed_ms=%llu state_fnv=%016llx logits_fnv=%016llx\n",
-           m.wval_bits, (m.wval_bits == 3) ? "3plane" : arkint_int4_backend_name(m.int4_backend),
-           n_threads, m.has_wb64, m.n_layers, np, gen_n,
-           (unsigned long long)zpct_x100, (unsigned long long)elapsed_ms,
+    printf("\nMETA fmt=ARKAR00%u dbits=%u ebits=%u hbits=%u bits=%u backend=%s threads=%d mmap=%d wb64=%u L=%u prompt=%d gen=%d relu2_zero_x100=%llu load_ms=%llu elapsed_ms=%llu att_ms=%llu lr_ms=%llu wkv_ms=%llu wo_ms=%llu fk_ms=%llu wv_ms=%llu head_ms=%llu state_fnv=%016llx logits_fnv=%016llx\n",
+           m.fmt_ver, m.dense_bits, m.emb_bits, m.head_bits, m.wval_bits,
+           (m.wval_bits == 3) ? "3plane" : arkint_int4_backend_name(m.int4_backend),
+           n_threads, m.used_mmap, m.has_wb64, m.n_layers, np, gen_n,
+           (unsigned long long)zpct_x100, (unsigned long long)m.load_ms, (unsigned long long)elapsed_ms,
+           (unsigned long long)(s.prof_att_us / 1000ULL), (unsigned long long)(s.prof_lr_us / 1000ULL),
+           (unsigned long long)(s.prof_wkv_us / 1000ULL), (unsigned long long)(s.prof_wo_us / 1000ULL),
+           (unsigned long long)(s.prof_fk_us / 1000ULL), (unsigned long long)(s.prof_wv_us / 1000ULL),
+           (unsigned long long)(s.prof_head_us / 1000ULL),
            (unsigned long long)st_h, (unsigned long long)lg_h);
     pool_destroy(&tp);
-    for (uint32_t li = 0; li < m.n_layers; ++li) free(m.layers[li].wv_nib_owned);
-    free(m.layers); free(m.raw);
+    close_model(&m);
     return 0;
 }

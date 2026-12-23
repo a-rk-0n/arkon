@@ -1,0 +1,202 @@
+{
+  "experiment": "LIVE Physical Qualcomm Snapdragon 7c ARM64 End-to-End 24-Layer RWKV7-World-1.5B ARKAR002 (827.88 MiB, Zero-Float --mmap)",
+  "timestamp_utc": "2026-12-23T11:24:35Z",
+  "host_arch": "ARM64",
+  "host_os": "Windows-11-10.0.26300-SP0",
+  "cpu_identifier": "ARMv8 (64-bit) Family 8 Model 805 Revision D0E, Qualcomm Technologies Inc",
+  "mem_start": {
+    "total_mib": 3686.7,
+    "avail_mib": 522.7,
+    "load_pct": 85
+  },
+  "mem_end": {
+    "total_mib": 3686.7,
+    "avail_mib": 1246.0,
+    "load_pct": 66
+  },
+  "drive_file": {
+    "size": "868091136",
+    "id": "1YIOlS6Jbds9NYw5fvyoGjrlQezaI_lL_",
+    "name": "rwkv7_15b_arkar002.arkar"
+  },
+  "arkar_bytes": 868091136,
+  "arkar_mib": 827.88,
+  "rclone_download_sec": 1461.1,
+  "msvc_warnings": 0,
+  "all_3platform_exact_bit_match": true,
+  "prompts": [
+    {
+      "tag": "en_paris",
+      "prompt": "The capital of France is",
+      "gen_ids": [
+        37138,
+        47,
+        11,
+        6699,
+        51128,
+        4706,
+        44312,
+        4600,
+        37138,
+        47,
+        11,
+        6699
+      ],
+      "meta": {
+        "fmt": "ARKAR002",
+        "dbits": "4",
+        "ebits": "4",
+        "hbits": "8",
+        "bits": "3",
+        "backend": "3plane",
+        "threads": "2",
+        "mmap": "1",
+        "wb64": "1",
+        "L": "24",
+        "prompt": "5",
+        "gen": "12",
+        "relu2_zero_x100": "8936",
+        "load_ms": "70",
+        "elapsed_ms": "22317",
+        "state_fnv": "22369e40152fd03d",
+        "logits_fnv": "66b646d55433c4f1"
+      },
+      "wall_sec": 22.73,
+      "load_ms": 70,
+      "compute_sec": 22.32,
+      "sec_per_tok": 1.395,
+      "exact_match_vs_283_x86_and_qemu": true
+    },
+    {
+      "tag": "en_water",
+      "prompt": "Water boils at 100 degrees",
+      "gen_ids": [
+        50053,
+        45,
+        21400,
+        4601,
+        21413,
+        4435,
+        45327,
+        4424,
+        46198,
+        64592,
+        47,
+        11
+      ],
+      "meta": {
+        "fmt": "ARKAR002",
+        "dbits": "4",
+        "ebits": "4",
+        "hbits": "8",
+        "bits": "3",
+        "backend": "3plane",
+        "threads": "2",
+        "mmap": "1",
+        "wb64": "1",
+        "L": "24",
+        "prompt": "7",
+        "gen": "12",
+        "relu2_zero_x100": "8816",
+        "load_ms": "1",
+        "elapsed_ms": "17289",
+        "state_fnv": "6279242a9e4e13f4",
+        "logits_fnv": "14a9c4a2de4f29a3"
+      },
+      "wall_sec": 17.66,
+      "load_ms": 1,
+      "compute_sec": 17.29,
+      "sec_per_tok": 0.961,
+      "exact_match_vs_283_x86_and_qemu": true
+    },
+    {
+      "tag": "ru_moscow",
+      "prompt": "Столица России — это",
+      "gen_ids": [
+        64620,
+        47,
+        11,
+        2779,
+        28075,
+        27982,
+        28107,
+        64625,
+        22898,
+        48200,
+        64620,
+        47
+      ],
+      "meta": {
+        "fmt": "ARKAR002",
+        "dbits": "4",
+        "ebits": "4",
+        "hbits": "8",
+        "bits": "3",
+        "backend": "3plane",
+        "threads": "2",
+        "mmap": "1",
+        "wb64": "1",
+        "L": "24",
+        "prompt": "7",
+        "gen": "12",
+        "relu2_zero_x100": "8924",
+        "load_ms": "0",
+        "elapsed_ms": "16826",
+        "state_fnv": "d27f3afc1e6deb49",
+        "logits_fnv": "549443ea886b8325"
+      },
+      "wall_sec": 17.19,
+      "load_ms": 0,
+      "compute_sec": 16.83,
+      "sec_per_tok": 0.935,
+      "exact_match_vs_283_x86_and_qemu": true
+    }
+  ],
+  "en_paris_core_thread_scaling": [
+    {
+      "label": "pcore_1t_a76",
+      "threads": 1,
+      "affinity": "0x80",
+      "wall_sec": 15.76,
+      "compute_sec": 15.38,
+      "sec_per_tok": 0.961,
+      "exact_match_vs_283": true,
+      "state_fnv": "22369e40152fd03d",
+      "logits_fnv": "66b646d55433c4f1"
+    },
+    {
+      "label": "pcores_2t_2xa76",
+      "threads": 2,
+      "affinity": "0xc0",
+      "wall_sec": 15.88,
+      "compute_sec": 15.54,
+      "sec_per_tok": 0.971,
+      "exact_match_vs_283": true,
+      "state_fnv": "22369e40152fd03d",
+      "logits_fnv": "66b646d55433c4f1"
+    },
+    {
+      "label": "all_8t",
+      "threads": 8,
+      "affinity": "0x0",
+      "wall_sec": 19.69,
+      "compute_sec": 19.25,
+      "sec_per_tok": 1.203,
+      "exact_match_vs_283": true,
+      "state_fnv": "22369e40152fd03d",
+      "logits_fnv": "66b646d55433c4f1"
+    },
+    {
+      "label": "ecore_1t_a55",
+      "threads": 1,
+      "affinity": "0x1",
+      "wall_sec": 78.31,
+      "compute_sec": 77.43,
+      "sec_per_tok": 4.839,
+      "exact_match_vs_283": true,
+      "state_fnv": "22369e40152fd03d",
+      "logits_fnv": "66b646d55433c4f1"
+    }
+  ],
+  "elapsed_sec": 1668.5
+}

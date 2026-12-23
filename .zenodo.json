@@ -1,8 +1,8 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.27: PTQ 1.58-Bit Ternary & Block Pruning -> INT3_sym/INT4_sym + INT8 Woodbury SV-Adam on AVX2 & Snapdragon 7c ARM64",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.28: DNA4-RWKV Signed-FWHT Audit, ARKAR002 (827.88 MiB), Live Snapdragon 7c Scalar-Dense --mmap, Isolated NEON & Full-Model AVX2",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.27",
+  "version": "1.0.28",
   "publication_date": "2026-12-23",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized v1.0.27 release of Arkon publishing Engineering Technical Note / Preprint #23 (CERN Zenodo DOI: 10.5281/zenodo.25559440) (preserving Note #22 10.5281/zenodo.25546001, Paper #21 10.5281/zenodo.25544517, Paper #20 10.5281/zenodo.25541040): 13 immutable reports (255-259, 274-281); PTQ 1.58-bit (138 MiB = 2.875 bpw, SV-Adam 19.951 PPL) retired for frozen models; INT3_sym + INT8 WB64 + SV-Adam 16 = 15.717 PPL (171.01 MiB, 4.49\u00d7), INT4_sym + INT8 WB64 = 15.099 PPL (219.01 MiB, 3.51\u00d7); standalone 24L arkond_int34_ar (en_paris 12/12, ru_moscow 12/12, en_water 2/12, x86==qemu en_paris 55b391f41ebb091d); hardware winner inversion: r276 AVX2 4plane > nibble (1.16x-1.44x) vs Snapdragon 7c ARM64 NEON nibble > 4plane/3plane (1.19x-3.25x); 34/34 self-tests, 0 FP arith in audited objects (no MSVC disasm in r280). All 3 additive C11 files remain standalone benchmark sources unlinked from released Rust arkond. $350 total author-reported spend (unverified Google revocation 2026-12-18)."
+  "description": "Synchronized v1.0.28 release of Arkon publishing Engineering Technical Note / Preprint #24 (preserving Note #23 10.5281/zenodo.25559440, Note #22 10.5281/zenodo.25546001, Paper #21 10.5281/zenodo.25544517): 6 new immutable reports (r282-r287) + r279; FWHT kurtosis 121/121 (5.146->3.781) shifted frozen INT4_sym g=64 test PPL by only -0.010 (retired; does not refute DNA4-RWKV NF4); ARKAR002 827.88 MiB (-33.77%), live 24L via zero-copy --mmap on physical Snapdragon 7c (3.60 GiB, 522.7->1,246.0 MiB free, warm scalar 1.04-1.07 tok/s, en_paris 3-platf. 22369e40152fd03d); AVX2 2t 2.90\u00d7 (3.02 tok/s) on Xeon; isolated SD 7c head INT8 NEON 2xA76 6.46\u00d7 (6.29 GiB/s), synthetic 2.49\u00d7 projection (--mmap NEON rerun unmeasured). Standalone C11 sources unlinked from released Rust arkond. $350 author-reported spend (unverified Google revocation 2026-12-18)."
 }

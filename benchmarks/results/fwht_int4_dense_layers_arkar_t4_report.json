@@ -1,0 +1,361 @@
+{
+  "experiment": "DNA4-RWKV Kurtosis-Min Signed-FWHT Rotation + INT4_sym on Dense Layers of RWKV7-World-1.5B (ARKAR001 v2) + Static AC Entropy Audit",
+  "timestamp_utc": "2026-12-23T10:16:22Z",
+  "gpu": "Tesla T4",
+  "stage_sec": 32.46,
+  "kurtosis_search_sec": 38.7,
+  "hygiene": {
+    "head_eq_emb": false,
+    "head_emb_cos512": 0.0041,
+    "dead_l0_att_v1_v2": [
+      false,
+      false
+    ],
+    "fwht_roundtrip_max_err": 7.152557373046875e-07
+  },
+  "fp16_baseline": {
+    "test": {
+      "nll": 2.70026,
+      "ppl": 14.884,
+      "bpb": 0.86921
+    },
+    "dev": {
+      "nll": 2.37951,
+      "ppl": 10.8
+    }
+  },
+  "kurtosis_summary": {
+    "n_dense_matrices": 121,
+    "num_trials": 100,
+    "n_improved_by_fwht": 121,
+    "avg_orig": 5.146,
+    "avg_seed1": 3.814,
+    "avg_best100": 3.781,
+    "max_orig": 31.195,
+    "max_best100": 13.91,
+    "wval_l12_orig": 3.582,
+    "wval_l12_fwht": 3.133
+  },
+  "dense_only_ablation": [
+    {
+      "label": "dense_int8_q24_ref",
+      "att_fk_bits": 8,
+      "emb_bits": 8,
+      "head_bits": 8,
+      "seed_mode": "none",
+      "avg_weight_rel_l2": 0.00989,
+      "test": {
+        "nll": 2.70154,
+        "ppl": 14.903,
+        "bpb": 0.86963
+      },
+      "dev": {
+        "nll": 2.38015,
+        "ppl": 10.807
+      },
+      "delta_ppl_vs_fp16": 0.019,
+      "full_arkar_with_wval_i3_wb_mib": 1250.06
+    },
+    {
+      "label": "dense_int4_sym_norot",
+      "att_fk_bits": 4,
+      "emb_bits": 4,
+      "head_bits": 4,
+      "seed_mode": "none",
+      "avg_weight_rel_l2": 0.1044,
+      "test": {
+        "nll": 2.8116,
+        "ppl": 16.636,
+        "bpb": 0.90505
+      },
+      "dev": {
+        "nll": 2.48385,
+        "ppl": 11.987
+      },
+      "delta_ppl_vs_fp16": 1.752,
+      "full_arkar_with_wval_i3_wb_mib": 767.56
+    },
+    {
+      "label": "dense_int4_sym_fwht_1seed",
+      "att_fk_bits": 4,
+      "emb_bits": 4,
+      "head_bits": 4,
+      "seed_mode": "seed1",
+      "avg_weight_rel_l2": 0.10018,
+      "test": {
+        "nll": 2.81456,
+        "ppl": 16.686,
+        "bpb": 0.90601
+      },
+      "dev": {
+        "nll": 2.47516,
+        "ppl": 11.884
+      },
+      "delta_ppl_vs_fp16": 1.802,
+      "full_arkar_with_wval_i3_wb_mib": 767.56
+    },
+    {
+      "label": "dense_int4_sym_fwht_k100",
+      "att_fk_bits": 4,
+      "emb_bits": 4,
+      "head_bits": 4,
+      "seed_mode": "k100",
+      "avg_weight_rel_l2": 0.10012,
+      "test": {
+        "nll": 2.81097,
+        "ppl": 16.626,
+        "bpb": 0.90485
+      },
+      "dev": {
+        "nll": 2.46629,
+        "ppl": 11.779
+      },
+      "delta_ppl_vs_fp16": 1.742,
+      "full_arkar_with_wval_i3_wb_mib": 767.56
+    },
+    {
+      "label": "dense_int4_fwht_k100_emb8",
+      "att_fk_bits": 4,
+      "emb_bits": 8,
+      "head_bits": 4,
+      "seed_mode": "k100",
+      "avg_weight_rel_l2": 0.09933,
+      "test": {
+        "nll": 2.80269,
+        "ppl": 16.489,
+        "bpb": 0.90218
+      },
+      "dev": {
+        "nll": 2.46324,
+        "ppl": 11.743
+      },
+      "delta_ppl_vs_fp16": 1.605,
+      "full_arkar_with_wval_i3_wb_mib": 827.88
+    },
+    {
+      "label": "dense_int4_fwht_k100_head8",
+      "att_fk_bits": 4,
+      "emb_bits": 4,
+      "head_bits": 8,
+      "seed_mode": "k100",
+      "avg_weight_rel_l2": 0.09936,
+      "test": {
+        "nll": 2.76279,
+        "ppl": 15.844,
+        "bpb": 0.88934
+      },
+      "dev": {
+        "nll": 2.42228,
+        "ppl": 11.272
+      },
+      "delta_ppl_vs_fp16": 0.96,
+      "full_arkar_with_wval_i3_wb_mib": 827.88
+    },
+    {
+      "label": "dense_int4_fwht_k100_emb8_head8",
+      "att_fk_bits": 4,
+      "emb_bits": 8,
+      "head_bits": 8,
+      "seed_mode": "k100",
+      "avg_weight_rel_l2": 0.09858,
+      "test": {
+        "nll": 2.75489,
+        "ppl": 15.719,
+        "bpb": 0.8868
+      },
+      "dev": {
+        "nll": 2.41923,
+        "ppl": 11.237
+      },
+      "delta_ppl_vs_fp16": 0.835,
+      "full_arkar_with_wval_i3_wb_mib": 888.19
+    },
+    {
+      "label": "dense_int3_sym_fwht_k100",
+      "att_fk_bits": 3,
+      "emb_bits": 4,
+      "head_bits": 3,
+      "seed_mode": "k100",
+      "avg_weight_rel_l2": 0.20737,
+      "test": {
+        "nll": 3.17666,
+        "ppl": 23.966,
+        "bpb": 1.02257
+      },
+      "dev": {
+        "nll": 2.81564,
+        "ppl": 16.704
+      },
+      "delta_ppl_vs_fp16": 9.082,
+      "full_arkar_with_wval_i3_wb_mib": 655.56
+    },
+    {
+      "label": "dense_int3_sym_norot",
+      "att_fk_bits": 3,
+      "emb_bits": 4,
+      "head_bits": 3,
+      "seed_mode": "none",
+      "avg_weight_rel_l2": 0.21531,
+      "test": {
+        "nll": 3.25483,
+        "ppl": 25.915,
+        "bpb": 1.04773
+      },
+      "dev": {
+        "nll": 2.95257,
+        "ppl": 19.155
+      },
+      "delta_ppl_vs_fp16": 11.031,
+      "full_arkar_with_wval_i3_wb_mib": 655.56
+    }
+  ],
+  "full_arkar_combos": [
+    {
+      "label": "v1_dense_i8_wval_i3_wb64",
+      "arkar_mib": 1250.06,
+      "nowb_test": {
+        "nll": 2.79351,
+        "ppl": 16.338,
+        "bpb": 0.89923
+      },
+      "wb_i8_test": {
+        "nll": 2.7685,
+        "ppl": 15.935,
+        "bpb": 0.89118
+      },
+      "sv_adam_16_i8": null
+    },
+    {
+      "label": "v2_dense_i4_norot_wval_i3_wb64",
+      "arkar_mib": 767.56,
+      "nowb_test": {
+        "nll": 2.90934,
+        "ppl": 18.345,
+        "bpb": 0.93652
+      },
+      "wb_i8_test": {
+        "nll": 2.88199,
+        "ppl": 17.85,
+        "bpb": 0.92771
+      },
+      "sv_adam_16_i8": null
+    },
+    {
+      "label": "v2_dense_i4_fwht_k100_wval_i3_wb64",
+      "arkar_mib": 767.56,
+      "nowb_test": {
+        "nll": 2.90768,
+        "ppl": 18.314,
+        "bpb": 0.93598
+      },
+      "wb_i8_test": {
+        "nll": 2.87939,
+        "ppl": 17.803,
+        "bpb": 0.92688
+      },
+      "sv_adam_16_i8": {
+        "best_step": 16,
+        "best_dev_nll": 2.5232,
+        "folded_i8_test": {
+          "nll": 2.86624,
+          "ppl": 17.571,
+          "bpb": 0.92264
+        },
+        "folded_i8_dev": {
+          "nll": 2.52314,
+          "ppl": 12.468
+        }
+      }
+    },
+    {
+      "label": "v2_dense_i4_fwht_head8_wval_i3_wb64",
+      "arkar_mib": 827.88,
+      "nowb_test": {
+        "nll": 2.86103,
+        "ppl": 17.48,
+        "bpb": 0.92097
+      },
+      "wb_i8_test": {
+        "nll": 2.83141,
+        "ppl": 16.969,
+        "bpb": 0.91143
+      },
+      "sv_adam_16_i8": null
+    }
+  ],
+  "entropy_ac_audit": {
+    "wval_int3_sym_unrotated": {
+      "elements": 402653184,
+      "raw_bpw": 3.0,
+      "entropy_bpw": 2.5432,
+      "zero_pct": 28.27,
+      "raw_mib": 144.0,
+      "ac_est_mib": 122.07,
+      "ac_saving_pct": 15.23
+    },
+    "dense_att_fk_int8_q24": {
+      "elements": 805306368,
+      "raw_bpw": 8.0,
+      "entropy_bpw": 7.082,
+      "zero_pct": 1.44,
+      "raw_mib": 768.0,
+      "ac_est_mib": 679.87,
+      "ac_saving_pct": 11.48
+    },
+    "dense_att_fk_int4_norot": {
+      "elements": 805306368,
+      "raw_bpw": 4.0,
+      "entropy_bpw": 3.5723,
+      "zero_pct": 14.21,
+      "raw_mib": 384.0,
+      "ac_est_mib": 342.94,
+      "ac_saving_pct": 10.69
+    },
+    "dense_att_fk_int4_fwht_k100": {
+      "elements": 805306368,
+      "raw_bpw": 4.0,
+      "entropy_bpw": 3.5977,
+      "zero_pct": 13.48,
+      "raw_mib": 384.0,
+      "ac_est_mib": 345.38,
+      "ac_saving_pct": 10.06
+    },
+    "emb_int4_norot": {
+      "elements": 134217728,
+      "raw_bpw": 4.0,
+      "entropy_bpw": 3.5816,
+      "zero_pct": 14.0,
+      "raw_mib": 64.0,
+      "ac_est_mib": 57.31,
+      "ac_saving_pct": 10.46
+    },
+    "head_int4_norot": {
+      "elements": 134217728,
+      "raw_bpw": 4.0,
+      "entropy_bpw": 3.5935,
+      "zero_pct": 13.54,
+      "raw_mib": 64.0,
+      "ac_est_mib": 57.5,
+      "ac_saving_pct": 10.16
+    },
+    "head_int4_fwht_k100": {
+      "elements": 134217728,
+      "raw_bpw": 4.0,
+      "entropy_bpw": 3.5977,
+      "zero_pct": 13.45,
+      "raw_mib": 64.0,
+      "ac_est_mib": 57.56,
+      "ac_saving_pct": 10.06
+    }
+  },
+  "l12_real_compression_sample": {
+    "tensor": "blocks.12.att.output.weight (2048x2048 INT4_sym FWHT)",
+    "raw_nibble_bytes": 2097152,
+    "zlib9_on_nibbles_bytes": 1916095,
+    "zlib9_on_uint8_idx_bytes": 2184190,
+    "static_ac_shannon_bytes": 1896906,
+    "ac_saving_vs_raw_pct": 9.55,
+    "zlib9_idx_saving_vs_raw_pct": -4.15
+  },
+  "elapsed_sec": 1178.5
+}

@@ -1,0 +1,167 @@
+{
+  "experiment": "Physical Snapdragon 7c ARM64 NEON + 2-Row Unroll + 2xA76 Multithreaded Dense ARKAR002 GEMV Accelerator (att/fk/head)",
+  "timestamp_utc": "2026-12-23T11:37:49Z",
+  "host_arch": "ARM64",
+  "host_os": "Windows-11-10.0.26300-SP0",
+  "cpu_identifier": "ARMv8 (64-bit) Family 8 Model 805 Revision D0E, Qualcomm Technologies Inc",
+  "compiler": "MSVC 14.44.35207 Hostarm64\\arm64\\cl.exe /O2 /std:c11 /W3 /D__restrict__=__restrict",
+  "parity_exact_neon_eq_scalar_eq_mt": true,
+  "matrix_bench_fnvs_all_equal": true,
+  "warnings_neon": [],
+  "warnings_scalar": [],
+  "parity": {
+    "i8_fnv": "575f32d136d2138d",
+    "i8_diff_mt": "0",
+    "i4_fnv": "aae4f345f4db6c97",
+    "i4_diff_mt": "0"
+  },
+  "stress_i8_row0": "639696587",
+  "scalar": {
+    "exe_bytes": 208896,
+    "benchmarks": [
+      {
+        "mat": "att_2048x2048_i4",
+        "threads": 1,
+        "aff": "0x80",
+        "ms": 2.029,
+        "fnv": "e3e3df0cc8bcdd0c"
+      },
+      {
+        "mat": "fk_8192x2048_i4",
+        "threads": 1,
+        "aff": "0x80",
+        "ms": 8.64,
+        "fnv": "062989debd3554c6"
+      },
+      {
+        "mat": "head_65536x2048_i8",
+        "threads": 1,
+        "aff": "0x80",
+        "ms": 128.192,
+        "fnv": "ef92e52566dfec5f"
+      },
+      {
+        "mat": "att_2048x2048_i4",
+        "threads": 2,
+        "aff": "0xc0",
+        "ms": 1.661,
+        "fnv": "e3e3df0cc8bcdd0c"
+      },
+      {
+        "mat": "fk_8192x2048_i4",
+        "threads": 2,
+        "aff": "0xc0",
+        "ms": 5.406,
+        "fnv": "062989debd3554c6"
+      },
+      {
+        "mat": "head_65536x2048_i8",
+        "threads": 2,
+        "aff": "0xc0",
+        "ms": 78.144,
+        "fnv": "ef92e52566dfec5f"
+      },
+      {
+        "mat": "att_2048x2048_i4",
+        "threads": 8,
+        "aff": "0xff",
+        "ms": 1.484,
+        "fnv": "e3e3df0cc8bcdd0c"
+      },
+      {
+        "mat": "fk_8192x2048_i4",
+        "threads": 8,
+        "aff": "0xff",
+        "ms": 5.149,
+        "fnv": "062989debd3554c6"
+      },
+      {
+        "mat": "head_65536x2048_i8",
+        "threads": 8,
+        "aff": "0xff",
+        "ms": 82.742,
+        "fnv": "ef92e52566dfec5f"
+      }
+    ],
+    "projected_dense_ms_per_tok": {
+      "a76_1t": 530.33,
+      "a76_2t": 367.34,
+      "all_8t": 348.78
+    }
+  },
+  "neon": {
+    "exe_bytes": 212992,
+    "benchmarks": [
+      {
+        "mat": "att_2048x2048_i4",
+        "threads": 1,
+        "aff": "0x80",
+        "ms": 1.547,
+        "fnv": "e3e3df0cc8bcdd0c"
+      },
+      {
+        "mat": "fk_8192x2048_i4",
+        "threads": 1,
+        "aff": "0x80",
+        "ms": 6.652,
+        "fnv": "062989debd3554c6"
+      },
+      {
+        "mat": "head_65536x2048_i8",
+        "threads": 1,
+        "aff": "0x80",
+        "ms": 41.21,
+        "fnv": "ef92e52566dfec5f"
+      },
+      {
+        "mat": "att_2048x2048_i4",
+        "threads": 2,
+        "aff": "0xc0",
+        "ms": 1.05,
+        "fnv": "e3e3df0cc8bcdd0c"
+      },
+      {
+        "mat": "fk_8192x2048_i4",
+        "threads": 2,
+        "aff": "0xc0",
+        "ms": 3.846,
+        "fnv": "062989debd3554c6"
+      },
+      {
+        "mat": "head_65536x2048_i8",
+        "threads": 2,
+        "aff": "0xc0",
+        "ms": 19.858,
+        "fnv": "ef92e52566dfec5f"
+      },
+      {
+        "mat": "att_2048x2048_i4",
+        "threads": 8,
+        "aff": "0xff",
+        "ms": 1.044,
+        "fnv": "e3e3df0cc8bcdd0c"
+      },
+      {
+        "mat": "fk_8192x2048_i4",
+        "threads": 8,
+        "aff": "0xff",
+        "ms": 3.601,
+        "fnv": "062989debd3554c6"
+      },
+      {
+        "mat": "head_65536x2048_i8",
+        "threads": 8,
+        "aff": "0xff",
+        "ms": 22.587,
+        "fnv": "ef92e52566dfec5f"
+      }
+    ],
+    "projected_dense_ms_per_tok": {
+      "a76_1t": 349.37,
+      "a76_2t": 212.96,
+      "all_8t": 209.23
+    }
+  },
+  "ref_285_live_full_token_ms_1xa76_scalar": 961.0,
+  "elapsed_sec": 49.9
+}

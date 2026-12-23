@@ -1,0 +1,142 @@
+{
+  "experiment": "ARKAR002-capable arkond_int34_ar.c Native MSVC 14.44 ARM64 Build & Self-Test",
+  "timestamp_utc": "2026-12-23T10:37:30Z",
+  "host_arch": "ARM64",
+  "host_os": "Windows-11-10.0.26300-SP0",
+  "cpu_identifier": "ARMv8 (64-bit) Family 8 Model 805 Revision D0E, Qualcomm Technologies Inc",
+  "compiler": "MSVC 14.44.35207 Hostarm64\\arm64\\cl.exe /O2 /std:c11 /W3 /D__restrict__=__restrict",
+  "expected_parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+  "auto_backend_on_arm64": "nibble",
+  "all_ok": true,
+  "neon": {
+    "binary_bytes": 250368,
+    "compiler_output": "hal_q14_18.c\nhal_int34_sym_bitplane_q14_18.c\narkond_int34_ar.c\nСоздание кода...\n   Создается библиотека C:\\Users\\TCL\\AppData\\Local\\Temp\\ark2_msvc_0k79i4as\\arkond_int34_ar_neon.lib и объект C:\\Users\\TCL\\AppData\\Local\\Temp\\ark2_msvc_0k79i4as\\arkond_int34_ar_neon.exp",
+    "warning_count": 0,
+    "warnings": [],
+    "self_tests": [
+      {
+        "requested": "auto",
+        "threads": 1,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "nibble",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "auto",
+        "threads": 2,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "nibble",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "auto",
+        "threads": 4,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "nibble",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "auto",
+        "threads": 8,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "nibble",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "4plane",
+        "threads": 1,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "4plane",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "4plane",
+        "threads": 2,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "4plane",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "4plane",
+        "threads": 4,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "4plane",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "4plane",
+        "threads": 8,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "4plane",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "nibble",
+        "threads": 1,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "nibble",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "nibble",
+        "threads": 2,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "nibble",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "nibble",
+        "threads": 4,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "nibble",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "nibble",
+        "threads": 8,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "nibble",
+        "diff_mt": 0,
+        "ok": true
+      }
+    ],
+    "magic_guard_arkar001_002_ok": true
+  },
+  "scalar": {
+    "binary_bytes": 249344,
+    "compiler_output": "hal_q14_18.c\nhal_int34_sym_bitplane_q14_18.c\narkond_int34_ar.c\nСоздание кода...\n   Создается библиотека C:\\Users\\TCL\\AppData\\Local\\Temp\\ark2_msvc_0k79i4as\\arkond_int34_ar_scalar.lib и объект C:\\Users\\TCL\\AppData\\Local\\Temp\\ark2_msvc_0k79i4as\\arkond_int34_ar_scalar.exp",
+    "warning_count": 0,
+    "warnings": [],
+    "self_tests": [
+      {
+        "requested": "auto",
+        "threads": 1,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "nibble",
+        "diff_mt": 0,
+        "ok": true
+      },
+      {
+        "requested": "auto",
+        "threads": 4,
+        "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+        "chosen_backend": "nibble",
+        "diff_mt": 0,
+        "ok": true
+      }
+    ],
+    "magic_guard_arkar001_002_ok": true
+  },
+  "elapsed_sec": 43.4
+}
