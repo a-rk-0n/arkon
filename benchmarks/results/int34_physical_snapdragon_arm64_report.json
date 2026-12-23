@@ -1,0 +1,178 @@
+{
+  "experiment": "Physical Qualcomm Snapdragon ARM64 (Windows 11, MSVC 14.44 ARM64) Zero-Float INT3_sym/INT4_sym/WB64_i8 Timing & Parity",
+  "timestamp_utc": "2026-12-23T01:03:03Z",
+  "host_arch": "ARM64",
+  "host_os": "Windows-11-10.0.26300-SP0",
+  "cpu_identifier": "ARMv8 (64-bit) Family 8 Model 805 Revision D0E, Qualcomm Technologies Inc",
+  "cpu_cores": 8,
+  "compiler": "MSVC 14.44.35207 Hostarm64\\arm64\\cl.exe /O2 /std:c11",
+  "pinned_single_thread_core": 0,
+  "expected_parity_from_276_x86_qemu": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+  "parity_exact_match_4way": true,
+  "neon": {
+    "parity_hashes_and_diff4": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+    "shapes": {
+      "rwkv7_15b_wval_8192x2048": {
+        "n_layers": 24,
+        "timings": {
+          "act_zero_0pct": {
+            "int3_3plane_ms": 206.87,
+            "int4_4plane_ms": 120.196,
+            "int4_nibble_ms": 63.625,
+            "woodbury_r64_i8_ms": 4.471,
+            "int3_plus_wb64_i8_ms": 211.34,
+            "all_layers_int3_plus_wb64_ms": 5072.2
+          },
+          "act_zero_50pct": {
+            "int3_3plane_ms": 83.649,
+            "int4_4plane_ms": 77.817,
+            "int4_nibble_ms": 30.839,
+            "woodbury_r64_i8_ms": 4.377,
+            "int3_plus_wb64_i8_ms": 88.027,
+            "all_layers_int3_plus_wb64_ms": 2112.6
+          },
+          "act_zero_88.73pct": {
+            "int3_3plane_ms": 20.964,
+            "int4_4plane_ms": 21.946,
+            "int4_nibble_ms": 12.325,
+            "woodbury_r64_i8_ms": 3.365,
+            "int3_plus_wb64_i8_ms": 24.328,
+            "all_layers_int3_plus_wb64_ms": 583.9
+          },
+          "act_zero_90.75pct": {
+            "int3_3plane_ms": 15.951,
+            "int4_4plane_ms": 21.807,
+            "int4_nibble_ms": 11.693,
+            "woodbury_r64_i8_ms": 3.238,
+            "int3_plus_wb64_i8_ms": 19.188,
+            "all_layers_int3_plus_wb64_ms": 460.5
+          }
+        }
+      },
+      "rwkv7_72b_wval_16384x4096": {
+        "n_layers": 32,
+        "timings": {
+          "act_zero_0pct": {
+            "int3_3plane_ms": 355.492,
+            "int4_4plane_ms": 481.812,
+            "int4_nibble_ms": 248.565,
+            "woodbury_r64_i8_ms": 10.088,
+            "int3_plus_wb64_i8_ms": 365.58,
+            "all_layers_int3_plus_wb64_ms": 11698.6
+          },
+          "act_zero_50pct": {
+            "int3_3plane_ms": 189.182,
+            "int4_4plane_ms": 227.726,
+            "int4_nibble_ms": 130.17,
+            "woodbury_r64_i8_ms": 9.124,
+            "int3_plus_wb64_i8_ms": 198.306,
+            "all_layers_int3_plus_wb64_ms": 6345.8
+          },
+          "act_zero_88.73pct": {
+            "int3_3plane_ms": 62.981,
+            "int4_4plane_ms": 71.657,
+            "int4_nibble_ms": 52.769,
+            "woodbury_r64_i8_ms": 8.487,
+            "int3_plus_wb64_i8_ms": 71.468,
+            "all_layers_int3_plus_wb64_ms": 2287.0
+          },
+          "act_zero_90.75pct": {
+            "int3_3plane_ms": 53.28,
+            "int4_4plane_ms": 70.784,
+            "int4_nibble_ms": 42.831,
+            "woodbury_r64_i8_ms": 9.333,
+            "int3_plus_wb64_i8_ms": 62.613,
+            "all_layers_int3_plus_wb64_ms": 2003.6
+          }
+        }
+      }
+    }
+  },
+  "scalar": {
+    "parity_hashes_and_diff4": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+    "shapes": {
+      "rwkv7_15b_wval_8192x2048": {
+        "n_layers": 24,
+        "timings": {
+          "act_zero_0pct": {
+            "int3_3plane_ms": 107.611,
+            "int4_4plane_ms": 136.158,
+            "int4_nibble_ms": 74.268,
+            "woodbury_r64_i8_ms": 4.182,
+            "int3_plus_wb64_i8_ms": 111.793,
+            "all_layers_int3_plus_wb64_ms": 2683.0
+          },
+          "act_zero_50pct": {
+            "int3_3plane_ms": 60.164,
+            "int4_4plane_ms": 75.114,
+            "int4_nibble_ms": 34.629,
+            "woodbury_r64_i8_ms": 3.699,
+            "int3_plus_wb64_i8_ms": 63.863,
+            "all_layers_int3_plus_wb64_ms": 1532.7
+          },
+          "act_zero_88.73pct": {
+            "int3_3plane_ms": 17.743,
+            "int4_4plane_ms": 22.938,
+            "int4_nibble_ms": 12.044,
+            "woodbury_r64_i8_ms": 3.121,
+            "int3_plus_wb64_i8_ms": 20.865,
+            "all_layers_int3_plus_wb64_ms": 500.8
+          },
+          "act_zero_90.75pct": {
+            "int3_3plane_ms": 16.225,
+            "int4_4plane_ms": 17.917,
+            "int4_nibble_ms": 11.239,
+            "woodbury_r64_i8_ms": 3.14,
+            "int3_plus_wb64_i8_ms": 19.365,
+            "all_layers_int3_plus_wb64_ms": 464.8
+          }
+        }
+      },
+      "rwkv7_72b_wval_16384x4096": {
+        "n_layers": 32,
+        "timings": {
+          "act_zero_0pct": {
+            "int3_3plane_ms": 834.947,
+            "int4_4plane_ms": 1888.864,
+            "int4_nibble_ms": 330.763,
+            "woodbury_r64_i8_ms": 10.935,
+            "int3_plus_wb64_i8_ms": 845.882,
+            "all_layers_int3_plus_wb64_ms": 27068.2
+          },
+          "act_zero_50pct": {
+            "int3_3plane_ms": 243.003,
+            "int4_4plane_ms": 567.394,
+            "int4_nibble_ms": 243.703,
+            "woodbury_r64_i8_ms": 9.96,
+            "int3_plus_wb64_i8_ms": 252.963,
+            "all_layers_int3_plus_wb64_ms": 8094.8
+          },
+          "act_zero_88.73pct": {
+            "int3_3plane_ms": 75.605,
+            "int4_4plane_ms": 121.243,
+            "int4_nibble_ms": 68.803,
+            "woodbury_r64_i8_ms": 8.331,
+            "int3_plus_wb64_i8_ms": 83.936,
+            "all_layers_int3_plus_wb64_ms": 2686.0
+          },
+          "act_zero_90.75pct": {
+            "int3_3plane_ms": 67.977,
+            "int4_4plane_ms": 110.007,
+            "int4_nibble_ms": 47.986,
+            "woodbury_r64_i8_ms": 8.397,
+            "int3_plus_wb64_i8_ms": 76.374,
+            "all_layers_int3_plus_wb64_ms": 2444.0
+          }
+        }
+      }
+    }
+  },
+  "xeon_ref_276_72b_90p75_ms": {
+    "int3_avx2": 7.65,
+    "int4p_avx2": 7.325,
+    "int4n_avx2": 8.516,
+    "wb64_i8": 0.649,
+    "int3_wb64": 8.299
+  },
+  "elapsed_sec": 124.7
+}

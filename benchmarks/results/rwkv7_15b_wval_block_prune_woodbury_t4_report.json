@@ -1,0 +1,175 @@
+{
+  "experiment": "Live RWKV7-World-1.5B All-24-Layer W_val Block 16x64 Ternary Pruning + Closed-Form Woodbury r=64 Pareto Curve",
+  "timestamp_utc": "2026-12-22T21:09:11Z",
+  "model": "BlinkDL/rwkv-7-world :: RWKV-x070-World-1.5B-v3-20250127-ctx4096.pth",
+  "stage_sec": 104.04,
+  "n_layers": 24,
+  "d_model": 2048,
+  "d_ffn": 8192,
+  "wval_params_total": 402653184,
+  "wval_fp16_mib": 768.0,
+  "dataset": "Salesforce/wikitext-2-raw-v1 (disjoint train calib vs test val)",
+  "cal_tokens": 8192,
+  "val_tokens": 8192,
+  "val_utf8_bytes": 36715,
+  "measured_relu2_zero_rate_pct": {
+    "mean": 88.73,
+    "min": 79.76,
+    "max": 98.62,
+    "per_layer": [
+      98.62,
+      98.1,
+      98.03,
+      97.39,
+      96.16,
+      94.59,
+      91.84,
+      88.49,
+      86.17,
+      83.56,
+      82.3,
+      81.21,
+      79.76,
+      81.54,
+      82.11,
+      83.05,
+      86.85,
+      88.91,
+      87.42,
+      89.69,
+      90.51,
+      89.54,
+      87.74,
+      86.0
+    ]
+  },
+  "fp16_baseline": {
+    "nll": 2.70027,
+    "ppl": 14.884,
+    "bpb": 0.86922
+  },
+  "arms": [
+    {
+      "arm": "tern_nat_158b",
+      "prune_frac": 0.0,
+      "energy_weighted": true,
+      "live_blocks": 393216,
+      "total_blocks": 393216,
+      "live_pct": 100.0,
+      "mean_nat_zero_pct": 47.02,
+      "mean_total_zero_pct": 47.02,
+      "wval_mib_fp16_ref": 768.0,
+      "wval_mib_block_mask_q24": 98.26,
+      "wval_mib_block_base3_q24": 80.26,
+      "woodbury_r64_mib_fp16": 30.0,
+      "eval_no_woodbury": {
+        "nll": 3.15332,
+        "ppl": 23.414,
+        "bpb": 1.01505
+      },
+      "eval_with_woodbury_r64": {
+        "nll": 3.08093,
+        "ppl": 21.779,
+        "bpb": 0.99175
+      },
+      "sec": 46.6
+    },
+    {
+      "arm": "tern_blk50_energy",
+      "prune_frac": 0.5,
+      "energy_weighted": true,
+      "live_blocks": 196608,
+      "total_blocks": 393216,
+      "live_pct": 50.0,
+      "mean_nat_zero_pct": 47.02,
+      "mean_total_zero_pct": 73.48,
+      "wval_mib_fp16_ref": 768.0,
+      "wval_mib_block_mask_q24": 49.14,
+      "wval_mib_block_base3_q24": 40.14,
+      "woodbury_r64_mib_fp16": 30.0,
+      "eval_no_woodbury": {
+        "nll": 4.70264,
+        "ppl": 110.238,
+        "bpb": 1.51378
+      },
+      "eval_with_woodbury_r64": {
+        "nll": 4.92067,
+        "ppl": 137.094,
+        "bpb": 1.58396
+      },
+      "sec": 46.5
+    },
+    {
+      "arm": "tern_blk75_energy",
+      "prune_frac": 0.75,
+      "energy_weighted": true,
+      "live_blocks": 98304,
+      "total_blocks": 393216,
+      "live_pct": 25.0,
+      "mean_nat_zero_pct": 47.02,
+      "mean_total_zero_pct": 86.74,
+      "wval_mib_fp16_ref": 768.0,
+      "wval_mib_block_mask_q24": 24.57,
+      "wval_mib_block_base3_q24": 20.07,
+      "woodbury_r64_mib_fp16": 30.0,
+      "eval_no_woodbury": {
+        "nll": 5.89788,
+        "ppl": 364.264,
+        "bpb": 1.89853
+      },
+      "eval_with_woodbury_r64": {
+        "nll": 5.80229,
+        "ppl": 331.056,
+        "bpb": 1.86776
+      },
+      "sec": 46.1
+    },
+    {
+      "arm": "tern_blk75_frob",
+      "prune_frac": 0.75,
+      "energy_weighted": false,
+      "live_blocks": 98304,
+      "total_blocks": 393216,
+      "live_pct": 25.0,
+      "mean_nat_zero_pct": 47.02,
+      "mean_total_zero_pct": 86.76,
+      "wval_mib_fp16_ref": 768.0,
+      "wval_mib_block_mask_q24": 24.57,
+      "wval_mib_block_base3_q24": 20.07,
+      "woodbury_r64_mib_fp16": 0.0,
+      "eval_no_woodbury": {
+        "nll": 12.83248,
+        "ppl": 374173.974,
+        "bpb": 4.13077
+      },
+      "eval_with_woodbury_r64": null,
+      "sec": 23.0
+    },
+    {
+      "arm": "tern_blk90_energy",
+      "prune_frac": 0.9,
+      "energy_weighted": true,
+      "live_blocks": 39312,
+      "total_blocks": 393216,
+      "live_pct": 10.0,
+      "mean_nat_zero_pct": 47.02,
+      "mean_total_zero_pct": 94.71,
+      "wval_mib_fp16_ref": 768.0,
+      "wval_mib_block_mask_q24": 9.83,
+      "wval_mib_block_base3_q24": 8.03,
+      "woodbury_r64_mib_fp16": 30.0,
+      "eval_no_woodbury": {
+        "nll": 7.2831,
+        "ppl": 1455.497,
+        "bpb": 2.34443
+      },
+      "eval_with_woodbury_r64": {
+        "nll": 6.43733,
+        "ppl": 624.735,
+        "bpb": 2.07218
+      },
+      "sec": 46.3
+    }
+  ],
+  "elapsed_sec": 373.2
+}

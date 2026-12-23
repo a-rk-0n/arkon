@@ -1,0 +1,397 @@
+{
+  "experiment": "Linux x86_64 GCC (-Wall -Wextra, AVX2, pthread) + aarch64-linux-gnu-gcc + qemu-aarch64 Verification of Upgraded arkond_int34_ar",
+  "timestamp_utc": "2026-12-23T01:59:38Z",
+  "cpu_info": "CPU(s):                                  2\nModel name:                              Intel(R) Xeon(R) CPU @ 2.20GHz\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch ssbd ibrs ibpb stibp fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm rdseed adx smap xsaveopt arat md_clear arch_capabilities",
+  "nproc": 2,
+  "has_avx2": true,
+  "gcc_version": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+  "aarch64_gcc_version": "aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+  "binaries_bytes": {
+    "x86_avx2": 262648,
+    "x86_scalar": 184824,
+    "arm64_static": 858296
+  },
+  "warnings": {
+    "x86_hal_int34": "",
+    "x86_ar": "",
+    "arm_hal_int34": "",
+    "arm_ar": ""
+  },
+  "zero_warnings": true,
+  "fp_objdump_audit": {
+    "x86_ar": 0,
+    "x86_hal_int34": 0,
+    "arm64_ar": 0,
+    "arm64_hal_int34": 0
+  },
+  "auto_backend_x86_avx2": "4plane",
+  "auto_backend_arm64": "nibble",
+  "self_tests": [
+    {
+      "build": "x86_avx2",
+      "requested": "auto",
+      "threads": 1,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "auto",
+      "threads": 2,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "auto",
+      "threads": 4,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "auto",
+      "threads": 8,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "4plane",
+      "threads": 1,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "4plane",
+      "threads": 2,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "4plane",
+      "threads": 4,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "4plane",
+      "threads": 8,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "nibble",
+      "threads": 1,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "nibble",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "nibble",
+      "threads": 2,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "nibble",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "nibble",
+      "threads": 4,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "nibble",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_avx2",
+      "requested": "nibble",
+      "threads": 8,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "nibble",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_scalar",
+      "requested": "auto",
+      "threads": 1,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "x86_scalar",
+      "requested": "auto",
+      "threads": 4,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "qemu_arm64",
+      "requested": "auto",
+      "threads": 1,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "nibble",
+      "diff_mt": 0
+    },
+    {
+      "build": "qemu_arm64",
+      "requested": "auto",
+      "threads": 4,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "nibble",
+      "diff_mt": 0
+    },
+    {
+      "build": "qemu_arm64",
+      "requested": "4plane",
+      "threads": 1,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "qemu_arm64",
+      "requested": "4plane",
+      "threads": 4,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "4plane",
+      "diff_mt": 0
+    },
+    {
+      "build": "qemu_arm64",
+      "requested": "nibble",
+      "threads": 1,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "nibble",
+      "diff_mt": 0
+    },
+    {
+      "build": "qemu_arm64",
+      "requested": "nibble",
+      "threads": 4,
+      "parity": "e0ab94c3c8c96033 3c801ae378f39f1c 3c801ae378f39f1c 2078bb74506ef375 0",
+      "parity_ok": true,
+      "chosen_backend": "nibble",
+      "diff_mt": 0
+    }
+  ],
+  "cross_isa_24l_exact_ok": true,
+  "bench_15b_24l": [
+    {
+      "label": "x86_15b_auto_1t",
+      "bits": 4,
+      "backend": "4plane",
+      "threads": 1,
+      "n_layers": 24,
+      "d_in": 8192,
+      "d_out": 2048,
+      "zero_pct": 88.73,
+      "wval_ms_per_layer": 1.443,
+      "wb64_ms_per_layer": 0.232,
+      "total_ms_per_tok": 40.23,
+      "tok_per_sec": 24.85,
+      "fnv": "75ea90a07f164365"
+    },
+    {
+      "label": "x86_15b_auto_2t",
+      "bits": 4,
+      "backend": "4plane",
+      "threads": 2,
+      "n_layers": 24,
+      "d_in": 8192,
+      "d_out": 2048,
+      "zero_pct": 88.73,
+      "wval_ms_per_layer": 1.337,
+      "wb64_ms_per_layer": 0.249,
+      "total_ms_per_tok": 38.09,
+      "tok_per_sec": 26.25,
+      "fnv": "75ea90a07f164365"
+    },
+    {
+      "label": "x86_15b_nib_1t",
+      "bits": 4,
+      "backend": "nibble",
+      "threads": 1,
+      "n_layers": 24,
+      "d_in": 8192,
+      "d_out": 2048,
+      "zero_pct": 88.73,
+      "wval_ms_per_layer": 1.891,
+      "wb64_ms_per_layer": 0.257,
+      "total_ms_per_tok": 51.59,
+      "tok_per_sec": 19.38,
+      "fnv": "1a3a49fabd542725"
+    },
+    {
+      "label": "x86_15b_i3_1t",
+      "bits": 3,
+      "backend": "3plane",
+      "threads": 1,
+      "n_layers": 24,
+      "d_in": 8192,
+      "d_out": 2048,
+      "zero_pct": 88.73,
+      "wval_ms_per_layer": 1.146,
+      "wb64_ms_per_layer": 0.226,
+      "total_ms_per_tok": 32.94,
+      "tok_per_sec": 30.35,
+      "fnv": "93e597399b65c985"
+    },
+    {
+      "label": "x86_15b_i3_2t",
+      "bits": 3,
+      "backend": "3plane",
+      "threads": 2,
+      "n_layers": 24,
+      "d_in": 8192,
+      "d_out": 2048,
+      "zero_pct": 88.73,
+      "wval_ms_per_layer": 1.118,
+      "wb64_ms_per_layer": 0.259,
+      "total_ms_per_tok": 33.08,
+      "tok_per_sec": 30.22,
+      "fnv": "93e597399b65c985"
+    },
+    {
+      "label": "qemu_15b_4p_1t",
+      "bits": 4,
+      "backend": "4plane",
+      "threads": 1,
+      "n_layers": 24,
+      "d_in": 8192,
+      "d_out": 2048,
+      "zero_pct": 88.73,
+      "wval_ms_per_layer": 17.44,
+      "wb64_ms_per_layer": 2.012,
+      "total_ms_per_tok": 466.88,
+      "tok_per_sec": 2.14,
+      "fnv": "75ea90a07f164365"
+    },
+    {
+      "label": "qemu_15b_nib_1t",
+      "bits": 4,
+      "backend": "nibble",
+      "threads": 1,
+      "n_layers": 24,
+      "d_in": 8192,
+      "d_out": 2048,
+      "zero_pct": 88.73,
+      "wval_ms_per_layer": 16.75,
+      "wb64_ms_per_layer": 2.476,
+      "total_ms_per_tok": 461.44,
+      "tok_per_sec": 2.16,
+      "fnv": "1a3a49fabd542725"
+    },
+    {
+      "label": "qemu_15b_i3_1t",
+      "bits": 3,
+      "backend": "3plane",
+      "threads": 1,
+      "n_layers": 24,
+      "d_in": 8192,
+      "d_out": 2048,
+      "zero_pct": 88.73,
+      "wval_ms_per_layer": 16.107,
+      "wb64_ms_per_layer": 2.397,
+      "total_ms_per_tok": 444.13,
+      "tok_per_sec": 2.25,
+      "fnv": "93e597399b65c985"
+    }
+  ],
+  "bench_72b_32l": [
+    {
+      "label": "x86_72b_auto_1t",
+      "bits": 4,
+      "backend": "4plane",
+      "threads": 1,
+      "n_layers": 32,
+      "d_in": 16384,
+      "d_out": 4096,
+      "zero_pct": 90.75,
+      "wval_ms_per_layer": 5.793,
+      "wb64_ms_per_layer": 0.673,
+      "total_ms_per_tok": 206.93,
+      "tok_per_sec": 4.83,
+      "fnv": "e8b5c1359c5c3625"
+    },
+    {
+      "label": "x86_72b_auto_2t",
+      "bits": 4,
+      "backend": "4plane",
+      "threads": 2,
+      "n_layers": 32,
+      "d_in": 16384,
+      "d_out": 4096,
+      "zero_pct": 90.75,
+      "wval_ms_per_layer": 4.99,
+      "wb64_ms_per_layer": 0.615,
+      "total_ms_per_tok": 179.38,
+      "tok_per_sec": 5.57,
+      "fnv": "e8b5c1359c5c3625"
+    },
+    {
+      "label": "x86_72b_nib_1t",
+      "bits": 4,
+      "backend": "nibble",
+      "threads": 1,
+      "n_layers": 32,
+      "d_in": 16384,
+      "d_out": 4096,
+      "zero_pct": 90.75,
+      "wval_ms_per_layer": 6.53,
+      "wb64_ms_per_layer": 0.643,
+      "total_ms_per_tok": 229.57,
+      "tok_per_sec": 4.35,
+      "fnv": "11d0dd8ecede8525"
+    },
+    {
+      "label": "x86_72b_i3_1t",
+      "bits": 3,
+      "backend": "3plane",
+      "threads": 1,
+      "n_layers": 32,
+      "d_in": 16384,
+      "d_out": 4096,
+      "zero_pct": 90.75,
+      "wval_ms_per_layer": 4.305,
+      "wb64_ms_per_layer": 0.651,
+      "total_ms_per_tok": 158.62,
+      "tok_per_sec": 6.3,
+      "fnv": "6ed4791fa6298525"
+    }
+  ],
+  "elapsed_sec": 62.4
+}

@@ -1,8 +1,8 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, or ARKBSH01, please cite this software and its CERN Zenodo preprints/notes."
-title: "Arkon (Ark-On / a-rk-on) v1.0.26: ARKBSH01 Range:-Compatible Byte-Plane Container vs. PNG RGBA & Step 5b Targeted UTF-8 Guard"
-version: "1.0.26"
-date-released: "2026-12-22"
+message: "If you use Arkon, arkond, or the standalone INT3_sym/INT4_sym + SV-Adam benchmarks, please cite this software and its CERN Zenodo preprints/notes."
+title: "Arkon (Ark-On / a-rk-on) v1.0.27: PTQ 1.58-Bit Ternary & Block Pruning to Bit-Exact Zero-Float INT3_sym/INT4_sym + INT8 Woodbury SV-Adam on x86_64 AVX2 and Physical Snapdragon 7c ARM64"
+version: "1.0.27"
+date-released: "2026-12-23"
 doi: "10.5281/zenodo.25545962"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"

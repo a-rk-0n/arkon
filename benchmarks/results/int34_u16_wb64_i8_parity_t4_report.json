@@ -1,0 +1,158 @@
+{
+  "experiment": "End-to-End u16 Compact Scale + INT8 Woodbury r=64 PPL & Real RWKV7-1.5B L12 C11 Kernel Parity",
+  "timestamp_utc": "2026-12-23T00:50:24Z",
+  "gpu": "Tesla T4",
+  "has_avx2": true,
+  "split_hashes": {
+    "calib": "aeebd078a7914778",
+    "opt": "474b5360a416da9c",
+    "dev": "a68f4b21f21b388c",
+    "test": "0148b2fec283c1a3"
+  },
+  "fp16_baseline": {
+    "dev": {
+      "nll": 2.37951,
+      "ppl": 10.8
+    },
+    "test": {
+      "nll": 2.70026,
+      "ppl": 14.884,
+      "bpb": 0.86921
+    }
+  },
+  "real_l12_kf_zero_pct": 82.7,
+  "formats": [
+    {
+      "mode": "int3_sym",
+      "fp32_scale_nowb": {
+        "nll": 2.79274,
+        "ppl": 16.326,
+        "bpb": 0.89898
+      },
+      "u16_scale_nowb": {
+        "nll": 2.79278,
+        "ppl": 16.326,
+        "bpb": 0.899
+      },
+      "u16_delta_ppl": 0.0,
+      "u16_wb64_fp16": {
+        "nll": 2.76778,
+        "ppl": 15.923,
+        "bpb": 0.89095
+      },
+      "u16_wb64_i8": {
+        "nll": 2.76788,
+        "ppl": 15.925,
+        "bpb": 0.89098
+      },
+      "wb_i8_vs_fp16_delta_ppl": 0.002,
+      "sv_adam_16_fold": {
+        "best_step": 16,
+        "best_dev_nll": 2.42561,
+        "sv_stats": {
+          "mean": 1.0002,
+          "std": 0.1959,
+          "min": 0.6487,
+          "max": 1.3589,
+          "frac_zero_or_near0": 0.0,
+          "frac_gt_1p2": 0.2103
+        },
+        "folded_fp16_test": {
+          "nll": 2.75473,
+          "ppl": 15.717,
+          "bpb": 0.88675
+        },
+        "folded_i8_test": {
+          "nll": 2.75476,
+          "ppl": 15.717,
+          "bpb": 0.88676
+        }
+      }
+    },
+    {
+      "mode": "int4_sym",
+      "fp32_scale_nowb": {
+        "nll": 2.72347,
+        "ppl": 15.233,
+        "bpb": 0.87669
+      },
+      "u16_scale_nowb": {
+        "nll": 2.72347,
+        "ppl": 15.233,
+        "bpb": 0.87669
+      },
+      "u16_delta_ppl": 0.0,
+      "u16_wb64_fp16": {
+        "nll": 2.71475,
+        "ppl": 15.101,
+        "bpb": 0.87388
+      },
+      "u16_wb64_i8": {
+        "nll": 2.71465,
+        "ppl": 15.099,
+        "bpb": 0.87385
+      },
+      "wb_i8_vs_fp16_delta_ppl": -0.002,
+      "sv_adam_16_fold": null
+    },
+    {
+      "mode": "tern_nat_158b",
+      "fp32_scale_nowb": {
+        "nll": 3.15328,
+        "ppl": 23.413,
+        "bpb": 1.01504
+      },
+      "u16_scale_nowb": {
+        "nll": 3.1534,
+        "ppl": 23.416,
+        "bpb": 1.01508
+      },
+      "u16_delta_ppl": 0.003,
+      "u16_wb64_fp16": {
+        "nll": 3.08093,
+        "ppl": 21.779,
+        "bpb": 0.99175
+      },
+      "u16_wb64_i8": {
+        "nll": 3.0809,
+        "ppl": 21.778,
+        "bpb": 0.99174
+      },
+      "wb_i8_vs_fp16_delta_ppl": -0.001,
+      "sv_adam_16_fold": null
+    }
+  ],
+  "c11_kernel_real_l12_parity": {
+    "int3_sym": {
+      "bits": 3,
+      "preshift_s_in": 3,
+      "max_abs_x_q18": 236288,
+      "nowb_c11_vs_py_u16": {
+        "cosine": 0.99999991,
+        "rel_l2": 0.000488,
+        "max_abs": 0.001525
+      },
+      "with_wb64_i8_c11_vs_py": {
+        "cosine": 0.99999991,
+        "rel_l2": 0.000491,
+        "max_abs": 0.001516
+      }
+    },
+    "int4_sym": {
+      "bits": 4,
+      "preshift_s_in": 3,
+      "max_abs_x_q18": 236288,
+      "nowb_c11_vs_py_u16": {
+        "cosine": 0.9999999,
+        "rel_l2": 0.000517,
+        "max_abs": 0.00133
+      },
+      "with_wb64_i8_c11_vs_py": {
+        "cosine": 0.9999999,
+        "rel_l2": 0.000515,
+        "max_abs": 0.001337
+      }
+    }
+  },
+  "elapsed_sec": 692.8
+}

@@ -1,0 +1,79 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.68in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+
+\title{From PTQ 1.58-Bit Ternary \& Block Pruning to Bit-Exact Zero-Float INT3\_sym/INT4\_sym + INT8 Woodbury SV-Adam on x86\_64 AVX2 and Physical Snapdragon 7c ARM64}
+\author{Mike Mantush (ORCID: 0009-0004-8539-6661)\\\small Arkon v1.0.27 Engineering Technical Note / Preprint \#23 (Apache-2.0, 2026-12-23)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Inspired by the MatMul-free MLGRU scaling demonstrated on Intel Loihi 2 (Zhu et al., 2026, \textit{Nature Computational Science}, doi:10.1038/s43588-026-01089-4), we test whether zero-FP-arithmetic, inner-loop multiply-free ternary 1.58-bit $W_{\text{val}}$ quantization and $16\times 64$ block pruning can replace FP16 $W_{\text{val}}$ on frozen RWKV7-World-1.5B without retraining. Across 13 immutable JSON reports (255--259, 274--281), we document honest negative results (unstructured 90\%-weight-zero CSR is only 1.44\% smaller than Base-3: 12.81 vs.\ 13.00 MiB/L; while 2.82$\times$ faster at 0\% act-zero, it trails block-mask in activation-sparse regimes: 45.433 vs.\ 21.379 ms/L [2.13$\times$] at 50\% and 16.234 vs.\ 8.761 ms/L [1.85$\times$] at 90.75\%; 50\%--90\% PTQ block pruning severely degrades test perplexity to 110.238--1,455.497 vs.\ FP16 test 14.884 / dev 10.800; PTQ 1.58-bit with full $g=64$ \texttt{u16} scales costs 138.00 MiB = 2.875 bpw and remains at 19.951 PPL [L1] / 19.964 [WD1] after 6 KiB SV-only Adam fold-back) and a verified cross-ISA solution: symmetric \texttt{int3\_sym} (156.00 MiB noWB = 16.326 PPL; 171.01 MiB + INT8 WB64 = 15.925 PPL; + SV-Adam 16 folded to equal test PPL to 3 dp = \textbf{15.717 PPL}, +0.833 vs.\ FP16, 4.49$\times$ compression) and \texttt{int4\_sym} (204.00 MiB noWB = 15.233 PPL; 219.01 MiB + INT8 WB64 = 15.099 PPL, 3.51$\times$). A standalone zero-FP-arithmetic 24-layer C11 binary (\texttt{arkond\_int34\_ar}) executes RWKV7-World-1.5B greedily (12-token agreement vs.\ PyTorch FP32: \texttt{en\_paris} 12/12, \texttt{ru\_moscow} 12/12, \texttt{en\_water} 2/12; full 24L x86\_64 = qemu-aarch64 checksum parity on \texttt{en\_paris} only, state FNV \texttt{55b391f41ebb091d}). Comparing physical Qualcomm Snapdragon 7c ARM64 (MSVC 14.44) vs.\ Linux x86\_64 AVX2 (GCC 13.3) reveals an INT4\_sym hardware winner inversion: on isolated r276 AVX2 kernels, \texttt{4plane} beats \texttt{nibble} (1.16$\times$--1.44$\times$; r281 T=1: 1.28$\times$ 1.5B, 1.11$\times$ 7.2B). Separately, \texttt{3plane} wins on AVX2 at r276 0\% act-zero and r281 T=1, whereas \texttt{4plane} wins at r276 50\%/90.75\%; under NEON on Snapdragon ARM64, packed \texttt{nibble} beats both \texttt{4plane} and \texttt{3plane} by 1.19$\times$--3.25$\times$. An upgraded mutex-free disjoint-column build passes 34/34 self-tests with 0 compiler warning diagnostics (\texttt{r281} \texttt{zero\_warnings=true}; \texttt{r280} MSVC stdout has only source/linker notices), 0 FP arithmetic instructions in audited x86\_64/aarch64 objects (no physical MSVC disassembly in \texttt{r280}; \texttt{fmov} and integer \texttt{mul} itemized in full note), and within-backend cross-platform FNV checksum parity (3-platform 24L at T=1 plus 2-platform [Xeon + Snapdragon] 32L). This is a self-deposited engineering note (not peer-reviewed); all 3 additive C11 files remain standalone benchmark sources unlinked from the released Rust \texttt{arkond} binary.
+\end{abstract}
+
+\section{Prior Art \& Scope}
+We build on Zhu et al.\ (2026, \textit{Nature Computational Science}, Dec 16, 2026, doi:10.1038/s43588-026-01089-4, 370M/1.3B/2.7B MLGRU on Intel Loihi 2; $\sim$99.7 tok/s at 25.1 mJ/tok on 370M, $\sim$90\% pruning on 1.3B), ESSA (arXiv:2507.04453 [cs.LG], tested as a zero-gradient baseline against gradient Adam on 1$\times$ T4), and frozen BlinkDL RWKV-7 weights (\url{https://arxiv.org/abs/2503.14456}, weights Apache-2.0). This note follows Software v1.0.26 (\url{https://doi.org/10.5281/zenodo.25545962}) and Technical Note \#22 (\url{https://doi.org/10.5281/zenodo.25546001}). Derived ratios use \texttt{Decimal(ROUND\_HALF\_UP)} from raw JSON fields (r257 FP16 BPB 0.86922 vs.\ r258/r259/r275/r277 0.86921; r280/r281 \texttt{tok/s} copied verbatim from JSON); zero weights reside on local disk.
+
+\section{Ternary $W_{\text{val}}$ Kernels \& PTQ Pareto}
+Table~\ref{tab:pareto} summarizes the equal-MiB WikiText-2 Pareto curve across all 24 RWKV7-World-1.5B $W_{\text{val}}$ matrices (768.00 MiB FP16, test PPL 14.884, dev PPL 10.800, BPB 0.86921; r259/r275/r277 4-way disjoint split calib=8,192 / opt=24,576 / dev=8,192 / test=8,192 [r277 repeats hashes without token counts]; r258 3-way split opt=2,048; mean ReLU$^2$ zero rate 88.73\%). On $16,384\times 4,096$ synthetic Xeon 1t microbenchmarks (255--256), \texttt{v2 col-major k-outer AVX2} reached 2.67 ms/L (\textbf{9.25$\times$} vs.\ v1, \textbf{190.3$\times$} vs.\ Base-3 LUT) with 0 FP arithmetic instructions and 0 differing bits vs.\ qemu-aarch64 (x86\_64 scaled kernel has 16 integer \texttt{mul} outside the inner loop). However, 50\%/75\%/90\% PTQ block pruning collapsed frozen perplexity to 110.238 / 364.264 / 1,455.497 (naive Frobenius: 374,173.974, i.e.\ 1,027.2$\times$ higher PPL than energy-weighted 75\%). Ridge-$\lambda$ sweeps failed; 6 KiB SV-only Adam (\texttt{ARKWSV01}, 6,172 B, zero-cost fold-back +0 B / +0 FLOPs) lowered \texttt{tern\_nat\_158b + WB64} to 19.951 (L1) / 19.964 (WD1) vs.\ \texttt{scalar24\_adam} 21.165 (WD1 $-$1.201 PPL in a controlled comparison on identical 24,576 tokens; trajectory/checkpoint effects not separately ablated) and lowered \texttt{blk50 + WB64} from 137.273 to 67.876 (still unusable).
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Equal-MiB $W_{\text{val}}$ Pareto on RWKV7-World-1.5B (FP16 = 768 MiB, test PPL 14.884 / dev 10.800; full $g=64$ \texttt{u16} scales = 12.00 MiB included).}
+\label{tab:pareto}
+\begin{tabular}{lrrrr}
+\toprule
+Format & $w_0$ \% & noWB MiB / PPL & +FP16 WB64 (r275) & +SV-Adam \\
+\midrule
+\texttt{tern\_nat\_158b} & 47.02 & 108.0 / 23.413 & 138.0 / 21.780 & 19.951$^\dagger$ \\
+\texttt{int2\_sym} (no 0) & 0.00 & 108.0 / 173.681 & 138.0 / 98.320 & 57.284 \\
+\texttt{int2\_asym} & 0.03 & 120.0 / 21.164 & 150.0 / 18.620 & 17.988 \\
+\texttt{int3\_sym} & 28.27 & 156.0 / 16.326 & 186.0 / 15.923 & 15.717* \\
+\texttt{int3\_asym} & 0.00 & 168.0 / 15.849 & 198.0 / 15.525 & -- \\
+\texttt{int4\_sym} & 14.62 & 204.0 / 15.233 & 234.0 / 15.100 & -- \\
+\texttt{int4\_asym} & 0.01 & 216.0 / 15.106 & 246.0 / 15.026 & -- \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}\\\raggedright\tiny $^\dagger$L1 fold 19.951 (WD1 fold 19.964, vs.\ \texttt{scalar24\_adam} 21.165 = $-$1.201 PPL). *r277 INT3\_sym + INT8 WB64 (171.01 MiB, 4.49$\times$; pre-Adam 15.925) + 16-step SV-Adam folded to equal test PPL to 3 dp in FP16/INT8 (15.717 vs.\ 15.717; NLL 2.75473 vs.\ 2.75476). INT4\_sym r277: u16 FP16 WB64 15.101, INT8 WB64 15.099 (219.01 MiB, 3.51$\times$).
+\end{table*}
+
+\section{Zero-Float INT3/INT4 Bit-Plane \& Snapdragon 7c Evaluation}
+Replacing FP32 scales with compact \texttt{u16} caused +0.000 rounded PPL delta (to 3 dp) on both \texttt{int3\_sym} and \texttt{int4\_sym} (277); quantizing WB64 from FP16 (30.00 MiB) to INT8 (15.01 MiB) shifted PPL by $\le 0.002$ (15.925 and 15.099). On real RWKV7-1.5B Layer 12 (82.70\% ReLU$^2$ zeros, preshift $s_{\text{in}}=3$, $\max|x_{q18}|=236,288 \le 2^{18}$), C11 matched Python at cosine 0.99999991 (INT3) and 0.9999999 (INT4). End-to-end 24-layer greedy generation inside \texttt{arkond\_int34\_ar} (279, ARKAR001 1,250.06 MiB, 0 FP arithmetic instructions in audited objects) matched PyTorch FP32 12/12 on \texttt{en\_paris} and \texttt{ru\_moscow} (2/12 on \texttt{en\_water}, diverging after token 2; \texttt{sec\_per\_tok} includes prompt processing) and matched \texttt{qemu-aarch64} checksums on \texttt{en\_paris} only (state FNV \texttt{55b391f41ebb091d}, logits FNV \texttt{8995aae5eb9ed077}).
+
+Table~\ref{tab:hw} highlights the INT4\_sym hardware winner inversion between Linux Xeon AVX2 (281, \texttt{nproc=2}, 0 qemu 32L rows) and physical Qualcomm Snapdragon 7c ARM64 (280, MSVC 14.44, 6$\times$A55 + 2$\times$A76, \texttt{--bench-24l} $W_{\text{val}}$ + INT8 WB64 only; WARM = reused single-layer storage \texttt{unique\_layers=0} [9.13/35.26 MiB nibble], COLD = distinct layers \texttt{unique\_layers=1} [219.24 MiB]). Our upgraded \texttt{auto} dispatcher selects \texttt{4plane} on x86\_64 (compile-time arch) and \texttt{nibble} on ARM64, passing 34/34 separate common-input self-tests ($T \in \{1,2,4,8\}$; scalar/qemu $\{1,4\}$) with 0 warning diagnostics, 0 FP arithmetic instructions in audited objects (no MSVC disassembly in r280), and within-backend cross-platform FNV parity: 3-platform 24L at T=1 (e.g.\ 1.5B nibble \texttt{1a3a49fabd542725}) and 2-platform (Xeon + Snapdragon) 32L (e.g.\ 7.2B nibble \texttt{11d0dd8ecede8525}). Different backends use distinct per-mode benchmark initializations.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Cross-ISA $W_{\text{val}}$ + INT8 WB64 throughput (\texttt{--bench-24l}, 280--281; NOT full ARKAR001; WARM = \texttt{unique\_layers=0}, COLD = \texttt{unique\_layers=1}; \texttt{tok/s} copied verbatim from JSON).}
+\label{tab:hw}
+\begin{tabular}{llrrr}
+\toprule
+Platform & Config (backend, $T$, storage) & ms/tok & tok/s & FNV prefix \\
+\midrule
+Xeon AVX2 & 1.5B 24L (4plane, 1t, r281) & 40.23 & 24.85 & 75ea90a0 \\
+Xeon AVX2 & 1.5B 24L (3plane, 1t, r281) & 32.94 & 30.35 & 93e59739 \\
+Xeon AVX2 & 1.5B 24L (nibble, 1t, r281) & 51.59 & 19.38 & 1a3a49fa \\
+Xeon AVX2 & 7.2B 32L (4plane, 1t, r281) & 206.93 & 4.83 & e8b5c135 \\
+Xeon AVX2 & 7.2B 32L (3plane, 1t, r281) & 158.62 & 6.30 & 6ed4791f \\
+SD 7c ARM64 & 1.5B COLD (nibble, 2$\times$A76, 219.24 MiB) & 81.31 & 12.29 & 60463589 \\
+SD 7c ARM64 & 1.5B WARM (nibble, 2$\times$A76, 9.13 MiB) & 49.47 & 20.21 & 1a3a49fa \\
+SD 7c ARM64 & 7.2B WARM (nibble, 8t, 35.26 MiB) & 241.90 & 4.13 & 11d0dd8e \\
+SD 7c ARM64 & 7.2B WARM (4plane, 8t, 35.26 MiB) & 307.71 & 3.24 & e8b5c135 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Honest Limitations \& Provenance}
+PTQ 1.58-bit, 50\%--90\% PTQ block pruning, unstructured 90\% CSR (in activation-sparse 50\%/90.75\% regimes; 2.82$\times$ faster at 0\% act-zero), zero-less INT2\_sym, ESSA CMA-ES, and ridge-$\lambda$ sweeps are retired as negative results for frozen models. \texttt{--bench-24l} excludes attention, \texttt{ffn.key}, and \texttt{emb/head}; full 1,250.06 MiB ARKAR001 exceeded the $\sim$398.2 MiB free RAM on the 3,686.7 MiB (3.60 GiB) Snapdragon laptop. Report 279 calibrated WB64 on prompt activations (smoke check only). Slower 4t/8t timings vs.\ 2$\times$A76 on 1.5B COLD are interpreted as static equal-column barrier stalls behind A55 (no sync traces). In 259/277, \texttt{best\_step} hit the final step (24/16; possible nonconvergence, histories omitted in compact bundle), and L1=0.08 gave \texttt{frac\_zero\_or\_near0=0.0}. Author-reported all-time subscription spend (not attested by raw JSON): \$350 (AI Pro / AI Ultra, unverified revocation 2026-12-18); \$0 dedicated servers or ads. Exact Audit SHA-256:\\\nolinkurl{45ab5d2bcead543953ea94df40e42f9b}\\*\nolinkurl{c8402e4fe59cc3717bc2e3694dc5274f}.
+
+\end{document}
