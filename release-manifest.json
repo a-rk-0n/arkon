@@ -3,7 +3,7 @@
   "version": "1.0.27",
   "release_date": "2026-12-23",
   "license": "Apache-2.0",
-  "zenodo_doi": "10.5281/zenodo.25545962",
+  "zenodo_doi": "10.5281/zenodo.25558191",
   "upstream_foundation": {
     "architecture": "RWKV-7 ('Goose', WKV-7 DPLR recurrence)",
     "authors": "Bo Peng (BlinkDL) & the RWKV Project",
@@ -431,7 +431,7 @@
     "arkon_v1_0_25_doi": "10.5281/zenodo.25544428",
     "paper_22_arkbsh01_step5b_utf8_concept_doi": "10.5281/zenodo.25546000",
     "paper_22_arkbsh01_step5b_utf8_preprint_doi": "10.5281/zenodo.25546001",
-    "arkon_v1_0_27_doi": "10.5281/zenodo.25545962"
+    "arkon_v1_0_27_doi": "10.5281/zenodo.25558191"
   },
   "omri_open_llm_mri_suite_v1_0_6": {
     "name": "OMRI (Open LLM MRI) & OMRI-KV (Open LLM KV-Cache MRI)",
@@ -848,9 +848,9 @@
         "id": 1,
         "category": "CERN Zenodo Software Archive",
         "name": "CERN Zenodo — Arkon v1.0.27 Software Release",
-        "url": "https://doi.org/10.5281/zenodo.25545962",
+        "url": "https://doi.org/10.5281/zenodo.25558191",
         "concept_doi_url": "https://doi.org/10.5281/zenodo.25245857",
-        "api_verify_url": "https://zenodo.org/api/records/25545962",
+        "api_verify_url": "https://zenodo.org/api/records/25558191",
         "ownership": "Official Archival Record (CERN Zenodo, Mike Mantush ORCID 0009-0004-8539-6661)",
         "purpose_ru": "Постоянный архивный слепок ПО Arkon v1.0.27 в CERN Zenodo (Concept DOI 10.5281/zenodo.25245857 всегда ведёт на актуальный релиз).",
         "purpose_en": "Immutable CERN Zenodo archival software snapshot for Arkon v1.0.27 (Concept DOI 10.5281/zenodo.25245857 always resolves to latest)."

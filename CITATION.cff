@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, or the standalone INT3_sym/INT4_sym + SV-Ada
 title: "Arkon (Ark-On / a-rk-on) v1.0.27: PTQ 1.58-Bit Ternary & Block Pruning to Bit-Exact Zero-Float INT3_sym/INT4_sym + INT8 Woodbury SV-Adam on x86_64 AVX2 and Physical Snapdragon 7c ARM64"
 version: "1.0.27"
 date-released: "2026-12-23"
-doi: "10.5281/zenodo.25545962"
+doi: "10.5281/zenodo.25558191"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
