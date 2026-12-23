@@ -366,7 +366,7 @@
   "zenodo_doi_registry": {
     "arkon_concept_doi": "10.5281/zenodo.25245857",
     "arkon_v1_0_5_version_doi": "10.5281/zenodo.25320869",
-    "arkon_current_version_doi": "10.5281/zenodo.25545962",
+    "arkon_current_version_doi": "10.5281/zenodo.25558191",
     "omri_concept_doi": "10.5281/zenodo.25320884",
     "omri_v1_0_5_version_doi": "10.5281/zenodo.25320885",
     "omri_current_version_doi": "10.5281/zenodo.25330409",
@@ -1077,7 +1077,7 @@
         "purpose": "Official CERN Zenodo archival record for OMRI."
       }
     ],
-    "release_version": "1.0.26"
+    "release_version": "1.0.27"
   },
   "linear_recurrence_mathematical_nodes_v1_0_14": {
     "flagship_paper_10": {
@@ -1196,7 +1196,7 @@
         "corp_en": "Closed commercial services typically rely on paid subscriptions or metered per-token API pricing (exact terms vary by vendor)."
       }
     ],
-    "arkon_version": "1.0.26"
+    "arkon_version": "1.0.27"
   },
   "subcortical_hdc_ternary_engram_v1_0_15": {
     "flagship_paper_11": {

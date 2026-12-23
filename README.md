@@ -1,4 +1,4 @@
-# Arkon = `Ark-On` + `a-rk-on` (`v1.0.7`)
+# Arkon = `Ark-On` + `a-rk-on` (`v1.0.27`)
 
 > **`Science ≈ Result(Criticism) | Honesty, Reproducibility, Openness`**  
 > **Website (`[ Arkon ]` | `[ OMRI (Open LLM MRI) ]`):** https://a-rk-on.github.io *(mirror: https://a-rk-0n.github.io · OMRI tab: https://a-rk-on.github.io/#omri)*
@@ -9,7 +9,7 @@
 
 | Артефакт экосистемы (`Что есть что`) | Назначение одной строкой | Постоянный `Concept DOI` *(всегда ведёт на свежий релиз)* | Точный `Version / Preprint DOI` *(неизменяемый слепок)* |
 | :--- | :--- | :---: | :---: |
-| **1. `Arkon` (`Ark-On / a-rk-on`)** | Локальный рекуррентный движок (`arkond` `Rust + C11 Q14.18`, `0` float на `x86_64` и `ARM64`) + модели с нуля `Arkon-Zero` | [`10.5281/zenodo.25245857`](https://doi.org/10.5281/zenodo.25245857) | [`10.5281/zenodo.25507556`](https://doi.org/10.5281/zenodo.25507556) (`v1.0.7`) |
+| **1. `Arkon` (`Ark-On / a-rk-on`)** | Локальный рекуррентный движок (`arkond` `Rust + C11 Q14.18`, `0` float на `x86_64` и `ARM64`) + модели с нуля `Arkon-Zero` | [`10.5281/zenodo.25245857`](https://doi.org/10.5281/zenodo.25245857) | [`10.5281/zenodo.25558191`](https://doi.org/10.5281/zenodo.25558191) (`v1.0.27`) |
 | **2. `OMRI` (`Open LLM MRI`)** | Модульный 2-в-1 МРТ-сканер слоёв и живого `KV`-кэша (`pip install omri==1.0.6`, `cargo install omri`) с бесплатными инференс-патчами, Парето-аллокатором и `HTML/SVG` атласом | [`10.5281/zenodo.25320884`](https://doi.org/10.5281/zenodo.25320884) | [`10.5281/zenodo.25330409`](https://doi.org/10.5281/zenodo.25330409) (`v1.0.7`) |
 | **3. Препринт №1 (`OMRI` Уровни `1–5`)** | Послойная анатомия `10` моделей (`9` семейств) + `72`-прогонная факторизация `Arkon-Zero` (`docs/OMRI_Paper1_Layer_MRI.md` + PDF + LaTeX) | — *(отдельный препринт)* | [`10.5281/zenodo.25321036`](https://doi.org/10.5281/zenodo.25321036) |
 | **4. Препринт №2 (`OMRI-KV` Уровни `KV-0..KV-3`)** | Контрфактическая томография живого `past_key_values` на `8` моделях + `3 840` парных тестов `McNemar` (`docs/OMRI_KV_Paper2_Live_Cache_MRI.md` + PDF + LaTeX) | — *(отдельный препринт)* | [`10.5281/zenodo.25321394`](https://doi.org/10.5281/zenodo.25321394) |
