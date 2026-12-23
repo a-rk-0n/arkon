@@ -44,7 +44,7 @@
 [![crates.io](https://img.shields.io/crates/v/arkond.svg)](https://crates.io/crates/arkond)
 [![PyPI](https://img.shields.io/pypi/v/arkond.svg)](https://pypi.org/project/arkond/)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-black.svg)](LICENSE)
-[![Zenodo Archive DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25507556.svg)](https://doi.org/10.5281/zenodo.25507556)
+[![Zenodo Archive DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25558191.svg)](https://doi.org/10.5281/zenodo.25558191)
 
 > **Upstream Foundation (`RWKV-7`) & Native From-Scratch (`Arkon-Zero`) Provenance (`Apache-2.0`):**
 > 1. **Production `7.2B` Ollama Distribution (`RWKV-7` by Bo Peng / `BlinkDL`):** Our `ollama run a-rk-on/arkon` desktop package does **not** claim authorship of `RWKV-7`; it redistributes the unmodified `Q4_K_M` GGUF conversion from [`shoumenchougou/RWKV7-G1n-7.2B-GGUF`](https://huggingface.co/shoumenchougou/RWKV7-G1n-7.2B-GGUF) (`SHA-256: 3b69c8d284d8496b…3384`, `4.27 GiB / 4.58 GB`) of **`RWKV7-G1n-7.2B-20261212-ctx65536`** created by **Bo Peng ([`BlinkDL`](https://github.com/BlinkDL/RWKV-LM)) and the RWKV Project** ([arXiv:2503.14456](https://arxiv.org/abs/2503.14456) · [`BlinkDL/rwkv7-g1`](https://huggingface.co/BlinkDL/rwkv7-g1), `Apache-2.0`). Byte suffix lookup (`ROSA-256`) follows **BlinkDL's RWKV-8 `ROSA`** and Ukkonen / SAM-Decoding literature.
@@ -54,7 +54,7 @@
 - **Source, Commit History & Releases (`v1.0.0 → v1.0.1 → v1.0.2 → v1.0.3 → v1.0.4 → v1.0.5 → v1.0.6 → v1.0.7 → v1.0.8 → v1.0.9 → v1.0.10 → v1.0.11 → v1.0.12 → v1.0.13 → v1.0.14 → v1.0.15 → v1.0.16 → v1.0.17 → v1.0.18 → v1.0.19 → v1.0.20 → v1.0.21 → v1.0.22 → v1.0.23 → v1.0.24 → v1.0.25 → v1.0.26 → v1.0.27`):** https://github.com/a-rk-on/arkon · [`CHANGELOG.md`](CHANGELOG.md) *(mirror: https://gitlab.com/a-rk-on/arkon)*
 - **Weights & Adapters:** https://huggingface.co/a-rk-on/arkon · **1-Command Desktop Chat:** `ollama run a-rk-on/arkon`
 - **Zero-Float `Q14.18` Daemon (`Rust + C11`, `0` third-party Cargo crates):** `cargo install arkond` · **Python Toolkit (`3.10–3.12`):** `pip install arkond`
-- **Machine-Readable Manifest:** [`release-manifest.json`](release-manifest.json) · **Zenodo Archive DOI:** [10.5281/zenodo.25507556](https://doi.org/10.5281/zenodo.25507556) *(self-deposited software snapshot, not peer-reviewed)*
+- **Machine-Readable Manifest:** [`release-manifest.json`](release-manifest.json) · **Zenodo Archive DOI:** [10.5281/zenodo.25558191](https://doi.org/10.5281/zenodo.25558191) *(self-deposited software snapshot, not peer-reviewed)*
 
 ---
 
