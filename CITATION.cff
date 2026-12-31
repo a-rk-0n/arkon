@@ -1,8 +1,8 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, or the standalone ARKAR002 INT3/INT4 benchmarks, please cite this software and its CERN Zenodo preprints/notes."
-title: "Arkon (Ark-On / a-rk-on) v1.0.28: DNA4-RWKV Signed-FWHT Audit, ARKAR002 (827.88 MiB), Live Snapdragon 7c Scalar-Dense mmap, Isolated NEON & Full-Model AVX2"
-version: "1.0.28"
-date-released: "2026-12-23"
+message: "If you use Arkon, arkond, or the ARKPWR04 0-MUL integer runtime, please cite this software and its CERN Zenodo preprints/notes."
+title: "Arkon (Ark-On / a-rk-on) v1.0.29: Unified 11-Module Zero-Float / 0-MUL arkond, VROOOM Systems, ARKPWR04, 40.80 tok/s on Snapdragon X Oryon & Clean-Room Mode 3 Forensics"
+version: "1.0.29"
+date-released: "2026-12-31"
 doi: "10.5281/zenodo.25566470"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
@@ -12,6 +12,9 @@ authors:
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25845175"
+    description: "Arkon Engineering Technical Note / Preprint #25 CERN Zenodo (v1.0.29)"
   - type: doi
     value: "10.5281/zenodo.25567511"
     description: "Arkon Engineering Technical Note / Preprint #24 CERN Zenodo (v1.0.28)"
@@ -27,6 +30,3 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.25541040"
     description: "Arkon Systems Paper #20 CERN Zenodo Preprint (v1.0.24)"
-  - type: doi
-    value: "10.5281/zenodo.25537818"
-    description: "Arkon Systems Paper #19 CERN Zenodo Preprint (v1.0.23)"

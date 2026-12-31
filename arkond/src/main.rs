@@ -2,27 +2,35 @@
 //! (`< 15 MiB` Stripped Binary, `0` External Crates, `0` Python/PyTorch/JAX Dependencies, `< 25 ms` Cold Boot).
 
 extern crate arkon;
-mod arkdb_arena;
+mod arkdb_imprint;
+mod arkond_cmd;
+mod arkql_engine;
+mod arktok02;
 mod intfmt;
 mod openset_accel;
 mod rosa256;
 
-use arkdb_arena::{
-    align64, bytes_to_hex, compute_arkhal_checksum64, filter_arkdb_v3_causal_cone, is_ptr_aligned64,
-    json_escape, json_extract_i64, json_extract_i64_array, json_extract_string,
+use arkdb_imprint::{
+    align64, bytes_to_hex, compute_arkhal_checksum64, extract_openai_chat_prompt, filter_arkdb_v3_causal_cone,
+    is_ptr_aligned64, json_escape, json_extract_bool, json_extract_i64, json_extract_i64_array,
+    json_extract_object_slice, json_extract_q18_decimal, json_extract_string, json_extract_string_array,
     normalize_branch_lineage, read_linux_vm_rss_kib, sha256_hex, write_arkhal_header_bytes,
-    ArkdbV3Episode, ArkonMmapArena, RawFileMmap, Sha256Hasher,
+    ArkImprintSummary, ArkdbV3Episode, ArkonMmapArena, RawFileMmap, Sha256Hasher,
     ARKHAL_DTYPE_FLOAT16, ARKHAL_KIND_ARKDB, ARKHAL_KIND_ARKPLUG, DEFAULT_ARENA_BUDGET_BYTES,
 };
 use rosa256::{
     casefold_bijective_vec, is_valid_utf8_rfc3629, AlphabetRosa256,
     CASEFOLD_TOTAL_BIJECTIVE_PAIRS,
 };
+use std::collections::VecDeque;
 use std::env;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{mpsc, Arc, Condvar, Mutex};
+use std::thread;
 use std::time::Instant;
 
 // ============================================================================
@@ -365,7 +373,7 @@ impl MountedQ1418Model {
         let tbl_off = u64::from_le_bytes([
             raw[24], raw[25], raw[26], raw[27], raw[28], raw[29], raw[30], raw[31],
         ]) as usize;
-        if ver != 1 || n_layers == 0 || n_layers > 128 || tbl_off.checked_add(n_layers * 64).map_or(true, |e| e > fsize) {
+        if ver != 1 || n_layers == 0 || tbl_off + n_layers * 64 > fsize {
             return Err(format!("Invalid ARKQ1418 header ver={} n_layers={}", ver, n_layers));
         }
 
@@ -394,7 +402,7 @@ impl MountedQ1418Model {
                 rec[56], rec[57], rec[58], rec[59], rec[60], rec[61], rec[62], rec[63],
             ]) as usize;
 
-            if (data_off % 64) != 0 || data_off.checked_add(data_nb).map_or(true, |e| e > fsize) || d_model <= 0 || d_model > 32768 || c_att <= 0 || c_att > 32768 || n_head <= 0 || n_head > 512 || ffn_dim <= 0 || ffn_dim > 131072 {
+            if (data_off % 64) != 0 || data_off + data_nb > fsize {
                 return Err(format!("Layer {} data slab out of bounds or unaligned", l));
             }
 
@@ -684,7 +692,7 @@ fn load_arkt_tokens_q16(path: &Path) -> Result<(usize, usize, Vec<i32>), String>
     let pay_off = u64::from_le_bytes([
         raw[24], raw[25], raw[26], raw[27], raw[28], raw[29], raw[30], raw[31],
     ]) as usize;
-    let count = t_steps.checked_mul(d_model).ok_or_else(|| "ARKT0001 t_steps*d_model overflow".to_string())?;
+    let count = t_steps * d_model;
 
     if dtype_code == 1 {
         let need = count * 4;
@@ -849,6 +857,18 @@ fn cmd_self_test() -> Result<(), String> {
         }
     }
 
+    // 5. Verify OpenAI `/v1/chat/completions` multi-role `messages[]` parser (`last role=user`, escaped braces)
+    {
+        let body_multi = "{\"model\":\"arkon\",\"messages\":[{\"role\":\"system\",\"content\":\"Sys {ignore} [x]\"},{\"role\":\"user\",\"content\":\"First Q\"},{\"role\":\"assistant\",\"content\":\"First A\"},{\"role\":\"user\",\"content\":\"Final User Question 74918\"}]}";
+        if extract_openai_chat_prompt(body_multi).as_deref() != Some("Final User Question 74918") {
+            return Err("extract_openai_chat_prompt failed to pick last user message".to_string());
+        }
+        let body_legacy = "{\"prompt\":\"Legacy Prompt\"}";
+        if extract_openai_chat_prompt(body_legacy).as_deref() != Some("Legacy Prompt") {
+            return Err("extract_openai_chat_prompt failed legacy prompt fallback".to_string());
+        }
+    }
+
     let elapsed_ms = intfmt::ms3(t0.elapsed().as_micros() as u64);
     println!(
         "{{\"status\":\"ok\",\"mode\":\"self_test\",\"casefold_pairs\":{},\"rosa_draft_bytes\":{},\"sha256_nist_ok\":true,\"causal_cone_ok\":true,\"elapsed_ms\":{:.3}}}",
@@ -905,8 +925,7 @@ fn cmd_bench_q14_18(
         return Err(format!("arkon_hal_run_sequence_q14_18 failed with rc={}", rc));
     }
 
-    let head_dim = (c_att as usize) / n_head.max(1);
-    let state_elems_per_layer = n_head * head_dim * head_dim;
+    let state_elems_per_layer = n_head * 64 * 64;
     let state_bytes_per_layer = state_elems_per_layer * 4;
     let mut all_states_bytes = Vec::with_capacity(n_layers * state_bytes_per_layer);
     let mut per_layer_sha256 = Vec::with_capacity(n_layers);
@@ -1205,11 +1224,17 @@ fn cmd_bench_mmap(
         .collect();
     entries.sort();
 
+    let mut imprints_loaded = 0usize;
     for p in &entries {
         let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("");
         let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("slot");
         if ext == "arkplug" || ext == "arkdb" {
             arena.register_file(stem, p)?;
+        } else if ext == "arkimprint" {
+            let imp = ArkImprintSummary::load_from_path(p)?;
+            if imp.payload_sha256_verified {
+                imprints_loaded += 1;
+            }
         }
     }
 
@@ -1275,9 +1300,10 @@ fn cmd_bench_mmap(
     let steady_rss_leak_kib = rss_steady_end_kib.saturating_sub(rss_steady_start_kib);
 
     let report = format!(
-        "{{\"status\":\"ok\",\"mode\":\"bench_mmap\",\"registered_plugs\":{},\"registered_dbs\":{},\"swaps\":{},\"arena_budget_mib\":{:.2},\"peak_mapped_mib\":{:.3},\"within_80mib_budget\":{},\"all_ptrs_64b_aligned\":{},\"swap_p50_ms\":{:.4},\"swap_p95_ms\":{:.4},\"swap_mean_ms\":{:.4},\"evictions\":{},\"rss_steady_start_mib\":{:.3},\"rss_steady_end_mib\":{:.3},\"rss_after_clear_mib\":{:.3},\"rss_steady_leak_mib\":{:.3},\"touch_xor\":{}}}",
+        "{{\"status\":\"ok\",\"mode\":\"bench_mmap\",\"registered_plugs\":{},\"registered_dbs\":{},\"verified_imprints\":{},\"swaps\":{},\"arena_budget_mib\":{:.2},\"peak_mapped_mib\":{:.3},\"within_80mib_budget\":{},\"all_ptrs_64b_aligned\":{},\"swap_p50_ms\":{:.4},\"swap_p95_ms\":{:.4},\"swap_mean_ms\":{:.4},\"evictions\":{},\"rss_steady_start_mib\":{:.3},\"rss_steady_end_mib\":{:.3},\"rss_after_clear_mib\":{:.3},\"rss_steady_leak_mib\":{:.3},\"touch_xor\":{}}}",
         plug_ids.len(),
         db_ids.len(),
+        imprints_loaded,
         n_swaps,
         intfmt::mib2(budget as u64),
         intfmt::mib3(peak_arena_bytes as u64),
@@ -1682,38 +1708,141 @@ fn cmd_bench_plain(plain_human: bool, out_json: Option<&Path>) -> Result<(), Str
 // ============================================================================
 // 4. Zero-Dep Pure Rust HTTP/1.1 JSON Micro-Daemon (`std::net::TcpListener`)
 //    Endpoints: `/v1/health`, `/v1/step`, `/v1/rosa_draft`, `/v1/mmap_swap`,
-//               `/v1/shutdown`
+//               `/v1/imprints`, `/v1/shutdown`
 // ============================================================================
+
+#[allow(dead_code)]
+struct DaemonCartridgeMeta {
+    slot_id: String,
+    kind: u16,
+    addr: usize,
+}
 
 struct DaemonState {
     boot_instant: Instant,
-    sandbox_dir: Option<PathBuf>,
+    asset_dir_canon: Option<PathBuf>,
     arena: ArkonMmapArena,
+    slot_pool: arkond_cmd::SlotPool<DaemonCartridgeMeta>,
+    slot_handles: Vec<(String, arkond_cmd::GenHandle)>,
     rosa: AlphabetRosa256,
+    imprints: Vec<ArkImprintSummary>,
     episodes_v3: Vec<ArkdbV3Episode>,
     model: Option<MountedQ1418Model>,
-    arkql: Option<arkon::arkql_engine::ArkqlLiveEngine>,
-    requests_served: u64,
+    arkql: Option<arkql_engine::ArkqlLiveEngine>,
+    mosaic_session: Option<arkond_cmd::NativeMosaicSession>,
     should_shutdown: bool,
 }
 
-fn read_http_request(stream: &mut TcpStream) -> Result<(String, String, String), String> {
+const HTTP_MAX_HEADER_BYTES: usize = 16 * 1024;
+const HTTP_MAX_BODY_BYTES: usize = 1024 * 1024;
+
+fn ct_eq_bytes(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = a.len() ^ b.len();
+    let n = a.len().min(b.len());
+    for i in 0..n {
+        diff |= (a[i] ^ b[i]) as usize;
+    }
+    diff == 0
+}
+
+fn unix_now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn normalize_http_target_path(raw_target: &str) -> String {
+    let no_q = raw_target.split('?').next().unwrap_or("/");
+    if let Some(after_scheme) = no_q.strip_prefix("http://").or_else(|| no_q.strip_prefix("https://")) {
+        if let Some(slash_idx) = after_scheme.find('/') {
+            return after_scheme[slash_idx..].to_string();
+        }
+        return "/".to_string();
+    }
+    if no_q.is_empty() {
+        "/".to_string()
+    } else {
+        no_q.to_string()
+    }
+}
+
+fn validate_daemon_file_path(
+    asset_dir_canon: Option<&Path>,
+    raw_path: &str,
+    allowed_exts: &[&str],
+) -> Result<PathBuf, (u16, &'static str, String)> {
+    let p = Path::new(raw_path);
+    if let Some(root_canon) = asset_dir_canon {
+        let p_canon = fs::canonicalize(p).map_err(|e| {
+            (
+                400,
+                "Bad Request",
+                format!("{{\"status\":\"error\",\"error\":\"invalid path: {}\"}}", json_escape(&e.to_string())),
+            )
+        })?;
+        if !p_canon.starts_with(root_canon) {
+            return Err((
+                403,
+                "Forbidden",
+                "{\"status\":\"error\",\"error\":\"path outside --dir sandbox\"}".to_string(),
+            ));
+        }
+        let ext = p_canon.extension().and_then(|s| s.to_str()).unwrap_or("");
+        if !allowed_exts.iter().any(|&ae| ae.eq_ignore_ascii_case(ext)) {
+            return Err((
+                403,
+                "Forbidden",
+                "{\"status\":\"error\",\"error\":\"file extension not allowed in --dir sandbox\"}".to_string(),
+            ));
+        }
+        Ok(p_canon)
+    } else {
+        if p.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+            return Err((
+                403,
+                "Forbidden",
+                "{\"status\":\"error\",\"error\":\"path traversal rejected\"}".to_string(),
+            ));
+        }
+        Ok(p.to_path_buf())
+    }
+}
+
+fn read_http_request(stream: &mut TcpStream) -> Result<(String, String, Option<String>, String), (u16, &'static str, String)> {
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(10)));
+    let _ = stream.set_write_timeout(Some(std::time::Duration::from_secs(10)));
+
     let mut buf = Vec::with_capacity(4096);
     let mut tmp = [0u8; 4096];
     let header_end: usize;
 
     loop {
-        let n = stream.read(&mut tmp).map_err(|e| format!("read err: {}", e))?;
+        let prev_len = buf.len();
+        let n = stream.read(&mut tmp).map_err(|e| {
+            let code = if e.kind() == std::io::ErrorKind::TimedOut || e.kind() == std::io::ErrorKind::WouldBlock {
+                408
+            } else {
+                400
+            };
+            (code, if code == 408 { "Request Timeout" } else { "Bad Request" }, format!("read err: {}", e))
+        })?;
         if n == 0 {
-            return Err("eof".to_string());
+            return Err((400, "Bad Request", "eof".to_string()));
         }
         buf.extend_from_slice(&tmp[..n]);
-        if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
-            header_end = pos + 4;
+        // O(N) incremental search for `\r\n\r\n` starting at `prev_len.saturating_sub(3)`
+        let scan_start = prev_len.saturating_sub(3);
+        if let Some(rel) = buf[scan_start..].windows(4).position(|w| w == b"\r\n\r\n") {
+            let he = scan_start + rel + 4;
+            if he > HTTP_MAX_HEADER_BYTES {
+                return Err((431, "Request Header Fields Too Large", "HTTP header exceeded 16 KiB".to_string()));
+            }
+            header_end = he;
             break;
         }
-        if buf.len() > 1024 * 1024 {
-            return Err("HTTP header exceeded 1 MiB".to_string());
+        if buf.len() > HTTP_MAX_HEADER_BYTES {
+            return Err((431, "Request Header Fields Too Large", "HTTP header exceeded 16 KiB".to_string()));
         }
     }
 
@@ -1723,30 +1852,65 @@ fn read_http_request(stream: &mut TcpStream) -> Result<(String, String, String),
     let mut parts = req_line.split_whitespace();
     let method = parts.next().unwrap_or("GET").to_uppercase();
     let raw_path = parts.next().unwrap_or("/");
-    let path = raw_path.split('?').next().unwrap_or("/").to_string();
+    let path = normalize_http_target_path(raw_path);
 
-    let mut content_len = 0usize;
+    let mut content_len: usize = 0;
+    let mut saw_content_len = false;
+    let mut auth_tok: Option<String> = None;
     for ln in lines {
         let low = ln.to_ascii_lowercase();
+        if low.starts_with("transfer-encoding:") {
+            return Err((501, "Not Implemented", "Transfer-Encoding not supported".to_string()));
+        }
+        if low.starts_with("authorization:") {
+            let val = ln["authorization:".len()..].trim();
+            if val.len() >= 7 && val[..7].eq_ignore_ascii_case("bearer ") {
+                auth_tok = Some(val[7..].trim().to_string());
+            } else if !val.is_empty() {
+                auth_tok = Some(val.to_string());
+            }
+        } else if low.starts_with("x-api-key:") {
+            let val = ln["x-api-key:".len()..].trim();
+            if !val.is_empty() {
+                auth_tok = Some(val.to_string());
+            }
+        }
         if let Some(rest) = low.strip_prefix("content-length:") {
-            content_len = rest.trim().parse::<usize>().unwrap_or(0);
+            if saw_content_len {
+                return Err((400, "Bad Request", "duplicate Content-Length header".to_string()));
+            }
+            saw_content_len = true;
+            let parsed = rest
+                .trim()
+                .parse::<usize>()
+                .map_err(|_| (400, "Bad Request", "invalid Content-Length".to_string()))?;
+            if parsed > HTTP_MAX_BODY_BYTES {
+                return Err((413, "Payload Too Large", "HTTP body exceeded 1 MiB".to_string()));
+            }
+            content_len = parsed;
         }
     }
 
-    if content_len > 16 * 1024 * 1024 {
-        return Err("HTTP Content-Length exceeded 16 MiB cap".to_string());
-    }
-    let want_total = header_end.checked_add(content_len).ok_or_else(|| "HTTP length overflow".to_string())?;
-    while buf.len() < want_total {
-        let n = stream.read(&mut tmp).map_err(|e| format!("body read err: {}", e))?;
+    let expected_total = header_end
+        .checked_add(content_len)
+        .ok_or((400, "Bad Request", "request size overflow".to_string()))?;
+    while buf.len() < expected_total {
+        let need = (expected_total - buf.len()).min(tmp.len());
+        let n = stream.read(&mut tmp[..need]).map_err(|e| {
+            let code = if e.kind() == std::io::ErrorKind::TimedOut || e.kind() == std::io::ErrorKind::WouldBlock {
+                408
+            } else {
+                400
+            };
+            (code, if code == 408 { "Request Timeout" } else { "Bad Request" }, format!("body read err: {}", e))
+        })?;
         if n == 0 {
-            break;
+            return Err((400, "Bad Request", "premature EOF in HTTP body".to_string()));
         }
         buf.extend_from_slice(&tmp[..n]);
     }
-    let body_end = want_total.min(buf.len());
-    let body = String::from_utf8_lossy(&buf[header_end..body_end]).to_string();
-    Ok((method, path, body))
+    let body = String::from_utf8_lossy(&buf[header_end..expected_total]).to_string();
+    Ok((method, path, auth_tok, body))
 }
 
 fn write_http_json(stream: &mut TcpStream, code: u16, status_text: &str, json_body: &str) {
@@ -1761,52 +1925,272 @@ fn write_http_json(stream: &mut TcpStream, code: u16, status_text: &str, json_bo
     let _ = stream.flush();
 }
 
+struct ChatReqOverrides {
+    prompt: String,
+    max_toks: usize,
+    include_ids: bool,
+    mode_ov: Option<i32>,
+    calc_ov: Option<bool>,
+    ee_ov: Option<bool>,
+    spec_ov: Option<bool>,
+    sw_ov: Option<bool>,
+    pad_cache_ov: Option<bool>,
+    ee_thr_ov: Option<i32>,
+    ee_min_rosa_ov: Option<i32>,
+    ee_hi_conf_ov: Option<i32>,
+    ee_margin_ov: Option<i32>,
+    sft_ov: Option<bool>,
+    sync_r_ov: Option<bool>,
+    rep_pen_ov: Option<i32>,
+    rep_win_ov: Option<usize>,
+    stop_ov: Vec<String>,
+    profile_ov: bool,
+    do_reset: bool,
+}
 
-fn validate_daemon_path(raw_path: &str, sandbox_dir: Option<&Path>) -> Result<PathBuf, String> {
-    let p = Path::new(raw_path);
-    for comp in p.components() {
-        if matches!(comp, std::path::Component::ParentDir) {
-            return Err("Path traversal ('..') is forbidden in HTTP daemon requests".to_string());
+fn parse_chat_req_overrides(body: &str) -> ChatReqOverrides {
+    let prompt = extract_openai_chat_prompt(body).unwrap_or_else(|| "Arkon".to_string());
+    let ark_sub = json_extract_object_slice(body, "arkond").unwrap_or("");
+    let max_toks = json_extract_i64(body, "max_tokens")
+        .or_else(|| json_extract_i64(body, "max_completion_tokens"))
+        .unwrap_or(16)
+        .clamp(1, 512) as usize;
+    let include_ids = json_extract_bool(ark_sub, "include_ids").or_else(|| json_extract_bool(body, "include_ids")).unwrap_or(false);
+    let mode_ov = json_extract_i64(ark_sub, "mode").or_else(|| json_extract_i64(body, "mode")).map(|v| v.clamp(0, 3) as i32);
+    let calc_ov = json_extract_bool(ark_sub, "calc_shunt").or_else(|| json_extract_bool(body, "calc_shunt"));
+    let ee_ov = json_extract_bool(ark_sub, "early_exit").or_else(|| json_extract_bool(body, "early_exit"));
+    let spec_ov = json_extract_bool(ark_sub, "spec_draft").or_else(|| json_extract_bool(body, "spec_draft"));
+    let sw_ov = json_extract_bool(ark_sub, "swork_i16").or_else(|| json_extract_bool(body, "swork_i16"));
+    let ee_thr_ov = json_extract_i64(ark_sub, "ee_thresh_q18").or_else(|| json_extract_i64(body, "ee_thresh_q18")).map(|v| v as i32);
+    let ee_min_rosa_ov = json_extract_i64(ark_sub, "ee_min_rosa").or_else(|| json_extract_i64(body, "ee_min_rosa")).map(|v| v as i32);
+    let ee_hi_conf_ov = json_extract_i64(ark_sub, "ee_hi_conf_q18").or_else(|| json_extract_i64(body, "ee_hi_conf_q18")).map(|v| v as i32);
+    let ee_margin_ov = json_extract_i64(ark_sub, "ee_margin_q18").or_else(|| json_extract_i64(body, "ee_margin_q18")).map(|v| v as i32);
+    let pad_cache_ov = json_extract_bool(ark_sub, "pad_cache").or_else(|| json_extract_bool(body, "pad_cache"));
+    let sft_ov = json_extract_bool(ark_sub, "sft_align").or_else(|| json_extract_bool(body, "sft_align"));
+    let sync_r_ov = json_extract_bool(ark_sub, "sync_r").or_else(|| json_extract_bool(body, "sync_r"));
+    let rep_pen_ov = json_extract_i64(ark_sub, "rep_penalty_q18")
+        .or_else(|| json_extract_i64(body, "rep_penalty_q18"))
+        .map(|v| v.clamp(0, 16 * 262144) as i32)
+        .or_else(|| json_extract_q18_decimal(ark_sub, "repetition_penalty").or_else(|| json_extract_q18_decimal(body, "repetition_penalty")).map(|q| (q - 262144).clamp(0, 16 * 262144)))
+        .or_else(|| json_extract_q18_decimal(ark_sub, "frequency_penalty").or_else(|| json_extract_q18_decimal(body, "frequency_penalty")).map(|q| q.clamp(0, 524288)))
+        .or_else(|| json_extract_q18_decimal(ark_sub, "presence_penalty").or_else(|| json_extract_q18_decimal(body, "presence_penalty")).map(|q| q.clamp(0, 524288)));
+    let rep_win_ov = json_extract_i64(ark_sub, "rep_window").or_else(|| json_extract_i64(body, "rep_window")).map(|v| v.clamp(0, 512) as usize);
+    let mut stop_ov = json_extract_string_array(body, "stop");
+    if stop_ov.is_empty() {
+        if let Some(s1) = json_extract_string(body, "stop") {
+            if !s1.is_empty() {
+                stop_ov.push(s1);
+            }
         }
     }
-    let canon_p = fs::canonicalize(p).map_err(|e| format!("Invalid file path: {}", e))?;
-    if let Some(sb) = sandbox_dir {
-        let canon_sb = fs::canonicalize(sb).map_err(|e| format!("Sandbox canonicalize error: {}", e))?;
-        if !canon_p.starts_with(&canon_sb) {
-            return Err("Path outside configured --dir sandbox".to_string());
-        }
+    let do_reset = json_extract_bool(ark_sub, "reset_state").or_else(|| json_extract_bool(body, "reset_state")).unwrap_or(false);
+    let profile_ov = json_extract_bool(ark_sub, "profile").or_else(|| json_extract_bool(body, "profile")).unwrap_or(false);
+    ChatReqOverrides {
+        prompt,
+        max_toks,
+        include_ids,
+        mode_ov,
+        calc_ov,
+        ee_ov,
+        spec_ov,
+        sw_ov,
+        pad_cache_ov,
+        ee_thr_ov,
+        ee_min_rosa_ov,
+        ee_hi_conf_ov,
+        ee_margin_ov,
+        sft_ov,
+        sync_r_ov,
+        rep_pen_ov,
+        rep_win_ov,
+        stop_ov,
+        profile_ov,
+        do_reset,
     }
-    Ok(canon_p)
 }
 
 fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &str) -> (u16, &'static str, String) {
-    st.requests_served += 1;
-
-    if path == "/v1/health" {
-        let up_ms = intfmt::ms3(st.boot_instant.elapsed().as_micros() as u64);
-        let n_layers = st.model.as_ref().map(|m| m.layer_params.len()).unwrap_or(0);
-        let resp = format!(
-            "{{\"status\":\"ok\",\"daemon\":\"arkond\",\"version\":\"{}\",\"zero_python\":true,\"zero_crates\":true,\"pid\":{},\"uptime_ms\":{:.3},\"requests_served\":{},\"loaded_q14_18_layers\":{},\"arena_mapped_bytes\":{},\"arena_budget_bytes\":{},\"rosa_bytes\":{},\"rosa_scopes\":{},\"arkql_ready\":true,\"arkql_active_patches\":{}}}",
-            env!("CARGO_PKG_VERSION"),
-            std::process::id(),
-            up_ms,
-            st.requests_served,
-            n_layers,
-            st.arena.current_mapped_bytes(),
-            st.arena.arena_budget_bytes,
-            st.rosa.num_bytes(),
-            st.rosa.num_scopes(),
-            st.arkql.as_ref().map(|e| e.active_patches.len()).unwrap_or(0)
-        );
-        return (200, "OK", resp);
+    if path == "/v1/chat/completions" {
+        if method != "POST" {
+            return (405, "Method Not Allowed", "{\"status\":\"error\",\"error\":\"use POST /v1/chat/completions\"}".to_string());
+        }
+        let ov = parse_chat_req_overrides(body);
+        let prompt = ov.prompt;
+        let max_toks = ov.max_toks;
+        let include_ids = ov.include_ids;
+        let mode_ov = ov.mode_ov;
+        let calc_ov = ov.calc_ov;
+        let ee_ov = ov.ee_ov;
+        let spec_ov = ov.spec_ov;
+        let sw_ov = ov.sw_ov;
+        let ee_thr_ov = ov.ee_thr_ov;
+        let ee_min_rosa_ov = ov.ee_min_rosa_ov;
+        let ee_hi_conf_ov = ov.ee_hi_conf_ov;
+        let ee_margin_ov = ov.ee_margin_ov;
+        let pad_cache_ov = ov.pad_cache_ov;
+        let sft_ov = ov.sft_ov;
+        let sync_r_ov = ov.sync_r_ov;
+        let rep_pen_ov = ov.rep_pen_ov;
+        let rep_win_ov = ov.rep_win_ov;
+        let stop_ov = ov.stop_ov;
+        let do_reset = ov.do_reset;
+        if let Some(ref mut ms) = st.mosaic_session {
+            if do_reset {
+                ms.reset_session();
+            }
+            let prev_mode = ms.mode_override;
+            let prev_calc = ms.enable_calc_shunt;
+            let prev_ee = ms.enable_early_exit;
+            let prev_spec = ms.enable_spec_draft;
+            let prev_sw = ms.enable_swork_i16;
+            let prev_pc = ms.enable_pad_cache;
+            let prev_ee_thr = ms.ee_thresh_lp_q18;
+            let prev_ee_min_rosa = ms.ee_min_rosa_q18;
+            let prev_ee_hi_conf = ms.ee_hi_conf_q18;
+            let prev_ee_margin = ms.ee_margin_q18;
+            let prev_sft = ms.sft_align_override;
+            let prev_sync_r = ms.sync_r_override;
+            let prev_rep_pen = ms.rep_penalty_q18;
+            let prev_rep_win = ms.rep_window;
+            let prev_stops = std::mem::take(&mut ms.stop_seqs);
+            if !stop_ov.is_empty() {
+                ms.stop_seqs = stop_ov;
+            }
+            if mode_ov.is_some() {
+                ms.mode_override = mode_ov;
+            }
+            if let Some(cs) = calc_ov {
+                ms.enable_calc_shunt = cs;
+            }
+            if let Some(ee) = ee_ov {
+                ms.enable_early_exit = ee;
+            }
+            if let Some(sp) = spec_ov {
+                ms.enable_spec_draft = sp;
+            }
+            if let Some(sw) = sw_ov {
+                let _ = ms.set_swork_i16(sw);
+            }
+            if let Some(pc) = pad_cache_ov {
+                ms.enable_pad_cache = pc;
+            }
+            if let Some(th) = ee_thr_ov {
+                ms.ee_thresh_lp_q18 = th;
+            }
+            if let Some(mr) = ee_min_rosa_ov {
+                ms.ee_min_rosa_q18 = mr;
+            }
+            if let Some(hc) = ee_hi_conf_ov {
+                ms.ee_hi_conf_q18 = hc;
+            }
+            if let Some(mg) = ee_margin_ov {
+                ms.ee_margin_q18 = mg;
+            }
+            if let Some(sa) = sft_ov {
+                ms.sft_align_override = Some(sa);
+            }
+            if let Some(sr) = sync_r_ov {
+                ms.sync_r_override = Some(sr);
+            }
+            if let Some(rp) = rep_pen_ov {
+                ms.rep_penalty_q18 = rp;
+            }
+            if let Some(rw) = rep_win_ov {
+                ms.rep_window = rw;
+            }
+            if ov.profile_ov {
+                ms.set_profiler(true);
+            }
+            let gen_res = ms.generate_reply_ex(&prompt, max_toks, include_ids);
+            let prof_arr = if ov.profile_ov {
+                let p = ms.get_profiler();
+                ms.set_profiler(false);
+                Some(p)
+            } else {
+                None
+            };
+            let calc_ev = ms.last_calc_events;
+            let spec_acc = ms.last_spec_accepted;
+            let spec_stp = ms.last_spec_steps;
+            let ee_hits = ms.last_ee_hits;
+            let ee_tot = ms.last_ee_total;
+            let pad_toks = ms.last_pad_cached_toks;
+            let st_l_fnv = ms.last_state_l_fnv64;
+            let r_pend_toks = ms.last_r_pending_toks;
+            let p_toks = ms.last_prompt_toks;
+            let c_toks = ms.last_completion_toks;
+            let fin_reason = if ms.last_stopped_on_eos { "stop" } else { "length" };
+            let ids_json = ms.last_gen_ids.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",");
+            ms.mode_override = prev_mode;
+            ms.enable_calc_shunt = prev_calc;
+            ms.enable_early_exit = prev_ee;
+            ms.enable_spec_draft = prev_spec;
+            if sw_ov.is_some() && ms.enable_swork_i16 != prev_sw {
+                let _ = ms.set_swork_i16(prev_sw);
+            }
+            ms.enable_pad_cache = prev_pc;
+            ms.ee_thresh_lp_q18 = prev_ee_thr;
+            ms.ee_min_rosa_q18 = prev_ee_min_rosa;
+            ms.ee_hi_conf_q18 = prev_ee_hi_conf;
+            ms.ee_margin_q18 = prev_ee_margin;
+            ms.sft_align_override = prev_sft;
+            ms.sync_r_override = prev_sync_r;
+            ms.rep_penalty_q18 = prev_rep_pen;
+            ms.rep_window = prev_rep_win;
+            ms.stop_seqs = prev_stops;
+            return match gen_res {
+                Ok((reply, mode, state_fnv, gen_us)) => {
+                    let created = unix_now_secs();
+                    let prof_field = if let Some(p) = prof_arr {
+                        format!(
+                            ",\"stage_profile_us\":{{\"steps\":{},\"emb_us\":{},\"trunk_us\":{},\"tm_brick_us\":{},\"lora_wkv_us\":{},\"moe_us\":{},\"ffn_brick_us\":{},\"callosum_us\":{},\"lm_head_us\":{},\"fuse_us\":{},\"total_us\":{}}}",
+                            p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10]
+                        )
+                    } else {
+                        String::new()
+                    };
+                    let resp = format!(
+                        "{{\"id\":\"chatcmpl-arkond-v3\",\"object\":\"chat.completion\",\"created\":{},\"model\":\"arkon-mosaic-2x2-q14.18\",\"routed_mode\":{},\"calc_events\":{},\"spec_accepted\":{},\"spec_steps\":{},\"early_exit_hits\":{},\"early_exit_total\":{},\"pad_cached_toks\":{},\"r_pending_toks\":{},\"state_l_fnv64\":\"{:016x}\",\"state_fnv64\":\"{}\",\"elapsed_ms\":{}{},\"token_ids\":[{}],\"usage\":{{\"prompt_tokens\":{},\"completion_tokens\":{},\"total_tokens\":{}}},\"choices\":[{{\"index\":0,\"message\":{{\"role\":\"assistant\",\"content\":\"{}\"}},\"finish_reason\":\"{}\"}}]}}",
+                        created,
+                        mode,
+                        calc_ev,
+                        spec_acc,
+                        spec_stp,
+                        ee_hits,
+                        ee_tot,
+                        pad_toks,
+                        r_pend_toks,
+                        st_l_fnv,
+                        state_fnv,
+                        intfmt::ms3(gen_us),
+                        prof_field,
+                        ids_json,
+                        p_toks,
+                        c_toks,
+                        p_toks + c_toks,
+                        json_escape(&reply),
+                        fin_reason
+                    );
+                    (200, "OK", resp)
+                }
+                Err(e) => (500, "Internal Server Error", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e))),
+            };
+        }
+        return (400, "Bad Request", "{\"status\":\"error\",\"error\":\"no --mosaic .arkpwr2 session mounted\"}".to_string());
     }
 
     if path == "/v1/shutdown" {
+        if method != "POST" {
+            return (405, "Method Not Allowed", "{\"status\":\"error\",\"error\":\"use POST /v1/shutdown\"}".to_string());
+        }
         st.should_shutdown = true;
         return (200, "OK", "{\"status\":\"ok\",\"shutting_down\":true}".to_string());
     }
 
     if path == "/v1/rosa_draft" {
+        if method != "POST" {
+            return (405, "Method Not Allowed", "{\"status\":\"error\",\"error\":\"use POST /v1/rosa_draft\"}".to_string());
+        }
         let t0 = Instant::now();
         if let Some(ingest_txt) = json_extract_string(body, "ingest_text") {
             if !ingest_txt.is_empty() {
@@ -1838,19 +2222,21 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
     }
 
     if path == "/v1/mmap_swap" {
+        if method != "POST" {
+            return (405, "Method Not Allowed", "{\"status\":\"error\",\"error\":\"use POST /v1/mmap_swap\"}".to_string());
+        }
         if let Some(reg_path) = json_extract_string(body, "path") {
-            let p_buf = match validate_daemon_path(&reg_path, st.sandbox_dir.as_deref()) {
-                Ok(v) => v,
-                Err(e) => return (403, "Forbidden", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e))),
+            let p = match validate_daemon_file_path(st.asset_dir_canon.as_deref(), &reg_path, &["arkplug", "arkdb"]) {
+                Ok(vp) => vp,
+                Err(err_resp) => return err_resp,
             };
-            let p = p_buf.as_path();
             let sid = json_extract_string(body, "slot_id").unwrap_or_else(|| {
                 p.file_stem()
                     .and_then(|s| s.to_str())
                     .unwrap_or("slot0")
                     .to_string()
             });
-            if let Err(e) = st.arena.register_file(&sid, p) {
+            if let Err(e) = st.arena.register_file(&sid, &p) {
                 return (400, "Bad Request", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e)));
             }
             if let Some(tau) = json_extract_i64(body, "tau_wall_ms") {
@@ -1897,6 +2283,35 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
 
         return match st.arena.activate_slot(&slot_id, false, true) {
             Ok((kind, addr, swap_us)) => {
+                // Two-phase generational `SlotPool` hot-swap (`detach` old generation -> quiescent recycle -> `insert` new generation!)
+                let evict_thresh = st.slot_pool.capacity().saturating_sub(4);
+                if let Some(pos) = st.slot_handles.iter().position(|(id, _)| id == &slot_id) {
+                    let (_, old_h) = st.slot_handles.swap_remove(pos);
+                    let _ = st.slot_pool.detach(old_h);
+                    let _ = st.slot_pool.finish_detached_recycle();
+                } else if st.slot_pool.live_count() >= evict_thresh {
+                    if !st.slot_handles.is_empty() {
+                        let (_, ev_h) = st.slot_handles.remove(0);
+                        let _ = st.slot_pool.detach(ev_h);
+                        let _ = st.slot_pool.finish_detached_recycle();
+                    }
+                }
+                let gen_h = match st.slot_pool.insert(DaemonCartridgeMeta {
+                    slot_id: slot_id.clone(),
+                    kind,
+                    addr,
+                }) {
+                    Ok(h) => h,
+                    Err(err_s) => {
+                        return (
+                            503,
+                            "Service Unavailable",
+                            format!("{{\"status\":\"error\",\"error\":\"{}\"}}", err_s),
+                        );
+                    }
+                };
+                st.slot_handles.push((slot_id.clone(), gen_h));
+
                 let aligned64 = is_ptr_aligned64(addr);
                 if kind == ARKHAL_KIND_ARKPLUG {
                     if let Some(slot) = st.arena.active_plug(&slot_id) {
@@ -1909,7 +2324,7 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
                 }
                 let swap_ms = intfmt::ms4(swap_us);
                 let resp = format!(
-                    "{{\"status\":\"ok\",\"slot_id\":\"{}\",\"kind\":{},\"aligned64\":{},\"swap_ms\":{:.4},\"arena_mapped_bytes\":{},\"arena_peak_bytes\":{},\"evictions\":{},\"causal_allowed\":{}}}",
+                    "{{\"status\":\"ok\",\"slot_id\":\"{}\",\"kind\":{},\"aligned64\":{},\"swap_ms\":{:.4},\"arena_mapped_bytes\":{},\"arena_peak_bytes\":{},\"evictions\":{},\"slot_pool_slot\":{},\"slot_pool_generation\":{},\"slot_pool_live\":{},\"slot_pool_recycled\":{},\"causal_allowed\":{}}}",
                     json_escape(&slot_id),
                     kind,
                     if aligned64 { "true" } else { "false" },
@@ -1917,6 +2332,10 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
                     st.arena.current_mapped_bytes(),
                     st.arena.peak_mapped_bytes,
                     st.arena.evictions,
+                    gen_h.slot,
+                    gen_h.generation,
+                    st.slot_pool.live_count(),
+                    st.slot_pool.total_recycled_count(),
                     if causal_allowed { "true" } else { "false" }
                 );
                 (200, "OK", resp)
@@ -1925,6 +2344,57 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
         };
     }
 
+    if path == "/v1/imprints" {
+        if method == "POST" {
+            if let Some(imp_path) = json_extract_string(body, "load_path") {
+                let vp = match validate_daemon_file_path(st.asset_dir_canon.as_deref(), &imp_path, &["arkimprint"]) {
+                    Ok(p) => p,
+                    Err(err_resp) => return err_resp,
+                };
+                match ArkImprintSummary::load_from_path(&vp) {
+                    Ok(imp) => {
+                        if !st.imprints.iter().any(|x| x.imprint_id == imp.imprint_id) {
+                            st.imprints.push(imp);
+                        }
+                    }
+                    Err(e) => {
+                        return (400, "Bad Request", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e)));
+                    }
+                }
+            }
+        }
+        let mode = json_extract_string(body, "mode").unwrap_or_else(|| "single".to_string());
+        let prompt = json_extract_string(body, "prompt").unwrap_or_default();
+        let auto_gate = json_extract_bool(body, "epistemic_auto_gate").unwrap_or(false);
+
+        let items_json: Vec<String> = st
+            .imprints
+            .iter()
+            .map(|imp| {
+                let cue = imp.build_second_opinion_cue(&mode, &prompt, auto_gate);
+                format!(
+                    "{{\"imprint_id\":\"{}\",\"uri\":\"{}\",\"display_name\":\"{}\",\"subject_kind\":\"{}\",\"voice_tag\":\"{}\",\"zlib_compressed\":{},\"uncompressed_payload_bytes\":{},\"payload_sha256\":\"{}\",\"payload_sha256_verified\":{},\"second_opinion_cue\":\"{}\"}}",
+                    json_escape(&imp.imprint_id),
+                    json_escape(&imp.uri),
+                    json_escape(&imp.display_name),
+                    json_escape(&imp.subject_kind),
+                    json_escape(&imp.second_opinion_voice_tag),
+                    if imp.zlib_compressed { "true" } else { "false" },
+                    imp.uncompressed_payload_bytes,
+                    json_escape(&imp.payload_sha256),
+                    if imp.payload_sha256_verified { "true" } else { "false" },
+                    json_escape(&cue)
+                )
+            })
+            .collect();
+        let resp = format!(
+            "{{\"status\":\"ok\",\"count\":{},\"mode\":\"{}\",\"imprints\":[{}]}}",
+            st.imprints.len(),
+            json_escape(&mode),
+            items_json.join(",")
+        );
+        return (200, "OK", resp);
+    }
 
     if path == "/v1/arkql" {
         if method != "POST" {
@@ -1941,33 +2411,31 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
             Err(e) => return (400, "Bad Request", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e))),
         };
         if st.arkql.is_none() {
-            match arkon::arkql_engine::ArkqlLiveEngine::new(
+            match arkql_engine::ArkqlLiveEngine::new(
                 nl,
                 nh,
                 cur_wkv,
                 None,
                 Vec::new(),
-                st.sandbox_dir.clone(),
+                st.asset_dir_canon.clone(),
             ) {
                 Ok(eng) => st.arkql = Some(eng),
                 Err(e) => return (500, "Internal Server Error", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e.to_string()))),
             }
         } else if let Some(ref mut eng) = st.arkql {
             if eng.n_layers != nl || eng.n_heads != nh {
-                match arkon::arkql_engine::ArkqlLiveEngine::new(
+                match arkql_engine::ArkqlLiveEngine::new(
                     nl,
                     nh,
                     cur_wkv,
                     None,
                     Vec::new(),
-                    st.sandbox_dir.clone(),
+                    st.asset_dir_canon.clone(),
                 ) {
                     Ok(new_eng) => *eng = new_eng,
                     Err(e) => return (500, "Internal Server Error", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e.to_string()))),
                 }
             } else if eng.wkv_q18 != cur_wkv {
-                // Out-of-band `/v1/step` mutated live state: refresh `wkv_q18`, preserve `ref_q18` for drift tomography,
-                // and invalidate stale pre-step patch/savepoint stacks!
                 eng.wkv_q18 = cur_wkv;
                 eng.active_patches.clear();
                 eng.savepoints.clear();
@@ -1983,8 +2451,8 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
             }
             Err(e) => {
                 let code = match e {
-                    arkon::arkql_engine::ArkqlError::SecurityViolation(_) => 403,
-                    arkon::arkql_engine::ArkqlError::IntegrityMismatch(_) => 409,
+                    arkql_engine::ArkqlError::SecurityViolation(_) => 403,
+                    arkql_engine::ArkqlError::IntegrityMismatch(_) => 409,
                     _ => 400,
                 };
                 return (code, "ARKQL Error", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e.to_string())));
@@ -1993,6 +2461,9 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
     }
 
     if path == "/v1/step" {
+        if method != "POST" {
+            return (405, "Method Not Allowed", "{\"status\":\"error\",\"error\":\"use POST /v1/step\"}".to_string());
+        }
         let Some(ref model) = st.model else {
             return (400, "Bad Request", "{\"status\":\"error\",\"error\":\"no Q14.18 model loaded\"}".to_string());
         };
@@ -2023,11 +2494,11 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
             || json_extract_i64(body, "return_full_x").unwrap_or(0) != 0;
 
         if let Some(arkt_path) = json_extract_string(body, "arkt_path") {
-            let safe_arkt = match validate_daemon_path(&arkt_path, st.sandbox_dir.as_deref()) {
-                Ok(v) => v,
-                Err(e) => return (403, "Forbidden", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e))),
+            let vp = match validate_daemon_file_path(st.asset_dir_canon.as_deref(), &arkt_path, &["arkt", "bin"]) {
+                Ok(p) => p,
+                Err(err_resp) => return err_resp,
             };
-            let (t_steps, d_tok, x0_q16) = match load_arkt_tokens_q16(&safe_arkt) {
+            let (t_steps, d_tok, x0_q16) = match load_arkt_tokens_q16(&vp) {
                 Ok(v) => v,
                 Err(e) => {
                     return (400, "Bad Request", format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&e)));
@@ -2058,7 +2529,7 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
             }
             let last_x = &x_seq_out[(t_steps - 1) * d_m..t_steps * d_m];
             let last_slot = *model.layer_slots.last().unwrap();
-            let hd_export = c_att / n_head.max(1); let st_bytes = n_head * hd_export * hd_export * 4;
+            let st_bytes = n_head * 64 * 64 * 4;
             let mut s_buf = Aligned64Buf::new_zeroed(st_bytes);
             unsafe {
                 let _ = arkon_hal_state_op(ARKON_STATE_OP_EXPORT_Q18, last_slot, s_buf.as_mut_ptr(), st_bytes);
@@ -2133,7 +2604,7 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
         }
 
         let last_slot = *model.layer_slots.last().unwrap();
-        let hd_export = c_att / n_head.max(1); let st_bytes = n_head * hd_export * hd_export * 4;
+        let st_bytes = n_head * 64 * 64 * 4;
         let mut s_buf = Aligned64Buf::new_zeroed(st_bytes);
         unsafe {
             let _ = arkon_hal_state_op(ARKON_STATE_OP_EXPORT_Q18, last_slot, s_buf.as_mut_ptr(), st_bytes);
@@ -2174,12 +2645,304 @@ fn handle_daemon_request(st: &mut DaemonState, method: &str, path: &str, body: &
     (404, "Not Found", format!("{{\"status\":\"not_found\",\"path\":\"{}\"}}", json_escape(path)))
 }
 
+#[derive(Clone, Copy, Default)]
+struct HealthSnapshot {
+    loaded_q14_18_layers: usize,
+    mosaic_2x2_loaded: bool,
+    tokenizer_loaded: bool,
+    is_arkpwr03: bool,
+    is_causal_r2l_zero: bool,
+    arkpwr_flags: u32,
+    active_threads_t1: i32,
+    active_threads_pf: i32,
+    pool_max_threads: i32,
+    autotune_t1_4_us: u64,
+    autotune_t1_max_us: u64,
+    autotune_pf_4_us: u64,
+    autotune_pf_max_us: u64,
+    autotune_probe_kib: u32,
+    early_exit_hits_last: u64,
+    early_exit_total_last: u64,
+    early_exit_hits_cum: u64,
+    early_exit_total_cum: u64,
+    pad_cache_hits_cum: u64,
+    r_pending_toks: i32,
+    host_ram_mib: u64,
+    swork_i16: bool,
+    arena_mapped_bytes: usize,
+    arena_budget_bytes: usize,
+    slot_pool_live: usize,
+    slot_pool_recycled: u64,
+    rosa_bytes: usize,
+    rosa_scopes: usize,
+    imprints_count: usize,
+}
+
+struct DaemonTelemetry {
+    boot_instant: Instant,
+    requests_served: AtomicU64,
+    mosaic_2x2_loaded: AtomicBool,
+    snap: Mutex<HealthSnapshot>,
+    engine_busy: AtomicBool,
+    should_shutdown: AtomicBool,
+}
+
+impl DaemonTelemetry {
+    fn snapshot_health_json(&self) -> String {
+        let up_ms = intfmt::ms3(self.boot_instant.elapsed().as_micros() as u64);
+        let reqs = self.requests_served.load(Ordering::Acquire);
+        let busy = self.engine_busy.load(Ordering::Acquire);
+        let s = *self.snap.lock().unwrap_or_else(|e| e.into_inner());
+        let unpadded_sft = (s.arkpwr_flags & arkond_cmd::ARKPWR03_FLAG_UNPADDED_SFT) != 0;
+        let emb_i4_g32 = (s.arkpwr_flags & arkond_cmd::ARKPWR03_FLAG_EMB_I4_G32) != 0;
+        format!(
+            "{{\"status\":\"ok\",\"daemon\":\"arkond\",\"version\":\"{}\",\"zero_python\":true,\"zero_crates\":true,\"zero_float_elf\":true,\"non_blocking_health\":true,\"engine_busy\":{},\"pid\":{},\"uptime_ms\":{:.3},\"requests_served\":{},\"loaded_q14_18_layers\":{},\"mosaic_2x2_loaded\":{},\"arktok02_loaded\":{},\"is_arkpwr03\":{},\"causal_r2l_zero\":{},\"arkpwr_flags\":{},\"container_schema\":\"{}\",\"arkpwr_profile\":\"{}\",\"unpadded_sft\":{},\"emb_i4_g32\":{},\"swork_i16\":{},\"pad_cache_hits_cum\":{},\"r_pending_toks\":{},\"host_ram_mib\":{},\"active_threads_t1\":{},\"active_threads_pf\":{},\"pool_max_threads\":{},\"autotune_t1_4_us\":{},\"autotune_t1_max_us\":{},\"autotune_pf_4_us\":{},\"autotune_pf_max_us\":{},\"autotune_probe_kib\":{},\"early_exit_hits\":{},\"early_exit_total\":{},\"early_exit_hits_cum\":{},\"early_exit_total_cum\":{},\"arena_mapped_bytes\":{},\"arena_budget_bytes\":{},\"slot_pool_live\":{},\"slot_pool_recycled\":{},\"rosa_bytes\":{},\"rosa_scopes\":{},\"imprints_count\":{}}}",
+            env!("CARGO_PKG_VERSION"),
+            if busy { "true" } else { "false" },
+            std::process::id(),
+            up_ms,
+            reqs,
+            s.loaded_q14_18_layers,
+            if s.mosaic_2x2_loaded { "true" } else { "false" },
+            if s.tokenizer_loaded { "true" } else { "false" },
+            if s.is_arkpwr03 { "true" } else { "false" },
+            if s.is_causal_r2l_zero { "true" } else { "false" },
+            s.arkpwr_flags,
+            arkond_cmd::arkpwr_schema_name(s.arkpwr_flags),
+            arkond_cmd::arkpwr_profile_name(s.arkpwr_flags),
+            if unpadded_sft { "true" } else { "false" },
+            if emb_i4_g32 { "true" } else { "false" },
+            if s.swork_i16 { "true" } else { "false" },
+            s.pad_cache_hits_cum,
+            s.r_pending_toks,
+            s.host_ram_mib,
+            s.active_threads_t1,
+            s.active_threads_pf,
+            s.pool_max_threads,
+            s.autotune_t1_4_us,
+            s.autotune_t1_max_us,
+            s.autotune_pf_4_us,
+            s.autotune_pf_max_us,
+            s.autotune_probe_kib,
+            s.early_exit_hits_last,
+            s.early_exit_total_last,
+            s.early_exit_hits_cum,
+            s.early_exit_total_cum,
+            s.arena_mapped_bytes,
+            s.arena_budget_bytes,
+            s.slot_pool_live,
+            s.slot_pool_recycled,
+            s.rosa_bytes,
+            s.rosa_scopes,
+            s.imprints_count
+        )
+    }
+
+    fn sync_from_state(&self, st: &DaemonState) {
+        let mut next = HealthSnapshot {
+            loaded_q14_18_layers: st.model.as_ref().map(|m| m.layer_params.len()).unwrap_or(0),
+            mosaic_2x2_loaded: st.mosaic_session.is_some(),
+            tokenizer_loaded: st.mosaic_session.as_ref().map(|ms| ms.has_tokenizer()).unwrap_or(false),
+            arena_mapped_bytes: st.arena.current_mapped_bytes(),
+            arena_budget_bytes: st.arena.arena_budget_bytes,
+            slot_pool_live: st.slot_pool.live_count(),
+            slot_pool_recycled: st.slot_pool.total_recycled_count(),
+            rosa_bytes: st.rosa.num_bytes(),
+            rosa_scopes: st.rosa.num_scopes(),
+            imprints_count: st.imprints.len(),
+            ..HealthSnapshot::default()
+        };
+        if let Some(ref ms) = st.mosaic_session {
+            next.is_arkpwr03 = ms.is_arkpwr03;
+            next.is_causal_r2l_zero = ms.is_causal_r2l_zero;
+            next.arkpwr_flags = ms.arkpwr_flags;
+            next.swork_i16 = ms.enable_swork_i16;
+            next.pad_cache_hits_cum = ms.total_pad_cache_hits;
+            next.r_pending_toks = ms.current_pending_r_toks();
+            next.host_ram_mib = ms.host_ram_mib;
+            next.active_threads_t1 = ms.active_threads_t1;
+            next.active_threads_pf = ms.active_threads_pf;
+            next.pool_max_threads = ms.pool_max_threads;
+            next.autotune_t1_4_us = ms.autotune_t1_4_us;
+            next.autotune_t1_max_us = ms.autotune_t1_max_us;
+            next.autotune_pf_4_us = ms.autotune_pf_4_us;
+            next.autotune_pf_max_us = ms.autotune_pf_max_us;
+            next.autotune_probe_kib = ms.autotune_probe_kib;
+            next.early_exit_hits_last = ms.last_ee_hits;
+            next.early_exit_total_last = ms.last_ee_total;
+            next.early_exit_hits_cum = ms.total_ee_hits;
+            next.early_exit_total_cum = ms.total_ee_total;
+        }
+        self.mosaic_2x2_loaded.store(next.mosaic_2x2_loaded, Ordering::Release);
+        *self.snap.lock().unwrap_or_else(|e| e.into_inner()) = next;
+    }
+}
+
+enum SseEvent {
+    Delta(String),
+    Done(Result<&'static str, String>),
+}
+
+enum DaemonCmd {
+    Json {
+        method: String,
+        path: String,
+        body: String,
+        resp_tx: mpsc::SyncSender<(u16, &'static str, String)>,
+    },
+    ChatStream {
+        prompt: String,
+        max_toks: usize,
+        mode_ov: Option<i32>,
+        calc_ov: Option<bool>,
+        ee_ov: Option<bool>,
+        spec_ov: Option<bool>,
+        sw_ov: Option<bool>,
+        pc_ov: Option<bool>,
+        ee_thr_ov: Option<i32>,
+        ee_min_rosa_ov: Option<i32>,
+        ee_hi_conf_ov: Option<i32>,
+        ee_margin_ov: Option<i32>,
+        sft_ov: Option<bool>,
+        sync_r_ov: Option<bool>,
+        rep_pen_ov: Option<i32>,
+        rep_win_ov: Option<usize>,
+        stop_ov: Vec<String>,
+        reset_state: bool,
+        cancel_flag: Arc<AtomicBool>,
+        event_tx: mpsc::SyncSender<SseEvent>,
+    },
+    Shutdown,
+}
+
+fn write_http_sse_start(stream: &mut TcpStream) -> bool {
+    let hdr = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n";
+    stream.write_all(hdr.as_bytes()).is_ok() && stream.flush().is_ok()
+}
+
+fn write_http_sse_chunk(stream: &mut TcpStream, delta: &str) -> bool {
+    let frame = format!(
+        "data: {{\"id\":\"chatcmpl-arkond-v3\",\"object\":\"chat.completion.chunk\",\"model\":\"arkon-mosaic-2x2-q14.18\",\"choices\":[{{\"index\":0,\"delta\":{{\"content\":\"{}\"}},\"finish_reason\":null}}]}}\n\n",
+        json_escape(delta)
+    );
+    stream.write_all(frame.as_bytes()).is_ok() && stream.flush().is_ok()
+}
+
+fn write_http_sse_finish(stream: &mut TcpStream, finish_reason: &str) {
+    let frame = format!(
+        "data: {{\"id\":\"chatcmpl-arkond-v3\",\"object\":\"chat.completion.chunk\",\"model\":\"arkon-mosaic-2x2-q14.18\",\"choices\":[{{\"index\":0,\"delta\":{{}},\"finish_reason\":\"{}\"}}]}}\n\n",
+        json_escape(finish_reason)
+    );
+    let _ = stream.write_all(frame.as_bytes());
+    let _ = stream.flush();
+}
+
+fn write_http_sse_done(stream: &mut TcpStream) {
+    let _ = stream.write_all(b"data: [DONE]\n\n");
+    let _ = stream.flush();
+}
+
+fn handle_sse_chat_request(
+    stream: &mut TcpStream,
+    body: &str,
+    tel_w: &DaemonTelemetry,
+    tx_w: &mpsc::SyncSender<DaemonCmd>,
+) {
+    let ov = parse_chat_req_overrides(body);
+    if !tel_w.mosaic_2x2_loaded.load(Ordering::Acquire) {
+        write_http_json(stream, 400, "Bad Request", "{\"status\":\"error\",\"error\":\"no --mosaic .arkpwr2 session mounted\"}");
+        return;
+    }
+    let (etx, erx) = mpsc::sync_channel::<SseEvent>(32);
+    let cancel_flag = Arc::new(AtomicBool::new(false));
+    if tx_w
+        .try_send(DaemonCmd::ChatStream {
+            prompt: ov.prompt,
+            max_toks: ov.max_toks,
+            mode_ov: ov.mode_ov,
+            calc_ov: ov.calc_ov,
+            ee_ov: ov.ee_ov,
+            spec_ov: ov.spec_ov,
+            sw_ov: ov.sw_ov,
+            pc_ov: ov.pad_cache_ov,
+            ee_thr_ov: ov.ee_thr_ov,
+            ee_min_rosa_ov: ov.ee_min_rosa_ov,
+            ee_hi_conf_ov: ov.ee_hi_conf_ov,
+            ee_margin_ov: ov.ee_margin_ov,
+            sft_ov: ov.sft_ov,
+            sync_r_ov: ov.sync_r_ov,
+            rep_pen_ov: ov.rep_pen_ov,
+            rep_win_ov: ov.rep_win_ov,
+            stop_ov: ov.stop_ov,
+            reset_state: ov.do_reset,
+            cancel_flag: Arc::clone(&cancel_flag),
+            event_tx: etx,
+        })
+        .is_err()
+    {
+        write_http_json(stream, 503, "Service Unavailable", "{\"status\":\"error\",\"error\":\"engine queue full\"}");
+        return;
+    }
+    if write_http_sse_start(stream) {
+        for ev in erx {
+            match ev {
+                SseEvent::Delta(d) => {
+                    if !write_http_sse_chunk(stream, &d) {
+                        cancel_flag.store(true, Ordering::Release);
+                        break;
+                    }
+                }
+                SseEvent::Done(Ok(fin_reason)) => {
+                    write_http_sse_finish(stream, fin_reason);
+                    write_http_sse_done(stream);
+                    break;
+                }
+                SseEvent::Done(Err(err_s)) => {
+                    let _ = write_http_sse_chunk(stream, &format!("[ERROR: {}]", err_s));
+                    write_http_sse_finish(stream, "stop");
+                    write_http_sse_done(stream);
+                    break;
+                }
+            }
+        }
+    } else {
+        cancel_flag.store(true, Ordering::Release);
+    }
+}
+
+fn wake_listener(local_addr: std::net::SocketAddr) {
+    let target = if local_addr.ip().is_unspecified() {
+        std::net::SocketAddr::from(([127, 0, 0, 1], local_addr.port()))
+    } else {
+        local_addr
+    };
+    let _ = TcpStream::connect_timeout(&target, std::time::Duration::from_millis(250));
+}
+
 fn cmd_serve(
     bind_addr: &str,
     asset_dir: Option<&Path>,
     weights_path: Option<&Path>,
+    mosaic_path: Option<&Path>,
+    tokenizer_path: Option<&Path>,
+    unit_cartridge_path: Option<&Path>,
+    spec_draft: bool,
+    early_exit: bool,
+    swork_i16: bool,
+    enable_pad_cache: bool,
+    ee_thresh_lp_q18: i32,
+    ee_min_rosa_q18: i32,
+    ee_hi_conf_opt: Option<i32>,
+    ee_margin_opt: Option<i32>,
+    n_threads: i32,
     max_requests: Option<u64>,
+    api_key_opt: Option<String>,
 ) -> Result<(), String> {
+    let api_key_shared: Option<Arc<String>> = api_key_opt
+        .or_else(|| env::var("ARKOND_API_KEY").ok())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(Arc::new);
     let boot_instant = Instant::now();
     let listener = TcpListener::bind(bind_addr)
         .map_err(|e| format!("TcpListener::bind({}) failed: {}", bind_addr, e))?;
@@ -2187,71 +2950,416 @@ fn cmd_serve(
         .local_addr()
         .map_err(|e| format!("local_addr failed: {}", e))?;
 
-    let mut arena = ArkonMmapArena::new(DEFAULT_ARENA_BUDGET_BYTES, 2, 1);
-    let mut rosa = AlphabetRosa256::with_capacity(4096);
+    let telemetry = Arc::new(DaemonTelemetry {
+        boot_instant,
+        requests_served: AtomicU64::new(0),
+        mosaic_2x2_loaded: AtomicBool::new(false),
+        snap: Mutex::new(HealthSnapshot {
+            arena_budget_bytes: DEFAULT_ARENA_BUDGET_BYTES,
+            ..HealthSnapshot::default()
+        }),
+        engine_busy: AtomicBool::new(false),
+        should_shutdown: AtomicBool::new(false),
+    });
 
-    if let Some(dir) = asset_dir {
-        if let Ok(rd) = fs::read_dir(dir) {
-            let mut paths: Vec<PathBuf> = rd.filter_map(|e| e.ok().map(|x| x.path())).collect();
-            paths.sort();
-            for p in paths {
-                let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("");
-                let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("slot");
-                if ext == "arkplug" || ext == "arkdb" {
-                    let _ = arena.register_file(stem, &p);
-                } else if matches!(ext, "rosa" | "txt" | "md" | "rs" | "py" | "c") {
-                    if let Ok(bytes) = fs::read(&p) {
-                        rosa.ingest_scope(stem, &bytes);
+    // Bounded engine command channel (`sync_channel(4)`) -> instant HTTP `503` under saturation.
+    // All non-Send FFI handles (`NativeMosaicSession`, `MountedQ1418Model`) live EXCLUSIVELY on this single owner thread!
+    let (cmd_tx, cmd_rx) = mpsc::sync_channel::<DaemonCmd>(4);
+    let (ready_tx, ready_rx) = mpsc::sync_channel::<Result<(), String>>(1);
+
+    let asset_dir_owned = asset_dir.map(|p| p.to_path_buf());
+    let weights_owned = weights_path.map(|p| p.to_path_buf());
+    let mosaic_owned = mosaic_path.map(|p| p.to_path_buf());
+    let tok_owned = tokenizer_path.map(|p| p.to_path_buf());
+    let unit_owned = unit_cartridge_path.map(|p| p.to_path_buf());
+    let tel_eng = Arc::clone(&telemetry);
+
+    let engine_thread = thread::Builder::new()
+        .name("arkond-engine".to_string())
+        .spawn(move || {
+            let init_res = (|| -> Result<DaemonState, String> {
+                let mut arena = ArkonMmapArena::new(DEFAULT_ARENA_BUDGET_BYTES, 2, 1);
+                let mut rosa = AlphabetRosa256::with_capacity(4096);
+                let mut imprints = Vec::new();
+                if let Some(ref dir) = asset_dir_owned {
+                    if let Ok(rd) = fs::read_dir(dir) {
+                        let mut paths: Vec<PathBuf> = rd.filter_map(|e| e.ok().map(|x| x.path())).collect();
+                        paths.sort();
+                        for p in paths {
+                            let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("");
+                            let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("slot");
+                            if ext == "arkplug" || ext == "arkdb" {
+                                let _ = arena.register_file(stem, &p);
+                            } else if ext == "arkimprint" {
+                                if let Ok(imp) = ArkImprintSummary::load_from_path(&p) {
+                                    imprints.push(imp);
+                                }
+                            } else if matches!(ext, "rosa" | "txt" | "md" | "rs" | "py" | "c") {
+                                if let Ok(bytes) = fs::read(&p) {
+                                    rosa.ingest_scope(stem, &bytes);
+                                }
+                            }
+                        }
+                    }
+                }
+                let model = match weights_owned {
+                    Some(ref wp) => Some(MountedQ1418Model::open_and_load(wp, 0)?),
+                    None => None,
+                };
+                let mosaic_session = match mosaic_owned {
+                    Some(ref mp) => {
+                        let mut ms = arkond_cmd::NativeMosaicSession::open_arkpwr02_mmap(mp, n_threads)?;
+                        if let Some(ref tp) = tok_owned {
+                            ms.attach_tokenizer_file(tp)?;
+                        }
+                        if let Some(ref up) = unit_owned {
+                            let _ = ms.attach_unit_cartridge(up)?;
+                        }
+                        ms.enable_spec_draft = spec_draft;
+                        ms.enable_early_exit = early_exit;
+                        ms.enable_pad_cache = enable_pad_cache;
+                        if swork_i16 {
+                            ms.set_swork_i16(true)?;
+                        }
+                        ms.ee_thresh_lp_q18 = ee_thresh_lp_q18;
+                        ms.ee_min_rosa_q18 = ee_min_rosa_q18;
+                        if let Some(hc) = ee_hi_conf_opt {
+                            ms.ee_hi_conf_q18 = hc;
+                        }
+                        if let Some(mg) = ee_margin_opt {
+                            ms.ee_margin_q18 = mg;
+                        }
+                        Some(ms)
+                    }
+                    None => None,
+                };
+                let asset_dir_canon = asset_dir_owned.as_deref().and_then(|d| fs::canonicalize(d).ok());
+                Ok(DaemonState {
+                    boot_instant,
+                    asset_dir_canon,
+                    arena,
+                    slot_pool: arkond_cmd::SlotPool::with_fixed_capacity(64),
+                    slot_handles: Vec::with_capacity(64),
+                    rosa,
+                    imprints,
+                    episodes_v3: Vec::new(),
+                    model,
+                    arkql: None,
+                    mosaic_session,
+                    should_shutdown: false,
+                })
+            })();
+
+            let mut state = match init_res {
+                Ok(st) => {
+                    tel_eng.sync_from_state(&st);
+                    let _ = ready_tx.send(Ok(()));
+                    st
+                }
+                Err(e) => {
+                    let _ = ready_tx.send(Err(e));
+                    return;
+                }
+            };
+
+            while let Ok(cmd) = cmd_rx.recv() {
+                match cmd {
+                    DaemonCmd::Shutdown => {
+                        state.should_shutdown = true;
+                        break;
+                    }
+                    DaemonCmd::Json { method, path, body, resp_tx } => {
+                        tel_eng.engine_busy.store(true, Ordering::Release);
+                        let resp = handle_daemon_request(&mut state, &method, &path, &body);
+                        tel_eng.sync_from_state(&state);
+                        if state.should_shutdown {
+                            tel_eng.should_shutdown.store(true, Ordering::SeqCst);
+                        }
+                        tel_eng.engine_busy.store(false, Ordering::Release);
+                        let _ = resp_tx.send(resp);
+                        if state.should_shutdown {
+                            break;
+                        }
+                    }
+                    DaemonCmd::ChatStream { prompt, max_toks, mode_ov, calc_ov, ee_ov, spec_ov, sw_ov, pc_ov, ee_thr_ov, ee_min_rosa_ov, ee_hi_conf_ov, ee_margin_ov, sft_ov, sync_r_ov, rep_pen_ov, rep_win_ov, stop_ov, reset_state, cancel_flag, event_tx } => {
+                        tel_eng.engine_busy.store(true, Ordering::Release);
+                        let stream_res = if let Some(ref mut ms) = state.mosaic_session {
+                            if reset_state {
+                                ms.reset_session();
+                            }
+                            let prev_mode = ms.mode_override;
+                            let prev_calc = ms.enable_calc_shunt;
+                            let prev_ee = ms.enable_early_exit;
+                            let prev_spec = ms.enable_spec_draft;
+                            let prev_sw = ms.enable_swork_i16;
+                            let prev_pc = ms.enable_pad_cache;
+                            let prev_ee_thr = ms.ee_thresh_lp_q18;
+                            let prev_ee_min_rosa = ms.ee_min_rosa_q18;
+                            let prev_ee_hi_conf = ms.ee_hi_conf_q18;
+                            let prev_ee_margin = ms.ee_margin_q18;
+                            let prev_sft = ms.sft_align_override;
+                            let prev_sync_r = ms.sync_r_override;
+                            let prev_rep_pen = ms.rep_penalty_q18;
+                            let prev_rep_win = ms.rep_window;
+                            let prev_stops = std::mem::take(&mut ms.stop_seqs);
+                            if !stop_ov.is_empty() {
+                                ms.stop_seqs = stop_ov;
+                            }
+                            if mode_ov.is_some() {
+                                ms.mode_override = mode_ov;
+                            }
+                            if let Some(cs) = calc_ov {
+                                ms.enable_calc_shunt = cs;
+                            }
+                            if let Some(ee) = ee_ov {
+                                ms.enable_early_exit = ee;
+                            }
+                            if let Some(sp) = spec_ov {
+                                ms.enable_spec_draft = sp;
+                            }
+                            if let Some(sw) = sw_ov {
+                                let _ = ms.set_swork_i16(sw);
+                            }
+                            if let Some(pc) = pc_ov {
+                                ms.enable_pad_cache = pc;
+                            }
+                            if let Some(th) = ee_thr_ov {
+                                ms.ee_thresh_lp_q18 = th;
+                            }
+                            if let Some(mr) = ee_min_rosa_ov {
+                                ms.ee_min_rosa_q18 = mr;
+                            }
+                            if let Some(hc) = ee_hi_conf_ov {
+                                ms.ee_hi_conf_q18 = hc;
+                            }
+                            if let Some(mg) = ee_margin_ov {
+                                ms.ee_margin_q18 = mg;
+                            }
+                            if let Some(sa) = sft_ov {
+                                ms.sft_align_override = Some(sa);
+                            }
+                            if let Some(sr) = sync_r_ov {
+                                ms.sync_r_override = Some(sr);
+                            }
+                            if let Some(rp) = rep_pen_ov {
+                                ms.rep_penalty_q18 = rp;
+                            }
+                            if let Some(rw) = rep_win_ov {
+                                ms.rep_window = rw;
+                            }
+                            let res = ms.generate_reply_stream_cancellable(
+                                &prompt,
+                                max_toks,
+                                false,
+                                || cancel_flag.load(Ordering::Acquire) || tel_eng.should_shutdown.load(Ordering::Acquire),
+                                |delta| {
+                                    if event_tx.send(SseEvent::Delta(delta.to_string())).is_err() {
+                                        cancel_flag.store(true, Ordering::Release);
+                                    }
+                                },
+                            );
+                            let fin_reason = if ms.last_stopped_on_eos { "stop" } else { "length" };
+                            ms.mode_override = prev_mode;
+                            ms.enable_calc_shunt = prev_calc;
+                            ms.enable_early_exit = prev_ee;
+                            ms.enable_spec_draft = prev_spec;
+                            if sw_ov.is_some() && ms.enable_swork_i16 != prev_sw {
+                                let _ = ms.set_swork_i16(prev_sw);
+                            }
+                            ms.enable_pad_cache = prev_pc;
+                            ms.ee_thresh_lp_q18 = prev_ee_thr;
+                            ms.ee_min_rosa_q18 = prev_ee_min_rosa;
+                            ms.ee_hi_conf_q18 = prev_ee_hi_conf;
+                            ms.ee_margin_q18 = prev_ee_margin;
+                            ms.sft_align_override = prev_sft;
+                            ms.sync_r_override = prev_sync_r;
+                            ms.rep_penalty_q18 = prev_rep_pen;
+                            ms.rep_window = prev_rep_win;
+                            ms.stop_seqs = prev_stops;
+                            res.map(|_| fin_reason)
+                        } else {
+                            Err("no --mosaic .arkpwr2 session mounted".to_string())
+                        };
+                        tel_eng.sync_from_state(&state);
+                        tel_eng.engine_busy.store(false, Ordering::Release);
+                        let _ = event_tx.send(SseEvent::Done(stream_res));
                     }
                 }
             }
+        })
+        .map_err(|e| format!("Failed to spawn engine thread: {}", e))?;
+
+    match ready_rx.recv() {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => {
+            let _ = engine_thread.join();
+            return Err(e);
+        }
+        Err(_) => {
+            let _ = engine_thread.join();
+            return Err("Engine thread exited before signaling readiness".to_string());
         }
     }
-
-    let model = match weights_path {
-        Some(wp) => Some(MountedQ1418Model::open_and_load(wp, 0)?),
-        None => None,
-    };
 
     println!("ARKOND_READY http://{}", local_addr);
     let _ = std::io::stdout().flush();
 
-    let mut state = DaemonState {
-        boot_instant,
-        sandbox_dir: asset_dir.map(|p| p.to_path_buf()),
-        arena,
-        rosa,
-        episodes_v3: Vec::new(),
-        model,
-        arkql: None,
-        requests_served: 0,
-        should_shutdown: false,
-    };
-
-    for incoming in listener.incoming() {
-        match incoming {
-            Ok(mut stream) => {
-                let _ = stream.set_nodelay(true);
-                if let Ok((method, path, body)) = read_http_request(&mut stream) {
-                    let (code, status_txt, resp_json) =
-                        handle_daemon_request(&mut state, &method, &path, &body);
-                    write_http_json(&mut stream, code, status_txt, &resp_json);
-                }
-                if state.should_shutdown {
-                    break;
-                }
-                if let Some(lim) = max_requests {
-                    if state.requests_served >= lim {
-                        break;
+    // Bounded pool of 4 HTTP worker threads + max 16 queued sockets (`0` unbounded thread spawning on 4 GB RAM!)
+    let conn_q: Arc<(Mutex<VecDeque<TcpStream>>, Condvar)> =
+        Arc::new((Mutex::new(VecDeque::with_capacity(16)), Condvar::new()));
+    let mut workers = Vec::with_capacity(4);
+    for wi in 0..4 {
+        let q_w = Arc::clone(&conn_q);
+        let tel_w = Arc::clone(&telemetry);
+        let tx_w = cmd_tx.clone();
+        let key_w = api_key_shared.clone();
+        let handle = thread::Builder::new()
+            .name(format!("arkond-http-{}", wi))
+            .spawn(move || {
+                loop {
+                    let stream_opt = {
+                        let (lk, cv) = &*q_w;
+                        let mut guard = lk.lock().unwrap_or_else(|e| e.into_inner());
+                        while guard.is_empty() && !tel_w.should_shutdown.load(Ordering::Acquire) {
+                            guard = cv.wait(guard).unwrap_or_else(|e| e.into_inner());
+                        }
+                        guard.pop_front()
+                    };
+                    let Some(mut stream) = stream_opt else {
+                        if tel_w.should_shutdown.load(Ordering::Acquire) {
+                            break;
+                        }
+                        continue;
+                    };
+                    if tel_w.should_shutdown.load(Ordering::Acquire) {
+                        continue;
+                    }
+                    let _ = stream.set_nodelay(true);
+                    let req = read_http_request(&mut stream);
+                    let req_num = tel_w.requests_served.fetch_add(1, Ordering::AcqRel) + 1;
+                    match req {
+                        Ok((method, path, auth_tok, body)) => {
+                            // Fast-path `< 1 ms` lock-free `/v1/health` and `/v1/models` directly from atomics!
+                            if path == "/v1/health" {
+                                let js = tel_w.snapshot_health_json();
+                                write_http_json(&mut stream, 200, "OK", &js);
+                            } else if path == "/v1/models" {
+                                write_http_json(
+                                    &mut stream,
+                                    200,
+                                    "OK",
+                                    "{\"object\":\"list\",\"data\":[{\"id\":\"arkond-local\",\"object\":\"model\",\"created\":0,\"owned_by\":\"arkon\",\"context_window\":65536,\"aliases\":[\"default\",\"arkon-mosaic-2x2-q14.18\"]}]}",
+                                );
+                            } else if let Some(ref req_key) = key_w {
+                                let ok_auth = auth_tok
+                                    .as_deref()
+                                    .map(|t| ct_eq_bytes(t.as_bytes(), req_key.as_bytes()))
+                                    .unwrap_or(false);
+                                if !ok_auth {
+                                    write_http_json(&mut stream, 401, "Unauthorized", "{\"status\":\"error\",\"error\":\"invalid or missing API key\"}");
+                                } else if path == "/v1/shutdown" && method != "POST" {
+                                    write_http_json(&mut stream, 405, "Method Not Allowed", "{\"status\":\"error\",\"error\":\"use POST /v1/shutdown\"}");
+                                } else if path == "/v1/shutdown" && method == "POST" {
+                                    let (rtx, rrx) = mpsc::sync_channel(1);
+                                    let _ = tx_w.try_send(DaemonCmd::Json { method, path, body, resp_tx: rtx });
+                                    tel_w.should_shutdown.store(true, Ordering::SeqCst);
+                                    let _ = rrx.recv_timeout(std::time::Duration::from_millis(250));
+                                    write_http_json(&mut stream, 200, "OK", "{\"status\":\"ok\",\"shutting_down\":true}");
+                                    q_w.1.notify_all();
+                                    wake_listener(local_addr);
+                                } else if path == "/v1/chat/completions" && method != "POST" {
+                                    write_http_json(&mut stream, 405, "Method Not Allowed", "{\"status\":\"error\",\"error\":\"use POST /v1/chat/completions\"}");
+                                } else if path == "/v1/chat/completions" && json_extract_bool(&body, "stream").unwrap_or(false) {
+                                    handle_sse_chat_request(&mut stream, &body, &tel_w, &tx_w);
+                                } else {
+                                    let (rtx, rrx) = mpsc::sync_channel(1);
+                                    match tx_w.try_send(DaemonCmd::Json { method, path, body, resp_tx: rtx }) {
+                                        Ok(()) => match rrx.recv_timeout(std::time::Duration::from_secs(300)) {
+                                            Ok((code, st_txt, js)) => write_http_json(&mut stream, code, st_txt, &js),
+                                            Err(_) => write_http_json(&mut stream, 504, "Gateway Timeout", "{\"status\":\"error\",\"error\":\"engine request timeout\"}"),
+                                        },
+                                        Err(_) => write_http_json(&mut stream, 503, "Service Unavailable", "{\"status\":\"error\",\"error\":\"engine queue full\"}"),
+                                    }
+                                }
+                            } else if path == "/v1/shutdown" && method != "POST" {
+                                write_http_json(&mut stream, 405, "Method Not Allowed", "{\"status\":\"error\",\"error\":\"use POST /v1/shutdown\"}");
+                            } else if path == "/v1/shutdown" && method == "POST" {
+                                let (rtx, rrx) = mpsc::sync_channel(1);
+                                let _ = tx_w.try_send(DaemonCmd::Json { method, path, body, resp_tx: rtx });
+                                tel_w.should_shutdown.store(true, Ordering::SeqCst);
+                                let _ = rrx.recv_timeout(std::time::Duration::from_millis(250));
+                                write_http_json(&mut stream, 200, "OK", "{\"status\":\"ok\",\"shutting_down\":true}");
+                                q_w.1.notify_all();
+                                wake_listener(local_addr);
+                            } else if path == "/v1/chat/completions" && method != "POST" {
+                                write_http_json(&mut stream, 405, "Method Not Allowed", "{\"status\":\"error\",\"error\":\"use POST /v1/chat/completions\"}");
+                            } else if path == "/v1/chat/completions"
+                                && json_extract_bool(&body, "stream").unwrap_or(false)
+                            {
+                                handle_sse_chat_request(&mut stream, &body, &tel_w, &tx_w);
+                            } else {
+                                let (rtx, rrx) = mpsc::sync_channel(1);
+                                match tx_w.try_send(DaemonCmd::Json { method, path, body, resp_tx: rtx }) {
+                                    Ok(()) => match rrx.recv_timeout(std::time::Duration::from_secs(300)) {
+                                        Ok((code, st_txt, js)) => write_http_json(&mut stream, code, st_txt, &js),
+                                        Err(_) => write_http_json(&mut stream, 504, "Gateway Timeout", "{\"status\":\"error\",\"error\":\"engine request timeout\"}"),
+                                    },
+                                    Err(_) => write_http_json(&mut stream, 503, "Service Unavailable", "{\"status\":\"error\",\"error\":\"engine queue full\"}"),
+                                }
+                            }
+                        }
+                        Err((code, status_txt, msg)) => {
+                            let err_js = format!("{{\"status\":\"error\",\"error\":\"{}\"}}", json_escape(&msg));
+                            write_http_json(&mut stream, code, status_txt, &err_js);
+                        }
+                    }
+                    if let Some(lim) = max_requests {
+                        if req_num >= lim {
+                            tel_w.should_shutdown.store(true, Ordering::SeqCst);
+                            let _ = tx_w.try_send(DaemonCmd::Shutdown);
+                            q_w.1.notify_all();
+                            wake_listener(local_addr);
+                        }
                     }
                 }
+            })
+            .map_err(|e| format!("Failed to spawn HTTP worker: {}", e))?;
+        workers.push(handle);
+    }
+
+    for incoming in listener.incoming() {
+        if telemetry.should_shutdown.load(Ordering::Acquire) {
+            break;
+        }
+        match incoming {
+            Ok(mut stream) => {
+                if telemetry.should_shutdown.load(Ordering::Acquire) {
+                    break;
+                }
+                let (lk, cv) = &*conn_q;
+                let mut guard = lk.lock().unwrap_or_else(|e| e.into_inner());
+                if guard.len() >= 16 {
+                    drop(guard);
+                    write_http_json(&mut stream, 503, "Service Unavailable", "{\"status\":\"error\",\"error\":\"connection queue full\"}");
+                    continue;
+                }
+                guard.push_back(stream);
+                cv.notify_one();
             }
             Err(_) => continue,
         }
     }
+
+    telemetry.should_shutdown.store(true, Ordering::SeqCst);
+    conn_q.1.notify_all();
+    let _ = cmd_tx.try_send(DaemonCmd::Shutdown);
+    drop(cmd_tx);
+    for w in workers {
+        let _ = w.join();
+    }
+    let _ = engine_thread.join();
     Ok(())
 }
-
 
 // ============================================================================
 // 4B. v1.0.7 Pure-Integer `ARKR1418` Readout + Built-In `RWKV World` Byte-Trie
@@ -2905,7 +4013,7 @@ fn cmd_generate(
     let reach_tot_rows = reach_rows_eval_calls * (v_sz as u64);
     let reach_pct = if reach_tot_rows > 0 { intfmt::pct2(reach_rows_skipped_total, reach_tot_rows) } else { intfmt::Fixed::from("0.00".to_string()) };
     let report = format!(
-        "{{\"status\":\"ok\",\"mode\":\"generate\",\"engine\":\"arkond_v1_0_12_native_q14_18\",\"zero_float\":true,\"zero_python\":true,\"reach_prune_mode\":\"{}\",\"reach_rows_skipped\":{},\"reach_rows_total\":{},\"reach_pruned_pct\":{},\"reach_bad_skips\":{},\"rosa_burst\":{},\"forward_sweeps\":{},\"rosa_drafted_tokens\":{},\"rosa_accepted_tokens\":{},\"n_layers\":{},\"d_model\":{},\"n_head\":{},\"head_dim\":{},\"prompt_tokens\":{},\"generated_tokens\":{},\"load_mmap_ms\":{:.3},\"ttft_ms\":{:.3},\"prefill_tok_per_s\":{:.2},\"decode_ms\":{:.3},\"decode_tok_per_s\":{:.2},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"token_ids\":[{}],\"generated_text\":\"{}\"}}",
+        "{{\"status\":\"ok\",\"mode\":\"generate\",\"engine\":\"arkond_v1_0_29_native_q14_18\",\"zero_float\":true,\"zero_python\":true,\"reach_prune_mode\":\"{}\",\"reach_rows_skipped\":{},\"reach_rows_total\":{},\"reach_pruned_pct\":{},\"reach_bad_skips\":{},\"rosa_burst\":{},\"forward_sweeps\":{},\"rosa_drafted_tokens\":{},\"rosa_accepted_tokens\":{},\"n_layers\":{},\"d_model\":{},\"n_head\":{},\"head_dim\":{},\"prompt_tokens\":{},\"generated_tokens\":{},\"load_mmap_ms\":{:.3},\"ttft_ms\":{:.3},\"prefill_tok_per_s\":{:.2},\"decode_ms\":{:.3},\"decode_tok_per_s\":{:.2},\"ffn_sparsity_pct\":{:.3},\"last_layer_state_q18_sha256\":\"{}\",\"token_ids\":[{}],\"generated_text\":\"{}\"}}",
         reach_mode_name,
         reach_rows_skipped_total,
         reach_tot_rows,
@@ -3447,7 +4555,7 @@ fn cmd_arkql_live_weights(
         }
     }
     let (nl, nh, wkv) = export_live_model_wkv_q18(&model)?;
-    let mut eng = arkon::arkql_engine::ArkqlLiveEngine::new(
+    let mut eng = arkql_engine::ArkqlLiveEngine::new(
         nl,
         nh,
         wkv,
@@ -3459,7 +4567,7 @@ fn cmd_arkql_live_weights(
     let res_json = eng.execute_script_json(query).map_err(|e| e.to_string())?;
     import_live_model_wkv_q18(&model, &eng.wkv_q18)?;
     if let Some(out_p) = out_arkdb_opt {
-        let bytes = arkon::arkql_engine::serialize_arkqdb01(
+        let bytes = arkql_engine::serialize_arkqdb01(
             eng.n_layers,
             eng.n_heads,
             &eng.wkv_q18,
@@ -3472,12 +4580,13 @@ fn cmd_arkql_live_weights(
     Ok(())
 }
 
+
 // ============================================================================
 // 5. Minimal Zero-Crate CLI Entrypoint + Helper Test Container Generator
 // ============================================================================
 
 fn cmd_make_synthetic_arkplug(path: &Path, n_layers: u32, rank: u32, d_model: u32, d_ffn: u32) -> Result<(), String> {
-    let (_, nb_po, off_pfk, nb_pfk, off_pfv, nb_pfv, pay_nb) = arkdb_arena::arkplug_offsets(
+    let (_, nb_po, off_pfk, nb_pfk, off_pfv, nb_pfv, pay_nb) = arkdb_imprint::arkplug_offsets(
         n_layers as usize,
         rank as usize,
         d_model as usize,
@@ -3519,6 +4628,14 @@ fn cmd_make_synthetic_arkplug(path: &Path, n_layers: u32, rank: u32, d_model: u3
     Ok(())
 }
 
+fn parse_threads_opt(args: &[String]) -> i32 {
+    match find_opt(args, "--threads") {
+        None => 0,
+        Some(s) if s.eq_ignore_ascii_case("auto") => 0,
+        Some(s) => s.parse::<i32>().unwrap_or(0).max(0),
+    }
+}
+
 fn find_opt(args: &[String], flag: &str) -> Option<String> {
     for i in 0..args.len() {
         if args[i] == flag && i + 1 < args.len() {
@@ -3530,20 +4647,29 @@ fn find_opt(args: &[String], flag: &str) -> Option<String> {
 
 fn main() {
     let args: Vec<String> = env::args().collect();
-    if args.len() <= 1 || args.iter().any(|a| a == "--help" || a == "-h") {
+    if args.len() <= 1 || args[1] == "--help" || args[1] == "-h" {
         println!(
-            "arkond v{} — Standalone Rust + Portable C11 Q14.18 Deterministic RWKV-7 Micro-Daemon\n\
+            "arkond v{} — Unified Sovereign Rust + 11 Zero-Float C11 Q14.18 Deterministic Engine & Micro-Daemon\n\
              Usage:\n  \
                arkond --self-test\n  \
+               arkond --self-test-all [--out-json <p>]\n  \
+               arkond --audit-disasm <disasm_file> [--arch auto|arm64-msvc|aarch64-gnu|x86_64-gnu] [--kernels k1,k2,...] [--json]\n  \
+               arkond chat --mosaic <model.arkpwr2|.arkpwr3> [--tokenizer <tok.arktok2>] [--unit-cartridge <mem.arkunit>] [--mode 0..3] [--sft-align|--no-sft-align] [--no-pad-cache] [--spec-draft] [--calc-shunt] [--early-exit] [--swork-i16] [--ee-thresh-q18 N] [--ee-min-rosa N] [--ee-hi-conf-q18 N] [--ee-margin-q18 N] [--mmap] [--threads auto|N] [--prompt \"...\"] [--max-tokens N] [--json] [--make-mini <out.arkpwr2>] [--serve <host:port> [--api-key <k>]]\n  \
+               arkond arktok-selftest\n  \
+               arkond pack-arktok <rwkv_vocab.txt> <out.arktok2> [--append-to <model.arkpwr2>] [--pad-vocab 65536] [--json]\n  \
+               arkond pack-arkpwr3 <in.arkpwr2|.arkpwr3> <out.arkpwr3> [--profile compact|speed_aligned64] [--with-coarse4|--no-coarse4] [--wide256|--no-wide256] [--wide256-brick|--no-wide256-brick] [--pack-4in13|--no-pack-4in13] [--unpadded-sft|--no-unpadded-sft] [--emb-i4|--emb-i8] [--arkpwr4] [--json]\n  \
+               arkond run-arkar [--backend auto|4plane|nibble] [--threads N] [--mmap] (--self-test | --bench-24l ... | <model.arkar> <csv> <n>)\n  \
+               arkond merge-diloco [--workers K] [--elems N] [--ties] [--out <merged.bin>]\n  \
+               arkond grow-ckpt [--layers L] [--d-model D] [--out-json <p>]\n  \
+               arkond [--]arkql <selftest | exec | exec-file | bench-inspect | live-weights> [options]\n  \
                arkond bench --plain [--json] [--out-json <p>]\n  \
                arkond --bench-unhobblex [--json] [--out-json <p>]\n  \
-               arkond --arkql <selftest | exec | exec-file | bench-inspect | live-weights> [options]\n  \
+               arkond --generate <weights.arkhal> --readout <weights.arkro> [--prompt <text> | --toks <p.toks>] [--tokens 32] [--rosa-burst] [--reach-prune | --reach-prune-holder] [--reach-check] [--skip-mode 0|1] [--out-json <p>]\n  \
                arkond --bench-q14-18 <weights.arkhal> <tokens.bin> [--skip-mode 0|1] [--out-json <p>] [--out-state <p>] [--out-x <p>]\n  \
                arkond --bench-zeroskip <channelmix.arkcm> [--iters N] [--out-json <p>]\n  \
                arkond --bench-mmap <dir> [--swaps 200] [--arena-mib 80] [--out-json <p>]\n  \
                arkond --bench-rosa <corpus.txt> [--queries 200] [--draft-k 16] [--out-json <p>]\n  \
-               arkond --generate <weights.arkhal> --readout <weights.arkro> [--prompt <text> | --toks <p.toks>] [--tokens 32] [--rosa-burst] [--reach-prune | --reach-prune-holder] [--reach-check] [--skip-mode 0|1] [--out-json <p>]\n  \
-               arkond --serve <host:port> [--dir <asset_dir>] [--weights <weights.arkhal>] [--max-requests N]",
+               arkond --serve <host:port> [--dir <asset_dir>] [--api-key <key>] [--weights <weights.arkhal>] [--mosaic <model.arkpwr2|.arkpwr3>] [--tokenizer <tok.arktok2>] [--unit-cartridge <mem.arkunit>] [--no-pad-cache] [--spec-draft] [--early-exit] [--swork-i16] [--ee-thresh-q18 N] [--ee-min-rosa N] [--ee-hi-conf-q18 N] [--ee-margin-q18 N] [--threads auto|N] [--max-requests N]",
             env!("CARGO_PKG_VERSION")
         );
         return;
@@ -3551,19 +4677,149 @@ fn main() {
 
     let res = if args[1] == "--self-test" {
         cmd_self_test()
-    } else if args[1] == "bench" || args[1] == "--bench-plain" {
-        let want_json = args.iter().any(|a| a == "--json");
-        let plain_human = !want_json && (args.iter().any(|a| a == "--plain") || args[1] == "bench");
+    } else if args[1] == "--self-test-all" {
         let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
-        cmd_bench_plain(plain_human, out_j.as_deref())
-    } else if args[1] == "--bench-unhobblex" {
-        let want_json = args.iter().any(|a| a == "--json");
-        let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
-        cmd_bench_unhobblex(!want_json, out_j.as_deref())
-    } else if args[1] == "--arkql" {
+        arkond_cmd::cmd_self_test_all(out_j.as_deref())
+    } else if args[1] == "--audit-disasm" {
         if args.len() < 3 {
-            Err("Usage: arkond --arkql <selftest | exec | exec-file | bench-inspect | live-weights> [options]".to_string())
-        } else if args[2] == "live-weights" {
+            Err("Usage: arkond --audit-disasm <disasm_file> [--arch auto|arm64-msvc|aarch64-gnu|x86_64-gnu] [--kernels csv] [--json]".to_string())
+        } else {
+            let arch = find_opt(&args, "--arch").unwrap_or_else(|| "auto".to_string());
+            let kcsv = find_opt(&args, "--kernels");
+            let wj = args.iter().any(|a| a == "--json");
+            arkond_cmd::cmd_audit_disasm(Path::new(&args[2]), &arch, kcsv.as_deref(), wj)
+        }
+    } else if args[1] == "arktok-selftest" {
+        arktok02::run_arktok02_selftest().map(|js| println!("{}", js))
+    } else if args[1] == "pack-arkpwr3" {
+        if args.len() < 4 {
+            Err("Usage: arkond pack-arkpwr3 <in.arkpwr2|.arkpwr3> <out.arkpwr3> [--profile compact|speed_aligned64] [--with-coarse4|--no-coarse4] [--wide256|--no-wide256] [--wide256-brick|--no-wide256-brick] [--pack-4in13|--no-pack-4in13] [--unpadded-sft|--no-unpadded-sft] [--emb-i4|--emb-i8] [--arkpwr4] [--json]".to_string())
+        } else {
+            let prof_opt = find_opt(&args, "--profile");
+            let prof_res: Result<(bool, Option<bool>), String> = match prof_opt.as_deref() {
+                None => Ok((false, None)),
+                Some("compact") => Ok((true, Some(true))),
+                Some("speed_aligned64") => Ok((true, Some(false))),
+                Some(bad) => Err(format!("Unknown --profile '{}': expected compact or speed_aligned64", bad)),
+            };
+            match prof_res {
+                Err(e) => Err(e),
+                Ok((p_ok, p_p13)) => {
+                    let with_c4 = if args.iter().any(|a| a == "--with-coarse4") {
+                        Some(true)
+                    } else if args.iter().any(|a| a == "--no-coarse4") {
+                        Some(false)
+                    } else if p_ok {
+                        Some(false)
+                    } else {
+                        None
+                    };
+                    let unpadded_opt = if args.iter().any(|a| a == "--unpadded-sft") {
+                        Some(true)
+                    } else if args.iter().any(|a| a == "--no-unpadded-sft") {
+                        Some(false)
+                    } else if p_ok {
+                        Some(true)
+                    } else {
+                        None
+                    };
+                    let emb_i4_opt = if args.iter().any(|a| a == "--emb-i4") {
+                        Some(true)
+                    } else if args.iter().any(|a| a == "--emb-i8") {
+                        Some(false)
+                    } else if p_ok {
+                        Some(true)
+                    } else {
+                        None
+                    };
+                    let with_w256 = !args.iter().any(|a| a == "--no-wide256");
+                    let with_w256_br = !args.iter().any(|a| a == "--no-wide256-brick");
+                    let with_p13 = if let Some(pp) = p_p13 {
+                        if args.iter().any(|a| a == "--pack-4in13") { true } else if args.iter().any(|a| a == "--no-pack-4in13") { false } else { pp }
+                    } else {
+                        !args.iter().any(|a| a == "--no-pack-4in13")
+                    };
+                    let want_p4 = p_ok || args.iter().any(|a| a == "--arkpwr4");
+                    let wj = args.iter().any(|a| a == "--json");
+                    arkond_cmd::cmd_pack_arkpwr3_ex2(
+                        Path::new(&args[2]),
+                        Path::new(&args[3]),
+                        with_c4,
+                        with_w256,
+                        with_w256_br,
+                        with_p13,
+                        unpadded_opt,
+                        emb_i4_opt,
+                        want_p4,
+                        wj,
+                    )
+                }
+            }
+        }
+    } else if args[1] == "pack-arktok" {
+        if args.len() < 4 {
+            Err("Usage: arkond pack-arktok <rwkv_vocab.txt> <out.arktok2> [--append-to <model.arkpwr2>] [--pad-vocab 65536] [--json]".to_string())
+        } else {
+            let app = find_opt(&args, "--append-to").map(PathBuf::from);
+            let pad_v = find_opt(&args, "--pad-vocab").and_then(|s| s.parse::<usize>().ok()).unwrap_or(65_536);
+            let wj = args.iter().any(|a| a == "--json");
+            arktok02::cmd_pack_arktok(Path::new(&args[2]), Path::new(&args[3]), app.as_deref(), pad_v, wj)
+        }
+    } else if args[1] == "chat" {
+        let mp = find_opt(&args, "--mosaic").map(PathBuf::from);
+        let mk_mini = find_opt(&args, "--make-mini").map(PathBuf::from);
+        let tp = find_opt(&args, "--tokenizer").map(PathBuf::from);
+        let up = find_opt(&args, "--unit-cartridge").map(PathBuf::from);
+        let sd = args.iter().any(|a| a == "--spec-draft");
+        let cs = args.iter().any(|a| a == "--calc-shunt");
+        let ee = args.iter().any(|a| a == "--early-exit");
+        let sw16 = args.iter().any(|a| a == "--swork-i16");
+        let pcache = !args.iter().any(|a| a == "--no-pad-cache");
+        let ee_thr = find_opt(&args, "--ee-thresh-q18").and_then(|s| s.parse::<i32>().ok()).unwrap_or(-524_288);
+        let ee_mr = find_opt(&args, "--ee-min-rosa").and_then(|s| s.parse::<i32>().ok()).unwrap_or(196_608);
+        let ee_hc = find_opt(&args, "--ee-hi-conf-q18").and_then(|s| s.parse::<i32>().ok());
+        let ee_mg = find_opt(&args, "--ee-margin-q18").and_then(|s| s.parse::<i32>().ok());
+        let mov = find_opt(&args, "--mode").and_then(|s| s.parse::<i32>().ok());
+        let sft_ov = if args.iter().any(|a| a == "--sft-align") {
+            Some(true)
+        } else if args.iter().any(|a| a == "--no-sft-align") {
+            Some(false)
+        } else {
+            None
+        };
+        let nth = parse_threads_opt(&args);
+        let pr = find_opt(&args, "--prompt");
+        let mt = find_opt(&args, "--max-tokens").and_then(|s| s.parse::<usize>().ok()).unwrap_or(16);
+        let wj = args.iter().any(|a| a == "--json");
+        if let Some(srv) = find_opt(&args, "--serve") {
+            let max_r = find_opt(&args, "--max-requests").and_then(|s| s.parse::<u64>().ok());
+            let dir = find_opt(&args, "--dir").map(PathBuf::from);
+            let api_k = find_opt(&args, "--api-key");
+            if let Some(ref sp) = mk_mini {
+                let _ = arkond_cmd::cmd_chat_mosaic(None, Some(sp.as_path()), None, None, false, false, false, false, true, -524_288, 196_608, None, None, None, None, nth, Some("/savepoint"), 1, true);
+            }
+            let eff_mp = mp.or(mk_mini);
+            cmd_serve(&srv, dir.as_deref(), None, eff_mp.as_deref(), tp.as_deref(), up.as_deref(), sd, ee, sw16, pcache, ee_thr, ee_mr, ee_hc, ee_mg, nth, max_r, api_k)
+        } else {
+            arkond_cmd::cmd_chat_mosaic(mp.as_deref(), mk_mini.as_deref(), tp.as_deref(), up.as_deref(), sd, cs, ee, sw16, pcache, ee_thr, ee_mr, ee_hc, ee_mg, mov, sft_ov, nth, pr.as_deref(), mt, wj)
+        }
+    } else if args[1] == "run-arkar" {
+        arkond_cmd::cmd_run_arkar(&args[2..])
+    } else if args[1] == "merge-diloco" {
+        let kw = find_opt(&args, "--workers").and_then(|s| s.parse::<usize>().ok()).unwrap_or(3);
+        let ne = find_opt(&args, "--elems").and_then(|s| s.parse::<usize>().ok()).unwrap_or(4096);
+        let mu = find_opt(&args, "--mu-q18").and_then(|s| s.parse::<i32>().ok()).unwrap_or(196_608);
+        let eta = find_opt(&args, "--eta-q18").and_then(|s| s.parse::<i32>().ok()).unwrap_or(262_144);
+        let ties = args.iter().any(|a| a == "--ties") || !args.iter().any(|a| a == "--no-ties");
+        let out_p = find_opt(&args, "--out").map(PathBuf::from);
+        arkond_cmd::cmd_merge_diloco(kw, ne, mu, eta, ties, out_p.as_deref())
+    } else if args[1] == "grow-ckpt" {
+        let nl = find_opt(&args, "--layers").and_then(|s| s.parse::<usize>().ok()).unwrap_or(3);
+        let dm = find_opt(&args, "--d-model").and_then(|s| s.parse::<usize>().ok()).unwrap_or(16);
+        let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+        arkond_cmd::cmd_grow_ckpt(nl, dm, out_j.as_deref())
+    } else if args[1] == "arkql" || args[1] == "--arkql" {
+        if args.len() >= 3 && args[2] == "live-weights" {
             let Some(wp) = find_opt(&args, "--weights") else {
                 eprintln!("{{\"status\":\"error\",\"error\":\"missing --weights <weights.arkhal>\"}}");
                 std::process::exit(1);
@@ -3575,23 +4831,61 @@ fn main() {
             let arkt_p = find_opt(&args, "--arkt").map(PathBuf::from);
             let out_db = find_opt(&args, "--out-arkdb").map(PathBuf::from);
             let sb = find_opt(&args, "--sandbox").map(PathBuf::from);
-            cmd_arkql_live_weights(
-                Path::new(&wp),
-                arkt_p.as_deref(),
-                &q,
-                out_db.as_deref(),
-                sb.as_deref(),
-            )
+            cmd_arkql_live_weights(Path::new(&wp), arkt_p.as_deref(), &q, out_db.as_deref(), sb.as_deref())
         } else {
-            let mut sub_args = Vec::with_capacity(args.len() - 1);
-            sub_args.push("arkql".to_string());
-            sub_args.extend_from_slice(&args[2..]);
-            let code = arkon::arkql_engine::cli_entry(&sub_args);
-            if code != 0 {
-                std::process::exit(code);
+            let mut sub_args = vec!["arkql".to_string()];
+            if args.len() >= 2 {
+                sub_args.extend_from_slice(&args[2..]);
             }
-            Ok(())
+            let rc = arkql_engine::cli_entry(&sub_args);
+            if rc == 0 { Ok(()) } else { Err(format!("arkql exited with code {}", rc)) }
         }
+    } else if args[1] == "--bench-unhobblex" {
+        let want_json = args.iter().any(|a| a == "--json");
+        let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+        cmd_bench_unhobblex(!want_json, out_j.as_deref())
+    } else if args[1] == "--generate" {
+        if args.len() < 3 {
+            Err("Usage: arkond --generate <weights.arkhal> --readout <weights.arkro> [--prompt <text> | --toks <p.toks>]".to_string())
+        } else {
+            let Some(ro_s) = find_opt(&args, "--readout") else {
+                eprintln!("{{\"status\":\"error\",\"error\":\"missing --readout <weights.arkro>\"}}");
+                std::process::exit(1);
+            };
+            let prompt_s = find_opt(&args, "--prompt");
+            let toks_p = find_opt(&args, "--toks").map(PathBuf::from);
+            let max_t = find_opt(&args, "--tokens").and_then(|s| s.parse::<usize>().ok()).unwrap_or(32);
+            let skip = find_opt(&args, "--skip-mode").and_then(|s| s.parse::<i32>().ok()).unwrap_or(ARKON_SKIP_RELU2_EXACT);
+            let rep_q16 = find_opt(&args, "--rep-pen-q16").and_then(|s| s.parse::<i64>().ok()).unwrap_or(16_384);
+            let rosa_b = args.iter().any(|a| a == "--rosa-burst");
+            let rp_mode = if args.iter().any(|a| a == "--reach-prune" || a == "--reach-prune-isrc") {
+                2
+            } else if args.iter().any(|a| a == "--reach-prune-holder") {
+                1
+            } else {
+                0
+            };
+            let r_chk = args.iter().any(|a| a == "--reach-check");
+            let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+            cmd_generate(
+                Path::new(&args[2]),
+                Path::new(&ro_s),
+                prompt_s.as_deref(),
+                toks_p.as_deref(),
+                max_t,
+                skip,
+                rep_q16,
+                rosa_b,
+                rp_mode,
+                r_chk,
+                out_j.as_deref(),
+            )
+        }
+    } else if args[1] == "bench" || args[1] == "--bench-plain" {
+        let want_json = args.iter().any(|a| a == "--json");
+        let plain_human = !want_json && (args.iter().any(|a| a == "--plain") || args[1] == "bench");
+        let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
+        cmd_bench_plain(plain_human, out_j.as_deref())
     } else if args[1] == "--bench-q14-18" {
         if args.len() < 4 {
             Err("Usage: arkond --bench-q14-18 <weights.arkhal> <tokens.bin>".to_string())
@@ -3653,51 +4947,27 @@ fn main() {
         } else {
             cmd_make_synthetic_arkplug(Path::new(&args[2]), 32, 16, 4096, 16384)
         }
-    } else if args[1] == "--generate" {
-        if args.len() < 3 {
-            Err("Usage: arkond --generate <weights.arkhal> --readout <weights.arkro> [--prompt <text> | --toks <p.toks>]".to_string())
-        } else {
-            let Some(ro_s) = find_opt(&args, "--readout") else {
-                eprintln!("{{\"status\":\"error\",\"error\":\"missing --readout <weights.arkro>\"}}");
-                std::process::exit(1);
-            };
-            let prompt_s = find_opt(&args, "--prompt");
-            let toks_p = find_opt(&args, "--toks").map(PathBuf::from);
-            let max_t = find_opt(&args, "--tokens").and_then(|s| s.parse::<usize>().ok()).unwrap_or(32);
-            let skip = find_opt(&args, "--skip-mode").and_then(|s| s.parse::<i32>().ok()).unwrap_or(ARKON_SKIP_RELU2_EXACT);
-            let rep_q16 = find_opt(&args, "--rep-pen-q16").and_then(|s| s.parse::<i64>().ok()).unwrap_or(16_384);
-            let rosa_b = args.iter().any(|a| a == "--rosa-burst");
-            let rp_mode = if args.iter().any(|a| a == "--reach-prune" || a == "--reach-prune-isrc") {
-                2
-            } else if args.iter().any(|a| a == "--reach-prune-holder") {
-                1
-            } else {
-                0
-            };
-            let r_chk = args.iter().any(|a| a == "--reach-check");
-            let out_j = find_opt(&args, "--out-json").map(PathBuf::from);
-            cmd_generate(
-                Path::new(&args[2]),
-                Path::new(&ro_s),
-                prompt_s.as_deref(),
-                toks_p.as_deref(),
-                max_t,
-                skip,
-                rep_q16,
-                rosa_b,
-                rp_mode,
-                r_chk,
-                out_j.as_deref(),
-            )
-        }
     } else if args[1] == "--serve" {
         if args.len() < 3 {
             Err("Usage: arkond --serve <host:port>".to_string())
         } else {
             let dir = find_opt(&args, "--dir").map(PathBuf::from);
             let wp = find_opt(&args, "--weights").map(PathBuf::from);
+            let mp = find_opt(&args, "--mosaic").map(PathBuf::from);
+            let tp = find_opt(&args, "--tokenizer").map(PathBuf::from);
+            let up = find_opt(&args, "--unit-cartridge").map(PathBuf::from);
+            let sd = args.iter().any(|a| a == "--spec-draft");
+            let ee = args.iter().any(|a| a == "--early-exit");
+            let sw16 = args.iter().any(|a| a == "--swork-i16");
+            let pcache = !args.iter().any(|a| a == "--no-pad-cache");
+            let ee_thr = find_opt(&args, "--ee-thresh-q18").and_then(|s| s.parse::<i32>().ok()).unwrap_or(-524_288);
+            let ee_mr = find_opt(&args, "--ee-min-rosa").and_then(|s| s.parse::<i32>().ok()).unwrap_or(196_608);
+            let ee_hc = find_opt(&args, "--ee-hi-conf-q18").and_then(|s| s.parse::<i32>().ok());
+            let ee_mg = find_opt(&args, "--ee-margin-q18").and_then(|s| s.parse::<i32>().ok());
+            let nth = parse_threads_opt(&args);
             let max_r = find_opt(&args, "--max-requests").and_then(|s| s.parse::<u64>().ok());
-            cmd_serve(&args[2], dir.as_deref(), wp.as_deref(), max_r)
+            let api_k = find_opt(&args, "--api-key");
+            cmd_serve(&args[2], dir.as_deref(), wp.as_deref(), mp.as_deref(), tp.as_deref(), up.as_deref(), sd, ee, sw16, pcache, ee_thr, ee_mr, ee_hc, ee_mg, nth, max_r, api_k)
         }
     } else {
         Err(format!("Unknown subcommand: {}", args[1]))

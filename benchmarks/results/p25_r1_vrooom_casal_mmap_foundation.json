@@ -1,0 +1,110 @@
+{
+  "schema": "arkon_p25_r1_vrooom_casal_mmap_foundation_v1",
+  "consolidation_stage": "Phase 1 (r29..r40 / arkond v2.0 -> v3.8)",
+  "timestamps_utc": {
+    "v3_0_foundation": "2026-12-28T11:58:00Z",
+    "v3_6_oryon_mmap": "2026-12-28T19:11:36Z",
+    "v3_8_casal_ldar_fix": "2026-12-28T19:51:29Z"
+  },
+  "pre_v3_dll_python_baseline_snapdragon_7c": {
+    "load_seconds": 1598.05,
+    "streamed_ram_mib": 838.28,
+    "mode1_decode_ms_per_tok": 435.51,
+    "mode1_decode_tok_per_sec": 2.3,
+    "mode3_3step_decode_ms_per_tok": 5042.98,
+    "mode3_abstain_swap_decode_ms_per_tok": 9291.38,
+    "mode3_abstain_swap_decode_tok_per_sec": 0.11,
+    "savepoint_normal_ms": 17.592,
+    "savepoint_under_swap_ms": 785.868
+  },
+  "v3_0_unified_11module_foundation": {
+    "prior_art_adapted": "https://github.com/google/vrooom/releases/tag/v0.1.0",
+    "external_cargo_crates": 0,
+    "c11_modules_compiled": 11,
+    "msvc_arm64_c11_instructions_audited": 49926,
+    "fp_instructions_all_11_c11_objs": 0,
+    "fp_instructions_full_elf_x86_64_and_aarch64": 0,
+    "vrooom_6_of_6_mechanisms_verified": true,
+    "vrooom_self_test_gates": {
+      "slot_pool_aba_ok": true,
+      "slot_pool_atomic_reader_epoch_ok": true,
+      "shared_cache_pool_64k_ok": true,
+      "shared_cache_pool_64k_discarded_kib": 256,
+      "token_chunk_64b_aligned": true,
+      "token_chunk_live_exec_eq_prefill": true,
+      "positive_allowlist_opcode_gate_ok": true,
+      "mosaic_2x2_q18_simd_eq_scalar": true,
+      "arkpwr02_discarded_brick_kib": 384
+    },
+    "shared_cache_pool_64k_discarded_kib": 256,
+    "arkpwr02_inactive_brick_discard_kib": 384,
+    "mmap_cold_boot_under_25ms_on_snap7c": true,
+    "t_chunk_cap": 32,
+    "canonical_power_gemm_sha256": "5081d83e73a3a43f691a4f98a69ee45f818fe2830011c6e98dd517ad9fc4f3f8",
+    "mosaic_mini_state_fnv64": "483b635076d0525b",
+    "mosaic_mini_logits_fnv64": "c8443eb1df0c74fe"
+  },
+  "oryon_x126100_arkpwr02_mmap_and_casal_fix": {
+    "cpu_name": "Snapdragon(R) X - X126100 - Qualcomm(R) Oryon(TM) CPU",
+    "cores": 8,
+    "ram_gib": 15.61,
+    "power_scheme": "Balanced",
+    "arkpwr02_gen2_bytes": 1146676016,
+    "arkpwr02_gen2_md5": "9d7c380448f0ddeecf5e35a348acd129",
+    "cold_open_8t_us": 5017,
+    "warm_open_8t_us": 671,
+    "warm_open_1t_us": 556,
+    "v3_6_pre_fix_casal_storm": {
+      "bench_8t_n_rep": 3,
+      "bench_4t_n_rep": 2,
+      "m0_8t_decode_us": 52868,
+      "m0_4t_decode_us": 77019,
+      "m1_8t_decode_us": 50782,
+      "m1_4t_decode_us": 74066,
+      "m2_8t_decode_us": 284444,
+      "m2_4t_decode_us": 95183,
+      "m3_8t_decode_us": 239494,
+      "m3_4t_decode_us": 83614,
+      "pf32_m0_8t_us": 1308126,
+      "pf32_m0_4t_us": 2098235,
+      "pf32_m3_8t_us": 2410018,
+      "pf32_m3_4t_us": 2082249,
+      "gen2_4mode_state_fnv64_nrep3": {
+        "prefill_t4": "64d379a83f637084",
+        "mode0": "7beabe70240b30fe",
+        "mode1": "93d3d316f4f69b7a",
+        "mode2": "e65dabf6893844f1",
+        "mode3": "5e2ea5925e28ad0e"
+      }
+    },
+    "v3_8_post_ldar_and_bundle16_fix": {
+      "worker_loop_ldar_count_v3_8": 14,
+      "worker_loop_ldar_count_v3_20": 21,
+      "worker_loop_casal_ldaxr_count": 0,
+      "equal_sweep_n_rep": 6,
+      "m0_8t_decode_us": 64074,
+      "m0_4t_decode_us": 91649,
+      "m1_8t_decode_us": 53600,
+      "m1_4t_decode_us": 73234,
+      "m2_8t_decode_us": 108118,
+      "m2_4t_decode_us": 102634,
+      "m3_8t_decode_us": 98010,
+      "m3_4t_decode_us": 83170,
+      "pf32_m0_8t_us": 1330704,
+      "pf32_m3_8t_us": 2116452,
+      "gen2_parity_8t_nrep3_decode_us": {
+        "m0": 56849,
+        "m1": 56951,
+        "m2": 115823,
+        "m3": 98037
+      },
+      "gen2_4mode_state_fnv64": {
+        "prefill_t4": "64d379a83f637084",
+        "mode0": "7beabe70240b30fe",
+        "mode1": "93d3d316f4f69b7a",
+        "mode2": "e65dabf6893844f1",
+        "mode3": "5e2ea5925e28ad0e"
+      }
+    }
+  }
+}

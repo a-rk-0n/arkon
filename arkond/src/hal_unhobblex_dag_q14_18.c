@@ -46,6 +46,9 @@
 
 #if defined(_WIN32)
   #define ARKON_UHX_API __declspec(dllexport)
+  #if defined(_MSC_VER) && !defined(__clang__) && !defined(__restrict__)
+    #define __restrict__ __restrict
+  #endif
 #else
   #define ARKON_UHX_API __attribute__((visibility("default")))
 #endif
@@ -72,11 +75,23 @@ static inline int64_t arkuhx_iabs64(int64_t x) {
     return (x >= 0) ? x : -x;
 }
 
-#if !defined(__SIZEOF_INT128__)
-  #error "arkond certified pruning bounds require 128-bit integer support (__SIZEOF_INT128__ on x86_64/aarch64)"
-#endif
+#if defined(__SIZEOF_INT128__)
 __extension__ typedef __int128 arkuhx_i128;
 __extension__ typedef unsigned __int128 arkuhx_u128;
+static inline arkuhx_i128 arkuhx_i128_from_i64(int64_t x) { return (arkuhx_i128)x; }
+static inline arkuhx_i128 arkuhx_add128(arkuhx_i128 a, arkuhx_i128 b) {
+    return (arkuhx_i128)((arkuhx_u128)a + (arkuhx_u128)b);
+}
+static inline arkuhx_i128 arkuhx_neg128(arkuhx_i128 a) {
+    return (arkuhx_i128)((arkuhx_u128)0u - (arkuhx_u128)a);
+}
+static inline arkuhx_i128 arkuhx_mul128(int64_t a, int64_t b) {
+    return (arkuhx_i128)a * (arkuhx_i128)b;
+}
+static inline arkuhx_i128 arkuhx_shl128(arkuhx_i128 x, int s) {
+    if (s <= 0) return x;
+    return (arkuhx_i128)((arkuhx_u128)x << s);
+}
 static inline int64_t arkuhx_sat_i128_to_i64(arkuhx_i128 v) {
     const arkuhx_i128 hi = (arkuhx_i128)9223372036854775807LL;
     const arkuhx_i128 lo = (arkuhx_i128)(-9223372036854775807LL);
@@ -103,6 +118,94 @@ static inline int64_t arkuhx_ceil_rshift_i128(arkuhx_i128 val, int64_t sh) {
     arkuhx_i128 mask = (((arkuhx_i128)1) << sh_s) - (arkuhx_i128)1;
     return arkuhx_sat_i128_to_i64(arkuhx_ashr128(val + mask, sh_s));
 }
+#else
+typedef struct { uint64_t lo; int64_t hi; } arkuhx_i128;
+static inline arkuhx_i128 arkuhx_i128_from_i64(int64_t x) {
+    arkuhx_i128 r;
+    r.lo = (uint64_t)x;
+    r.hi = (x < 0) ? -1LL : 0LL;
+    return r;
+}
+static inline arkuhx_i128 arkuhx_add128(arkuhx_i128 a, arkuhx_i128 b) {
+    arkuhx_i128 r;
+    r.lo = a.lo + b.lo;
+    uint64_t carry = (r.lo < a.lo) ? 1ULL : 0ULL;
+    r.hi = (int64_t)((uint64_t)a.hi + (uint64_t)b.hi + carry);
+    return r;
+}
+static inline arkuhx_i128 arkuhx_neg128(arkuhx_i128 a) {
+    arkuhx_i128 r;
+    r.lo = (~a.lo) + 1ULL;
+    uint64_t carry = (r.lo == 0ULL) ? 1ULL : 0ULL;
+    r.hi = (int64_t)((uint64_t)(~a.hi) + carry);
+    return r;
+}
+static inline arkuhx_i128 arkuhx_mul128(int64_t a, int64_t b) {
+    uint64_t ua = (uint64_t)a, ub = (uint64_t)b;
+    uint64_t a0 = ua & 0xFFFFFFFFULL, a1 = ua >> 32;
+    uint64_t b0 = ub & 0xFFFFFFFFULL, b1 = ub >> 32;
+    uint64_t p00 = a0 * b0, p01 = a0 * b1, p10 = a1 * b0, p11 = a1 * b1;
+    uint64_t mid = (p00 >> 32) + (p01 & 0xFFFFFFFFULL) + (p10 & 0xFFFFFFFFULL);
+    uint64_t uhi = p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32);
+    if (a < 0) uhi -= ub;
+    if (b < 0) uhi -= ua;
+    arkuhx_i128 r;
+    r.lo = (p00 & 0xFFFFFFFFULL) | (mid << 32);
+    r.hi = (int64_t)uhi;
+    return r;
+}
+static inline arkuhx_i128 arkuhx_shl128(arkuhx_i128 x, int s) {
+    if (s <= 0) return x;
+    arkuhx_i128 r;
+    if (s < 64) {
+        r.lo = x.lo << s;
+        r.hi = (int64_t)(((uint64_t)x.hi << s) | (x.lo >> (64 - s)));
+    } else if (s < 127) {
+        r.lo = 0ULL;
+        r.hi = (int64_t)(x.lo << (s - 64));
+    } else {
+        r.lo = 0ULL;
+        r.hi = 0LL;
+    }
+    return r;
+}
+static inline int64_t arkuhx_sat_i128_to_i64(arkuhx_i128 v) {
+    if (v.hi > 0 || (v.hi == 0 && v.lo > 0x7FFFFFFFFFFFFFFFULL)) return 9223372036854775807LL;
+    if (v.hi < -1 || (v.hi == -1 && v.lo < 0x8000000000000001ULL)) return -9223372036854775807LL;
+    return (int64_t)v.lo;
+}
+static inline arkuhx_i128 arkuhx_ashr128(arkuhx_i128 x, int s) {
+    if (s <= 0) return x;
+    arkuhx_i128 r;
+    if (s >= 126) {
+        r.lo = (x.hi < 0) ? ~0ULL : 0ULL;
+        r.hi = (x.hi < 0) ? -1LL : 0LL;
+        return r;
+    }
+    if (s < 64) {
+        r.lo = (x.lo >> s) | ((uint64_t)x.hi << (64 - s));
+        r.hi = arkuhx_ashr64(x.hi, s);
+    } else {
+        r.lo = (uint64_t)arkuhx_ashr64(x.hi, s - 64);
+        r.hi = (x.hi < 0) ? -1LL : 0LL;
+    }
+    return r;
+}
+static inline int64_t arkuhx_round_rshift_i128(arkuhx_i128 val, int64_t sh) {
+    if (sh >= 120) return 0LL;
+    if (sh <= 0) return arkuhx_sat_i128_to_i64(val);
+    int sh_s = (int)sh;
+    arkuhx_i128 bias = arkuhx_shl128(arkuhx_i128_from_i64(1LL), sh_s - 1);
+    return arkuhx_sat_i128_to_i64(arkuhx_ashr128(arkuhx_add128(val, bias), sh_s));
+}
+static inline int64_t arkuhx_ceil_rshift_i128(arkuhx_i128 val, int64_t sh) {
+    if (sh >= 120) return (val.hi > 0 || (val.hi == 0 && val.lo > 0ULL)) ? 1LL : 0LL;
+    if (sh <= 0) return arkuhx_sat_i128_to_i64(val);
+    int sh_s = (int)sh;
+    arkuhx_i128 mask = arkuhx_add128(arkuhx_shl128(arkuhx_i128_from_i64(1LL), sh_s), arkuhx_i128_from_i64(-1LL));
+    return arkuhx_sat_i128_to_i64(arkuhx_ashr128(arkuhx_add128(val, mask), sh_s));
+}
+#endif
 
 static inline int32_t arkuhx_clamp_i32(int64_t v) {
     if (v >  2147483647LL) return  2147483647;
@@ -425,7 +528,7 @@ ARKON_UHX_API void arkuhx_precompute_panel16_bounds_q16(
                 int64_t aw = arkuhx_iabs64((int64_t)wr[j]);
                 if (aw > max_w) max_w = aw;
             }
-            arkuhx_i128 rb128 = (arkuhx_i128)max_w * (arkuhx_i128)arkuhx_iabs64((int64_t)row_scale_q16[r]);
+            arkuhx_i128 rb128 = arkuhx_mul128(max_w, arkuhx_iabs64((int64_t)row_scale_q16[r]));
             int64_t rb = arkuhx_sat_i128_to_i64(rb128);
             if (rb > max_b) max_b = rb;
         }
@@ -464,7 +567,7 @@ ARKON_UHX_API size_t arkuhx_reach_bound_argmax_q16(
          * `((x_l1 * panel_bound_q16[p]) >> 16) < best_logit` (or `<=` when `best_row < p*16`)
          * certifies ZERO rows in panel `p` can win argmax! */
         if (have_best) {
-            arkuhx_i128 ub_raw = (arkuhx_i128)x_l1 * (arkuhx_i128)panel_bound_q16[p];
+            arkuhx_i128 ub_raw = arkuhx_mul128(x_l1, panel_bound_q16[p]);
             int64_t ub_q16 = arkuhx_ceil_rshift_i128(ub_raw, 16);
             int can_tie_win = (p * 16u < best_row) ? 1 : 0;
             if (ub_q16 < best_logit || (!can_tie_win && ub_q16 <= best_logit)) {
@@ -474,7 +577,7 @@ ARKON_UHX_API size_t arkuhx_reach_bound_argmax_q16(
                         const int8_t* wr = w_i8 + r * d_model;
                         int64_t dot = 0LL;
                         for (size_t j = 0u; j < d_model; ++j) dot += (int64_t)wr[j] * x_q16[j];
-                        int64_t lv = arkuhx_round_rshift_i128((arkuhx_i128)dot * (arkuhx_i128)row_scale_q16[r], 16);
+                        int64_t lv = arkuhx_round_rshift_i128(arkuhx_mul128(dot, (int64_t)row_scale_q16[r]), 16);
                         if (lv > best_logit || (lv == best_logit && r < best_row)) {
                             bad += 1u;
                         }
@@ -488,7 +591,7 @@ ARKON_UHX_API size_t arkuhx_reach_bound_argmax_q16(
             const int8_t* wr = w_i8 + r * d_model;
             int64_t dot = 0LL;
             for (size_t j = 0u; j < d_model; ++j) dot += (int64_t)wr[j] * x_q16[j];
-            int64_t lv = arkuhx_round_rshift_i128((arkuhx_i128)dot * (arkuhx_i128)row_scale_q16[r], 16);
+            int64_t lv = arkuhx_round_rshift_i128(arkuhx_mul128(dot, (int64_t)row_scale_q16[r]), 16);
             if (!have_best || lv > best_logit || (lv == best_logit && r < best_row)) {
                 have_best = 1;
                 best_logit = lv;
@@ -585,11 +688,11 @@ ARKON_UHX_API int32_t arkuhx_head_stillness_step_q18(
             /* Entire head is algebraically frozen (`0 LSB` difference vs full WKV-7 update!): readout only */
             for (size_t i = 0u; i < hd; ++i) {
                 const int32_t* __restrict__ sr = s_head + i * hd;
-                arkuhx_i128 y_raw = (arkuhx_i128)0;
+                arkuhx_i128 y_raw = arkuhx_i128_from_i64(0LL);
                 for (size_t j = 0u; j < hd; ++j) {
-                    y_raw += (arkuhx_i128)sr[j] * (arkuhx_i128)rh[j];
+                    y_raw = arkuhx_add128(y_raw, arkuhx_mul128((int64_t)sr[j], rh[j]));
                 }
-                yh[i] = arkuhx_sat_i128_to_i64(arkuhx_ashr128(y_raw + (arkuhx_i128)(1LL << 17), 18));
+                yh[i] = arkuhx_sat_i128_to_i64(arkuhx_ashr128(arkuhx_add128(y_raw, arkuhx_i128_from_i64(1LL << 17)), 18));
             }
             continue;
         }
@@ -611,11 +714,11 @@ ARKON_UHX_API int32_t arkuhx_head_stillness_step_q18(
                 ctrl->mode3_head_skips += 1LL;
                 for (size_t i = 0u; i < hd; ++i) {
                     const int32_t* __restrict__ sr = s_head + i * hd;
-                    arkuhx_i128 y_raw = (arkuhx_i128)0;
+                    arkuhx_i128 y_raw = arkuhx_i128_from_i64(0LL);
                     for (size_t j = 0u; j < hd; ++j) {
-                        y_raw += (arkuhx_i128)sr[j] * (arkuhx_i128)rh[j];
+                        y_raw = arkuhx_add128(y_raw, arkuhx_mul128((int64_t)sr[j], rh[j]));
                     }
-                    yh[i] = arkuhx_sat_i128_to_i64(arkuhx_ashr128(y_raw + (arkuhx_i128)(1LL << 17), 18));
+                    yh[i] = arkuhx_sat_i128_to_i64(arkuhx_ashr128(arkuhx_add128(y_raw, arkuhx_i128_from_i64(1LL << 17)), 18));
                 }
                 continue;
             } else {
@@ -626,22 +729,21 @@ ARKON_UHX_API int32_t arkuhx_head_stillness_step_q18(
         int64_t max_delta = 0LL;
         for (size_t i = 0u; i < hd; ++i) {
             int32_t* __restrict__ sr = s_head + i * hd;
-            arkuhx_i128 dot_kk = (arkuhx_i128)0;
+            arkuhx_i128 dot_kk = arkuhx_i128_from_i64(0LL);
             for (size_t j = 0u; j < hd; ++j) {
-                dot_kk += (arkuhx_i128)sr[j] * (arkuhx_i128)kkh[j];
+                dot_kk = arkuhx_add128(dot_kk, arkuhx_mul128((int64_t)sr[j], kkh[j]));
             }
-            int64_t sa_i = arkuhx_sat_i128_to_i64(arkuhx_ashr128(-dot_kk + (arkuhx_i128)(1LL << 15), 16));
+            int64_t sa_i = arkuhx_sat_i128_to_i64(arkuhx_ashr128(arkuhx_add128(arkuhx_neg128(dot_kk), arkuhx_i128_from_i64(1LL << 15)), 16));
             int64_t v_i  = vh[i];
 
             for (int c = 0; c < n_act; ++c) {
                 int j = act_cols[c];
                 int32_t old_s = sr[j];
-                arkuhx_i128 t1 = (arkuhx_i128)old_s * (arkuhx_i128)dh[j];
-                arkuhx_i128 t2 = ((arkuhx_i128)sa_i * (arkuhx_i128)bbh[j]) * (arkuhx_i128)256;
-                arkuhx_i128 t3 = ((arkuhx_i128)v_i  * (arkuhx_i128)ksh[j]) * (arkuhx_i128)1024;
-                arkuhx_i128 sn = arkuhx_ashr128(t1 + t2 + t3 + (arkuhx_i128)(1LL << 23), 24);
-                int32_t new_s = (sn > (arkuhx_i128)2147483647LL) ? 2147483647
-                              : ((sn < (arkuhx_i128)(-2147483647LL)) ? -2147483647 : (int32_t)sn);
+                arkuhx_i128 t1 = arkuhx_mul128((int64_t)old_s, dh[j]);
+                arkuhx_i128 t2 = arkuhx_shl128(arkuhx_mul128(sa_i, bbh[j]), 8);
+                arkuhx_i128 t3 = arkuhx_shl128(arkuhx_mul128(v_i, ksh[j]), 10);
+                arkuhx_i128 sn = arkuhx_ashr128(arkuhx_add128(arkuhx_add128(t1, t2), arkuhx_add128(t3, arkuhx_i128_from_i64(1LL << 23))), 24);
+                int32_t new_s = arkuhx_clamp_i32(arkuhx_sat_i128_to_i64(sn));
                 sr[j] = new_s;
                 if (!ctrl->exact_only) {
                     int64_t dl = arkuhx_iabs64((int64_t)new_s - (int64_t)old_s);
@@ -649,11 +751,11 @@ ARKON_UHX_API int32_t arkuhx_head_stillness_step_q18(
                 }
             }
 
-            arkuhx_i128 y_raw = (arkuhx_i128)0;
+            arkuhx_i128 y_raw = arkuhx_i128_from_i64(0LL);
             for (size_t j = 0u; j < hd; ++j) {
-                y_raw += (arkuhx_i128)sr[j] * (arkuhx_i128)rh[j];
+                y_raw = arkuhx_add128(y_raw, arkuhx_mul128((int64_t)sr[j], rh[j]));
             }
-            yh[i] = arkuhx_sat_i128_to_i64(arkuhx_ashr128(y_raw + (arkuhx_i128)(1LL << 17), 18));
+            yh[i] = arkuhx_sat_i128_to_i64(arkuhx_ashr128(arkuhx_add128(y_raw, arkuhx_i128_from_i64(1LL << 17)), 18));
         }
 
         if (!ctrl->exact_only) {
@@ -1011,7 +1113,7 @@ static inline int64_t arkuhx_eval_exact_dual_int8_row(
     for (; k < d_model; ++k) {
         acc_14b += (int64_t)wr[k] * (int64_t)x14[k];
     }
-    arkuhx_i128 prod = (arkuhx_i128)acc_14b * (arkuhx_i128)mult_q24;
+    arkuhx_i128 prod = arkuhx_mul128(acc_14b, mult_q24);
     return arkuhx_round_rshift_i128(prod, base_sh + rshift) - pen_q16;
 }
 
@@ -1083,7 +1185,7 @@ ARKON_UHX_API int32_t arkuhx_pruned_readout_argmax_q14_18(
             /* Coarse scaled proxy score for seeding incumbent */
             int64_t approx_acc = arkuhx_ashr64(pr, 7);
             int64_t pen = (rep_pen_mask && rep_pen_mask[r]) ? rep_pen_q16 : 0LL;
-            int64_t approx_lv = arkuhx_round_rshift_i128((arkuhx_i128)approx_acc * (arkuhx_i128)head_mult_q24[r], base_sh + head_rshift[r]) - pen;
+            int64_t approx_lv = arkuhx_round_rshift_i128(arkuhx_mul128(approx_acc, head_mult_q24[r]), base_sh + head_rshift[r]) - pen;
             if (n_seeds < 8) {
                 int pos = n_seeds++;
                 while (pos > 0 && (approx_lv > seed_scores[pos - 1] || (approx_lv == seed_scores[pos - 1] && r < seed_rows[pos - 1]))) {
@@ -1128,10 +1230,10 @@ ARKON_UHX_API int32_t arkuhx_pruned_readout_argmax_q14_18(
         for (size_t r = 0u; r < V; ++r) {
             if (evaluated[r]) continue;
             int64_t pen = (rep_pen_mask && rep_pen_mask[r]) ? rep_pen_q16 : 0LL;
-            arkuhx_i128 num128 = (arkuhx_i128)p_cache[r] + (arkuhx_i128)idx->resid_e_ceil[r] * (arkuhx_i128)x_l2_ceil;
+            arkuhx_i128 num128 = arkuhx_add128(arkuhx_i128_from_i64(p_cache[r]), arkuhx_mul128(idx->resid_e_ceil[r], x_l2_ceil));
             int64_t acc_ub = arkuhx_ceil_rshift_i128(num128, 7);
             int64_t ub_lv = arkuhx_ceil_rshift_i128(
-                (arkuhx_i128)acc_ub * (arkuhx_i128)head_mult_q24[r],
+                arkuhx_mul128(acc_ub, head_mult_q24[r]),
                 base_sh + head_rshift[r]
             ) - pen;
 
@@ -1170,7 +1272,7 @@ ARKON_UHX_API int32_t arkuhx_pruned_readout_argmax_q14_18(
             const size_t r0 = p * 16u;
             const size_t r1 = (r0 + 16u < V) ? (r0 + 16u) : V;
             if (have_best) {
-                arkuhx_i128 ub_prod = (arkuhx_i128)x14_l1 * (arkuhx_i128)idx->panel_bound_mult[p];
+                arkuhx_i128 ub_prod = arkuhx_mul128(x14_l1, idx->panel_bound_mult[p]);
                 int64_t ub_lv = arkuhx_ceil_rshift_i128(ub_prod, base_sh + idx->panel_smin[p]);
                 int can_tie_win = (r0 < best_r) ? 1 : 0;
                 if (ub_lv < best_lv || (!can_tie_win && ub_lv <= best_lv)) {

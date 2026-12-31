@@ -1612,7 +1612,13 @@ static int parse_backend_arg(const char *s) {
     return ARKINT_INT4_BACKEND_AUTO;
 }
 
-int main(int argc, char **argv) {
+#if defined(_WIN32)
+  #define ARKAR_API __declspec(dllexport)
+#else
+  #define ARKAR_API __attribute__((visibility("default")))
+#endif
+
+ARKAR_API int arkond_arkar_cli_entry(int argc, char **argv) {
     int req_backend = ARKINT_INT4_BACKEND_AUTO;
     int n_threads = 1;
     int use_mmap = 0;
@@ -1707,3 +1713,9 @@ int main(int argc, char **argv) {
     close_model(&m);
     return 0;
 }
+
+#if !defined(ARKOND_LIB_BUILD)
+int main(int argc, char **argv) {
+    return arkond_arkar_cli_entry(argc, argv);
+}
+#endif

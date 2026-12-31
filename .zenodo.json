@@ -1,14 +1,14 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.28: DNA4-RWKV Signed-FWHT Audit, ARKAR002 (827.88 MiB), Live Snapdragon 7c Scalar-Dense --mmap, Isolated NEON & Full-Model AVX2",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.29: Consolidating 32 Checkpoints (r29..r60) into Unified 11-Module Zero-Float / 0-MUL arkond, VROOOM Systems, ARKPWR04 (801.77 MiB), 40.80 tok/s on Snapdragon X Oryon & Clean-Room Mode 3 Forensics",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.28",
-  "publication_date": "2026-12-23",
+  "version": "1.0.29",
+  "publication_date": "2026-12-31",
   "creators": [
     {
       "name": "Mantush, Mike",
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized v1.0.28 release of Arkon publishing Engineering Technical Note / Preprint #24 (CERN Zenodo DOI: 10.5281/zenodo.25567511) (preserving Note #23 10.5281/zenodo.25559440, Note #22 10.5281/zenodo.25546001, Paper #21 10.5281/zenodo.25544517): 6 new immutable reports (r282-r287) + r279; FWHT kurtosis 121/121 (5.146->3.781) shifted frozen INT4_sym g=64 test PPL by only -0.010 (retired; does not refute DNA4-RWKV NF4); ARKAR002 827.88 MiB (-33.77%), live 24L via zero-copy --mmap on physical Snapdragon 7c (3.60 GiB, 522.7->1,246.0 MiB free, warm scalar 1.04-1.07 tok/s, en_paris 3-platf. 22369e40152fd03d); AVX2 2t 2.90\u00d7 (3.02 tok/s) on Xeon; isolated SD 7c head INT8 NEON 2xA76 6.46\u00d7 (6.29 GiB/s), synthetic 2.49\u00d7 projection (--mmap NEON rerun unmeasured). Standalone C11 sources unlinked from released Rust arkond. $350 author-reported spend (unverified Google revocation 2026-12-18)."
+  "description": "Synchronized 19-endpoint v1.0.29 release of Arkon publishing Engineering Technical Note / Preprint #25 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25845175) (preserving Note #24 10.5281/zenodo.25567511, Note #23 10.5281/zenodo.25559440, Note #22 10.5281/zenodo.25546001): consolidates 32 internal checkpoints r29..r60 (arkond v3.0->v4.0) into 11-module zero-float / 0-MUL arkond v1.0.29 (15/15 0-bit cross-ISA parity, 0 FP Linux ELFs + 11/11 MSVC .obj, 17/17 ARM64 & 15/15 x86_64 0-MUL); VROOOM 6/6 systems + ARKPWR02 --mmap (Oryon open 5.017/0.671 ms) + __ldar CASAL fix (Mode 2 2.63\u00d7, Mode 3 2.44\u00d7); +0x800000 3-plane NEON TBL / AVX2 vpshufb (181 us, 24.50\u00d7); ARKPWR04 (4-in-13 -143.81 MiB + emb_i4_g32 1.88\u00d7 + un-padded t=0 SFT: 801.77 MiB, -26.68%, Cold M3 6.28\u00d7); Snapdragon X Oryon 8T 40.80 tok/s (speed_1771, Mode 3 40.54 tok/s, lm_head 65.73 GB/s) & 37.44 tok/s (compact_2027); clean-room Gen-4.3 V20 0.0% (0/50) refusal leaks. $350 author-reported spend (unverified Google revocation 2026-12-18)."
 }

@@ -200,7 +200,9 @@ static inline void arkint_flush_group_u16_q24(
 
         __m128i lo = _mm256_castsi256_si128(v_sum);
         __m128i hi = _mm256_extracti128_si256(v_sum, 1);
-        __m128i packed = _mm_castps_si128(_mm_shuffle_ps(_mm_castsi128_ps(lo), _mm_castsi128_ps(hi), 0x88));
+        __m128i lo32 = _mm_shuffle_epi32(lo, 0x08);
+        __m128i hi32 = _mm_shuffle_epi32(hi, 0x08);
+        __m128i packed = _mm_unpacklo_epi64(lo32, hi32);
         _mm_storeu_si128((__m128i *)(out_q18 + r), packed);
     }
     for (; r < slice_len; ++r) {

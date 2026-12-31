@@ -35,7 +35,7 @@ import json
 import pathlib
 import re
 import sys
-from typing import List, Tuple
+from typing import Any, Dict, List, Set, Tuple
 
 # Comprehensive x86_64 (x87 + SSE + VEX/AVX + AVX-512) + ARM64 (AArch64 FP/ASIMD) FP arithmetic/conversion regex.
 # Matches only actual instruction mnemonics after the objdump tab column (`<addr>:\t<bytes>\t<mnemonic>`).
@@ -77,6 +77,212 @@ FP_MNEMONIC_RE = re.compile(
 
 SSE_DATA_MOVE_RE = re.compile(r"^(?:v?mov[au]p[sd]|v?movhlps|v?movlhps|v?movsd|v?movss|v?xorp[sd]|v?andn?p[sd]|v?orp[sd])$")
 
+# ==============================================================================
+# Strict Positive-Allowlist for `0-MUL` Kernels (Default-DENY! `AGENTS.md` #6/#7)
+# ==============================================================================
+# Every single instruction inside an audited `0-MUL` kernel MUST be an explicitly
+# whitelisted pure-integer / shift / bitwise / load-store / branch / frame opcode.
+# ZERO `mul`/`imul`/`madd`/`msub`/`smull`/`umull`/`pmul*`/`pmadd*`/`sdot` and ZERO FP!
+ARM64_ZERO_MUL_POSITIVE_ALLOWLIST: Set[str] = {
+    "add", "adds", "sub", "subs", "neg", "negs", "adc", "adcs", "sbc", "sbcs", "ngc", "ngcs",
+    "lsl", "lsr", "asr", "ror", "lslv", "lsrv", "asrv", "rorv", "extr",
+    "sbfm", "ubfm", "bfm", "sbfiz", "ubfiz", "sbfx", "ubfx", "bfi", "bfxil",
+    "sxtb", "sxth", "sxtw", "uxtb", "uxth", "uxtw",
+    "cls", "clz", "rbit", "rev", "rev16", "rev32", "rev64", "cnt",
+    "and", "ands", "orr", "orn", "eor", "eon", "bic", "bics", "mvn", "tst",
+    "mov", "movz", "movn", "movk",
+    "cmp", "cmn", "ccmp", "ccmn", "csel", "csinc", "csinv", "csneg", "cset", "csetm", "cinc", "cinv", "cneg",
+    "adr", "adrp",
+    "ldr", "ldrb", "ldrh", "ldrsb", "ldrsh", "ldrsw",
+    "ldur", "ldurb", "ldurh", "ldursb", "ldursh", "ldursw",
+    "ldp", "ldnp", "ld1", "ld1r", "ld2", "ld2r", "ld3", "ld3r", "ld4", "ld4r",
+    "str", "strb", "strh", "stur", "sturb", "sturh",
+    "stp", "stnp", "st1", "st2", "st3", "st4", "prfm", "prfum",
+    "dup", "movi", "mvni", "ins", "umov", "smov", "ext", "tbl", "tbx",
+    "trn1", "trn2", "uzp1", "uzp2", "zip1", "zip2",
+    "shl", "sshl", "ushl", "srshl", "urshl", "sshr", "ushr", "srshr", "urshr",
+    "ssra", "usra", "sri", "sli",
+    "shll", "shll2", "sshll", "sshll2", "ushll", "ushll2",
+    "shrn", "shrn2", "rshrn", "rshrn2",
+    "xtn", "xtn2", "sqxtn", "sqxtn2", "uqxtn", "uqxtn2",
+    "sxtl", "sxtl2", "uxtl", "uxtl2",
+    "addv", "saddlv", "uaddlv", "addp", "saddlp", "uaddlp", "adalp", "uadalp", "sadalp",
+    "saddl", "saddl2", "uaddl", "uaddl2", "saddw", "saddw2", "uaddw", "uaddw2",
+    "ssubl", "ssubl2", "usubl", "usubl2", "ssubw", "ssubw2", "usubw", "usubw2",
+    "cmeq", "cmge", "cmgt", "cmhi", "cmhs", "cmle", "cmlt", "cmtst",
+    "abs", "smax", "smin", "umax", "umin", "smaxv", "sminv", "umaxv", "uminv",
+    "bsl", "bit", "bif", "not",
+    "b", "beq", "bne", "blt", "ble", "bgt", "bge", "bhi", "bls", "bhs", "blo",
+    "bcs", "bcc", "bmi", "bpl", "bvs", "bvc", "bal",
+    "bl", "br", "blr", "ret", "cbz", "cbnz", "tbz", "tbnz",
+    "nop", "hint", "bti", "paciasp", "autiasp", "pacibsp", "autibsp", "dmb", "dsb", "isb",
+}
+
+X86_64_ZERO_MUL_POSITIVE_ALLOWLIST: Set[str] = {
+    "mov", "movb", "movw", "movl", "movq", "movabs", "movabsq",
+    "movzb", "movzbl", "movzbw", "movzbq", "movzw", "movzwl", "movzwq",
+    "movsb", "movsbl", "movsbw", "movsbq", "movsw", "movswl", "movswq", "movslq", "movsxd",
+    "cmove", "cmovel", "cmoveq", "cmovne", "cmovnel", "cmovneq",
+    "cmovz", "cmovzl", "cmovzq", "cmovnz", "cmovnzl", "cmovnzq",
+    "cmovl", "cmovll", "cmovlq", "cmovle", "cmovlel", "cmovleq",
+    "cmovg", "cmovgl", "cmovgq", "cmovge", "cmovgel", "cmovgeq",
+    "cmovb", "cmovbl", "cmovbq", "cmovbe", "cmovbel", "cmovbeq",
+    "cmova", "cmoval", "cmovaq", "cmovae", "cmovael", "cmovaeq",
+    "cmovs", "cmovsl", "cmovsq", "cmovns", "cmovnsl", "cmovnsq",
+    "lea", "leal", "leaq", "push", "pushq", "pop", "popq", "leave", "leaveq",
+    "xchg", "xchgl", "xchgq", "cdqe", "cltq", "cdq", "cltd", "cqo", "cqto",
+    "add", "addb", "addw", "addl", "addq", "adc", "adcl", "adcq",
+    "sub", "subb", "subw", "subl", "subq", "sbb", "sbbl", "sbbq",
+    "inc", "incb", "incw", "incl", "incq", "dec", "decb", "decw", "decl", "decq",
+    "neg", "negb", "negw", "negl", "negq",
+    "and", "andb", "andw", "andl", "andq", "andn", "andnl", "andnq",
+    "or", "orb", "orw", "orl", "orq", "xor", "xorb", "xorw", "xorl", "xorq",
+    "not", "notb", "notw", "notl", "notq",
+    "shl", "shlb", "shlw", "shll", "shlq", "shr", "shrb", "shrw", "shrl", "shrq",
+    "sar", "sarb", "sarw", "sarl", "sarq", "sal", "sall", "salq",
+    "rol", "roll", "rolq", "ror", "rorl", "rorq",
+    "shlx", "shlxl", "shlxq", "shrx", "shrxl", "shrxq", "sarx", "sarxl", "sarxq", "rorx", "rorxl", "rorxq",
+    "bsf", "bsfl", "bsfq", "bsr", "bsrl", "bsrq",
+    "tzcnt", "tzcntl", "tzcntq", "lzcnt", "lzcntl", "lzcntq", "popcnt", "popcntl", "popcntq",
+    "bt", "btl", "btq", "bextr", "bextrl", "bextrq", "bzhi", "bzhil", "bzhiq",
+    "blsr", "blsrl", "blsrq", "blsmsk", "blsmskl", "blsmskq", "blsi", "blsil", "blsiq",
+    "bswap", "bswapl", "bswapq",
+    "cmp", "cmpb", "cmpw", "cmpl", "cmpq", "test", "testb", "testw", "testl", "testq",
+    "sete", "setne", "setz", "setnz", "setl", "setle", "setg", "setge",
+    "setb", "setbe", "seta", "setae", "sets", "setns",
+    "jmp", "jmpq", "je", "jne", "jz", "jnz", "jl", "jle", "jg", "jge",
+    "jb", "jbe", "ja", "jae", "js", "jns", "jo", "jno", "jp", "jnp", "jrcxz", "jecxz",
+    "call", "callq", "ret", "retq", "nop", "nopl", "nopw", "endbr64", "pause", "lfence", "sfence", "mfence",
+    "movd", "vmovd", "vmovq", "movdqa", "vmovdqa", "movdqu", "vmovdqu",
+    "movaps", "vmovaps", "movups", "vmovups", "movapd", "vmovapd", "movupd", "vmovupd",
+    "movhlps", "vmovhlps", "movlhps", "vmovlhps",
+    "vbroadcasti128", "vpbroadcasti128", "vinserti128", "vextracti128", "vinsertf128", "vextractf128",
+    "vperm2i128", "vperm2f128", "vpermd", "vpermq",
+    "pshufd", "vpshufd", "pshufb", "vpshufb",
+    "vpbroadcastd", "vpbroadcastq", "vpbroadcastb", "vpbroadcastw",
+    "pmovzxbd", "vpmovzxbd", "pmovsxbd", "vpmovsxbd", "pmovzxbw", "vpmovzxbw", "pmovsxbw", "vpmovsxbw",
+    "pmovzxwd", "vpmovzxwd", "pmovsxwd", "vpmovsxwd", "pmovzxdq", "vpmovzxdq", "pmovsxdq", "vpmovsxdq",
+    "punpcklbw", "punpckhbw", "punpcklwd", "punpckhwd", "punpckldq", "punpckhdq", "punpcklqdq", "punpckhqdq",
+    "vpunpcklbw", "vpunpckhbw", "vpunpcklwd", "vpunpckhwd", "vpunpckldq", "vpunpckhdq", "vpunpcklqdq", "vpunpckhqdq",
+    "packssdw", "vpackssdw", "packsswb", "vpacksswb", "packuswb", "vpackuswb", "packusdw", "vpackusdw",
+    "pextrw", "pextrd", "pextrq", "vpextrw", "vpextrd", "vpextrq",
+    "pinsrw", "pinsrd", "pinsrq", "vpinsrw", "vpinsrd", "vpinsrq",
+    "pmovmskb", "vpmovmskb", "vzeroupper", "vzeroall",
+    "pand", "vpand", "pandn", "vpandn", "por", "vpor", "pxor", "vpxor",
+    "xorps", "vxorps", "xorpd", "vxorpd", "andps", "vandps", "andnps", "vandnps",
+    "andpd", "vandpd", "andnpd", "vandnpd", "orps", "vorps", "orpd", "vorpd",
+    "paddb", "paddw", "paddd", "paddq", "vpaddb", "vpaddw", "vpaddd", "vpaddq", "phaddd", "vphaddd",
+    "psubb", "psubw", "psubd", "psubq", "vpsubb", "vpsubw", "vpsubd", "vpsubq", "phsubd", "vphsubd",
+    "pslld", "psllq", "psllw", "pslldq", "vpslld", "vpsllq", "vpsllw", "vpslldq", "vpsllvd", "vpsllvq",
+    "psrld", "psrlq", "psrlw", "psrldq", "vpsrld", "vpsrlq", "vpsrlw", "vpsrldq", "vpsrlvd", "vpsrlvq",
+    "psrad", "psraw", "vpsrad", "vpsraw", "vpsravd",
+    "pcmpeqb", "pcmpeqw", "pcmpeqd", "pcmpeqq", "vpcmpeqb", "vpcmpeqw", "vpcmpeqd", "vpcmpeqq",
+    "pcmpgtb", "pcmpgtw", "pcmpgtd", "pcmpgtq", "vpcmpgtb", "vpcmpgtw", "vpcmpgtd", "vpcmpgtq",
+    "pminsd", "vpminsd", "pmaxsd", "vpmaxsd", "pminud", "vpminud", "pmaxud", "vpmaxud",
+    "pabsd", "vpabsd", "psignd", "vpsignd", "vpblendd", "pblendw", "vpblendw", "pblendvb", "vpblendvb",
+    "ptest", "vptest",
+}
+
+_ARM64_COND_BASES: Set[str] = {
+    "b", "csel", "csinc", "csinv", "csneg", "cset", "csetm", "cinc", "cinv", "cneg", "ccmp", "ccmn",
+}
+_ARM64_COND_CODES: Set[str] = {
+    "eq", "ne", "cs", "hs", "cc", "lo", "mi", "pl", "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le", "al", "nv",
+}
+_MSVC_ARM64_INS_RE = re.compile(r"^\s*([0-9A-Fa-f]{8,16}):\s+([0-9A-Fa-f]{8})\s+([A-Za-z0-9_.]+)(?:\s+(.*))?$")
+
+
+def audit_zero_mul_positive_allowlist(
+    txt: str,
+    arch: str,
+    required_kernels: List[str],
+) -> Dict[str, Any]:
+    """
+    Default-DENY Positive-Allowlist Opcode Auditor across `arm64-msvc`, `aarch64-gnu`, and `x86_64-gnu`.
+    Every single instruction inside each `required_kernels` function MUST appear in the explicit finite
+    integer/shift/bitwise/load-store/branch allowlist; ANY unlisted, `mul*`, or FP mnemonic fails!
+    """
+    if arch in ("auto", ""):
+        if "%xmm" in txt or "%ymm" in txt or "%rax" in txt or "%rdi" in txt:
+            arch = "x86_64-gnu"
+        elif "\t" in txt:
+            arch = "aarch64-gnu"
+        else:
+            arch = "arm64-msvc"
+
+    req_set = set(required_kernels)
+    per_kernel: Dict[str, Dict[str, Any]] = {}
+    violations: List[Dict[str, Any]] = []
+    cur_fn = ""
+
+    for lineno, raw in enumerate(txt.splitlines(), 1):
+        s = raw.strip()
+        if s.endswith(">:") and "<" in s:
+            cur_fn = s.split("<", 1)[1].rsplit(">:", 1)[0]
+            if cur_fn in req_set:
+                per_kernel.setdefault(cur_fn, {"instruction_count": 0, "distinct_mnemonics": set(), "violations": []})
+            continue
+        if s.endswith(":") and " " not in s and "\t" not in s and not re.match(r"^[0-9A-Fa-f]{8,16}:$", s):
+            lbl = s[:-1]
+            # Ignore local basic-block labels (`$LN12:` in MSVC dumpbin, `.LBB0_1:` in GNU/LLVM)
+            if lbl.startswith("$") or lbl.startswith("."):
+                continue
+            cur_fn = lbl
+            if cur_fn in req_set:
+                per_kernel.setdefault(cur_fn, {"instruction_count": 0, "distinct_mnemonics": set(), "violations": []})
+            continue
+
+        if cur_fn not in req_set:
+            continue
+
+        mnem, args_s = extract_mnemonic_and_args(raw)
+        if not mnem:
+            m = _MSVC_ARM64_INS_RE.match(raw)
+            if m:
+                mnem = m.group(3).lower().split(".", 1)[0]
+                args_s = (m.group(4) or "").lower()
+        if not mnem or mnem.startswith("."):
+            continue
+
+        per_kernel[cur_fn]["instruction_count"] += 1
+        per_kernel[cur_fn]["distinct_mnemonics"].add(mnem)
+
+        allowed = False
+        if arch.startswith("x86_64"):
+            allowed = mnem in X86_64_ZERO_MUL_POSITIVE_ALLOWLIST
+        else:
+            if mnem == "fmov":
+                allowed = "#" not in args_s
+            elif mnem in ARM64_ZERO_MUL_POSITIVE_ALLOWLIST:
+                allowed = True
+            elif len(mnem) >= 3 and mnem[:-2] in _ARM64_COND_BASES and mnem[-2:] in _ARM64_COND_CODES:
+                allowed = True
+
+        if not allowed:
+            v = {"kernel": cur_fn, "line": lineno, "mnemonic": mnem, "text": s}
+            per_kernel[cur_fn]["violations"].append(v)
+            violations.append(v)
+
+    missing = [k for k in required_kernels if k not in per_kernel or per_kernel[k]["instruction_count"] == 0]
+    serializable_kernels = {
+        k: {
+            "instruction_count": info["instruction_count"],
+            "distinct_mnemonics": sorted(info["distinct_mnemonics"]),
+            "violation_count": len(info["violations"]),
+            "positive_allowlist_passed": len(info["violations"]) == 0,
+        }
+        for k, info in per_kernel.items()
+    }
+    return {
+        "arch": arch,
+        "passed": len(violations) == 0 and len(missing) == 0,
+        "required_kernels": required_kernels,
+        "missing_kernels": missing,
+        "violation_count": len(violations),
+        "violations": violations[:25],
+        "per_kernel": serializable_kernels,
+    }
+
 
 def extract_mnemonic_and_args(disasm_line: str) -> Tuple[str, str]:
     """
@@ -93,10 +299,19 @@ def extract_mnemonic_and_args(disasm_line: str) -> Tuple[str, str]:
     if not ins_col:
         return "", ""
     toks = ins_col.split()
-    # Skip x86 prefixes (`lock`, `rep`, `repz`, `repnz`, `data16`, `rex.W`)
+    # Skip x86 instruction/segment/address prefixes (`lock`, `rep*`, `data16`, `cs`, `rex*`, `bnd`, `notrack`)
     idx = 0
-    while idx < len(toks) - 1 and toks[idx] in ("lock", "rep", "repe", "repz", "repne", "repnz", "data16", "rex.W"):
-        idx += 1
+    while idx < len(toks) - 1:
+        tl = toks[idx].lower()
+        if tl in (
+            "lock", "rep", "repe", "repz", "repne", "repnz",
+            "data16", "data32", "addr16", "addr32",
+            "cs", "ds", "es", "fs", "gs", "ss",
+            "bnd", "notrack",
+        ) or tl == "rex" or tl.startswith("rex."):
+            idx += 1
+        else:
+            break
     mnem = toks[idx].lower()
     inline_args = " ".join(toks[idx + 1 :]).strip()
     tab_args = parts[3].split("//", 1)[0].split(";", 1)[0].strip() if len(parts) >= 4 else ""
@@ -162,6 +377,22 @@ def run_gate_self_test() -> None:
     if false_pos or moves != 3:
         raise AssertionError(f"Gate self-test false positive={false_pos} moves={moves}")
 
+    # Verify Positive-Allowlist rejects `mul`/`imul`/`vpmulld`/FP/unlisted opcodes while accepting pure `0-MUL` shift+bitwise
+    pa_ok = audit_zero_mul_positive_allowlist(
+        "0000000000011000 <k_avx2>:\n   11000:\tc4 e2 65 46 c1\tvpsravd %ymm1,%ymm3,%ymm0\n   11005:\tc3\tretq\n",
+        "x86_64-gnu",
+        ["k_avx2"],
+    )
+    assert pa_ok["passed"], f"Positive allowlist rejected valid AVX2 kernel: {pa_ok}"
+    for bad in (
+        "   11000:\t48 0f af c3\timul %rbx,%rax",
+        "   11000:\tc4 e2 7d 40 c1\tvpmulld %ymm1,%ymm0,%ymm0",
+        "   11000:\tf2 0f 58 c1\taddsd %xmm1,%xmm0",
+        "   11000:\t0f 0b\tud2_unlisted",
+    ):
+        r_bad = audit_zero_mul_positive_allowlist(f"0000000000011000 <k_bad>:\n{bad}\n", "x86_64-gnu", ["k_bad"])
+        assert not r_bad["passed"], f"Positive allowlist failed to reject: {bad}"
+
 
 def main(argv: List[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Zero-Float full-ELF disassembly gate for arkond")
@@ -172,21 +403,30 @@ def main(argv: List[str] | None = None) -> int:
         help="Path to `objdump -d` output file (default: /tmp/arkond_full.disasm)",
     )
     ap.add_argument("--json-out", default="", help="Optional JSON report path")
-    ap.add_argument("--self-test", action="store_true", help="Run built-in AT&T/ARM64 mnemonic self-test")
+    ap.add_argument("--arch", default="auto", help="Disassembly architecture (auto|arm64-msvc|aarch64-gnu|x86_64-gnu)")
+    ap.add_argument("--require-0mul-kernels", default="", help="Comma-separated 0-MUL kernel symbols for strict positive-allowlist audit")
+    ap.add_argument("--self-test", action="store_true", help="Run built-in AT&T/ARM64 mnemonic & positive-allowlist self-test")
     args = ap.parse_args(argv)
     if args.self_test:
         run_gate_self_test()
-        print("ZERO-FLOAT GATE REGEX SELF-TEST PASSED (10/10 FP caught, 0/8 integer false positives)")
+        print("ZERO-FLOAT & POSITIVE-ALLOWLIST 0-MUL GATE SELF-TEST PASSED")
         return 0
 
     p = pathlib.Path(args.disasm_path)
     txt = p.read_text(encoding="utf-8", errors="replace")
     total_lines, fp_hits, move_count = scan_disassembly_text(txt)
+    req_kernels = [k.strip() for k in args.require_0mul_kernels.split(",") if k.strip()]
+    allowlist_rep = (
+        audit_zero_mul_positive_allowlist(txt, args.arch, req_kernels)
+        if req_kernels
+        else {"passed": True, "required_kernels": [], "violation_count": 0}
+    )
 
     print(
         f"disassembly: {p.name} | lines: {total_lines} | "
         f"FP arithmetic/convert instructions: {len(fp_hits)} | "
-        f"128-bit memcpy/memset data-move idioms (allowed): {move_count}"
+        f"128-bit memcpy/memset data-move idioms (allowed): {move_count} | "
+        f"positive-allowlist 0-MUL passed: {allowlist_rep['passed']}"
     )
 
     if args.json_out:
@@ -195,16 +435,21 @@ def main(argv: List[str] | None = None) -> int:
             "disassembly_lines": total_lines,
             "fp_instruction_count": len(fp_hits),
             "sse_data_move_idioms_allowed": move_count,
-            "passed": len(fp_hits) == 0,
+            "positive_allowlist_0mul": allowlist_rep,
+            "passed": len(fp_hits) == 0 and bool(allowlist_rep["passed"]),
             "sample_fp_hits": [
                 {"line": ln_no, "mnemonic": mn, "text": s} for ln_no, mn, s in fp_hits[:20]
             ],
         }
         pathlib.Path(args.json_out).write_text(json.dumps(rep, indent=2), encoding="utf-8")
 
-    if fp_hits:
+    if fp_hits or not allowlist_rep["passed"]:
         for ln_no, mn, s in fp_hits[:15]:
             print(f"  FORBIDDEN FP [{mn}] at line {ln_no}: {s}")
+        for v in allowlist_rep.get("violations", [])[:15]:
+            print(f"  NON-ALLOWLISTED 0-MUL OPCODE [{v['mnemonic']}] in {v['kernel']}@{v['line']}: {v['text']}")
+        if allowlist_rep.get("missing_kernels"):
+            print(f"  MISSING 0-MUL KERNEL SYMBOLS: {allowlist_rep['missing_kernels']}")
         return 1
 
     print("ZERO-FLOAT FULL-ELF GATE PASSED (0 FP instructions)")

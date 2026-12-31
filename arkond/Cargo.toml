@@ -1,8 +1,8 @@
 [package]
 name = "arkond"
-version = "1.0.28"
+version = "1.0.29"
 edition = "2021"
-description = "Standalone portable zero-float Rust + C11 Q14.18 fixed-point recurrent daemon and ROSA-256 index for RWKV-7 0.1B-7.2B (x86_64 & ARM64, 0 external Cargo crates)."
+description = "Standalone portable zero-float Rust + 11-module C11 Q14.18 fixed-point recurrent daemon, 0-MUL Mosaic 2x2 runtime, ARKQL state tomography, and ROSA-256 index for RWKV-7 (x86_64 & ARM64, 0 external Cargo crates)."
 license = "Apache-2.0"
 repository = "https://github.com/a-rk-on/arkon"
 homepage = "https://a-rk-on.github.io"
@@ -10,6 +10,7 @@ readme = "README.md"
 build = "build.rs"
 keywords = ["rwkv", "recurrent", "fixed-point", "deterministic", "no-kv-cache"]
 categories = ["command-line-utilities", "science", "mathematics"]
+exclude = ["src/arkond_mosaic_arm64.c", "target/*"]
 
 [lib]
 name = "arkon"
@@ -20,8 +21,10 @@ name = "arkond"
 path = "src/main.rs"
 
 [dependencies]
+# Intentionally empty: 0 external crates so `cargo build --release --locked` builds 100% offline.
 
 [build-dependencies]
+# Intentionally empty: build.rs invokes gcc/clang/cl.exe + ar/lib.exe directly via std::process::Command.
 
 [profile.release]
 opt-level = 3

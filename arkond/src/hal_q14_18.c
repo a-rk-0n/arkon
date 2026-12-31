@@ -39,6 +39,9 @@
   #include <windows.h>
   #include <malloc.h>
   #define ARKON_API __declspec(dllexport)
+  #if defined(_MSC_VER) && !defined(__clang__) && !defined(__restrict__)
+    #define __restrict__ __restrict
+  #endif
 #else
   #include <pthread.h>
   #include <unistd.h>
@@ -268,6 +271,8 @@ static inline int64_t iabs64(int64_t x) {
 #else
   /* Portable 64-bit MSVC fallback using unsigned two's-complement arithmetic */
   typedef int64_t arkon_i128;
+  typedef uint64_t arkon_u128;
+  static inline int64_t sat_i128_to_i64(int64_t v) { return v; }
   static inline int64_t ashr128(int64_t x, int s) { return ashr64(x, s); }
   static inline int64_t round_rshift_i128(int64_t val, int64_t sh) { return round_rshift_var(val, sh); }
 #endif

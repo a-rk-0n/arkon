@@ -1,5 +1,5 @@
 //! Wave 11 — Stand 11.5: Zero-Dep `ARKHAL01` `64B`-Aligned `mmap` Arena (`80.0 MiB` Fixed Ceiling),
-//! `.arkdb v3` 4D Causal Spacetime Light-Cone Gate, Zero-Copy 64B-Aligned `ARKHAL01` Arena,
+//! `.arkdb v3` 4D Causal Spacetime Light-Cone Gate, `.arkimprint` (`ARKIMP01`) Zero-Pickle Loader,
 //! FIPS 180-4 `SHA-256`, and RFC-1950/1951 `zlib` Inflate.
 
 use crate::rosa256::crc32_ieee;
@@ -25,6 +25,7 @@ pub const ARKHAL_DTYPE_INT32_Q18: u32 = 4;
 
 pub const DEFAULT_ARENA_BUDGET_BYTES: usize = 80 * 1024 * 1024; // 80.0 MiB fixed ceiling
 
+pub const ARKIMPRINT_MAGIC: &[u8; 8] = b"ARKIMP01";
 
 #[inline]
 pub const fn align64(offset: usize) -> usize {
@@ -197,7 +198,7 @@ pub fn sha256_hex(data: &[u8]) -> String {
 }
 
 // ============================================================================
-// 2. Pure Safe Rust RFC-1950 / RFC-1951 `zlib` Decompressor (RFC-1950 / RFC-1951)
+// 2. Pure Safe Rust RFC-1950 / RFC-1951 `zlib` Decompressor (for `.arkimprint`)
 // ============================================================================
 
 struct BitReader<'a> {
@@ -1167,6 +1168,119 @@ pub fn filter_arkdb_v3_causal_cone<'a>(
 }
 
 // ============================================================================
+// 5. `.arkimprint` (`ARKIMP01`) Zero-Pickle Cognitive Imprint Lens Loader
+// ============================================================================
+
+#[derive(Clone, Debug)]
+pub struct ArkImprintSummary {
+    pub imprint_id: String,
+    pub uri: String,
+    pub display_name: String,
+    pub subject_kind: String,
+    pub second_opinion_voice_tag: String,
+    pub core_principles: Vec<String>,
+    pub refuses_to_tolerate: Vec<String>,
+    pub trigger_keywords: Vec<String>,
+    pub zlib_compressed: bool,
+    pub uncompressed_payload_bytes: usize,
+    pub payload_sha256: String,
+    pub payload_sha256_verified: bool,
+    pub file_bytes: usize,
+}
+
+impl ArkImprintSummary {
+    pub fn load_from_path(path: &Path) -> Result<Self, String> {
+        let raw = fs::read(path).map_err(|e| format!("Failed reading {}: {}", path.display(), e))?;
+        Self::parse_bytes(&raw)
+    }
+
+    pub fn parse_bytes(raw: &[u8]) -> Result<Self, String> {
+        if raw.len() < 12 || &raw[0..8] != ARKIMPRINT_MAGIC {
+            return Err("Invalid .arkimprint magic (expected ARKIMP01)".to_string());
+        }
+        let m_len = u32::from_le_bytes([raw[8], raw[9], raw[10], raw[11]]) as usize;
+        if 12 + m_len > raw.len() {
+            return Err("Truncated .arkimprint manifest".to_string());
+        }
+        let manifest_str = std::str::from_utf8(&raw[12..12 + m_len])
+            .map_err(|_| "Invalid UTF-8 in .arkimprint JSON manifest".to_string())?;
+        let stored_payload = &raw[12 + m_len..];
+
+        let zlib_compressed = json_extract_bool(manifest_str, "zlib_compressed").unwrap_or(false);
+        let raw_payload = if zlib_compressed {
+            zlib_decompress(stored_payload)?
+        } else {
+            stored_payload.to_vec()
+        };
+
+        let expected_sha = json_extract_string(manifest_str, "payload_sha256").unwrap_or_default();
+        let actual_sha = sha256_hex(&raw_payload);
+        if !expected_sha.is_empty() && actual_sha != expected_sha {
+            return Err(format!(
+                "Corrupted .arkimprint payload: SHA-256 mismatch (expected {}, got {})",
+                expected_sha, actual_sha
+            ));
+        }
+
+        Ok(Self {
+            imprint_id: json_extract_string(manifest_str, "imprint_id")
+                .unwrap_or_else(|| "unknown".to_string()),
+            uri: json_extract_string(manifest_str, "uri")
+                .unwrap_or_else(|| "space://imprint/unknown".to_string()),
+            display_name: json_extract_string(manifest_str, "display_name")
+                .unwrap_or_else(|| "Unknown Imprint".to_string()),
+            subject_kind: json_extract_string(manifest_str, "subject_kind")
+                .unwrap_or_else(|| "expert".to_string()),
+            second_opinion_voice_tag: json_extract_string(manifest_str, "second_opinion_voice_tag")
+                .unwrap_or_default(),
+            core_principles: json_extract_string_array(manifest_str, "core_principles"),
+            refuses_to_tolerate: json_extract_string_array(manifest_str, "refuses_to_tolerate"),
+            trigger_keywords: json_extract_string_array(manifest_str, "trigger_keywords"),
+            zlib_compressed,
+            uncompressed_payload_bytes: raw_payload.len(),
+            payload_sha256: actual_sha,
+            payload_sha256_verified: true,
+            file_bytes: raw.len(),
+        })
+    }
+
+    pub fn build_second_opinion_cue(&self, mode: &str, prompt: &str, auto_gate: bool) -> String {
+        if mode == "off" {
+            return String::new();
+        }
+        if auto_gate && !prompt.is_empty() && !self.trigger_keywords.is_empty() {
+            let p_low = prompt.to_lowercase();
+            let hits = self
+                .trigger_keywords
+                .iter()
+                .filter(|kw| p_low.contains(&kw.to_lowercase()))
+                .count();
+            if hits == 0 && prompt.len() < 96 {
+                return String::new();
+            }
+        }
+        let p_short = self
+            .core_principles
+            .iter()
+            .take(3)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("; ");
+        let a_short = self
+            .refuses_to_tolerate
+            .iter()
+            .take(3)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("; ");
+        format!(
+            "[Second-Opinion Lens ({}) {} | {}] Principles: {}. Anti-Subspace: {}.",
+            mode, self.uri, self.second_opinion_voice_tag, p_short, a_short
+        )
+    }
+}
+
+// ============================================================================
 // 6. Lightweight Zero-Crate JSON Field Extractors & Escaper
 // ============================================================================
 
@@ -1314,4 +1428,159 @@ pub fn json_extract_string_array(json: &str, key: &str) -> Vec<String> {
         }
     }
     out
+}
+
+/// Exact zero-FP decimal JSON number -> `Q14.18` (`1.0 == 262_144`).
+/// Parses raw ASCII digits into `i64`: `sign * (w * 262_144 + (f * 262_144 + 500_000) / 1_000_000)`.
+pub fn json_extract_q18_decimal(json: &str, key: &str) -> Option<i32> {
+    let val_s = find_json_key_value_start(json, key)?;
+    let bytes = val_s.as_bytes();
+    if bytes.is_empty() {
+        return None;
+    }
+    let mut i = 0usize;
+    let sign: i64 = if bytes[i] == b'-' {
+        i += 1;
+        -1
+    } else if bytes[i] == b'+' {
+        i += 1;
+        1
+    } else {
+        1
+    };
+    let mut whole: i64 = 0;
+    let mut saw_digit = false;
+    while i < bytes.len() && bytes[i].is_ascii_digit() {
+        saw_digit = true;
+        whole = whole.saturating_mul(10).saturating_add((bytes[i] - b'0') as i64);
+        i += 1;
+    }
+    let mut frac6: i64 = 0;
+    let mut scale: i64 = 100_000;
+    if i < bytes.len() && bytes[i] == b'.' {
+        i += 1;
+        while i < bytes.len() && bytes[i].is_ascii_digit() {
+            saw_digit = true;
+            if scale > 0 {
+                frac6 += ((bytes[i] - b'0') as i64) * scale;
+                scale /= 10;
+            }
+            i += 1;
+        }
+    }
+    if !saw_digit {
+        return None;
+    }
+    let mag = whole.saturating_mul(262_144).saturating_add((frac6.saturating_mul(262_144) + 500_000) / 1_000_000);
+    let q18 = sign.saturating_mul(mag).clamp(i32::MIN as i64, i32::MAX as i64);
+    Some(q18 as i32)
+}
+
+/// Returns the balanced `{...}` substring slice for a nested JSON object key (e.g. `"arkond"`).
+pub fn json_extract_object_slice<'a>(json: &'a str, key: &str) -> Option<&'a str> {
+    let val_s = find_json_key_value_start(json, key)?;
+    if !val_s.starts_with('{') {
+        return None;
+    }
+    let mut depth: i32 = 0;
+    let mut in_str = false;
+    let mut esc = false;
+    for (idx, ch) in val_s.char_indices() {
+        if in_str {
+            if esc {
+                esc = false;
+            } else if ch == '\\' {
+                esc = true;
+            } else if ch == '"' {
+                in_str = false;
+            }
+        } else {
+            match ch {
+                '"' => in_str = true,
+                '{' => depth += 1,
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return Some(&val_s[..=idx]);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
+/// Extracts the prompt for OpenAI-compatible `/v1/chat/completions`:
+/// 1. If `"messages":[...]` is present, walks each top-level `{...}` message object (respecting JSON string escapes)
+///    and returns the LAST `"role":"user"` message's `"content"` (or the last message with `"content"` if no user role).
+/// 2. Otherwise falls back to top-level `"prompt"` or `"content"`.
+pub fn extract_openai_chat_prompt(json: &str) -> Option<String> {
+    if let Some(val_s) = find_json_key_value_start(json, "messages") {
+        if val_s.starts_with('[') {
+            let bytes = val_s.as_bytes();
+            let mut i = 1usize;
+            let mut in_str = false;
+            let mut esc = false;
+            let mut brace_depth = 0usize;
+            let mut bracket_depth = 1usize;
+            let mut obj_start: Option<usize> = None;
+            let mut last_user: Option<String> = None;
+            let mut last_any: Option<String> = None;
+            while i < bytes.len() {
+                let b = bytes[i];
+                if in_str {
+                    if esc {
+                        esc = false;
+                    } else if b == b'\\' {
+                        esc = true;
+                    } else if b == b'"' {
+                        in_str = false;
+                    }
+                } else {
+                    match b {
+                        b'"' => in_str = true,
+                        b'{' => {
+                            if brace_depth == 0 && bracket_depth == 1 {
+                                obj_start = Some(i);
+                            }
+                            brace_depth += 1;
+                        }
+                        b'}' => {
+                            if brace_depth > 0 {
+                                brace_depth -= 1;
+                                if brace_depth == 0 && bracket_depth == 1 {
+                                    if let Some(st) = obj_start.take() {
+                                        let obj_s = &val_s[st..=i];
+                                        if let Some(cnt) = json_extract_string(obj_s, "content") {
+                                            let role = json_extract_string(obj_s, "role").unwrap_or_default();
+                                            if role.eq_ignore_ascii_case("user") {
+                                                last_user = Some(cnt.clone());
+                                            }
+                                            last_any = Some(cnt);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        b'[' => bracket_depth += 1,
+                        b']' => {
+                            if brace_depth == 0 {
+                                bracket_depth = bracket_depth.saturating_sub(1);
+                                if bracket_depth == 0 {
+                                    break;
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                i += 1;
+            }
+            if let Some(u) = last_user.or(last_any) {
+                return Some(u);
+            }
+        }
+    }
+    json_extract_string(json, "prompt").or_else(|| json_extract_string(json, "content"))
 }

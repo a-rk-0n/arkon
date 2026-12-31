@@ -1,0 +1,87 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.68in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\setlength{\emergencystretch}{1.5em}
+
+\title{Consolidating 32 Checkpoints (r29--r60) into Unified Zero-Float / 0-MUL arkond v1.0.29: 11-Module C11 Integration, VROOOM-Adapted Scheduling \& mmap, ARKPWR04 (4-in-13 + Block-32 INT4 Embeddings + Un-Padded t=0 SFT), 40.80 tok/s on Snapdragon X Oryon, and Clean-Room Mode 3 Brick Forensics}
+\author{Mike Mantush (ORCID: 0009-0004-8539-6661)\\\small Arkon v1.0.29 Engineering Technical Note / Preprint \#25 (Apache-2.0, 2026-12-31)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In Arkon v1.0.28 (Note \#24), the released Rust \texttt{arkond} binary linked only 3 C11 files, while our 1.49B bilateral \texttt{0-MUL} \texttt{Arkon-Mosaic 2x2} runtime ran via a separate Windows-only Python/\texttt{ctypes} DLL with floating-point wrapper stages (1,598.05 s load) whose Mode 3 decode under \texttt{pagefile.sys} swap collapsed to 9,291.38 ms/tok (0.11 tok/s, 21.33$\times$ slower than non-swapping Mode 1 at 435.51 ms/tok; savepoint 17.592 to 785.868 ms, 44.67$\times$) on a 4 GB Snapdragon 7c laptop (\texttt{r1}). Across 7 immutable JSON reports (\texttt{r1}--\texttt{r6}, \texttt{r1029}), Arkon v1.0.29 consolidates 32 internal lab checkpoints (\texttt{r29..r60} / \texttt{arkond v3.0} to \texttt{v4.0}, omitting reverted trials such as \texttt{r59 eo\_sdot}; staged locally with \texttt{published\_externally=false} during pre-deposition freeze) into one zero-Python, zero-crate Rust + 11-module ISO C11 \texttt{Q14.18} executable: (1) Clean-room C11/Rust adaptations of 6 systems mechanisms from \texttt{google/vrooom v0.1.0} (\texttt{SharedCachePool64K} 256 KiB discard) plus \texttt{ARKPWR02} \texttt{PAGE\_READONLY --mmap} (1093.56 MiB / 1.07 GiB, 384 KiB inactive brick discard; \texttt{<25 ms} cold boot \& Mode 1/3 \texttt{--mmap} verified on 3,686 MiB Snapdragon 7c in \texttt{r1, r3}) and \texttt{T\_chunk=32} cut Snapdragon X Oryon (\texttt{X126100}, 8 cores, 15.61 GiB RAM, NVMe, \texttt{Balanced}) open latency to 5.017 ms cold / 0.671 ms warm, while replacing MSVC ARM64 \texttt{CASAL} spin-loads with shared-read \texttt{\_\_ldar32/64} (\texttt{ldar=14} in \texttt{v3.8}, \texttt{21} in \texttt{v3.20}; \texttt{casal=0}) and 16-matrix brick bundling sped up 8T Mode 2 2.63$\times$ (284.444 to 108.118 ms) and Mode 3 2.44$\times$ (239.494 to 98.010 ms). (2) Biased \texttt{+0x800000} 3-plane \texttt{0-MUL} \texttt{NEON TBL} / \texttt{AVX2 vpshufb} (100.0\% \texttt{bias3\_ok} on 1,600 activation groups and 1,615,872,320 Base-9 weights, 3.08918 bpw entropy; Oryon 8T Power-GEMM 181 $\mu$s, 24.50$\times$ vs.\ 1T scalar), 128-column \texttt{wide256} (83.843\% / 74.406\% / 50.593\% 64 B line skip, Mode 1 $-$12.86\%), opt-in \texttt{s\_work int16} (1.99$\times$ state compression, $-$13.71\% WKV time, 48/48 and 60/60 exact token match), and \texttt{Zero-Replay verify\_draft\_k} (+10.73 ms rollback vs.\ 127.87 ms \texttt{pf4}, 11.92$\times$ faster). (3) Directed-Causal \texttt{Gen-3..3.2} (\texttt{gamma\_r2l=0}, L Passkey N=60 at 2048: 90.0\% to 100.0\%, 0-bit \texttt{Mode 1E == Mode 1} \texttt{hL+hR} parity under cross-turn \texttt{Lazy-R}), lossless bijective \texttt{4-in-13} (\texttt{3.25 bpw}, $-$143.81 MiB, 0-bit SHA-256 roundtrip) with fused \texttt{pack13} kernels, block-32 \texttt{INT4} tied embeddings (\texttt{emb\_i4\_g32}, 1.88$\times$ less LM Head traffic, 100\% Rust==Python 89,128,960 B SHA-256), and un-padded \texttt{t=0} SFT shrink the 1.49B container by 26.68\% (1,146.68 to 840.72 MB / 801.77 MiB) and speed up Turn-1 Cold Mode 3 6.28$\times$ (12,570.10 to 2,000.82 ms). (4) Combining Windows 11 \texttt{ABOVE\_NORMAL\_PRIORITY\_CLASS} (\texttt{ProcessPowerThrottling} OFF) with a $\le$4T small-bundle cap (\texttt{P2-post lm\_head} 1.356 ms = 65.73 GB/s) plus $-$63 L1d-fused barriers/tok (\texttt{tm\_brick} $-$13.09\% raw) reach \textbf{40.80 tok/s} (24.509 ms/tok, \texttt{speed\_aligned64 1771}, 2.07$\times$ over v3.6 Mode 1 and 9.71$\times$ on Mode 3 at 40.54 tok/s) and \textbf{37.44 tok/s} on \texttt{compact 2027}. Clean-room \texttt{Gen-4.3 V20} \texttt{B7/B8} training (0 \texttt{GEN2\_V13} 15/16-refusal inheritance, 1,020 hard-IT plans) observed \textbf{0.0\%} RU refusal leaks (0/10 arm; 0/40 trained; 0/50 total vs.\ \texttt{V19}'s 40--60\%) with \texttt{B5/B6} 7/7 bit-exact while disclosing \texttt{sem\_ok=2/10} alongside \texttt{Gen-3.2 step0\_base} \texttt{en\_edu} PPL 143.54 (\texttt{r4}). All 3 staged v1.0.29 binaries pass 15/15 0-bit cross-ISA parity, 0 FP (full Linux ELFs + 11/11 MSVC \texttt{.obj}), and 17/17 ARM64 \& 15/15 x86\_64 Base-9 hot-path \texttt{0-MUL} allowlist gates. Self-deposited technical note (not peer-reviewed).
+\end{abstract}
+
+\section{Prior Art, Consolidation \& 11-Module Scope}
+To prevent registry churn and exclude reverted lab trials (\texttt{r59 eo\_sdot}), \texttt{Arkon v1.0.29} consolidates 32 internal checkpoints (\texttt{r29..r60}, lab-tagged \texttt{1.0.29..1.0.60}; staged with \texttt{published\_externally=false} in \texttt{r1029} pending deposition). We credit \texttt{google/vrooom v0.1.0} (\url{https://github.com/google/vrooom/releases/tag/v0.1.0}, Apache-2.0; 6 systems patterns re-implemented cleanly in zero-crate Rust/C11 without linking \texttt{vrooom}, \texttt{Cranelift}, or \texttt{fearless\_simd}), BlinkDL RWKV-7 (\url{https://arxiv.org/abs/2503.14456}) and RWKV-8 ROSA, LUT-GEMM prior art (T-MAC, \texttt{llama.cpp}; our \texttt{+0x800000} 3-plane kernel specializes LUT-GEMM to Base-9 dyadic weights $w\in\{0,\pm 2^{0..-3}\}$), Arkon v1.0.28 (\url{https://doi.org/10.5281/zenodo.25566470}), Note \#24 (\url{https://doi.org/10.5281/zenodo.25567511}), and Preprint \#8 (\url{https://doi.org/10.5281/zenodo.25408520}). Unlike v1.0.28 (3 linked C11 files), \texttt{build.rs} now links all 11 zero-float C11 modules (adding portable zero-float 128-bit \texttt{\{uint64\_t lo; int64\_t hi;\}} math on MSVC \texttt{\#else} in \texttt{hal\_unhobblex\_dag\_q14\_18.c}). All derived ratios use \texttt{Decimal(ROUND\_HALF\_UP)}.
+
+\section{Phases 1--3: VROOOM Systems, 3-Plane TBL \& ARKPWR04 (r1--r4)}
+\textbf{Phase 1 (\texttt{r1, r3}):} Pre-tiled \texttt{ARKPWR02} (\texttt{PAGE\_READONLY --mmap}, 1,146,676,016 B = 1093.56 MiB / 1.07 GiB), \texttt{T\_chunk=32}, \texttt{SharedCachePool64K} (256 KiB page discard via \texttt{DiscardVirtualMemory} / \texttt{MADV\_DONTNEED}), inactive brick discard (384 KiB across all 4 platforms after 4 KiB page alignment in \texttt{r3}), generational \texttt{SlotPool<T>}, and 128 KiB 64 B-aligned \texttt{TokenChunk} removed dirty-heap weight unpack (\texttt{<25 ms} cold boot \& Mode 1/3 \texttt{--mmap} verified on 3,686 MiB Snapdragon 7c; pre-v3 Mode 3 swap was 9,291.38 ms/tok vs.\ Mode 1 435.51 ms/tok) and opened 1.49B \texttt{Gen-2} in 5.017 ms cold / 0.671 ms warm on Oryon \texttt{X126100}. Replacing MSVC ARM64 \texttt{InterlockedCompareExchange} (\texttt{CASAL}) spin-loads with \texttt{\_\_ldar32/64} (\texttt{ldar=14} in \texttt{v3.8}, \texttt{21} in \texttt{v3.20}; \texttt{casal=0}) + 16-matrix brick bundling cut 8T Mode 2 from 284.444 to 108.118 ms (2.63$\times$) and Mode 3 from 239.494 to 98.010 ms (2.44$\times$).
+
+\textbf{Phase 2 (\texttt{r2}):} Biased \texttt{+0x800000} 3-plane \texttt{NEON TBL} (100.0\% \texttt{bias3\_ok} across 1,600 activation groups, auto-calibrated \texttt{use\_tbl3\_sp=0} on Snap7c and Oryon) + \texttt{AVX2 vpshufb} + 48 B LUT builders + 1-barrier \texttt{LoRA-5} cut Oryon 8T Power-GEMM to 181 $\mu$s (24.50$\times$ vs.\ 4,435 $\mu$s scalar) and 8T Mode 1/2 to 32.098 / 45.207 ms (1.67$\times$ / 2.39$\times$ vs.\ v3.8). Probing all 1,615,872,320 Base-9 weights confirmed 3.08918 bpw entropy (623,964,194 B global / 623,964,194 B category min; \texttt{4-in-13} = 656,448,130 B), \texttt{alpha\_sh}$\in[0..5]$, and 83.843\% / 74.406\% / 50.593\% \texttt{ReLU$^2$} zeros (\texttt{wide256} 128-col layout: $-$12.86\% Mode 1 at 0 B bloat), while rejecting \texttt{emb\_R$-$emb\_L} deltas (6.8976 bpw) and SVD r=16..96 pruning (0\% pruned). Opt-in \texttt{s\_work int16} compressed state 1.99$\times$ (33.42 to 16.77 MB, $-$13.71\% WKV, 48/48 \& 60/60 exact tokens, 0.00537\% RMSE); 1-pass \texttt{T=2} + \texttt{Zero-Replay} cut \texttt{a=4/8} rollback to +10.73 ms (11.92$\times$ vs.\ 127.87 ms \texttt{pf4}; opt-in \texttt{ROSA-Draft} 4,849.35 to 5,110.28 ms, +5.38\% at 4.0 tok/verify).
+
+\textbf{Phase 3 (\texttt{r3}--\texttt{r4}):} Directed-Causal \texttt{Gen-3} (\texttt{gamma\_r2l=0}, zeroing the 0.15\%--0.98\% \texttt{r2l} bridge) lowered \texttt{val1024} Arm-6 PPL (37.899 to 37.572), lifted L Passkey N=60 at 2048 from 90.0\% to 100.0\%, and enabled cross-turn \texttt{Lazy-R} (512 tokens) with 0-bit \texttt{Mode 1E == Mode 1} \texttt{hL+hR} parity. Bijective \texttt{4-in-13} ($9^4=6561\le 2^{13}$, 3.25 bpw) + 4 register-direct \texttt{pack13} \texttt{0-MUL} kernels shrank \texttt{Gen-3} from 1,070,154,352 to 919,360,368 B ($-$143.81 MiB / $-$14.09\%, 0-bit roundtrip SHA-256 \texttt{06584b2b...}). Block-32 \texttt{INT4} tied embeddings (\texttt{emb\_i4\_g32}, 1.88$\times$ less LM Head traffic, 100\% Rust==Python 89,128,960 B SHA-256; \texttt{Gen-3.2} 240-step QAT CE 3.645453 vs.\ \texttt{Gen-3 emb\_i8} 3.636799) + un-padded \texttt{t=0} SFT reached \textbf{840,717,168 B} (801.77 MiB, \texttt{flags=2027}, $-$26.68\% vs.\ \texttt{ARKPWR02}) and sped up Turn-1 Cold Mode 1E / Mode 3 by 2.33$\times$ / 6.28$\times$ (2,000.82 ms on \texttt{1771}; 5.86$\times$ on \texttt{2027}). Full-ELF 0-FP audit caught LLVM \texttt{i64::MIN} $\to$ \texttt{fneg v0.2d} on \texttt{aarch64} (fixed via \texttt{lp[0]} + 1024-bit Bloom filter); \texttt{r59 eo\_sdot} reduced SSE-48 throughput to 0.43$\times$ ($-$56.80\%, 46.496 to 20.084 tok/s) and was reverted.
+
+\section{Phase 4: 40.80 tok/s Oryon, Mode 3 Forensics \& v1.0.29 Audit (r5--r6, r1029)}
+Zero-FP \texttt{stage\_profile\_us} (0-bit parity on/off) exposed a Windows 11 \texttt{NORMAL\_PRIORITY\_CLASS} 8T slowdown (\texttt{P2-pre}: 8T Mode 1 36.77 ms/tok, Mode 3 36.93 ms/tok $>$ 4T 31.45 ms/tok). Combining \texttt{ProcessPowerThrottling} OFF (\texttt{ABOVE\_NORMAL\_PRIORITY\_CLASS}, opt-out \texttt{ARKOND\_NORMAL\_PRIO=1}) with a $\le$4T small-bundle cap (\texttt{P2-post}) dropped \texttt{speed\_aligned64} 8T Mode 1 to 24.87 ms/tok (40.21 tok/s; \texttt{P2-post lm\_head} = 1.356 ms/tok = 65.73 GB/s / 61.22 GiB/s; \texttt{P3 lm\_head} mean 1.479 ms/tok). Stack L1d fusion of \texttt{tm\_A+B+RMS}, \texttt{wo\_A+B+RMS}, and \texttt{ff\_U+V+XOR} ($-$63 barriers/tok, \texttt{tm\_brick} $-$13.09\% from raw 239,730 to 208,346 $\mu$s) reached \textbf{40.80 tok/s} (Table~\ref{tab:oryon}; software \texttt{prfm\_1} lost +3.11 ms/tok on \texttt{2027} and trailed fused \texttt{P3} on \texttt{1771}, so was rejected). Table~\ref{tab:gen4} summarizes disjoint \texttt{Gen-4} \texttt{B7/B8} forensics (\texttt{B5/B6} 7/7 bit-exact; Mode 3 gates \texttt{B5/B6} off via \texttt{g\_v3=0}; both clean-room init and 1,020 hard-IT corpus changed in \texttt{V20} vs.\ \texttt{V19}) and the 3-platform \texttt{v1.0.29} binaries.
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Snapdragon X \texttt{X126100} Oryon 1.49B trajectory (\texttt{r1}, \texttt{r2}, \texttt{r5}; \texttt{Balanced}, 0 GPU/NPU/FP, \texttt{0-MUL} Base-9 trunk; \texttt{v3.6 n\_rep=3}, \texttt{v3.8/v3.11 n\_rep=6}; \texttt{P3} paired \texttt{A-B-B-A} 8T means: 31 steps/run, 62 steps/condition).}
+\label{tab:oryon}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Stage / Profile (8 Threads) & File MiB & Mode 1 ms/tok (tok/s) & Mode 3 ms/tok (tok/s) & \texttt{tm\_brick} M1 ms & \texttt{moe} M1 ms & \texttt{state\_fnv64} (M1 / M3) \\
+\midrule
+\texttt{v3.6} \texttt{ARKPWR02} (pre-LDAR \texttt{CASAL}) & 1093.56 & 50.782 (19.69) & 239.494 (4.18) & -- & -- & \texttt{93d3d316f4f69b7a} / \texttt{5e2ea5925e28ad0e} \\
+\texttt{v3.8} \texttt{ARKPWR02} (\texttt{\_\_ldar} + \texttt{bundle16}) & 1093.56 & 53.600 (18.66) & 98.010 (10.20) & -- & -- & \texttt{93d3d316f4f69b7a} / \texttt{5e2ea5925e28ad0e} \\
+\texttt{v3.11} \texttt{ARKPWR02} (\texttt{+0x800000} 3-plane TBL) & 1093.56 & 32.098 (31.15) & 36.415 (27.46) & -- & -- & \texttt{93d3d316f4f69b7a} / \texttt{5e2ea5925e28ad0e} \\
+\texttt{v4.0 P2-pre} \texttt{Gen-3.2 speed\_1771} (pre-EcoQoS) & 945.58 & 36.77 (27.20) & 36.93 (27.08) & 5.171 & 10.466 & \texttt{44877f1b211ac6a2} / \texttt{4757fcd1689f6577} \\
+\texttt{v4.0 P3-A} \texttt{Gen-3.2 speed\_1771} (post-EcoQoS pre-fusion) & 945.58 & 25.279 (39.56) & 25.306 (39.52) & 3.867 & 7.038 & \texttt{44877f1b211ac6a2} / \texttt{4757fcd1689f6577} \\
+\textbf{\texttt{v1.0.29} \texttt{Gen-3.2 speed\_1771} (P3-B fused)} & \textbf{945.58} & \textbf{24.509 (40.80)} & \textbf{24.669 (40.54)} & \textbf{3.360} & \textbf{6.966} & \texttt{44877f1b211ac6a2} / \texttt{4757fcd1689f6577} \\
+\textbf{\texttt{v1.0.29} \texttt{Gen-3.2 compact\_2027} (P3-B fused)} & \textbf{801.77} & \textbf{26.706 (37.44)} & \textbf{26.773 (37.35)} & \textbf{3.958} & \textbf{7.790} & \texttt{44877f1b211ac6a2} / \texttt{4757fcd1689f6577} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Top: Disjoint \texttt{Gen-4} Mode 3 \texttt{B7/B8} forensics (\texttt{r6}, \texttt{B5/B6} 7/7 bit-exact, 10 unseen prompts/arm). Bottom: Audited 3-platform \texttt{arkond v1.0.29} binaries (\texttt{r1029}, 0 crates, 15/15 0-bit parity).}
+\label{tab:gen4}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllrrr}
+\toprule
+\texttt{Gen-4} Mode 3 Arm (\texttt{Tesla T4}) & \texttt{B7/B8} Init & Dataset (RU+EN) & Refusal Leak (Arm / Pool) & \texttt{dup (arm/rp) / gram} & \texttt{gnd / sem\_ok} & Key Finding \\
+\midrule
+\texttt{V17} (\texttt{step320}, \texttt{rp\_262144}) & \texttt{GEN2\_V13} & 1,693 comb. & \textbf{0.0\%} (0/10; 0/30) & 10\% (10--70\%) / 100\% & 70\% / \textbf{6/10} & Overfit low-diversity phrases \\
+\texttt{V18} (\texttt{step480}, \texttt{rp\_196608}) & \texttt{GEN2\_V13} & 2,700 open & 0.0\% at \texttt{rp0} (20\% sum) & 10\% (\texttt{327k} 0\%) / -- & 10\% / 1/10 & 0.53-epoch open text underfit \\
+\texttt{V19} (\texttt{step960}, \texttt{rp\_196608}) & \texttt{GEN2\_V13} & 1,855 tech & \textbf{60.0\%} (6/10; 40--60\%) & 30\% (30--90\%) / 80\% & 50\% / 1/10 & Leaked RU refusals (\texttt{g\_v3=0}) \\
+\textbf{\texttt{V20} (\texttt{step960}, \texttt{rp\_196608})} & \textbf{Clean-room} & \textbf{1,020 hard-IT} & \textbf{0.0\%} (0/10; 0/40 tr.; 0/50 all) & 50\% (50--90\%) / \textbf{100\%} & \textbf{70\%} / 2/10 & 0/40 observed leaks; spine PPL 143.54 \\
+\midrule
+Staged \texttt{arkond v1.0.29} Binary & Bytes (MiB) & \multicolumn{2}{l}{Disassembly 0-FP Gate} & Base-9 \texttt{0-MUL} & Cross-ISA 0-Bit & SHA-256 Prefix / Suffix \\
+\midrule
+\texttt{arkond-v1.0.29-linux-x86\_64-avx2} & 3,027,496 (2.89) & \multicolumn{2}{l}{0 FP (641,445 ELF ins, \texttt{-Werror})} & 15/15 PASS & 15/15 \texttt{true} & \texttt{dc8ad4b791be..86bbe964} \\
+\texttt{arkond-v1.0.29-linux-aarch64-neon} & 1,971,072 (1.88) & \multicolumn{2}{l}{0 FP (411,437 ELF ins)} & 17/17 PASS & 15/15 \texttt{true} & \texttt{1a180432ba96..d797245e} \\
+\texttt{arkond-v1.0.29-windows-aarch64-neon.exe} & 1,566,208 (1.49) & \multicolumn{2}{l}{0 FP in 11/11 \texttt{.obj} (95,329 ins)*} & 17/17 PASS & 15/15 \texttt{true} & \texttt{cb08989cffe4..a28f4800} \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}\\\raggedright\tiny *Windows \texttt{+crt-static} PE links Microsoft \texttt{libucrt.lib} outside the 11 audited C11 \texttt{.obj} modules; \texttt{0-MUL} allowlist covers all 17 ARM64 / 15 x86\_64 Base-9 hot-path kernels; \texttt{bench\_unhobblex} runs serial \texttt{arkuhx\_dag\_serial\_ref\_q18} (\texttt{dag\_edges=0}) on \texttt{\_WIN32} vs.\ 2,724-edge \texttt{pthread} DAG on Linux with identical \texttt{dag\_sha256=e3c1122f1156..ecf5775a}. Full 64-hex binary SHA-256 digests are in \texttt{arkon\_v1\_0\_29\_paper25\_exact\_audit.json}.
+\end{table*}
+
+\section{Limitations \& Provenance}
+Negative results \& boundaries (\texttt{NR-25 \#1..\#7}): \texttt{eo\_sdot} reduced SSE-48 throughput to 0.43$\times$ ($-$56.80\%), \texttt{prfm\_1} regressed \texttt{compact\_2027} (+3.11 ms/tok) and trailed fused \texttt{P3} on \texttt{1771}, \texttt{emb\_R$-$emb\_L} delta / SVD pruning dead ends, opt-in \texttt{ROSA-Draft} net-slower at 4.0 tok/verify (+5.38\%, requires $>4.0$), opt-in \texttt{s\_work int16} 0.00537\% RMSE (48/48 \& 60/60 exact tokens), frozen 750M+750M spine open-plan context (\texttt{en\_edu} val256 PPL 143.54 in \texttt{r4}, \texttt{sem\_ok=2/10} in \texttt{r6}), and \texttt{ABOVE\_NORMAL\_PRIORITY\_CLASS} default on Win11 (\texttt{ARKOND\_NORMAL\_PRIO=1} opt-out). Author-self-reported expenditure (not attested by raw JSON): \$350 all-time subscriptions (AI Pro / AI Ultra, unverified revocation 2026-12-18); \$0 self-reported dedicated servers or ads; 0 B model weights on local \texttt{C:} (\texttt{r3}). Exact Audit SHA-256:\\{\tiny\texttt{335dea88feddc19a44d7a7560b5a94b1dfdb8e358b465d71afe5517393d3c3a3}}.
+
+\end{document}
