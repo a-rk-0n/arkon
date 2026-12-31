@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, or the ARKPWR04 0-MUL integer runtime, pleas
 title: "Arkon (Ark-On / a-rk-on) v1.0.29: Unified 11-Module Zero-Float / 0-MUL arkond, VROOOM Systems, ARKPWR04, 40.80 tok/s on Snapdragon X Oryon & Clean-Room Mode 3 Forensics"
 version: "1.0.29"
 date-released: "2026-12-31"
-doi: "10.5281/zenodo.25566470"
+doi: "10.5281/zenodo.25845695"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
