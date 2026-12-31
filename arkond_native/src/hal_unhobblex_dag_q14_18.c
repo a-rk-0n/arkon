@@ -60,6 +60,9 @@
   static inline void arkuhx_cpu_pause(void) { __asm__ __volatile__("pause" ::: "memory"); }
 #elif defined(__aarch64__)
   static inline void arkuhx_cpu_pause(void) { __asm__ __volatile__("yield" ::: "memory"); }
+#elif defined(__riscv)
+  /* RISC-V `Zihintpause` (`pause`, FENCE-hint encoding `0x0100000F`, architectural NOP on pre-Zihintpause RV64 cores). */
+  static inline void arkuhx_cpu_pause(void) { __asm__ __volatile__(".insn i 0x0F, 0, x0, x0, 0x010" ::: "memory"); }
 #else
   static inline void arkuhx_cpu_pause(void) {}
 #endif

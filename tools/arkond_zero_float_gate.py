@@ -72,6 +72,17 @@ FP_MNEMONIC_RE = re.compile(
     r"|fcvt[a-z0-9]*"
     r"|fjcvtzs"
     r"|[su]cvtf"
+    # RISC-V 64 (`RV64F` / `RV64D` / `Zfh` / `RVC-FP` / `RVV 1.0` vector FP) loads, stores, moves, math, compares, CSRs
+    r"|fl[wdhq]"
+    r"|fs[wdhq]"
+    r"|c\.fl(?:d|dsp|w|wsp)"
+    r"|c\.fs(?:d|dsp|w|wsp)"
+    r"|fmv"
+    r"|fsgnj(?:n|x)?"
+    r"|f(?:eq|lt|le|gt|ge|class)"
+    r"|f(?:rcsr|scsr|rrm|srm|srmi|rflags|sflags|sflagsi)"
+    r"|vf[a-z0-9_]*"
+    r"|vmf[a-z0-9_]*"
     r")$"
 )
 
@@ -183,6 +194,48 @@ X86_64_ZERO_MUL_POSITIVE_ALLOWLIST: Set[str] = {
     "ptest", "vptest",
 }
 
+RISCV64_ZERO_MUL_POSITIVE_ALLOWLIST: Set[str] = {
+    # RV64I / Zba / Zbb pure-integer GP arithmetic, shifts & bitops (ZERO `mul*`, `div*`, `rem*`!)
+    "add", "addi", "addw", "addiw", "sub", "subw", "neg", "negw", "lui", "auipc",
+    "sll", "slli", "sllw", "slliw", "srl", "srli", "srlw", "srliw", "sra", "srai", "sraw", "sraiw",
+    "sh1add", "sh2add", "sh3add",
+    "and", "andi", "or", "ori", "xor", "xori", "not", "andn", "orn", "xnor",
+    "slt", "slti", "sltu", "sltiu", "seqz", "snez", "sltz", "sgtz",
+    "sext", "zext", "clz", "clzw", "ctz", "ctzw", "cpop", "cpopw",
+    "min", "minu", "max", "maxu", "rev8", "orc", "rol", "rolw", "ror", "rori", "rorw", "roriw",
+    "li", "mv", "la", "lla",
+    # RV64I GP loads & stores
+    "lb", "lbu", "lh", "lhu", "lw", "lwu", "ld",
+    "sb", "sh", "sw", "sd",
+    # RV64I branches, jumps, fences & hints
+    "beq", "bne", "blt", "bge", "bltu", "bgeu", "bgt", "ble", "bgtu", "bleu",
+    "beqz", "bnez", "blez", "bgez", "bltz", "bgtz",
+    "j", "jal", "jr", "jalr", "call", "tail", "ret", "nop", "fence", "pause",
+    # RVC compressed pure-integer aliases (ZERO `c.mul`, `c.fld*`, `c.fsd*`, `c.flw*`, `c.fsw*`!)
+    "c.add", "c.addi", "c.addi16sp", "c.addi4spn", "c.addw", "c.addiw", "c.sub", "c.subw",
+    "c.and", "c.andi", "c.or", "c.xor", "c.mv", "c.li", "c.lui", "c.slli", "c.srli", "c.srai",
+    "c.lw", "c.ld", "c.lwsp", "c.ldsp", "c.sw", "c.sd", "c.swsp", "c.sdsp", "c.lbu", "c.lhu", "c.lh", "c.sb", "c.sh",
+    "c.zext", "c.sext", "c.not",
+    "c.j", "c.jr", "c.jalr", "c.beqz", "c.bnez", "c.nop",
+    # Ratified RVV 1.0 pure-integer `0-MUL` vector opcodes (ZERO `vmul*`, `vwmul*`, `vmacc*`, `vmadd*`, `vdiv*`, `vf*`, `vmf*`!)
+    "vsetvli", "vsetivli", "vsetvl",
+    "vle8", "vle16", "vle32", "vle64", "vse8", "vse16", "vse32", "vse64",
+    "vlse8", "vlse16", "vlse32", "vlse64", "vsse8", "vsse16", "vsse32", "vsse64",
+    "vl1re8", "vl1re16", "vl1re32", "vl1re64", "vl2re8", "vl2re16", "vl2re32", "vl2re64",
+    "vl4re8", "vl4re16", "vl4re32", "vl4re64", "vl8re8", "vl8re16", "vl8re32", "vl8re64",
+    "vs1r", "vs2r", "vs4r", "vs8r",
+    "vmv", "vmv1r", "vmv2r", "vmv4r", "vmv8r", "vmerge",
+    "vadd", "vsub", "vrsub", "vwaddu", "vwadd", "vwsubu", "vwsub", "vneg",
+    "vand", "vor", "vxor", "vnot",
+    "vsll", "vsrl", "vsra", "vnsrl", "vnsra",
+    "vzext", "vsext",
+    "vmseq", "vmsne", "vmsltu", "vmslt", "vmsleu", "vmsle", "vmsgtu", "vmsgt",
+    "vmand", "vmnand", "vmandn", "vmxor", "vmor", "vmnor", "vmorn", "vmxnor", "vmclr", "vmset",
+    "vminu", "vmin", "vmaxu", "vmax",
+    "vrgather", "vrgatherei16", "vslideup", "vslidedown", "vslide1up", "vslide1down",
+    "vredsum", "vredand", "vredor", "vredxor", "vredminu", "vredmin", "vredmaxu", "vredmax", "vwredsumu", "vwredsum",
+}
+
 _ARM64_COND_BASES: Set[str] = {
     "b", "csel", "csinc", "csinv", "csneg", "cset", "csetm", "cinc", "cinv", "cneg", "ccmp", "ccmn",
 }
@@ -205,6 +258,8 @@ def audit_zero_mul_positive_allowlist(
     if arch in ("auto", ""):
         if "%xmm" in txt or "%ymm" in txt or "%rax" in txt or "%rdi" in txt:
             arch = "x86_64-gnu"
+        elif "elf64-littleriscv" in txt or "\tauipc\t" in txt or "\tsd\tra," in txt or "vsetivli" in txt:
+            arch = "riscv64-gnu"
         elif "\t" in txt:
             arch = "aarch64-gnu"
         else:
@@ -250,6 +305,8 @@ def audit_zero_mul_positive_allowlist(
         allowed = False
         if arch.startswith("x86_64"):
             allowed = mnem in X86_64_ZERO_MUL_POSITIVE_ALLOWLIST
+        elif arch.startswith("riscv"):
+            allowed = mnem in RISCV64_ZERO_MUL_POSITIVE_ALLOWLIST
         else:
             if mnem == "fmov":
                 allowed = "#" not in args_s
@@ -316,9 +373,14 @@ def extract_mnemonic_and_args(disasm_line: str) -> Tuple[str, str]:
     inline_args = " ".join(toks[idx + 1 :]).strip()
     tab_args = parts[3].split("//", 1)[0].split(";", 1)[0].strip() if len(parts) >= 4 else ""
     args_s = (tab_args if tab_args else inline_args).lower()
-    # Strip AArch64 condition suffixes on `fccmp.eq` if any dot suffix appears
+    # Strip AArch64 / RISC-V suffix dots (e.g. `fccmp.eq` -> `fccmp`, `vrgather.vv` -> `vrgather`),
+    # while keeping RVC `c.<op>` prefix (`c.fld`, `c.fsd`, `c.add`, `c.zext.b` -> `c.zext`).
     if "." in mnem and not mnem.startswith("."):
-        mnem = mnem.split(".", 1)[0]
+        if mnem.startswith("c."):
+            c_parts = mnem.split(".")
+            mnem = f"c.{c_parts[1]}" if len(c_parts) >= 2 else mnem
+        else:
+            mnem = mnem.split(".", 1)[0]
     return mnem, args_s
 
 
@@ -358,6 +420,11 @@ def run_gate_self_test() -> None:
         "   104a8:\t1e622800 \tfadd\td0, d0, d2",
         "   104ac:\t1e6e1000 \tfmov\td0, #1.000000000000000000e+00",
         "   104b0:\t9e620000 \tscvtf\td0, x0",
+        "   30000:\t02b57553 \tfadd.d\tfa0,fa0,fa1",
+        "   30004:\t00053507 \tfld\tfa0,0(a0)",
+        "   30008:\t6108     \tc.fld\tfa0,0(a0)",
+        "   3000a:\tf2050553 \tfmv.d.x\tfa0,a0",
+        "   3000e:\t02851457 \tvfadd.vv\tv8,v8,v10",
     ]
     must_allow = [
         "   11000:\t48 01 d8             \tadd    %rbx,%rax",
@@ -393,6 +460,21 @@ def run_gate_self_test() -> None:
         r_bad = audit_zero_mul_positive_allowlist(f"0000000000011000 <k_bad>:\n{bad}\n", "x86_64-gnu", ["k_bad"])
         assert not r_bad["passed"], f"Positive allowlist failed to reject: {bad}"
 
+    pa_rv_ok = audit_zero_mul_positive_allowlist(
+        "0000000000031000 <k_rvv>:\n   31000:\tcd087057\tvsetivli\tzero,16,e16,m2,ta,ma\n   31004:\t32308357\tvrgather.vv\tv6,v3,v1\n   31008:\td2686857\tvwaddu.wv\tv16,v16,v6\n   3100c:\t8082\tret\n",
+        "riscv64-gnu",
+        ["k_rvv"],
+    )
+    assert pa_rv_ok["passed"], f"Positive allowlist rejected valid RVV 1.0 0-MUL kernel: {pa_rv_ok}"
+    for bad_rv in (
+        "   31000:\t02b50533\tmul\ta0,a0,a1",
+        "   31000:\t96a5a457\tvmul.vv\tv8,v10,v10",
+        "   31000:\t02b57553\tfadd.d\tfa0,fa0,fa1",
+        "   31000:\t02851457\tvfadd.vv\tv8,v8,v10",
+    ):
+        r_bad_rv = audit_zero_mul_positive_allowlist(f"0000000000031000 <k_bad_rv>:\n{bad_rv}\n", "riscv64-gnu", ["k_bad_rv"])
+        assert not r_bad_rv["passed"], f"Positive allowlist failed to reject RISC-V: {bad_rv}"
+
 
 def main(argv: List[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Zero-Float full-ELF disassembly gate for arkond")
@@ -403,7 +485,7 @@ def main(argv: List[str] | None = None) -> int:
         help="Path to `objdump -d` output file (default: /tmp/arkond_full.disasm)",
     )
     ap.add_argument("--json-out", default="", help="Optional JSON report path")
-    ap.add_argument("--arch", default="auto", help="Disassembly architecture (auto|arm64-msvc|aarch64-gnu|x86_64-gnu)")
+    ap.add_argument("--arch", default="auto", help="Disassembly architecture (auto|arm64-msvc|aarch64-gnu|x86_64-gnu|riscv64-gnu)")
     ap.add_argument("--require-0mul-kernels", default="", help="Comma-separated 0-MUL kernel symbols for strict positive-allowlist audit")
     ap.add_argument("--self-test", action="store_true", help="Run built-in AT&T/ARM64 mnemonic & positive-allowlist self-test")
     args = ap.parse_args(argv)

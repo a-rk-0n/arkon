@@ -142,6 +142,19 @@ fn pick_gnu_compiler(target_arch: &str, host_arch: &str) -> String {
             return "aarch64-linux-gnu-gcc".to_string();
         }
     }
+    if target_arch == "riscv64" && host_arch != "riscv64" {
+        for var_name in ["CC_riscv64gc_unknown_linux_gnu", "CC_riscv64_unknown_linux_gnu"] {
+            if let Ok(cc_t) = env::var(var_name) {
+                let t = cc_t.trim();
+                if !t.is_empty() && tool_works(t, "--version") {
+                    return t.to_string();
+                }
+            }
+        }
+        if tool_works("riscv64-linux-gnu-gcc", "--version") {
+            return "riscv64-linux-gnu-gcc".to_string();
+        }
+    }
     if let Ok(cc) = env::var("CC") {
         let trimmed = cc.trim();
         if !trimmed.is_empty() && tool_works(trimmed, "--version") {
@@ -166,6 +179,19 @@ fn pick_gnu_archiver(target_arch: &str, host_arch: &str) -> String {
         }
         if tool_works("aarch64-linux-gnu-ar", "--version") {
             return "aarch64-linux-gnu-ar".to_string();
+        }
+    }
+    if target_arch == "riscv64" && host_arch != "riscv64" {
+        for var_name in ["AR_riscv64gc_unknown_linux_gnu", "AR_riscv64_unknown_linux_gnu"] {
+            if let Ok(ar_t) = env::var(var_name) {
+                let t = ar_t.trim();
+                if !t.is_empty() {
+                    return t.to_string();
+                }
+            }
+        }
+        if tool_works("riscv64-linux-gnu-ar", "--version") {
+            return "riscv64-linux-gnu-ar".to_string();
         }
     }
     if let Ok(ar) = env::var("AR") {
@@ -207,6 +233,31 @@ fn build_with_gnu(out_dir: &Path, target_arch: &str, target_os: &str, host_arch:
             "-Wall",
             "-Wextra",
         ]);
+    } else if target_arch == "riscv64" {
+        // Universal RV64GC baseline (`TH1520 C910` / `U74` / `SpacemiT K1 X60`) with `-mstrict-align`
+        // preventing M-mode SBI misaligned-load traps; ratified RVV 1.0 kernels use scoped `.option arch, +v`
+        // behind runtime `riscv_hwprobe` (`RISCV_HWPROBE_IMA_V`) dispatch so `TH1520` (draft RVV 0.7.1) is 100% SIGILL-free.
+        flag_sets.push(vec![
+            "-O3",
+            "-std=c11",
+            "-fno-fast-math",
+            "-ffp-contract=off",
+            "-march=rv64gc",
+            "-mabi=lp64d",
+            "-mstrict-align",
+            "-Wall",
+            "-Wextra",
+        ]);
+        flag_sets.push(vec![
+            "-O3",
+            "-std=c11",
+            "-fno-fast-math",
+            "-march=rv64gc",
+            "-mabi=lp64d",
+            "-Wall",
+            "-Wextra",
+        ]);
+        flag_sets.push(vec!["-O3", "-std=c11", "-fno-fast-math", "-Wall", "-Wextra"]);
     } else {
         flag_sets.push(vec![
             "-O3",

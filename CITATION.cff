@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, or the ARKPWR04 0-MUL integer runtime, please cite this software and its CERN Zenodo preprints/notes."
-title: "Arkon (Ark-On / a-rk-on) v1.0.29: Unified 11-Module Zero-Float / 0-MUL arkond, VROOOM Systems, ARKPWR04, 40.80 tok/s on Snapdragon X Oryon & Clean-Room Mode 3 Forensics"
-version: "1.0.29"
+message: "If you use Arkon, arkond, or its zero-float / 0-MUL x86_64, ARM64 & RISC-V 64 runtime, please cite this software and its CERN Zenodo preprints/notes."
+title: "Arkon (Ark-On / a-rk-on) v1.0.30: Native RISC-V 64 (RV64GC + Runtime RVV 1.0 vrgather.vv), 4-Platform 15/15 0-Bit Parity & OMRI v1.3.2 Determinism"
+version: "1.0.30"
 date-released: "2026-12-31"
 doi: "10.5281/zenodo.25845695"
 license: Apache-2.0
@@ -12,6 +12,9 @@ authors:
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25852353"
+    description: "Arkon Engineering Technical Note / Preprint #26 CERN Zenodo (v1.0.30 RISC-V 64)"
   - type: doi
     value: "10.5281/zenodo.25845175"
     description: "Arkon Engineering Technical Note / Preprint #25 CERN Zenodo (v1.0.29)"
@@ -27,6 +30,3 @@ identifiers:
   - type: doi
     value: "10.5281/zenodo.25544517"
     description: "Arkon Systems Paper #21 CERN Zenodo Preprint (v1.0.25)"
-  - type: doi
-    value: "10.5281/zenodo.25541040"
-    description: "Arkon Systems Paper #20 CERN Zenodo Preprint (v1.0.24)"

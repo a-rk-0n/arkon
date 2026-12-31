@@ -1,0 +1,100 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.66in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\setlength{\emergencystretch}{3em}
+\sloppy
+
+\title{Native RISC-V 64 Support in Zero-Float / 0-MUL arkond v1.0.30: Universal RV64GC + Runtime-Dispatched Ratified RVV 1.0 (vrgather.vv) Twin, 15/15 0-Bit Cross-ISA Parity Across 4 Platforms / 3 ISAs, and OMRI v1.3.2 Determinism}
+\author{Mike Mantush (ORCID: 0009-0004-8539-6661)\\\small Arkon v1.0.30 Engineering Technical Note / Preprint \#26 (Apache-2.0, 2026-12-31)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In Arkon v1.0.29 (Note \#25, DOI \url{https://doi.org/10.5281/zenodo.25845175}), the unified 11-module zero-float / \texttt{0-MUL} \texttt{arkond} engine shipped on 3 platforms (Windows 11 ARM64 NEON, Linux x86\_64 AVX2, Linux aarch64 NEON), without RISC-V 64 support. Across 2 immutable audit reports (\texttt{r1030} and baseline \texttt{r1029}), Arkon v1.0.30 adds native RISC-V 64 targeting one portable 1,528,840 B (1.46 MiB) ELF binary (\texttt{arkond-linux-riscv64}; the x86\_64 and aarch64 binaries are 1.99$\times$ and 1.29$\times$ the RV64 binary size), preserving 0 external Cargo crates and 11/11 linked C11 modules: (1) Base compilation targets \texttt{-march=rv64gc -mabi=lp64d -mstrict-align} (\texttt{-Wall -Wextra -Werror}, \texttt{Zihintpause} \texttt{pause} via \texttt{.insn i 0x0F, 0, x0, x0, 0x010}), while 5 VLEN-agnostic ratified RVV 1.0 \texttt{0-MUL} kernels (\texttt{vrgather.vv} + \texttt{vwaddu.wv} + \texttt{vsra.vv}) live in scoped \texttt{.option arch, +v} blocks behind \texttt{arkon\_q18\_has\_rvv10()} (\texttt{\_\_NR\_riscv\_hwprobe} 258, \texttt{RISCV\_HWPROBE\_IMA\_V}, plus T-Head \texttt{/proc/cpuinfo} blocklist before \texttt{AT\_HWCAP}). Under \texttt{qemu-riscv64 -cpu rv64,v=false}, an unguarded vector probe traps with \texttt{SIGILL} (\texttt{rc=132}), whereas \texttt{arkond-linux-riscv64} completes cleanly (\texttt{status=ok}) on \texttt{riscv64gc\_scalar\_0mul} and dispatches \texttt{riscv64\_rvv\_0mul} inside the same ELF on both VLEN=128 and VLEN=256. (2) Full-ELF disassembly gate reports \textbf{\texttt{fp\_count=0}} across all 3 Linux ELFs (1,452,003 lines total; 0 SIMD data moves on riscv64) and 11/11 MSVC ARM64 \texttt{.obj} files (95,341 ins); default-DENY \texttt{0-MUL} allowlists pass 17/17 ARM64, 15/15 x86\_64, and 12/12 RISC-V 64. (3) All 15/15 parity digests (12 SHA-256 + 3 FNV-1a64) match 0-bit across all 6 executions (4 platforms, 3 ISAs) and v1.0.29. \texttt{OMRI v1.3.2} (320 probes, zero-leakage cert) matches \texttt{determinism\_sha256} between Win11 ARM64 (\texttt{AUROC=1.0}, \texttt{brier=0.055362}, \texttt{ece\_4bin=0.21375}, \texttt{wilcoxon\_p=0.007812} as recorded) and Linux x86\_64 only (\texttt{riscv64\_omri\_python\_tested\_yet=false}). All RISC-V runs used QEMU 8.2.2 user-mode emulation; physical silicon benchmarks await onboarding. Prospective self-deposited technical note (not peer-reviewed).
+\end{abstract}
+
+\section{Universal RV64GC + Ratified RVV 1.0 Design}
+Shipping one portable \texttt{riscv64} binary requires handling incompatible vector generations and strict-alignment cores: \texttt{T-Head TH1520 C910} (Scaleway EM-RV1, RISE CI) exposes pre-ratified RVV 0.7.1 (disabled on Linux due to GhostWrite), whereas \texttt{SpacemiT K1 X60} (RVA22U64) implements ratified RVV 1.0 (\texttt{vrgather.vv}, architectural twin to ARM64 NEON \texttt{TBL} and x86\_64 AVX2 \texttt{vpshufb}), and \texttt{SiFive U74} traps misaligned accesses via M-mode SBI.
+
+\begin{itemize}
+  \item \textbf{Strict-aligned RV64GC baseline (\texttt{build.rs}):} Compiles all 11 C11 units with \texttt{-march=rv64gc -mabi=lp64d -mstrict-align -fno-fast-math -ffp-contract=off -Wall -Wextra -Werror}, mitigating unaligned \texttt{memcpy} during \texttt{4-in-13} unpacking (physical M-mode trap counts unmeasured) and emitting \texttt{Zihintpause} \texttt{pause} (\texttt{0x0100000F}) in hybrid spin-then-yield loops.
+  \item \textbf{Scoped RVV 1.0 + \texttt{riscv\_hwprobe} (\texttt{arkond\_mosaic\_q18.c}):} \texttt{arkon\_\allowbreak q18\_\allowbreak has\_\allowbreak rvv10()} calls Linux syscall 258 (\texttt{RISCV\_\allowbreak HWPROBE\_\allowbreak KEY\_\allowbreak IMA\_\allowbreak EXT\_\allowbreak 0=4}, bit \texttt{1<<2}); on \texttt{-ENOSYS}, it blocks \texttt{thead}, \texttt{th1520}, \texttt{c910}, \texttt{c906}, and \texttt{c920} in \texttt{/proc/cpuinfo} before reading \texttt{AT\_\allowbreak HWCAP} bit \texttt{'V'}. Five VLEN-agnostic RVV 1.0 kernels (\texttt{arkm\_\allowbreak tile32\_\allowbreak tbl3\_\allowbreak bias\_\allowbreak rvv10}, \texttt{arkm\_\allowbreak tile256\_\allowbreak wide\_\allowbreak tbl3\_\allowbreak bias\_\allowbreak rvv10}, \texttt{arkm\_\allowbreak tile32\_\allowbreak tbl3\_\allowbreak bias\_\allowbreak pack13\_\allowbreak rvv10}, \texttt{arkm\_\allowbreak tile256\_\allowbreak wide\_\allowbreak tbl3\_\allowbreak bias\_\allowbreak pack13\_\allowbreak rvv10}, \texttt{arkon\_\allowbreak q18\_\allowbreak power\_\allowbreak tile32\_\allowbreak dot64\_\allowbreak rvv10}) run inside \texttt{.option arch, +v} blocks.
+  \item \textbf{Extended 0-FP / 0-MUL gate (\texttt{tools/\allowbreak arkond\_\allowbreak zero\_\allowbreak float\_\allowbreak gate.py}):} Adds RISC-V FP traps (\texttt{fadd.d}, \texttt{fld}, \texttt{c.fld}, \texttt{fmv.d.x}, \texttt{vfadd.vv}) and default-DENY \texttt{RISCV64\_\allowbreak ZERO\_\allowbreak MUL\_\allowbreak POSITIVE\_\allowbreak ALLOWLIST} auditing 12 kernels (7 RV64GC scalar + 5 RVV 1.0 vector; rejecting all \texttt{mul*}, \texttt{div*}, \texttt{vmul*}, \texttt{vmacc*}, and \texttt{vf*}).
+\end{itemize}
+
+\section{Quad-Platform Release Matrix \& Dispatch (\texttt{r1030})}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Released \texttt{arkond v1.0.30} 4-platform binary audit (0 crates, 11/11 C11 modules, \texttt{fp\_count=0}, 15/15 0-bit parity).}
+\begin{tabular}{lrrccc}
+\toprule
+Binary (\texttt{v1.0.30}) & Bytes (MiB) & $\Delta$ vs.\ \texttt{v1.0.29} & SHA-256 (12+8) & 0-FP Gate (lines/ins.) & 0-MUL \\
+\midrule
+\texttt{arkond-linux-x86\_64} & 3,042,504 (2.90) & +15,008 B & \texttt{b1a448e9979f\dots{}32120ebe} & 0 FP (642,096) & 15/15 \\
+\texttt{arkond-linux-aarch64} & 1,971,072 (1.88) & 0 B (rebuilt) & \texttt{ee422b465fad\dots{}a5b6dc6d} & 0 FP (412,073) & 17/17 \\
+\texttt{arkond-linux-riscv64} & \textbf{1,528,840} (\textbf{1.46}) & New (x86 1.99$\times$) & \texttt{0611264ed553\dots{}2f2e1466} & \textbf{0 FP} (397,834, 0 mv) & \textbf{12/12} \\
+\texttt{arkond-windows-arm64.exe} & 1,575,424 (1.50) & +9,216 B & \texttt{bbdc2c8998b3\dots{}ab6831c2} & 0 FP (95,341 \texttt{.obj}) & 17/17 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~1 summarizes the 4 released binaries built with rustc 1.101.0 (4fe83d837 2026-12-22), GCC 13.3.0 (\texttt{x86\_64}, \texttt{aarch64}, \texttt{riscv64}), and MSVC ARM64 (\texttt{+crt-static}; \texttt{libucrt.lib} linked outside the 11 C11 \texttt{.obj} units). All 3 Linux targets pass strict C11 \texttt{-Wall -Wextra -Werror}, \texttt{cargo check --lib} passes, and Win11 HTTP \texttt{/v1/health} returns \texttt{1.0.30}.
+
+\textbf{Runtime Dispatch Proof (\texttt{qemu-riscv64 8.2.2}):} Under \texttt{-cpu rv64,v=false}, an unguarded vector instruction probe traps with \texttt{SIGILL} (\texttt{rc=132}), while \texttt{arkond-linux-riscv64} completes cleanly (\texttt{status=ok}) under \texttt{riscv64gc\_scalar\_0mul} (\texttt{self\_test} 17.668 ms, \texttt{self\_test\_all} 43.92 s). Under \texttt{rv64,v=true,vlen=128,vext\_spec=v1.0} and \texttt{vlen=256}, the exact same ELF switches to \texttt{riscv64\_rvv\_0mul} (103.98 s and 110.27 s elapsed under QEMU; not predictive of physical hardware speed).
+
+\section{Cross-ISA 15/15 Parity \& OMRI v1.3.2}
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\caption{15/15 identical digests across 6 runs (4 platforms, 3 ISAs) and \texttt{v1.0.29}.}
+\begin{tabular}{@{}llc@{}}
+\toprule
+Digest Key & SHA-256 (12+8) / FNV64 & Runs \\
+\midrule
+\texttt{token\_chunk\_arkql\_probe\_sha256} & \texttt{c012ffd497f6..057b17bd} & 6/6 \\
+\texttt{token\_chunk\_trace\_sha256} & \texttt{f61fa472e05b..cd063f2a} & 6/6 \\
+\texttt{arktpn01\_sha256} & \texttt{e27d60a58612..4b756214} & 6/6 \\
+\texttt{unhobblex\_dag\_sha256} & \texttt{0c113a321204..9007cccf} & 6/6 \\
+\texttt{int4\_4plane\_eq\_nibble\_sha256} & \texttt{6d53cc865978..8bbd4dcb} & 6/6 \\
+\texttt{jacobi\_svd\_q18\_sha256} & \texttt{de87b2e02544..73be68c5} & 6/6 \\
+\texttt{diloco\_kw\_sha256} & \texttt{b572c4769779..6abf8d3f} & 6/6 \\
+\texttt{power\_gemm\_0mul\_sha256} & \texttt{e892b96482eb..1bd922bc} & 6/6 \\
+\texttt{mosaic\_2x2\_state\_fnv64} & \texttt{483b635076d0525b} & 6/6 \\
+\texttt{mosaic\_2x2\_logits\_fnv64} & \texttt{c8443eb1df0c74fe} & 6/6 \\
+\texttt{mosaic\_2x2\_unit\_sleep\_fnv64} & \texttt{e5f55ded5275be7c} & 6/6 \\
+\texttt{bench\_plain\_arktpn01\_out\_sha256} & \texttt{67d8139db0a9..f7676bc9} & 6/6 \\
+\texttt{bench\_unhobblex\_dag\_dag\_sha256} & \texttt{e3c1122f1156..ecf5775a} & 6/6 \\
+\texttt{bench\_unhobblex\_gather\_gather\_sha256} & \texttt{38ba65f14b99..5e7f99e2} & 6/6 \\
+\texttt{arkql\_selftest\_roundtrip\_sha256} & \texttt{6e36f9a64961..a559dd80} & 6/6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Informational Micro-Benchmarks:} On native Linux \texttt{x86\_64 AVX2}, \texttt{ARKTPN01} runs at 315 $\mu$s (\texttt{M=1}, 4.08$\times$) and 155 $\mu$s/tok (\texttt{M=8}, 8.29$\times$ vs.\ 1285 $\mu$s scalar, 0 diff bits), and \texttt{UnhobbleX} runs its 2,724-edge DAG at 2353 $\mu$s (4T, 99.66\% reach pruned, 0 bad skips). \texttt{SharedCachePool64K} discards 256 KiB and \texttt{ARKPWR02} discards 384 KiB across all 6/6 runs.
+
+\textbf{\texttt{OMRI v1.3.2} Determinism:} On the 320-probe bank (\texttt{layer\_calib=96}, \texttt{layer\_eval=224}, 0 intersections, \texttt{master\_seed=20261216}), Win11 ARM64 records \texttt{AUROC=1.0}, \texttt{brier=0.055362}, \texttt{ece\_4bin=0.21375}, exact-test \texttt{wilcoxon\_p=0.007812} (as recorded), and \texttt{determinism\_sha256} (\texttt{a88173566cfc640b\dots}), matching Linux x86\_64 hash \texttt{omri\_v132\_linux\_sha256} (\texttt{riscv64\_omri\_python\_tested\_yet=false}).
+
+\section{Onboarding \& Negative Results (NR-26 \#1--\#4)}
+Physical RISC-V CI (\texttt{.github/\allowbreak workflows/\allowbreak riscv64.yml}, \texttt{ubuntu-\allowbreak 24.04-\allowbreak riscv} / Scaleway EM-RV1 TH1520, initially \texttt{workflow\_\allowbreak dispatch} until the free RISE GitHub App is installed on \texttt{a-rk-on}) and ready applications (\texttt{docs/\allowbreak tracks/\allowbreak 08\_\allowbreak RISCV\_\allowbreak Silicon\_\allowbreak Onboarding\_\allowbreak and\_\allowbreak Applications.md}, mirrored as \texttt{docs/\allowbreak RISCV\_\allowbreak Silicon\_\allowbreak Onboarding\_\allowbreak and\_\allowbreak Applications.md}) for \texttt{GCC Compile Farm} (\texttt{cfarm95} SpacemiT K1, \texttt{cfarm94} U74), \texttt{Cloud-V SSH}, and the \texttt{RISC-V Developer Boards Program} ship with this release.
+\begin{enumerate}
+  \item \textbf{NR-26 \#1 (Emulation only):} All RISC-V runs used \texttt{qemu-riscv64 8.2.2}; RVV 1.0 software emulation (103.98--110.27 s) is slower than scalar (43.92 s). Hardware \texttt{tok/s} and RVWMO stress tests await physical silicon.
+  \item \textbf{NR-26 \#2 (\texttt{OMRI} scope):} \texttt{OMRI v1.3.2} Python determinism was checked on Win11 ARM64 == Linux x86\_64; RISC-V execution is staged in \texttt{riscv64.yml}.
+  \item \textbf{NR-26 \#3 (\texttt{ARKTPN01} on RV64):} \texttt{RVV 1.0} implements vectorized versions of the 5 Base-9 / \texttt{pack13} kernels; \texttt{ARKTPN01} remains portable scalar (0 diff bits) on \texttt{riscv64}.
+  \item \textbf{NR-26 \#4 (CI \& PE CRT):} Repo/build metadata outside \texttt{r1030} JSON: \texttt{riscv64.yml} stays \texttt{workflow\_dispatch} until RISE App installation; Windows PE links static \texttt{libucrt.lib} outside the 11/11 0-FP C11 \texttt{.obj} modules.
+\end{enumerate}
+
+\textbf{Provenance \& Cost:} Full 64-hex SHA-256 checksums ship in \texttt{SHA256SUMS\_v1.0.30\_paper26.txt} and \texttt{arkon\_v1\_0\_30\_paper26\_exact\_audit.json} (\texttt{r1030} SHA-256: \texttt{c0f3faecf2f3b357\dots}). Author-self-reported cost: \$350 cumulative AI subscriptions (unverified Google revocation 2026-12-18); \$0 servers/ads; 0 B weights on local \texttt{C:}. Prior release: \url{https://doi.org/10.5281/zenodo.25845695}; Concept DOI: \url{https://doi.org/10.5281/zenodo.25245857}.
+
+\end{document}

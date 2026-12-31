@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arkond"
-version = "1.0.29"
-description = "Arkon v1.0.29 — Low-RAM ARKQ1418 7.2B weight exporter, Q14.18 fixed-point HAL, ROSA-256 suffix index, dual Woodbury adapters, TPU Pallas kernels, and reproducible Arkon-Zero architecture (Python 3.10-3.12)."
+version = "1.0.30"
+description = "Arkon v1.0.30 — Zero-float / 0-MUL Q14.18 fixed-point runtime across x86_64 AVX2, ARM64 NEON & RISC-V 64 (RV64GC + runtime RVV 1.0 vrgather.vv), ROSA-256 index, ARKQL, dual Woodbury adapters, TPU Pallas kernels & OMRI tools (Python 3.10-3.12)."
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"

@@ -4653,7 +4653,7 @@ fn main() {
              Usage:\n  \
                arkond --self-test\n  \
                arkond --self-test-all [--out-json <p>]\n  \
-               arkond --audit-disasm <disasm_file> [--arch auto|arm64-msvc|aarch64-gnu|x86_64-gnu] [--kernels k1,k2,...] [--json]\n  \
+               arkond --audit-disasm <disasm_file> [--arch auto|arm64-msvc|aarch64-gnu|x86_64-gnu|riscv64-gnu] [--kernels k1,k2,...] [--json]\n  \
                arkond chat --mosaic <model.arkpwr2|.arkpwr3> [--tokenizer <tok.arktok2>] [--unit-cartridge <mem.arkunit>] [--mode 0..3] [--sft-align|--no-sft-align] [--no-pad-cache] [--spec-draft] [--calc-shunt] [--early-exit] [--swork-i16] [--ee-thresh-q18 N] [--ee-min-rosa N] [--ee-hi-conf-q18 N] [--ee-margin-q18 N] [--mmap] [--threads auto|N] [--prompt \"...\"] [--max-tokens N] [--json] [--make-mini <out.arkpwr2>] [--serve <host:port> [--api-key <k>]]\n  \
                arkond arktok-selftest\n  \
                arkond pack-arktok <rwkv_vocab.txt> <out.arktok2> [--append-to <model.arkpwr2>] [--pad-vocab 65536] [--json]\n  \
@@ -4682,7 +4682,7 @@ fn main() {
         arkond_cmd::cmd_self_test_all(out_j.as_deref())
     } else if args[1] == "--audit-disasm" {
         if args.len() < 3 {
-            Err("Usage: arkond --audit-disasm <disasm_file> [--arch auto|arm64-msvc|aarch64-gnu|x86_64-gnu] [--kernels csv] [--json]".to_string())
+            Err("Usage: arkond --audit-disasm <disasm_file> [--arch auto|arm64-msvc|aarch64-gnu|x86_64-gnu|riscv64-gnu] [--kernels csv] [--json]".to_string())
         } else {
             let arch = find_opt(&args, "--arch").unwrap_or_else(|| "auto".to_string());
             let kcsv = find_opt(&args, "--kernels");

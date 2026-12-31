@@ -5843,6 +5843,48 @@ const X86_64_ZERO_MUL_POSITIVE_ALLOWLIST: &[&str] = &[
     "ptest", "vptest",
 ];
 
+const RISCV64_ZERO_MUL_POSITIVE_ALLOWLIST: &[&str] = &[
+    // RV64I / Zba / Zbb pure-integer GP arithmetic, shifts & bitops (ZERO `mul*`, `div*`, `rem*`!)
+    "add", "addi", "addw", "addiw", "sub", "subw", "neg", "negw", "lui", "auipc",
+    "sll", "slli", "sllw", "slliw", "srl", "srli", "srlw", "srliw", "sra", "srai", "sraw", "sraiw",
+    "sh1add", "sh2add", "sh3add",
+    "and", "andi", "or", "ori", "xor", "xori", "not", "andn", "orn", "xnor",
+    "slt", "slti", "sltu", "sltiu", "seqz", "snez", "sltz", "sgtz",
+    "sext", "zext", "clz", "clzw", "ctz", "ctzw", "cpop", "cpopw",
+    "min", "minu", "max", "maxu", "rev8", "orc", "rol", "rolw", "ror", "rori", "rorw", "roriw",
+    "li", "mv", "la", "lla",
+    // RV64I GP loads & stores
+    "lb", "lbu", "lh", "lhu", "lw", "lwu", "ld",
+    "sb", "sh", "sw", "sd",
+    // RV64I branches, jumps, fences & hints
+    "beq", "bne", "blt", "bge", "bltu", "bgeu", "bgt", "ble", "bgtu", "bleu",
+    "beqz", "bnez", "blez", "bgez", "bltz", "bgtz",
+    "j", "jal", "jr", "jalr", "call", "tail", "ret", "nop", "fence", "pause",
+    // RVC compressed pure-integer aliases
+    "c.add", "c.addi", "c.addi16sp", "c.addi4spn", "c.addw", "c.addiw", "c.sub", "c.subw",
+    "c.and", "c.andi", "c.or", "c.xor", "c.mv", "c.li", "c.lui", "c.slli", "c.srli", "c.srai",
+    "c.lw", "c.ld", "c.lwsp", "c.ldsp", "c.sw", "c.sd", "c.swsp", "c.sdsp", "c.lbu", "c.lhu", "c.lh", "c.sb", "c.sh",
+    "c.zext", "c.sext", "c.not",
+    "c.j", "c.jr", "c.jalr", "c.beqz", "c.bnez", "c.nop",
+    // Ratified RVV 1.0 pure-integer `0-MUL` vector opcodes (ZERO `vmul*`, `vwmul*`, `vmacc*`, `vmadd*`, `vdiv*`, `vf*`, `vmf*`!)
+    "vsetvli", "vsetivli", "vsetvl",
+    "vle8", "vle16", "vle32", "vle64", "vse8", "vse16", "vse32", "vse64",
+    "vlse8", "vlse16", "vlse32", "vlse64", "vsse8", "vsse16", "vsse32", "vsse64",
+    "vl1re8", "vl1re16", "vl1re32", "vl1re64", "vl2re8", "vl2re16", "vl2re32", "vl2re64",
+    "vl4re8", "vl4re16", "vl4re32", "vl4re64", "vl8re8", "vl8re16", "vl8re32", "vl8re64",
+    "vs1r", "vs2r", "vs4r", "vs8r",
+    "vmv", "vmv1r", "vmv2r", "vmv4r", "vmv8r", "vmerge",
+    "vadd", "vsub", "vrsub", "vwaddu", "vwadd", "vwsubu", "vwsub", "vneg",
+    "vand", "vor", "vxor", "vnot",
+    "vsll", "vsrl", "vsra", "vnsrl", "vnsra",
+    "vzext", "vsext",
+    "vmseq", "vmsne", "vmsltu", "vmslt", "vmsleu", "vmsle", "vmsgtu", "vmsgt",
+    "vmand", "vmnand", "vmandn", "vmxor", "vmor", "vmnor", "vmorn", "vmxnor", "vmclr", "vmset",
+    "vminu", "vmin", "vmaxu", "vmax",
+    "vrgather", "vrgatherei16", "vslideup", "vslidedown", "vslide1up", "vslide1down",
+    "vredsum", "vredand", "vredor", "vredxor", "vredminu", "vredmin", "vredmaxu", "vredmax", "vwredsumu", "vwredsum",
+];
+
 fn is_hex_token(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
@@ -5863,7 +5905,13 @@ fn is_forbidden_fp_mnemonic(mnem: &str, args: &str) -> bool {
             | "frecpe" | "frecps" | "frecpx" | "frsqrte" | "frsqrts"
             | "frint" | "frinta" | "frinti" | "frintm" | "frintn" | "frintp" | "frintx" | "frintz"
             | "fjcvtzs" | "scvtf" | "ucvtf"
-    ) || mnem.starts_with("fcvt")
+            // RISC-V 64 RV64F / RV64D / Zfh / RVC-FP / FP-CSR
+            | "flw" | "fld" | "flh" | "flq" | "fsw" | "fsd" | "fsh" | "fsq"
+            | "c.fld" | "c.fldsp" | "c.flw" | "c.flwsp" | "c.fsd" | "c.fsdsp" | "c.fsw" | "c.fswsp"
+            | "fmv" | "fsgnj" | "fsgnjn" | "fsgnjx"
+            | "feq" | "flt" | "fle" | "fgt" | "fge" | "fclass"
+            | "frcsr" | "fscsr" | "frrm" | "fsrm" | "fsrmi" | "frflags" | "fsflags" | "fsflagsi"
+    ) || mnem.starts_with("fcvt") || mnem.starts_with("vf") || mnem.starts_with("vmf")
     {
         return true;
     }
@@ -5952,7 +6000,13 @@ fn parse_disasm_line(line: &str) -> (Option<&str>, Option<(String, String)>) {
                 }
             }
             let mut mnem = toks[idx].to_ascii_lowercase();
-            if let Some(dot) = mnem.find('.') {
+            if mnem.starts_with("c.") {
+                let mut cp = mnem.split('.');
+                let _ = cp.next();
+                if let Some(op2) = cp.next() {
+                    mnem = format!("c.{}", op2);
+                }
+            } else if let Some(dot) = mnem.find('.') {
                 if dot > 0 {
                     mnem.truncate(dot);
                 }
@@ -6012,6 +6066,8 @@ const ARM64_COND_CODES: &[&str] = &[
 fn is_allowed_in_zero_mul_kernel(arch: &str, mnem: &str, args: &str) -> bool {
     if arch.starts_with("x86_64") {
         X86_64_ZERO_MUL_POSITIVE_ALLOWLIST.contains(&mnem)
+    } else if arch.starts_with("riscv") {
+        RISCV64_ZERO_MUL_POSITIVE_ALLOWLIST.contains(&mnem)
     } else {
         if mnem == "fmov" {
             return !args.contains('#');
@@ -6048,6 +6104,8 @@ pub fn audit_disassembly_positive_allowlist(
     let arch = if arch_hint == "auto" || arch_hint.is_empty() {
         if txt.contains("%xmm") || txt.contains("%ymm") || txt.contains("%rax") || txt.contains("%rdi") {
             "x86_64-gnu"
+        } else if txt.contains("elf64-littleriscv") || txt.contains("\tauipc\t") || txt.contains("\tsd\tra,") || txt.contains("vsetivli") {
+            "riscv64-gnu"
         } else if txt.contains("\t") {
             "aarch64-gnu"
         } else {
@@ -6145,6 +6203,25 @@ fn verify_positive_allowlist_auditor_selftest() -> Result<(), String> {
         let r = audit_disassembly_positive_allowlist(&s, "arm64-msvc", &["k_arm"]);
         if r.allowlist_violations.is_empty() {
             return Err(format!("Positive-allowlist selftest failed to reject ARM64 line: {}", bad_arm));
+        }
+    }
+
+    let ok_rv = "0000000000031000 <arkm_tile32_tbl3_bias_rvv10>:\n   31000:\tcd087057\tvsetivli\tzero,16,e16,m2,ta,ma\n   31004:\t32308357\tvrgather.vv\tv6,v3,v1\n   31008:\td2686857\tvwaddu.wv\tv16,v16,v6\n   3100c:\t8082\tret\n";
+    let rep_rv = audit_disassembly_positive_allowlist(ok_rv, "riscv64-gnu", &["arkm_tile32_tbl3_bias_rvv10"]);
+    if !rep_rv.fp_violations.is_empty() || !rep_rv.allowlist_violations.is_empty() || !rep_rv.missing_kernels.is_empty() {
+        return Err("Positive-allowlist selftest rejected valid RISC-V RVV 1.0 0-MUL block".to_string());
+    }
+    for bad_rv in &[
+        "   31000:\t02b50533\tmul\ta0,a0,a1",
+        "   31000:\t96a5a457\tvmul.vv\tv8,v10,v10",
+        "   31000:\t02b57553\tfadd.d\tfa0,fa0,fa1",
+        "   31000:\t00053507\tfld\tfa0,0(a0)",
+        "   31000:\t02851457\tvfadd.vv\tv8,v8,v10",
+    ] {
+        let s = format!("0000000000031000 <k_rv>:\n{}\n", bad_rv);
+        let r = audit_disassembly_positive_allowlist(&s, "riscv64-gnu", &["k_rv"]);
+        if r.allowlist_violations.is_empty() {
+            return Err(format!("Positive-allowlist selftest failed to reject RISC-V line: {}", bad_rv));
         }
     }
     Ok(())

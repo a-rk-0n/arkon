@@ -44,11 +44,12 @@
   #include <windows.h>
   #include <malloc.h>
   #include <intrin.h>
-  #define ARKM_API         __declspec(dllexport)
-  #define ARKM_NOINLINE    __declspec(noinline)
-  #define ARKM_FORCEINLINE __forceinline
-  #define ARKM_ALIGN128    __declspec(align(128))
-  #define ARKM_ALIGN64     __declspec(align(64))
+  #define ARKM_API          __declspec(dllexport)
+  #define ARKM_NOINLINE     __declspec(noinline)
+  #define ARKM_FORCEINLINE  __forceinline
+  #define ARKM_MAYBE_UNUSED
+  #define ARKM_ALIGN128     __declspec(align(128))
+  #define ARKM_ALIGN64      __declspec(align(64))
   static __forceinline int arkm_ctz64(uint64_t x) {
       unsigned long idx = 0;
       _BitScanForward64(&idx, x);
@@ -60,17 +61,32 @@
   #include <sched.h>
   #include <sys/mman.h>
   #include <sys/stat.h>
-  #if defined(__linux__) && defined(__aarch64__)
+  #if defined(__linux__) && (defined(__aarch64__) || defined(__riscv))
     #include <sys/auxv.h>
   #endif
   #include <time.h>
   #include <unistd.h>
-  #define ARKM_API         __attribute__((visibility("default")))
-  #define ARKM_NOINLINE    __attribute__((noinline))
-  #define ARKM_FORCEINLINE inline __attribute__((always_inline))
-  #define ARKM_ALIGN128    __attribute__((aligned(128)))
-  #define ARKM_ALIGN64     __attribute__((aligned(64)))
-  static inline int arkm_ctz64(uint64_t x) { return __builtin_ctzll(x); }
+  #define ARKM_API          __attribute__((visibility("default")))
+  #define ARKM_NOINLINE     __attribute__((noinline))
+  #define ARKM_FORCEINLINE  inline __attribute__((always_inline))
+  #define ARKM_MAYBE_UNUSED __attribute__((unused))
+  #define ARKM_ALIGN128     __attribute__((aligned(128)))
+  #define ARKM_ALIGN64      __attribute__((aligned(64)))
+  #if defined(__riscv) && !defined(__riscv_zbb)
+    /* Pure-shift 6-step `0-MUL` `ctz64` for `RV64GC` (avoids libgcc `__ctzdi2` / De Bruijn `mul` when `Zbb` is off). */
+    static inline int arkm_ctz64(uint64_t x) {
+        int n = 0;
+        if ((x & 0xFFFFFFFFULL) == 0ULL) { n += 32; x >>= 32; }
+        if ((x & 0xFFFFULL) == 0ULL)     { n += 16; x >>= 16; }
+        if ((x & 0xFFULL) == 0ULL)       { n += 8;  x >>= 8;  }
+        if ((x & 0xFULL) == 0ULL)        { n += 4;  x >>= 4;  }
+        if ((x & 0x3ULL) == 0ULL)        { n += 2;  x >>= 2;  }
+        if ((x & 0x1ULL) == 0ULL)        { n += 1; }
+        return n;
+    }
+  #else
+    static inline int arkm_ctz64(uint64_t x) { return __builtin_ctzll(x); }
+  #endif
 #endif
 
 #if (defined(_M_ARM64) || defined(__aarch64__)) && !defined(ARKM_FORCE_SCALAR)
@@ -90,6 +106,14 @@
 #else
   #define ARKM_HAS_AVX2 0
 #endif
+
+#if defined(__riscv) && (__riscv_xlen == 64) && defined(__GNUC__) && !defined(ARKM_FORCE_SCALAR)
+  #define ARKM_HAS_RVV10 1
+#else
+  #define ARKM_HAS_RVV10 0
+#endif
+
+#define ARKM_HAS_TBL3 (ARKM_HAS_NEON || ARKM_HAS_AVX2 || ARKM_HAS_RVV10)
 
 /* Exported zero-float Q24/Q16 LUT primitives from `hal_q14_18.c` */
 extern int64_t arkon_inv_sqrt_q32_to_q24(int64_t v_in);
@@ -490,7 +514,7 @@ static void arkon_q18_power_tile32_strided_scalar(
  *      deletes plane 3 completely whenever all active `xu` satisfy `-8388607 <= xu <= +8388607`.
  *   2. Full 4-Plane `TBL` (`tbl4_aos_neon` & in-reg `vqtbl2q_u8` fallback) is exact for ALL `2^32` `int32_t`.
  *   3. Pure-NEON `4x4` `vtrn1q_s32`/`vzip*q_s64` transpose flush eliminates all stack store-reload stalls. */
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
+#if ARKM_HAS_TBL3
 typedef struct ARKM_ALIGN64 {
     uint8_t t[64][48]; /* Compact biased +0x800000 3-plane tables (100.0% hit on Gen-2; -25% bytes vs 64B!) */
     uint8_t act_u[64];
@@ -1515,6 +1539,438 @@ void arkon_q18_power_tile32_dot64_avx2(
 #endif
 }
 
+/* ============================================================================
+ * `arkond v1.0.30`: `RISC-V 64` (`RV64GC` + Runtime-Dispatched Ratified `RVV 1.0` `vrgather.vv` `0-MUL` Twin)
+ *   - Base binary targets `-march=rv64gc -mabi=lp64d -mstrict-align` (`100%` `SIGILL`-free on T-Head `TH1520 C910`
+ *     where draft `RVV 0.7.1` is disabled in Linux due to `GhostWrite`, and `0` misaligned SBI traps on `U74`/`C910`).
+ *   - Ratified `RVV 1.0` `0-MUL` kernels use scoped `.option push; .option arch, +v; ... .option pop` (`VLEN`-agnostic
+ *     across `VLEN = 128`, `256` on `SpacemiT K1 X60`, `512+`), dispatched via Linux `riscv_hwprobe` (`RISCV_HWPROBE_IMA_V`).
+ * ============================================================================ */
+#if ARKM_HAS_RVV10 && defined(__linux__)
+static int arkm_ci_contains_ascii(const char* hay, size_t n, const char* needle) {
+    size_t m = 0u;
+    while (needle[m] != '\0') m++;
+    if (m == 0u || n < m) return 0;
+    for (size_t i = 0u; i + m <= n; ++i) {
+        size_t j = 0u;
+        for (; j < m; ++j) {
+            unsigned char c = (unsigned char)hay[i + j];
+            if (c >= 'A' && c <= 'Z') c = (unsigned char)(c + ('a' - 'A'));
+            if (c != (unsigned char)needle[j]) break;
+        }
+        if (j == m) return 1;
+    }
+    return 0;
+}
+#endif
+
+ARKM_API int32_t arkon_q18_has_rvv10(void) {
+#if ARKM_HAS_RVV10 && defined(__linux__)
+    static int32_t s_cached = 0; /* 0 = unprobed, 1 = no RVV 1.0, 2 = ratified RVV 1.0 */
+    int32_t cur = __atomic_load_n(&s_cached, __ATOMIC_ACQUIRE);
+    if (cur != 0) return (cur == 2) ? 1 : 0;
+
+    const char* env_sc = getenv("ARKOND_FORCE_SCALAR");
+    if (env_sc && env_sc[0] == '1') {
+        __atomic_store_n(&s_cached, 1, __ATOMIC_RELEASE);
+        return 0;
+    }
+    const char* env_rv = getenv("ARKOND_FORCE_RVV10");
+    if (env_rv && env_rv[0] == '1') {
+        __atomic_store_n(&s_cached, 2, __ATOMIC_RELEASE);
+        return 1;
+    }
+
+    /* Primary Linux 6.4+ check: `__NR_riscv_hwprobe` (258), `RISCV_HWPROBE_KEY_IMA_EXT_0` (4), `RISCV_HWPROBE_IMA_V` (1<<2).
+     * Authoritatively reports `0` on T-Head `TH1520 C910` (`RVV 0.7.1` / `GhostWrite`) and `1` on `SpacemiT K1 X60` (`RVV 1.0`). */
+    struct {
+        int64_t  key;
+        uint64_t value;
+    } pair;
+    pair.key = 4;
+    pair.value = 0ULL;
+    {
+        register long a0 __asm__("a0") = (long)(uintptr_t)&pair;
+        register long a1 __asm__("a1") = 1L;
+        register long a2 __asm__("a2") = 0L;
+        register long a3 __asm__("a3") = 0L;
+        register long a4 __asm__("a4") = 0L;
+        register long a7 __asm__("a7") = 258L;
+        __asm__ __volatile__(
+            "ecall"
+            : "+r"(a0)
+            : "r"(a1), "r"(a2), "r"(a3), "r"(a4), "r"(a7)
+            : "memory"
+        );
+        if (a0 == 0L) {
+            int32_t ok = ((pair.value & (1ULL << 2)) != 0ULL) ? 1 : 0;
+            __atomic_store_n(&s_cached, ok ? 2 : 1, __ATOMIC_RELEASE);
+            return ok;
+        }
+    }
+
+    /* Fallback when `riscv_hwprobe` returns `-ENOSYS` (e.g. older kernel or user-mode QEMU):
+     * block pre-ratified T-Head `XTheadVector 0.7.1` cores before inspecting `AT_HWCAP` `'V'`. */
+    {
+        int fd = open("/proc/cpuinfo", O_RDONLY);
+        if (fd >= 0) {
+            char buf[4096];
+            ssize_t nr = read(fd, buf, sizeof(buf) - 1u);
+            close(fd);
+            if (nr > 0) {
+                size_t n = (size_t)nr;
+                buf[n] = '\0';
+                if (arkm_ci_contains_ascii(buf, n, "thead") ||
+                    arkm_ci_contains_ascii(buf, n, "th1520") ||
+                    arkm_ci_contains_ascii(buf, n, "c910") ||
+                    arkm_ci_contains_ascii(buf, n, "c906") ||
+                    arkm_ci_contains_ascii(buf, n, "c920")) {
+                    __atomic_store_n(&s_cached, 1, __ATOMIC_RELEASE);
+                    return 0;
+                }
+            }
+        }
+    }
+    {
+        unsigned long hwcap = getauxval(16UL /* AT_HWCAP */);
+        int32_t ok = ((hwcap & (1UL << ('V' - 'A'))) != 0UL) ? 1 : 0;
+        __atomic_store_n(&s_cached, ok ? 2 : 1, __ATOMIC_RELEASE);
+        return ok;
+    }
+#else
+    return 0;
+#endif
+}
+
+static ARKM_FORCEINLINE int32_t arkm_runtime_use_tbl3(int32_t force_scalar) {
+    if (force_scalar) return 0;
+#if ARKM_HAS_NEON || ARKM_HAS_AVX2
+    return 1;
+#elif ARKM_HAS_RVV10
+    return arkon_q18_has_rvv10();
+#else
+    return 0;
+#endif
+}
+
+#if ARKM_HAS_RVV10
+static void arkm_build_tbl_bias3_rv64_48(
+    const int32_t* x_grp, int32_t group_len, int32_t use_zero_skip, ArkTblGroupBias3_48* g
+) {
+    int32_t na = 0;
+    uint8_t* dst = g->t[0];
+    for (int32_t u = 0; u < group_len; ++u) {
+        int32_t xu = x_grp[u];
+        if (use_zero_skip && xu == 0) continue;
+        if (xu < -8388607 || xu > 8388607) {
+            g->n_act = -1;
+            g->bias3_ok = 0;
+            return;
+        }
+        memset(dst, 0, 32u);
+        dst[32] = 0x80u; dst[33] = 0x80u; dst[34] = 0x80u; dst[35] = 0x80u;
+        dst[40] = 0x80u; dst[41] = 0x80u; dst[42] = 0x80u; dst[43] = 0x80u;
+        for (int k = 0; k < 4; ++k) {
+            int32_t pk = arkm_ashr32(xu, k);
+            uint32_t bp = (uint32_t)(pk + 8388608);
+            uint32_t bn = (uint32_t)(-pk + 8388608);
+            dst[ 4 + k] = (uint8_t)(bp & 0xFFu);
+            dst[20 + k] = (uint8_t)((bp >> 8) & 0xFFu);
+            dst[36 + k] = (uint8_t)((bp >> 16) & 0xFFu);
+            dst[12 + k] = (uint8_t)(bn & 0xFFu);
+            dst[28 + k] = (uint8_t)((bn >> 8) & 0xFFu);
+            dst[44 + k] = (uint8_t)((bn >> 16) & 0xFFu);
+        }
+        dst += 48u;
+        g->act_u[na++] = (uint8_t)u;
+    }
+    g->n_act = na;
+    g->bias3_ok = 1;
+}
+
+/* `VLEN`-agnostic (`VLEN = 128`, `256` on `SpacemiT K1 X60`, `512+`) ratified `RVV 1.0` `vrgather.vv + vwaddu.wv`
+ * 3-plane `0-MUL` accumulator (`vl = 16` fixed -> `100.000%` independent of hardware `VLEN >= 128`!). */
+static ARKM_FORCEINLINE void arkm_rvv10_tbl3_exec32(
+    int32_t na,
+    const uint8_t* tp_in,
+    const uint8_t* w_base,
+    const uint8_t* act_u,
+    size_t param_stride_or_shift,
+    int32_t* out_acc32
+) {
+    static const uint32_t ARKM_ALIGN64 perm16[16] = {
+        0u, 4u, 8u, 12u,  1u, 5u, 9u, 13u,  2u, 6u, 10u, 14u,  3u, 7u, 11u, 15u
+    };
+    ARKM_ALIGN64 int32_t tmp32[32];
+    int32_t bias32 = (int32_t)((uint32_t)na << 23);
+    int64_t rem = (int64_t)na;
+    const uint8_t* tp = tp_in;
+    const uint8_t* wp = w_base;
+    const uint8_t* ap = act_u;
+    int32_t* tlo = tmp32;
+    int32_t* thi = tmp32 + 16;
+    int32_t* outp = out_acc32;
+    uint64_t s0 = 0ULL, s1 = 0ULL;
+
+    __asm__ __volatile__(
+        ".option push\n\t"
+        ".option arch, +v\n\t"
+        "vsetivli    zero, 16, e16, m2, ta, ma\n\t"
+        "vmv.v.i     v8, 0\n\t"
+        "vmv.v.i     v10, 0\n\t"
+        "vmv.v.i     v12, 0\n\t"
+        "vmv.v.i     v14, 0\n\t"
+        "vmv.v.i     v16, 0\n\t"
+        "vmv.v.i     v18, 0\n\t"
+        "vsetivli    zero, 16, e8, m1, ta, ma\n\t"
+        "1:\n\t"
+        "beqz        %[ap], 2f\n\t"
+        "lbu         %[s1], 0(%[ap])\n\t"
+        "addi        %[ap], %[ap], 1\n\t"
+        "sll         %[s1], %[s1], %[prm]\n\t"
+        "add         %[s0], %[wp], %[s1]\n\t"
+        "j           3f\n\t"
+        "2:\n\t"
+        "mv          %[s0], %[wp]\n\t"
+        "add         %[wp], %[wp], %[prm]\n\t"
+        "3:\n\t"
+        "vle8.v      v0, (%[s0])\n\t"
+        "vand.vi     v1, v0, 15\n\t"
+        "vsrl.vi     v2, v0, 4\n\t"
+        "vle8.v      v3, (%[tp])\n\t"
+        "addi        %[tp], %[tp], 16\n\t"
+        "vle8.v      v4, (%[tp])\n\t"
+        "addi        %[tp], %[tp], 16\n\t"
+        "vle8.v      v5, (%[tp])\n\t"
+        "addi        %[tp], %[tp], 16\n\t"
+        "vrgather.vv v6, v3, v1\n\t"
+        "vrgather.vv v7, v3, v2\n\t"
+        "vwaddu.wv   v8, v8, v6\n\t"
+        "vwaddu.wv   v14, v14, v7\n\t"
+        "vrgather.vv v6, v4, v1\n\t"
+        "vrgather.vv v7, v4, v2\n\t"
+        "vwaddu.wv   v10, v10, v6\n\t"
+        "vwaddu.wv   v16, v16, v7\n\t"
+        "vrgather.vv v6, v5, v1\n\t"
+        "vrgather.vv v7, v5, v2\n\t"
+        "vwaddu.wv   v12, v12, v6\n\t"
+        "vwaddu.wv   v18, v18, v7\n\t"
+        "addi        %[rem], %[rem], -1\n\t"
+        "bnez        %[rem], 1b\n\t"
+        "vsetivli    zero, 16, e32, m4, ta, ma\n\t"
+        "vle32.v     v28, (%[perm])\n\t"
+        "vzext.vf2   v20, v8\n\t"
+        "vzext.vf2   v24, v10\n\t"
+        "vsll.vi     v24, v24, 8\n\t"
+        "vadd.vv     v20, v20, v24\n\t"
+        "vzext.vf2   v24, v12\n\t"
+        "vsll.vi     v24, v24, 16\n\t"
+        "vadd.vv     v20, v20, v24\n\t"
+        "vsub.vx     v20, v20, %[bias]\n\t"
+        "vrgather.vv v24, v20, v28\n\t"
+        "vse32.v     v24, (%[tlo])\n\t"
+        "vzext.vf2   v20, v14\n\t"
+        "vzext.vf2   v24, v16\n\t"
+        "vsll.vi     v24, v24, 8\n\t"
+        "vadd.vv     v20, v20, v24\n\t"
+        "vzext.vf2   v24, v18\n\t"
+        "vsll.vi     v24, v24, 16\n\t"
+        "vadd.vv     v20, v20, v24\n\t"
+        "vsub.vx     v20, v20, %[bias]\n\t"
+        "vrgather.vv v24, v20, v28\n\t"
+        "vse32.v     v24, (%[thi])\n\t"
+        "vsetivli    zero, 4, e32, m1, ta, ma\n\t"
+        "li          %[rem], 4\n\t"
+        "4:\n\t"
+        "vle32.v     v0, (%[tlo])\n\t"
+        "vle32.v     v1, (%[thi])\n\t"
+        "addi        %[tlo], %[tlo], 16\n\t"
+        "addi        %[thi], %[thi], 16\n\t"
+        "vse32.v     v0, (%[outp])\n\t"
+        "addi        %[outp], %[outp], 16\n\t"
+        "vse32.v     v1, (%[outp])\n\t"
+        "addi        %[outp], %[outp], 16\n\t"
+        "addi        %[rem], %[rem], -1\n\t"
+        "bnez        %[rem], 4b\n\t"
+        ".option pop\n\t"
+        : [rem]  "+&r"(rem),
+          [tp]   "+&r"(tp),
+          [wp]   "+&r"(wp),
+          [ap]   "+&r"(ap),
+          [tlo]  "+&r"(tlo),
+          [thi]  "+&r"(thi),
+          [outp] "+&r"(outp),
+          [s0]   "=&r"(s0),
+          [s1]   "=&r"(s1)
+        : [prm]  "r"(param_stride_or_shift),
+          [perm] "r"(perm16),
+          [bias] "r"((int64_t)bias32)
+        : "memory"
+    );
+}
+
+/* Exported Default-DENY Positive-Allowlist Audited `RVV 1.0` `vrgather.vv` `0-MUL` `32-col` Kernel! */
+ARKM_API ARKM_NOINLINE
+void arkm_tile32_tbl3_bias_rvv10(
+    const ArkTblGroupBias3_48* g, const uint32_t* w_tile_u32, int32_t* out_acc32
+) {
+    int32_t na = g->n_act;
+    if (na <= 0) {
+        for (int32_t k = 0; k < 32; ++k) {
+            out_acc32[k] = 0;
+            __asm__ __volatile__("" ::: "memory");
+        }
+        return;
+    }
+    if (na == 64) {
+        arkm_rvv10_tbl3_exec32(64, g->t[0], (const uint8_t*)w_tile_u32, NULL, 16u, out_acc32);
+    } else {
+        arkm_rvv10_tbl3_exec32(na, g->t[0], (const uint8_t*)w_tile_u32, g->act_u, 4u, out_acc32);
+    }
+}
+
+/* Exported Default-DENY Positive-Allowlist Audited `RVV 1.0` `vrgather.vv` `0-MUL` `wide256` Split-Half (`128` cols) Kernel! */
+ARKM_API ARKM_NOINLINE
+void arkm_tile256_wide_tbl3_bias_rvv10(
+    const ArkTblGroupBias3_48* g, const uint8_t* w_blk128, int32_t half, int32_t* out_acc128
+) {
+    int32_t na = g->n_act;
+    if (na <= 0) {
+        for (int32_t k = 0; k < 128; ++k) {
+            out_acc128[k] = 0;
+            __asm__ __volatile__("" ::: "memory");
+        }
+        return;
+    }
+    const uint8_t* base_h = w_blk128 + ((size_t)half << 6);
+    for (int32_t tk_l = 0; tk_l < 4; ++tk_l) {
+        const uint8_t* base_t = base_h + ((size_t)tk_l << 4);
+        int32_t* o = out_acc128 + ((size_t)tk_l << 5);
+        if (na == 64) {
+            arkm_rvv10_tbl3_exec32(64, g->t[0], base_t, NULL, 128u, o);
+        } else {
+            arkm_rvv10_tbl3_exec32(na, g->t[0], base_t, g->act_u, 7u, o);
+        }
+    }
+}
+#endif
+
+#if ARKM_HAS_TBL3
+static ARKM_FORCEINLINE void arkm_build_tbl_bias3_auto48(
+    const int32_t* x_grp, int32_t group_len, int32_t use_zero_skip, ArkTblGroupBias3_48* g
+) {
+#if ARKM_HAS_NEON
+    arkm_build_tbl_bias3_neon48(x_grp, group_len, use_zero_skip, g);
+#elif ARKM_HAS_AVX2
+    arkm_build_tbl_bias3_avx2_48(x_grp, group_len, use_zero_skip, g);
+#else
+    arkm_build_tbl_bias3_rv64_48(x_grp, group_len, use_zero_skip, g);
+#endif
+}
+#endif
+
+/* `RISC-V 64 RVV 1.0` `0-MUL` Shift-Add Twin (`vsra.vv` + bitwise mask/xor/add/sub, `0` `mul*`/`vmul*`, `0` FP!).
+ * Exact for ALL `2^32` `int32_t` activations (`|xu| > 8388607` fallback + standalone `0-MUL` kernel). */
+ARKM_API ARKM_NOINLINE
+void arkon_q18_power_tile32_dot64_rvv10(
+    const int32_t* x_grp,
+    const uint32_t* w_tile_u32,
+    int32_t group_len,
+    int32_t use_zero_skip,
+    int32_t* out_acc32
+) {
+#if ARKM_HAS_RVV10
+    const int32_t* xp = x_grp;
+    const uint32_t* wp = w_tile_u32;
+    int64_t rem = (int64_t)group_len;
+    int32_t* outp = out_acc32;
+    int64_t xu = 0;
+
+    #define ARKM_RVV10_NIB_STEP(VACC) \
+        "vand.vi  v18, v17, 3\n\t" \
+        "vsra.vv  v21, v16, v18\n\t" \
+        "vand.vi  v20, v17, 8\n\t" \
+        "vsrl.vi  v20, v20, 3\n\t" \
+        "vrsub.vi v20, v20, 0\n\t" \
+        "vxor.vv  v21, v21, v20\n\t" \
+        "vsub.vv  v21, v21, v20\n\t" \
+        "vand.vi  v19, v17, 4\n\t" \
+        "vsrl.vi  v19, v19, 2\n\t" \
+        "vrsub.vi v19, v19, 0\n\t" \
+        "vand.vv  v21, v21, v19\n\t" \
+        "vadd.vv  " #VACC ", " #VACC ", v21\n\t"
+
+    __asm__ __volatile__(
+        ".option push\n\t"
+        ".option arch, +v\n\t"
+        "vsetivli zero, 4, e32, m1, ta, ma\n\t"
+        "vmv.v.i  v8, 0\n\t"
+        "vmv.v.i  v9, 0\n\t"
+        "vmv.v.i  v10, 0\n\t"
+        "vmv.v.i  v11, 0\n\t"
+        "vmv.v.i  v12, 0\n\t"
+        "vmv.v.i  v13, 0\n\t"
+        "vmv.v.i  v14, 0\n\t"
+        "vmv.v.i  v15, 0\n\t"
+        "blez     %[rem], 3f\n\t"
+        "1:\n\t"
+        "lw       %[xu], 0(%[xp])\n\t"
+        "addi     %[xp], %[xp], 4\n\t"
+        "beqz     %[zs], 2f\n\t"
+        "beqz     %[xu], 4f\n\t"
+        "2:\n\t"
+        "vmv.v.x  v16, %[xu]\n\t"
+        "vle32.v  v17, (%[wp])\n\t"
+        ARKM_RVV10_NIB_STEP(v8)
+        "vsrl.vi  v17, v17, 4\n\t"
+        ARKM_RVV10_NIB_STEP(v9)
+        "vsrl.vi  v17, v17, 4\n\t"
+        ARKM_RVV10_NIB_STEP(v10)
+        "vsrl.vi  v17, v17, 4\n\t"
+        ARKM_RVV10_NIB_STEP(v11)
+        "vsrl.vi  v17, v17, 4\n\t"
+        ARKM_RVV10_NIB_STEP(v12)
+        "vsrl.vi  v17, v17, 4\n\t"
+        ARKM_RVV10_NIB_STEP(v13)
+        "vsrl.vi  v17, v17, 4\n\t"
+        ARKM_RVV10_NIB_STEP(v14)
+        "vsrl.vi  v17, v17, 4\n\t"
+        ARKM_RVV10_NIB_STEP(v15)
+        "4:\n\t"
+        "addi     %[wp], %[wp], 16\n\t"
+        "addi     %[rem], %[rem], -1\n\t"
+        "bnez     %[rem], 1b\n\t"
+        "3:\n\t"
+        "vse32.v  v8,  (%[outp])\n\t"
+        "addi     %[outp], %[outp], 16\n\t"
+        "vse32.v  v9,  (%[outp])\n\t"
+        "addi     %[outp], %[outp], 16\n\t"
+        "vse32.v  v10, (%[outp])\n\t"
+        "addi     %[outp], %[outp], 16\n\t"
+        "vse32.v  v11, (%[outp])\n\t"
+        "addi     %[outp], %[outp], 16\n\t"
+        "vse32.v  v12, (%[outp])\n\t"
+        "addi     %[outp], %[outp], 16\n\t"
+        "vse32.v  v13, (%[outp])\n\t"
+        "addi     %[outp], %[outp], 16\n\t"
+        "vse32.v  v14, (%[outp])\n\t"
+        "addi     %[outp], %[outp], 16\n\t"
+        "vse32.v  v15, (%[outp])\n\t"
+        ".option pop\n\t"
+        : [xp]   "+&r"(xp),
+          [wp]   "+&r"(wp),
+          [rem]  "+&r"(rem),
+          [outp] "+&r"(outp),
+          [xu]   "=&r"(xu)
+        : [zs]   "r"((int64_t)use_zero_skip)
+        : "memory"
+    );
+    #undef ARKM_RVV10_NIB_STEP
+#else
+    arkon_q18_power_tile32_dot64_scalar(x_grp, w_tile_u32, group_len, use_zero_skip, out_acc32);
+#endif
+}
+
 /* Precomputed `64-bit` group nonzero mask builder (eliminates `40x` redundant `xu==0` checks across output tiles!) */
 static inline uint64_t arkm_group_nz_mask64(const int32_t* x_grp, int32_t group_len, int32_t use_zero_skip) {
     if (!use_zero_skip || group_len > 64) return 0xFFFFFFFFFFFFFFFFULL;
@@ -1773,6 +2229,12 @@ static inline void arkon_q18_power_tile32_dot64_auto(
     arkon_q18_power_tile32_dot64_neon(x_grp, w_tile_u32, group_len, use_zero_skip, out_acc32);
 #elif ARKM_HAS_AVX2
     arkon_q18_power_tile32_dot64_avx2(x_grp, w_tile_u32, group_len, use_zero_skip, out_acc32);
+#elif ARKM_HAS_RVV10
+    if (arkon_q18_has_rvv10()) {
+        arkon_q18_power_tile32_dot64_rvv10(x_grp, w_tile_u32, group_len, use_zero_skip, out_acc32);
+    } else {
+        arkon_q18_power_tile32_dot64_scalar(x_grp, w_tile_u32, group_len, use_zero_skip, out_acc32);
+    }
 #else
     arkon_q18_power_tile32_dot64_scalar(x_grp, w_tile_u32, group_len, use_zero_skip, out_acc32);
 #endif
@@ -1783,6 +2245,10 @@ ARKM_API const char* arkon_q18_simd_backend_name(void) {
     return "arm64_neon_0mul";
 #elif ARKM_HAS_AVX2
     return "x86_64_avx2_0mul";
+#elif ARKM_HAS_RVV10
+    return arkon_q18_has_rvv10() ? "riscv64_rvv_0mul" : "riscv64gc_scalar_0mul";
+#elif defined(__riscv) && (__riscv_xlen == 64)
+    return "riscv64gc_scalar_0mul";
 #else
     return "scalar_c11_0mul";
 #endif
@@ -1925,6 +2391,9 @@ typedef void (*ArkTileFnV3)(void* ctx, int32_t tile_idx, ArkWorkerScratchV3* scr
       __asm__ __volatile__("pause" ::: "memory");
   #elif defined(__aarch64__)
       __asm__ __volatile__("yield" ::: "memory");
+  #elif defined(__riscv)
+      /* `Zihintpause` `pause` (`fence w, 0` encoding = architectural `NOP` on pre-Zihintpause RV64GC, `0` syscall overhead!) */
+      __asm__ __volatile__(".insn i 0x0F, 0, x0, x0, 0x010" ::: "memory");
   #else
       sched_yield();
   #endif
@@ -2672,6 +3141,13 @@ static ARKM_FORCEINLINE void arkm_unpack_4in13_u64x2_inline(
     for (int k = 0; k < 8; ++k) lo64 |= ((uint64_t)pk13[k] << (k * 8));
     for (int k = 0; k < 5; ++k) hi40 |= ((uint64_t)pk13[8 + k] << (k * 8));
     uint64_t hi64 = (lo64 >> 40) | (hi40 << 24);
+#elif defined(__riscv)
+    /* Strict-alignment safe byte assembly (`0` `call memcpy`, `0` M-mode misaligned `ld` SBI traps on `U74`/`C910`!). */
+    uint64_t lo64 = ((uint64_t)pk13[0])       | ((uint64_t)pk13[1] <<  8) | ((uint64_t)pk13[2] << 16) | ((uint64_t)pk13[3] << 24)
+                  | ((uint64_t)pk13[4] << 32) | ((uint64_t)pk13[5] << 40) | ((uint64_t)pk13[6] << 48) | ((uint64_t)pk13[7] << 56);
+    uint64_t hi40 = ((uint64_t)pk13[8])       | ((uint64_t)pk13[9] <<  8) | ((uint64_t)pk13[10] << 16)
+                  | ((uint64_t)pk13[11] << 24) | ((uint64_t)pk13[12] << 32);
+    uint64_t hi64 = (lo64 >> 40) | (hi40 << 24);
 #else
     uint64_t lo64 = 0ULL, hi64 = 0ULL;
     memcpy(&lo64, pk13, 8u);
@@ -2696,8 +3172,19 @@ static ARKM_FORCEINLINE void arkm_unpack_4in13_row16_inline(
 ) {
     uint64_t w0, w1;
     arkm_unpack_4in13_u64x2_inline(pk13, lut8192, &w0, &w1);
+#if defined(__riscv)
+    out16[ 0] = (uint8_t)(w0);       out16[ 1] = (uint8_t)(w0 >>  8);
+    out16[ 2] = (uint8_t)(w0 >> 16); out16[ 3] = (uint8_t)(w0 >> 24);
+    out16[ 4] = (uint8_t)(w0 >> 32); out16[ 5] = (uint8_t)(w0 >> 40);
+    out16[ 6] = (uint8_t)(w0 >> 48); out16[ 7] = (uint8_t)(w0 >> 56);
+    out16[ 8] = (uint8_t)(w1);       out16[ 9] = (uint8_t)(w1 >>  8);
+    out16[10] = (uint8_t)(w1 >> 16); out16[11] = (uint8_t)(w1 >> 24);
+    out16[12] = (uint8_t)(w1 >> 32); out16[13] = (uint8_t)(w1 >> 40);
+    out16[14] = (uint8_t)(w1 >> 48); out16[15] = (uint8_t)(w1 >> 56);
+#else
     memcpy(out16, &w0, 8u);
     memcpy(out16 + 8u, &w1, 8u);
+#endif
 }
 
 /* Exported Default-DENY Positive-Allowlist Audited `0-MUL` `4-in-13` Row Unpacker (`0` MUL, `0` FP!). */
@@ -3095,6 +3582,76 @@ void arkm_tile256_wide_tbl3_bias_pack13_avx2(
 }
 #endif
 
+#if ARKM_HAS_RVV10
+/* Active-Row-Only Fused `4-in-13 -> RVV 1.0 vrgather.vv` `0-MUL` `32-col` Twin (`0` MUL, `0` FP, Allowlist audited!). */
+ARKM_API ARKM_NOINLINE
+void arkm_tile32_tbl3_bias_pack13_rvv10(
+    const ArkTblGroupBias3_48* g,
+    const uint8_t* w_pk13,
+    const uint16_t* lut8192,
+    const uint16_t* off13_64,
+    int32_t* out_acc32
+) {
+    int32_t na = g->n_act;
+    if (na <= 0) {
+        for (int32_t k = 0; k < 32; ++k) {
+            out_acc32[k] = 0;
+            __asm__ __volatile__("" ::: "memory");
+        }
+        return;
+    }
+    ARKM_ALIGN64 uint8_t unp_act[64 * 16];
+    uint8_t* du = unp_act;
+    if (na == 64) {
+        const uint8_t* pk = w_pk13;
+        for (int32_t i = 0; i < 64; ++i, pk += 13u, du += 16u) {
+            arkm_unpack_4in13_row16_inline(pk, lut8192, du);
+        }
+    } else {
+        for (int32_t i = 0; i < na; ++i, du += 16u) {
+            arkm_unpack_4in13_row16_inline(w_pk13 + (size_t)off13_64[g->act_u[i]], lut8192, du);
+        }
+    }
+    arkm_rvv10_tbl3_exec32(na, g->t[0], unp_act, NULL, 16u, out_acc32);
+}
+
+/* Active-Row-Only Fused `4-in-13 -> RVV 1.0 vrgather.vv` `0-MUL` `wide256` (`104 B/u`) Split-Half (`128` cols) Twin! */
+ARKM_API ARKM_NOINLINE
+void arkm_tile256_wide_tbl3_bias_pack13_rvv10(
+    const ArkTblGroupBias3_48* g,
+    const uint8_t* w_blk104,
+    int32_t half,
+    const uint16_t* lut8192,
+    const uint16_t* off13_64,
+    int32_t* out_acc128
+) {
+    int32_t na = g->n_act;
+    if (na <= 0) {
+        for (int32_t k = 0; k < 128; ++k) {
+            out_acc128[k] = 0;
+            __asm__ __volatile__("" ::: "memory");
+        }
+        return;
+    }
+    ARKM_ALIGN64 uint8_t unp_act[64 * 16];
+    const uint8_t* base_t = w_blk104 + (half ? 52u : 0u);
+    for (int32_t tk_l = 0; tk_l < 4; ++tk_l, base_t += 13u) {
+        uint8_t* du = unp_act;
+        if (na == 64) {
+            const uint8_t* wp = base_t;
+            for (int32_t i = 0; i < 64; ++i, wp += 104u, du += 16u) {
+                arkm_unpack_4in13_row16_inline(wp, lut8192, du);
+            }
+        } else {
+            for (int32_t i = 0; i < na; ++i, du += 16u) {
+                arkm_unpack_4in13_row16_inline(base_t + (((size_t)off13_64[g->act_u[i]]) << 3), lut8192, du);
+            }
+        }
+        arkm_rvv10_tbl3_exec32(na, g->t[0], unp_act, NULL, 16u, out_acc128 + ((size_t)tk_l << 5));
+    }
+}
+#endif
+
 static int arkm_pack_4in13_row16(const uint8_t* in16, uint8_t* out13) {
     uint64_t idx[8];
     for (int m = 0; m < 8; ++m) {
@@ -3330,14 +3887,14 @@ static int arkm_power_mat_bind_mmap_v3(
     return arkm_power_mat_bind_mmap_v4(m, d_in, d_out, base_ptr, total_len, io_off, is_aosoa, alpha_i16, 0);
 }
 
-static int arkm_power_mat_bind_mmap_aosoa(
+static ARKM_MAYBE_UNUSED int arkm_power_mat_bind_mmap_aosoa(
     ArkPowerMatQ18* m, int32_t d_in, int32_t d_out,
     const uint8_t* base_ptr, size_t total_len, size_t* io_off, int32_t is_aosoa
 ) {
     return arkm_power_mat_bind_mmap_v3(m, d_in, d_out, base_ptr, total_len, io_off, is_aosoa, 0);
 }
 
-static int arkm_power_mat_bind_mmap(
+static ARKM_MAYBE_UNUSED int arkm_power_mat_bind_mmap(
     ArkPowerMatQ18* m,
     int32_t d_in,
     int32_t d_out,
@@ -3583,6 +4140,53 @@ static void arkm_power_gemm_tile_worker_q18(void* vctx, int32_t tile_idx, ArkWor
                 }
                 continue;
             }
+#elif ARKM_HAS_RVV10
+            if (job->tbl_groups && arkm_runtime_use_tbl3(job->force_scalar) && gl <= 64) {
+                const ArkTblGroupBias3_48* tg_base = (const ArkTblGroupBias3_48*)job->tbl_groups;
+                if (is_p13) {
+                    if (tb == 1) {
+                        const ArkTblGroupBias3_48* tg0 = &tg_base[(size_t)t_base * (size_t)ng + (size_t)b];
+                        if (tg0->n_act == 0) continue;
+                        if (tg0->bias3_ok) {
+                            arkm_tile32_tbl3_bias_pack13_rvv10(tg0, (const uint8_t*)wt, lut13, ARKM_OFF13_64, acc0);
+                            if (a_i16) arkm_alpha_fold32_i16sh_i64(acc0, (const int16_t*)(const void*)al, a_sh, sum64_blk);
+                            else       arkm_alpha_fold32_i64(acc0, al, sum64_blk);
+                            continue;
+                        }
+                        const uint8_t* pk = (const uint8_t*)wt;
+                        uint8_t* unp = sc->w_unp;
+                        for (int32_t u = 0; u < gl; ++u, pk += 13u, unp += 16u) {
+                            arkm_unpack_4in13_row16_inline(pk, lut13, unp);
+                        }
+                        wt = (const uint32_t*)(const void*)sc->w_unp;
+                    } else {
+                        int32_t any_act = 0;
+                        for (int32_t tl_c = 0; tl_c < tb; ++tl_c) {
+                            if (tg_base[(size_t)(t_base + tl_c) * (size_t)ng + (size_t)b].n_act != 0) { any_act = 1; break; }
+                        }
+                        if (!any_act) continue;
+                        const uint8_t* pk = (const uint8_t*)wt;
+                        uint8_t* unp = sc->w_unp;
+                        for (int32_t u = 0; u < gl; ++u, pk += 13u, unp += 16u) {
+                            arkm_unpack_4in13_row16_inline(pk, lut13, unp);
+                        }
+                        wt = (const uint32_t*)(const void*)sc->w_unp;
+                    }
+                }
+                for (int32_t tl = 0; tl < tb; ++tl) {
+                    const ArkTblGroupBias3_48* tg = &tg_base[(size_t)(t_base + tl) * (size_t)ng + (size_t)b];
+                    if (tg->n_act == 0) continue;
+                    if (tg->bias3_ok) {
+                        arkm_tile32_tbl3_bias_rvv10(tg, wt, acc0);
+                    } else {
+                        const int32_t* x0 = job->x_td + (size_t)(t_base + tl) * (size_t)d_in + (size_t)b * (size_t)gl;
+                        arkon_q18_power_tile32_dot64_rvv10(x0, wt, gl, job->use_zero_skip, acc0);
+                    }
+                    if (a_i16) arkm_alpha_fold32_i16sh_i64(acc0, (const int16_t*)(const void*)al, a_sh, sum64_blk + (size_t)tl * 32u);
+                    else       arkm_alpha_fold32_i64(acc0, al, sum64_blk + (size_t)tl * 32u);
+                }
+                continue;
+            }
 #endif
             if (is_p13) {
                 const uint8_t* pk = (const uint8_t*)wt;
@@ -3680,9 +4284,9 @@ ARKM_API uint64_t arkon_q18_bench_power_gemm_mt_us(
 
     uint64_t* nz1 = (uint64_t*)arkm_alloc_aligned((size_t)T * (size_t)m_in.n_groups * sizeof(uint64_t), 64u);
     uint64_t* nz2 = (uint64_t*)arkm_alloc_aligned((size_t)T * (size_t)m_out.n_groups * sizeof(uint64_t), 64u);
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
-    ArkTblGroupBias3_48* tg1 = (m_in.group_len <= 64) ? (ArkTblGroupBias3_48*)arkm_alloc_aligned((size_t)T * (size_t)m_in.n_groups * sizeof(ArkTblGroupBias3_48), 64u) : NULL;
-    ArkTblGroupBias3_48* tg2 = (m_out.group_len <= 64) ? (ArkTblGroupBias3_48*)arkm_alloc_aligned((size_t)T * (size_t)m_out.n_groups * sizeof(ArkTblGroupBias3_48), 64u) : NULL;
+#if ARKM_HAS_TBL3
+    ArkTblGroupBias3_48* tg1 = (m_in.group_len <= 64 && arkm_runtime_use_tbl3(force_scalar)) ? (ArkTblGroupBias3_48*)arkm_alloc_aligned((size_t)T * (size_t)m_in.n_groups * sizeof(ArkTblGroupBias3_48), 64u) : NULL;
+    ArkTblGroupBias3_48* tg2 = (m_out.group_len <= 64 && arkm_runtime_use_tbl3(force_scalar)) ? (ArkTblGroupBias3_48*)arkm_alloc_aligned((size_t)T * (size_t)m_out.n_groups * sizeof(ArkTblGroupBias3_48), 64u) : NULL;
 #else
     void* tg1 = NULL;
     void* tg2 = NULL;
@@ -3704,16 +4308,12 @@ ARKM_API uint64_t arkon_q18_bench_power_gemm_mt_us(
         } else {
             memcpy(hbm, hb_q18, (size_t)T * (size_t)d_in1 * sizeof(int32_t));
         }
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
-        if (tg1 && !force_scalar) {
+#if ARKM_HAS_TBL3
+        if (tg1 && arkm_runtime_use_tbl3(force_scalar)) {
             for (int32_t t = 0; t < T; ++t) {
                 const int32_t* xt = hbm + (size_t)t * (size_t)d_in1;
                 for (int32_t b = 0; b < m_in.n_groups; ++b) {
-#if ARKM_HAS_NEON
-                    arkm_build_tbl_bias3_neon48(xt + (size_t)b * (size_t)m_in.group_len, m_in.group_len, use_zero_skip, &tg1[(size_t)t * (size_t)m_in.n_groups + (size_t)b]);
-#else
-                    arkm_build_tbl_bias3_avx2_48(xt + (size_t)b * (size_t)m_in.group_len, m_in.group_len, use_zero_skip, &tg1[(size_t)t * (size_t)m_in.n_groups + (size_t)b]);
-#endif
+                    arkm_build_tbl_bias3_auto48(xt + (size_t)b * (size_t)m_in.group_len, m_in.group_len, use_zero_skip, &tg1[(size_t)t * (size_t)m_in.n_groups + (size_t)b]);
                 }
             }
         } else if (nz1) arkm_build_all_group_nz_masks(hbm, T, d_in1, m_in.group_len, m_in.n_groups, use_zero_skip, nz1);
@@ -3730,16 +4330,12 @@ ARKM_API uint64_t arkon_q18_bench_power_gemm_mt_us(
             if (sq > cap_q18) sq = cap_q18;
             hid[i] = (int32_t)sq;
         }
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
-        if (tg2 && !force_scalar) {
+#if ARKM_HAS_TBL3
+        if (tg2 && arkm_runtime_use_tbl3(force_scalar)) {
             for (int32_t t = 0; t < T; ++t) {
                 const int32_t* xt = hid + (size_t)t * (size_t)d_mid;
                 for (int32_t b = 0; b < m_out.n_groups; ++b) {
-#if ARKM_HAS_NEON
-                    arkm_build_tbl_bias3_neon48(xt + (size_t)b * (size_t)m_out.group_len, m_out.group_len, use_zero_skip, &tg2[(size_t)t * (size_t)m_out.n_groups + (size_t)b]);
-#else
-                    arkm_build_tbl_bias3_avx2_48(xt + (size_t)b * (size_t)m_out.group_len, m_out.group_len, use_zero_skip, &tg2[(size_t)t * (size_t)m_out.n_groups + (size_t)b]);
-#endif
+                    arkm_build_tbl_bias3_auto48(xt + (size_t)b * (size_t)m_out.group_len, m_out.group_len, use_zero_skip, &tg2[(size_t)t * (size_t)m_out.n_groups + (size_t)b]);
                 }
             }
         } else if (nz2) arkm_build_all_group_nz_masks(hid, T, d_mid, m_out.group_len, m_out.n_groups, use_zero_skip, nz2);
@@ -5235,7 +5831,7 @@ typedef struct {
     int32_t use_tbl3_sp;
 } ArkMultiGemmQ18Job;
 
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
+#if ARKM_HAS_TBL3
 typedef struct {
     const int32_t* x_i32[ARKM_BUNDLE_MAX_MATS];
     ArkTblGroupBias3_48* dst[ARKM_BUNDLE_MAX_MATS];
@@ -5253,16 +5849,13 @@ static void arkm_tbl_build_worker_q18(void* vctx, int32_t idx, ArkWorkerScratchV
     int u = 0;
     while (u + 1 < j->n_u && idx >= j->prefix[u + 1]) u++;
     int32_t loc = idx - j->prefix[u];
-    int32_t T = j->T, gl = j->gl[u], ng = j->ng[u], di = j->d_in[u];
+    int32_t T = j->T, gl = j->gl[u], di = j->d_in[u];
+    (void)j->ng[u];
     int32_t b = loc / T;
     int32_t t = loc - b * T;
     const int32_t* xgrp = j->x_i32[u] + (size_t)t * (size_t)di + (size_t)b * (size_t)gl;
     ArkTblGroupBias3_48* out_g = &j->dst[u][(size_t)b * (size_t)T + (size_t)t];
-#if ARKM_HAS_NEON
-    arkm_build_tbl_bias3_neon48(xgrp, gl, j->zs[u], out_g);
-#else
-    arkm_build_tbl_bias3_avx2_48(xgrp, gl, j->zs[u], out_g);
-#endif
+    arkm_build_tbl_bias3_auto48(xgrp, gl, j->zs[u], out_g);
 }
 #endif
 
@@ -5299,8 +5892,8 @@ static void arkm_multi_gemm_w256_half_exec(
             const uint8_t* blk_h = blk_raw + half_off;
             int32_t half_ker = half;
             const int32_t* al = (const int32_t*)(blk_raw + al_off_b);
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
-            if (jb->tbl_groups[m_id] && !jb->force_scalar && gl <= 64) {
+#if ARKM_HAS_TBL3
+            if (jb->tbl_groups[m_id] && arkm_runtime_use_tbl3(jb->force_scalar) && gl <= 64) {
                 const ArkTblGroupBias3_48* tg_base = (const ArkTblGroupBias3_48*)jb->tbl_groups[m_id];
                 const ArkTblGroupBias3_48* tg_row = tg_base + (size_t)b * (size_t)jb->T + (size_t)t_base;
                 if (is_p13) {
@@ -5309,8 +5902,10 @@ static void arkm_multi_gemm_w256_half_exec(
                         if (tg_row[0].bias3_ok) {
 #if ARKM_HAS_NEON
                             arkm_tile256_wide_tbl3_bias_pack13_neon(&tg_row[0], blk_raw, half, lut13, ARKM_OFF13_64, acc128);
-#else
+#elif ARKM_HAS_AVX2
                             arkm_tile256_wide_tbl3_bias_pack13_avx2(&tg_row[0], blk_raw, half, lut13, ARKM_OFF13_64, acc128);
+#else
+                            arkm_tile256_wide_tbl3_bias_pack13_rvv10(&tg_row[0], blk_raw, half, lut13, ARKM_OFF13_64, acc128);
 #endif
                             if (a_i16) {
                                 const int16_t* al16_b = (const int16_t*)(const void*)al;
@@ -5362,6 +5957,7 @@ static void arkm_multi_gemm_w256_half_exec(
                     }
                 }
                 for (int32_t tl = 0; tl < tb; ) {
+#if ARKM_HAS_NEON || ARKM_HAS_AVX2
                     if (tl + 1 < tb && gl == 64 &&
                         tg_row[tl].bias3_ok && tg_row[tl + 1].bias3_ok &&
                         tg_row[tl].n_act == 64 && tg_row[tl + 1].n_act == 64) {
@@ -5397,13 +5993,16 @@ static void arkm_multi_gemm_w256_half_exec(
                         tl += 2;
                         continue;
                     }
+#endif
                     const ArkTblGroupBias3_48* tg = &tg_row[tl];
                     if (tg->n_act == 0) { tl++; continue; }
                     if (tg->bias3_ok) {
 #if ARKM_HAS_NEON
                         arkm_tile256_wide_tbl3_bias_neon(tg, blk, half_ker, acc128);
-#else
+#elif ARKM_HAS_AVX2
                         arkm_tile256_wide_tbl3_bias_avx2(tg, blk, half_ker, acc128);
+#else
+                        arkm_tile256_wide_tbl3_bias_rvv10(tg, blk, half_ker, acc128);
 #endif
                     } else {
                         const int32_t* x0 = x_base + (size_t)(t_base + tl) * (size_t)d_in + (size_t)b * (size_t)gl;
@@ -5661,6 +6260,53 @@ static void arkm_multi_gemm_q18_worker(void* vctx, int32_t global_tile, ArkWorke
                 }
                 continue;
             }
+#elif ARKM_HAS_RVV10
+            if (jb->tbl_groups[m_id] && arkm_runtime_use_tbl3(jb->force_scalar) && gl <= 64) {
+                const ArkTblGroupBias3_48* tg_base = (const ArkTblGroupBias3_48*)jb->tbl_groups[m_id];
+                const ArkTblGroupBias3_48* tg_row = tg_base + (size_t)b * (size_t)jb->T + (size_t)t_base;
+                if (is_p13) {
+                    if (tb == 1) {
+                        if (tg_row[0].n_act == 0) continue;
+                        if (tg_row[0].bias3_ok) {
+                            arkm_tile32_tbl3_bias_pack13_rvv10(&tg_row[0], (const uint8_t*)wt, lut13, ARKM_OFF13_64, acc0);
+                            if (a_i16) arkm_alpha_fold32_i16sh_i64(acc0, (const int16_t*)(const void*)al, a_sh, sum64_blk);
+                            else       arkm_alpha_fold32_i64(acc0, al, sum64_blk);
+                            continue;
+                        }
+                        const uint8_t* pk = (const uint8_t*)wt;
+                        uint8_t* unp = sc->w_unp;
+                        for (int32_t u = 0; u < gl; ++u, pk += 13u, unp += 16u) {
+                            arkm_unpack_4in13_row16_inline(pk, lut13, unp);
+                        }
+                        wt = (const uint32_t*)(const void*)sc->w_unp;
+                    } else {
+                        int32_t any_act = 0;
+                        for (int32_t tl_c = 0; tl_c < tb; ++tl_c) {
+                            if (tg_row[tl_c].n_act != 0) { any_act = 1; break; }
+                        }
+                        if (!any_act) continue;
+                        const uint8_t* pk = (const uint8_t*)wt;
+                        uint8_t* unp = sc->w_unp;
+                        for (int32_t u = 0; u < gl; ++u, pk += 13u, unp += 16u) {
+                            arkm_unpack_4in13_row16_inline(pk, lut13, unp);
+                        }
+                        wt = (const uint32_t*)(const void*)sc->w_unp;
+                    }
+                }
+                for (int32_t tl = 0; tl < tb; ++tl) {
+                    const ArkTblGroupBias3_48* tg = &tg_row[tl];
+                    if (tg->n_act == 0) continue;
+                    if (tg->bias3_ok) {
+                        arkm_tile32_tbl3_bias_rvv10(tg, wt, acc0);
+                    } else {
+                        const int32_t* x0 = x_base + (size_t)(t_base + tl) * (size_t)d_in + (size_t)b * (size_t)gl;
+                        arkon_q18_power_tile32_dot64_rvv10(x0, wt, gl, m_zs, acc0);
+                    }
+                    if (a_i16) arkm_alpha_fold32_i16sh_i64(acc0, (const int16_t*)(const void*)al, a_sh, sum64_blk + (size_t)tl * 32u);
+                    else       arkm_alpha_fold32_i64(acc0, al, sum64_blk + (size_t)tl * 32u);
+                }
+                continue;
+            }
 #endif
             if (is_p13) {
                 const uint8_t* pk = (const uint8_t*)wt;
@@ -5774,8 +6420,8 @@ static void arkm_exec_power_bundle_v4_chunk_q18(
         }
     }
     int32_t use_bundle_tbl = 0;
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
-    if (!eng->force_scalar && eng->ws.tbl_pool && all_tbl_ok && total_tbl_need <= (size_t)eng->ws.tbl_pool_cap) {
+#if ARKM_HAS_TBL3
+    if (arkm_runtime_use_tbl3(eng->force_scalar) && eng->ws.tbl_pool && all_tbl_ok && total_tbl_need <= (size_t)eng->ws.tbl_pool_cap) {
         use_bundle_tbl = 1;
     }
 #else
@@ -5783,7 +6429,7 @@ static void arkm_exec_power_bundle_v4_chunk_q18(
     (void)total_tbl_need;
 #endif
 
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
+#if ARKM_HAS_TBL3
     ArkTblBuildJobQ18 tbj;
     memset(&tbj, 0, sizeof(tbj));
     tbj.T = T;
@@ -5818,7 +6464,7 @@ static void arkm_exec_power_bundle_v4_chunk_q18(
             }
             const void* tg_p = NULL;
             size_t need = (size_t)T * (size_t)m->n_groups;
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
+#if ARKM_HAS_TBL3
             if (use_bundle_tbl && m->group_len <= 64) {
                 ArkTblGroupBias3_48* slot = ((ArkTblGroupBias3_48*)eng->ws.tbl_pool) + tbl_cursor;
                 int32_t u = tbj.n_u++;
@@ -5852,7 +6498,7 @@ static void arkm_exec_power_bundle_v4_chunk_q18(
             ps_used += (size_t)T;
         }
     }
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
+#if ARKM_HAS_TBL3
     if (tbj.n_u > 0 && tb_total > 0) {
         tbj.prefix[tbj.n_u] = tb_total;
         int32_t nth = arkm_pool_active_threads(eng->pool);
@@ -5993,8 +6639,8 @@ static void arkm_exec_power_pair_batch_q18(
 
     size_t need_tbl = (size_t)TL * (size_t)mL->n_groups + (size_t)TR * (size_t)mR->n_groups;
     int32_t use_tbl = 0;
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
-    if (!eng->force_scalar && eng->ws.tbl_pool && mL->group_len <= 64 && mR->group_len <= 64 &&
+#if ARKM_HAS_TBL3
+    if (arkm_runtime_use_tbl3(eng->force_scalar) && eng->ws.tbl_pool && mL->group_len <= 64 && mR->group_len <= 64 &&
         need_tbl <= (size_t)eng->ws.tbl_pool_cap) {
         use_tbl = 1;
     }
@@ -6014,16 +6660,12 @@ static void arkm_exec_power_pair_batch_q18(
         pj.x_i32[s] = xi_cur;
         pj.presh[s] = ps_cur;
         pj.tbl_groups[s] = NULL;
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
+#if ARKM_HAS_TBL3
         if (use_tbl) {
             ArkTblGroupBias3_48* slot = ((ArkTblGroupBias3_48*)eng->ws.tbl_pool) + tbl_cur;
             for (int32_t b = 0; b < ng; ++b) {
                 for (int32_t t = 0; t < Ts; ++t) {
-#if ARKM_HAS_NEON
-                    arkm_build_tbl_bias3_neon48(xi_cur + (size_t)t * (size_t)di + (size_t)b * (size_t)gl, gl, use_zero_skip, &slot[(size_t)b * (size_t)Ts + (size_t)t]);
-#else
-                    arkm_build_tbl_bias3_avx2_48(xi_cur + (size_t)t * (size_t)di + (size_t)b * (size_t)gl, gl, use_zero_skip, &slot[(size_t)b * (size_t)Ts + (size_t)t]);
-#endif
+                    arkm_build_tbl_bias3_auto48(xi_cur + (size_t)t * (size_t)di + (size_t)b * (size_t)gl, gl, use_zero_skip, &slot[(size_t)b * (size_t)Ts + (size_t)t]);
                 }
             }
             pj.tbl_groups[s] = slot;
@@ -6062,15 +6704,11 @@ static void arkm_exec_mat_t1_stk_q18(
     int32_t xi_stk[1024];
     int32_t psh = arkm_preshift_row_i32_gl(x_in, di, gl, xi_stk);
     const void* tg_p = NULL;
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
+#if ARKM_HAS_TBL3
     ArkTblGroupBias3_48 tg_stk[32];
-    if (!force_scalar && gl <= 64) {
+    if (arkm_runtime_use_tbl3(force_scalar) && gl <= 64) {
         for (int32_t b = 0; b < ng; ++b) {
-#if ARKM_HAS_NEON
-            arkm_build_tbl_bias3_neon48(xi_stk + (size_t)b * (size_t)gl, gl, use_zero_skip, &tg_stk[b]);
-#else
-            arkm_build_tbl_bias3_avx2_48(xi_stk + (size_t)b * (size_t)gl, gl, use_zero_skip, &tg_stk[b]);
-#endif
+            arkm_build_tbl_bias3_auto48(xi_stk + (size_t)b * (size_t)gl, gl, use_zero_skip, &tg_stk[b]);
         }
         tg_p = tg_stk;
     }
@@ -7962,7 +8600,7 @@ static int arkm_alloc_workspace_fallible(ArkBilateralEngineQ18* eng, int32_t req
                 continue;
             }
             memset(w->nz_b6, 0, (size_t)ARKM_BUNDLE_MAX_MATS * 1024u * sizeof(uint64_t));
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
+#if ARKM_HAS_TBL3
             {
                 int32_t cap = (T >= 16) ? 4096 : 1024;
                 w->tbl_pool = arkm_alloc_aligned((size_t)cap * sizeof(ArkTblGroupBias3_48), 64u);
@@ -9670,7 +10308,7 @@ static void arkm_apply_rosa_bayesian_mix_mode1e_par_q18(
     *out_second_lp_q18 = sec_lp;
 }
 
-static void arkm_apply_rosa_bayesian_mix_par_q18(
+static ARKM_MAYBE_UNUSED void arkm_apply_rosa_bayesian_mix_par_q18(
     const ArkBilateralEngineQ18* eng, const ArkHemiQ18* h, int32_t dm, int32_t V,
     const int32_t* xf_q18, const int32_t* raw_logits_q18,
     int32_t rosa_ptr_tok, int32_t rosa_valid_q18,
@@ -12044,8 +12682,10 @@ ARKM_API int32_t arkond_mosaic_q18_write_synthetic_arkpwr03(const char* path, in
                     int x0 = row[b * 32 + k * 2], x1 = row[b * 32 + k * 2 + 1];
                     int c0 = (x0 >= 0) ? ((x0 + qg/2) / qg) : -((-x0 + qg/2) / qg);
                     int c1 = (x1 >= 0) ? ((x1 + qg/2) / qg) : -((-x1 + qg/2) / qg);
-                    if (c0 > 7) c0 = 7; if (c0 < -8) c0 = -8;
-                    if (c1 > 7) c1 = 7; if (c1 < -8) c1 = -8;
+                    if (c0 > 7) c0 = 7;
+                    if (c0 < -8) c0 = -8;
+                    if (c1 > 7) c1 = 7;
+                    if (c1 < -8) c1 = -8;
                     int r0 = x0 - c0 * qg, r1 = x1 - c1 * qg;
                     r2 += (uint64_t)(r0 * r0 + r1 * r1);
                     pr[b * 16 + k] = (int8_t)((uint8_t)(c0 & 0x0F) | (uint8_t)((c1 & 0x0F) << 4));

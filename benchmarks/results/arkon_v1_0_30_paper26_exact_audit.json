@@ -1,0 +1,302 @@
+{
+  "schema": "arkon_v1_0_30_paper26_exact_audit_v1",
+  "release_version": "1.0.30",
+  "paper_number": 26,
+  "release_date_utc": "2026-12-31",
+  "published_externally": false,
+  "prior_dois": {
+    "arkon_concept_doi": "10.5281/zenodo.25245857",
+    "arkon_v1_0_29_doi": "10.5281/zenodo.25845695",
+    "note_25_preprint_doi": "10.5281/zenodo.25845175",
+    "note_25_concept_doi": "10.5281/zenodo.25845174",
+    "note_24_preprint_doi": "10.5281/zenodo.25567511",
+    "note_23_preprint_doi": "10.5281/zenodo.25559440"
+  },
+  "v1_0_30_release_binaries": {
+    "arkond-linux-x86_64": {
+      "bytes": 3042504,
+      "sha256": "b1a448e9979f51ce364f60a67b857664b70d7be3dcd54dbdec38a10432120ebe",
+      "mib": "2.90",
+      "elf_lines_audited": 642096,
+      "fp_count": 0,
+      "data_move_idioms": 7028,
+      "zero_mul_kernels": 15,
+      "build_sec": 124.32
+    },
+    "arkond-linux-aarch64": {
+      "bytes": 1971072,
+      "sha256": "ee422b465fad904c7c53f71e7c3ba05ff19c5e3552a4936332ae3b11a5b6dc6d",
+      "mib": "1.88",
+      "elf_lines_audited": 412073,
+      "fp_count": 0,
+      "data_move_idioms": 734,
+      "zero_mul_kernels": 17,
+      "build_sec": 113.16
+    },
+    "arkond-linux-riscv64": {
+      "bytes": 1528840,
+      "sha256": "0611264ed553d8be7d94e952069210b606da27caa417d47c4677d7692f2e1466",
+      "mib": "1.46",
+      "kib": "1493.01",
+      "elf_lines_audited": 397834,
+      "fp_count": 0,
+      "data_move_idioms": 0,
+      "zero_mul_kernels": 12,
+      "build_sec": 78.7
+    },
+    "arkond-windows-arm64.exe": {
+      "bytes": 1575424,
+      "sha256": "bbdc2c8998b38608a061eac1f062d801902772e40e8ad586075bec31ab6831c2",
+      "mib": "1.50",
+      "c11_ins_audited": 95341,
+      "c11_fp_count": 0,
+      "zero_mul_kernels": 17,
+      "build_sec": 128.61
+    }
+  },
+  "v1_0_30_cross_isa_0bit_parity_15_suites": {
+    "token_chunk_arkql_probe_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "c012ffd497f64f7b4edda2e5dcc5239034022f089a143f84957f8c6d057b17bd"
+    },
+    "token_chunk_trace_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "f61fa472e05b1e267ae74ef90ecdbb37568b5725026814e37fdb7a9dcd063f2a"
+    },
+    "arktpn01_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "e27d60a586128471645e810be1a50d85916c6f32ec42c23ce9e113634b756214"
+    },
+    "unhobblex_dag_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "0c113a3212041d9ba3d8ba2d9beb6a734f9119cc366767d241c61c449007cccf"
+    },
+    "int4_4plane_eq_nibble_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "6d53cc8659782f03eebcb4e6757e3278cc7f6ee3c090c9239e0433f68bbd4dcb"
+    },
+    "jacobi_svd_q18_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "de87b2e0254486bad4d56ef1b4ef0dd5fa02881777a6fb70ab250a3b73be68c5"
+    },
+    "diloco_kw_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "b572c47697798ded1fcbc75da87a07778d7034cd81a03d9e409110b66abf8d3f"
+    },
+    "power_gemm_0mul_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "e892b96482ebfe50fa793a22cb01f9f5cccbaa8aa3694392410656421bd922bc"
+    },
+    "mosaic_2x2_state_fnv64": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "483b635076d0525b"
+    },
+    "mosaic_2x2_logits_fnv64": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "c8443eb1df0c74fe"
+    },
+    "mosaic_2x2_unit_sleep_fnv64": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "e5f55ded5275be7c"
+    },
+    "bench_plain_arktpn01_out_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "67d8139db0a9fa909ec19c801ceb2c0f874a3aba09899d3b34d153cdf7676bc9"
+    },
+    "bench_unhobblex_dag_dag_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "e3c1122f11565f28a3ddb48e81eba0b31bbc6ef1398e01cf9d6aec94ecf5775a"
+    },
+    "bench_unhobblex_gather_gather_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "38ba65f14b99a2785a524b1a84f3c0cd1622b0c76e973a6bc988cc375e7f99e2"
+    },
+    "arkql_selftest_roundtrip_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "6e36f9a64961c70c5c7125475d1e100196df385108ede86233d3c7baa559dd80"
+    }
+  },
+  "parity_matches_v1_0_29_15_of_15": true,
+  "riscv64_runtime_dispatch": {
+    "rvv_trap_probe_sigill_on_v_false_returncode": 132,
+    "qemu_cpu_vlen128": "rv64,v=true,vlen=128,vext_spec=v1.0",
+    "qemu_cpu_vlen256": "rv64,v=true,vlen=256,vext_spec=v1.0",
+    "backends_observed": {
+      "th1520_rv64gc_v_false": "riscv64gc_scalar_0mul",
+      "rvv10_vlen128": "riscv64_rvv_0mul",
+      "rvv10_vlen256_spacemit_k1": "riscv64_rvv_0mul"
+    },
+    "audited_12_kernels": [
+      "arkon_q18_xor_flip512",
+      "arkon_q18_quarter_turn_rot32",
+      "arkon_q18_power_dot64",
+      "arkon_q18_power_tile32_dot64_scalar",
+      "arkon_q18_power_tile32_dot64_t2_scalar",
+      "arkon_q18_rosa256_shiftxor",
+      "arkon_q18_unpack_4in13_row16",
+      "arkm_tile32_tbl3_bias_rvv10",
+      "arkm_tile256_wide_tbl3_bias_rvv10",
+      "arkm_tile32_tbl3_bias_pack13_rvv10",
+      "arkm_tile256_wide_tbl3_bias_pack13_rvv10",
+      "arkon_q18_power_tile32_dot64_rvv10"
+    ],
+    "physical_riscv_silicon_tested_yet": false
+  },
+  "omri_v132_cross_isa_determinism": {
+    "omri_version": "1.3.2",
+    "probe_count": 320,
+    "audit_certificate": {
+      "master_seed": 20261216,
+      "layer_calib_count": 96,
+      "layer_eval_count": 224,
+      "layer_probe_intersection_count": 0,
+      "kv_calib_vs_conformal_intersection_count": 0,
+      "verified_zero_prompt_leakage": true,
+      "shared_template_families_note": 60,
+      "domain_distribution": {
+        "code_alg": 80,
+        "math_deduction": 80,
+        "factual_kv": 80,
+        "multilingual_pivot": 80
+      },
+      "layer_calib_sha256": "6a5ee1d8d12304631e18ebcff09e2ac9306e37d19ceeea4a7535c05109603b24",
+      "layer_eval_sha256": "cae1aa6861dc66f0a30eaecdb796ef4d94a56f33e43fc61d57fb339dd58f34c1",
+      "probe_bank_sha256": "d2ce4050cbce53ca8381468ffd21cdb9d39c1fec259a3ddeb4548f2932d76b64",
+      "passkey_independent_seed": 629739788,
+      "task_kernel_independent_seed": 3766003492
+    },
+    "exact_auroc": 1.0,
+    "brier": 0.055362,
+    "ece_4bin": 0.21375,
+    "wilcoxon_p": 0.007812,
+    "determinism_sha256": "a88173566cfc640bf8147ada08cbfd51bdf3035d041813797e4aa5c009504a38",
+    "linux_x86_64_sha256": "a88173566cfc640bf8147ada08cbfd51bdf3035d041813797e4aa5c009504a38",
+    "win11_arm64_eq_linux_x86_64": true,
+    "riscv64_omri_python_tested_yet": false
+  },
+  "toolchains": {
+    "setup_sec": 58.78,
+    "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "gcc_x86_64": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "gcc_aarch64": "aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "gcc_riscv64": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "qemu_riscv64": "qemu-riscv64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)"
+  },
+  "derived_ratios_and_rounding": {
+    "r30_linux_x86_mib": {
+      "formula": "3042504 / 1048576",
+      "exact_6dp": "2.901558",
+      "rounded": "2.90"
+    },
+    "r30_linux_arm_mib": {
+      "formula": "1971072 / 1048576",
+      "exact_6dp": "1.879761",
+      "rounded": "1.88"
+    },
+    "r30_linux_rv64_mib": {
+      "formula": "1528840 / 1048576",
+      "exact_6dp": "1.458015",
+      "rounded": "1.46"
+    },
+    "r30_linux_rv64_kib": {
+      "formula": "1528840 / 1024",
+      "exact_6dp": "1493.007813",
+      "rounded": "1493.01"
+    },
+    "r30_win_arm64_mib": {
+      "formula": "1575424 / 1048576",
+      "exact_6dp": "1.502441",
+      "rounded": "1.50"
+    },
+    "r30_delta_x86_vs_v1029_bytes": {
+      "formula": "3042504 - 3027496",
+      "exact_6dp": "15008.000000",
+      "rounded": "15008"
+    },
+    "r30_delta_x86_vs_v1029_pct": {
+      "formula": "((3042504 - 3027496) / 3027496) * 100",
+      "exact_6dp": "0.495723",
+      "rounded": "0.50"
+    },
+    "r30_delta_arm_vs_v1029_bytes": {
+      "formula": "1971072 - 1971072",
+      "exact_6dp": "0.000000",
+      "rounded": "0"
+    },
+    "r30_delta_win_vs_v1029_bytes": {
+      "formula": "1575424 - 1566208",
+      "exact_6dp": "9216.000000",
+      "rounded": "9216"
+    },
+    "r30_delta_win_vs_v1029_pct": {
+      "formula": "((1575424 - 1566208) / 1566208) * 100",
+      "exact_6dp": "0.588428",
+      "rounded": "0.59"
+    },
+    "r30_rv64_vs_x86_size_ratio_x": {
+      "formula": "3042504 / 1528840",
+      "exact_6dp": "1.990074",
+      "rounded": "1.99"
+    },
+    "r30_rv64_vs_arm_size_ratio_x": {
+      "formula": "1971072 / 1528840",
+      "exact_6dp": "1.289260",
+      "rounded": "1.29"
+    },
+    "r30_win_c11_ins_delta_vs_v1029": {
+      "formula": "95341 - 95329",
+      "exact_6dp": "12.000000",
+      "rounded": "12"
+    },
+    "r30_total_elf_ins_3_linux": {
+      "formula": "642096 + 412073 + 397834",
+      "exact_6dp": "1452003.000000",
+      "rounded": "1452003"
+    },
+    "r30_x86_arktpn01_m1_speedup_x": {
+      "formula": "1285 / 315",
+      "exact_6dp": "4.079365",
+      "rounded": "4.08"
+    },
+    "r30_x86_arktpn01_m8_speedup_x": {
+      "formula": "1285 / 155",
+      "exact_6dp": "8.290323",
+      "rounded": "8.29"
+    },
+    "r30_rv64_self_test_all_gc_s": {
+      "formula": "43920.83 / 1000",
+      "exact_6dp": "43.920830",
+      "rounded": "43.92"
+    },
+    "r30_rv64_self_test_all_v128_s": {
+      "formula": "103978.923 / 1000",
+      "exact_6dp": "103.978923",
+      "rounded": "103.98"
+    },
+    "r30_rv64_self_test_all_v256_s": {
+      "formula": "110266.728 / 1000",
+      "exact_6dp": "110.266728",
+      "rounded": "110.27"
+    }
+  },
+  "report_sha256": {
+    "r1030": "c0f3faecf2f3b357859dbc71544a490aeb179e641ddc6e79706be81619873e88",
+    "r1029": "04f9e9cc2827d1ebba233fa6f1886bfb11ca99212328877f1eb1af8eb00f2af8"
+  },
+  "release_manifest_sha256": "ffbad0c1f375a6aabd402a8462a0c346391e5ce983cdeb88d866008db7f2c039",
+  "source_sha256": {
+    "cargo_toml": "9ca33c4b709cfdeca5104ab09b8c17712b2ee6138731040791f25f97e78e5289",
+    "build_rs": "aa9afb5e0444b2f06739fee0959488e95e26ad87ba0d0a1262963646c41efde4",
+    "mosaic_q18_c": "fe403039743aa96681525f62e51f94a3f6cc07232b123382ae029577aea883e4",
+    "hal_uhx_c": "4405f221b7e2e553ea97fe4de4f02355ab3e7b2901685753b64f207a4a290809",
+    "arkond_cmd_rs": "bdb49e7237c95c4d967b800003832693fca1b06805f7dc5bd673863b0134c586",
+    "main_rs": "28428bdf43620691c591871cd619b83870c6b7c6d77d102c885e46837021d1b9",
+    "zero_float_gate_py": "a0ab96bf5a48e575282d1802d69364ca20095754ee4ca3e269816cf81ff8c4cf",
+    "riscv_onboarding_md": "4c27ccda58f1531644ef41052d6562b56e6679040184a184dc2212f5bbbc0b9e"
+  },
+  "source_hygiene": {
+    "packaged_files_count": 24,
+    "external_crates": 0,
+    "hygiene_hits": 0
+  }
+}

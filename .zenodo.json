@@ -1,8 +1,8 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.29: Consolidating 32 Checkpoints (r29..r60) into Unified 11-Module Zero-Float / 0-MUL arkond, VROOOM Systems, ARKPWR04 (801.77 MiB), 40.80 tok/s on Snapdragon X Oryon & Clean-Room Mode 3 Forensics",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.30: Native RISC-V 64 (RV64GC + Runtime-Dispatched Ratified RVV 1.0 vrgather.vv Twin), 15/15 0-Bit Cross-ISA Parity Across 4 Platforms / 3 ISAs & OMRI v1.3.2 Determinism",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.29",
+  "version": "1.0.30",
   "publication_date": "2026-12-31",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized 19-endpoint v1.0.29 release of Arkon publishing Engineering Technical Note / Preprint #25 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25845175) (preserving Note #24 10.5281/zenodo.25567511, Note #23 10.5281/zenodo.25559440, Note #22 10.5281/zenodo.25546001): consolidates 32 internal checkpoints r29..r60 (arkond v3.0->v4.0) into 11-module zero-float / 0-MUL arkond v1.0.29 (15/15 0-bit cross-ISA parity, 0 FP Linux ELFs + 11/11 MSVC .obj, 17/17 ARM64 & 15/15 x86_64 0-MUL); VROOOM 6/6 systems + ARKPWR02 --mmap (Oryon open 5.017/0.671 ms) + __ldar CASAL fix (Mode 2 2.63\u00d7, Mode 3 2.44\u00d7); +0x800000 3-plane NEON TBL / AVX2 vpshufb (181 us, 24.50\u00d7); ARKPWR04 (4-in-13 -143.81 MiB + emb_i4_g32 1.88\u00d7 + un-padded t=0 SFT: 801.77 MiB, -26.68%, Cold M3 6.28\u00d7); Snapdragon X Oryon 8T 40.80 tok/s (speed_1771, Mode 3 40.54 tok/s, lm_head 65.73 GB/s) & 37.44 tok/s (compact_2027); clean-room Gen-4.3 V20 0.0% (0/50) refusal leaks. $350 author-reported spend (unverified Google revocation 2026-12-18)."
+  "description": "Synchronized 19-endpoint v1.0.30 release of Arkon publishing Engineering Technical Note / Preprint #26 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25852353) (preserving Note #25 10.5281/zenodo.25845175, Note #24 10.5281/zenodo.25567511, Note #23 10.5281/zenodo.25559440): adds native RISC-V 64 inside universal 1.46 MiB arkond-linux-riscv64 (1,528,840 B, 1.99\u00d7 smaller vs x86_64) combining strict-aligned RV64GC + Zihintpause with 5 VLEN-agnostic ratified RVV 1.0 vrgather.vv 0-MUL kernels gated by __NR_riscv_hwprobe (258) + T-Head guard; 0 FP across all 3 Linux ELFs (1,452,003 lines, 0 SIMD data moves on riscv64) + 11/11 MSVC .obj; 17/17 ARM64, 15/15 x86_64 & 12/12 RISC-V 64 0-MUL allowlist; 15/15 0-bit parity across 6 runs (4 platforms / 3 ISAs) == v1.0.29; OMRI v1.3.2 320-probe determinism (AUROC=1.0, Win11 ARM64 == Linux x86_64). All RISC-V runs used QEMU 8.2.2 user-mode emulation; physical silicon pending. $350 author-reported spend (unverified Google revocation 2026-12-18)."
 }
