@@ -53,9 +53,41 @@
 - Systems Preprint #5 (v1.0.9 Sub-2 GiB Streaming Adaptation & Zero-RAM Quantization): https://doi.org/10.5281/zenodo.25380821
 - Systems Preprint #4 (v1.0.8 Addressable Washable Epistemic Memory): https://doi.org/10.5281/zenodo.25373011
 - Systems Preprint #3 (v1.0.7 Tri-Engine C11 Q14.18 / Mojo 1.2 / TPU Pallas): https://doi.org/10.5281/zenodo.25367892
-- OMRI Software Suite: Concept DOI https://doi.org/10.5281/zenodo.25320884 | Version DOI https://doi.org/10.5281/zenodo.25330409
-- Preprint #1 (OMRI Universal Layer MRI Levels 1-5): https://doi.org/10.5281/zenodo.25321036
-- Preprint #2 (OMRI-KV Live Cache Tomography Levels KV-0..KV-3): https://doi.org/10.5281/zenodo.25321394
+- OMRI Software Suite (v1.3.4, 66 Python modules + Rust CLI): Concept DOI https://doi.org/10.5281/zenodo.25320884 | Version DOI https://doi.org/10.5281/zenodo.25835076 (v1.2.0: 10.5281/zenodo.25550992, v1.1.9: 10.5281/zenodo.25509404, v1.0.6: 10.5281/zenodo.25330409)
+- OMRI Preprint #1 (Layer MRI, v1.0.5): https://doi.org/10.5281/zenodo.25321036 (sw archive: https://doi.org/10.5281/zenodo.25320885)
+- OMRI Preprint #2 (OMRI-KV, v1.0.5): https://doi.org/10.5281/zenodo.25321394 (sw archive: https://doi.org/10.5281/zenodo.25320885)
+- OMRI Preprint #3 (OMRI-TK, v1.1.0): https://doi.org/10.5281/zenodo.25575934 (sw archive: https://doi.org/10.5281/zenodo.25372912)
+- OMRI Preprint #4 (OMRI-FA, v1.1.0): https://doi.org/10.5281/zenodo.25576121 (sw archive: https://doi.org/10.5281/zenodo.25372912)
+- OMRI Preprint #5 (OMRI-RK, v1.1.0): https://doi.org/10.5281/zenodo.25576230 (sw archive: https://doi.org/10.5281/zenodo.25372912)
+- OMRI Preprint #6 (OMRI-COT, v1.1.1): https://doi.org/10.5281/zenodo.25576324 (sw archive: https://doi.org/10.5281/zenodo.25387173)
+- OMRI Preprint #7 (OMRI-AGENT, v1.1.1): https://doi.org/10.5281/zenodo.25576418 (sw archive: https://doi.org/10.5281/zenodo.25387173)
+- OMRI Preprint #8 (OMRI-QUANT / CI, v1.1.1): https://doi.org/10.5281/zenodo.25576484 (sw archive: https://doi.org/10.5281/zenodo.25387173)
+- OMRI Preprint #9 (OMRI-QUANT v2, v1.1.4): https://doi.org/10.5281/zenodo.25576668 (sw archive: https://doi.org/10.5281/zenodo.25433861)
+- OMRI Preprint #10 (OMRI-MULTITURN, v1.1.5): https://doi.org/10.5281/zenodo.25576734 (sw archive: https://doi.org/10.5281/zenodo.25438902)
+- OMRI Preprint #11 (OMRI-ABSTENTION, v1.1.6): https://doi.org/10.5281/zenodo.25576755 (sw archive: https://doi.org/10.5281/zenodo.25473508)
+- OMRI Preprint #12 (OMRI-KVCACHE-FRACTURE, v1.1.7): https://doi.org/10.5281/zenodo.25576978 (sw archive: https://doi.org/10.5281/zenodo.25478027)
+- OMRI Preprint #13 (OMRI-KVCACHE-COMPETENT-2K, v1.1.8): https://doi.org/10.5281/zenodo.25577109 (sw archive: https://doi.org/10.5281/zenodo.25487056)
+- OMRI Preprint #14 (OMRI-KVCACHE-CONFIRM-7B, v1.1.9): https://doi.org/10.5281/zenodo.25577345 (sw archive: https://doi.org/10.5281/zenodo.25509404)
+- OMRI Preprint #15 (OMRI-EVICT-RETENTION-LOG, v1.2.0): https://doi.org/10.5281/zenodo.25577490 (sw archive: https://doi.org/10.5281/zenodo.25550992)
+- OMRI Preprint #16 (OMRI-KVCACHE-PACKED-INT4, v1.2.1): https://doi.org/10.5281/zenodo.25575563 (sw archive: https://doi.org/10.5281/zenodo.25572410)
+- OMRI Preprint #17 (OMRI-ISOLATED-RECENT-SWEEP, v1.2.2): https://doi.org/10.5281/zenodo.25584636 (sw archive: https://doi.org/10.5281/zenodo.25584617)
+- OMRI Preprint #18 (OMRI-MULTILINGUAL, v1.2.4): https://doi.org/10.5281/zenodo.25613791 (concept: https://doi.org/10.5281/zenodo.25592761, sw archive: https://doi.org/10.5281/zenodo.25613752)
+- OMRI Preprint #19 (OMRI-SCRIPT-SALIENT-2X2, v1.2.5): https://doi.org/10.5281/zenodo.25618457 (concept: https://doi.org/10.5281/zenodo.25618456, sw archive: https://doi.org/10.5281/zenodo.25618440)
+- OMRI Preprint #20 (OMRI-EVICT-POLICY-X-SCRIPT, v1.2.6): https://doi.org/10.5281/zenodo.25626007 (concept: https://doi.org/10.5281/zenodo.25626006, sw archive: https://doi.org/10.5281/zenodo.25625989)
+- OMRI Preprint #21 (OMRI-PERHEAD-AND-SPAN-KV, v1.2.7): https://doi.org/10.5281/zenodo.25635691 (concept: https://doi.org/10.5281/zenodo.25635690, sw archive: https://doi.org/10.5281/zenodo.25635676)
+- OMRI Preprint #22 (OMRI-HEAD-SYNC-VS-ADAKV, v1.2.8): https://doi.org/10.5281/zenodo.25650166 (concept: https://doi.org/10.5281/zenodo.25650165, sw archive: https://doi.org/10.5281/zenodo.25650157)
+- OMRI Preprint #23 (OMRI-CONSENSUS-PYRAMID-PHYSMEM, v1.2.9): https://doi.org/10.5281/zenodo.25657351 (concept: https://doi.org/10.5281/zenodo.25657350, sw archive: https://doi.org/10.5281/zenodo.25657326)
+- OMRI Preprint #24 (OMRI-PACKED-RAGGED-PYRREV-POWER, v1.3.0): https://doi.org/10.5281/zenodo.25665814 (concept: https://doi.org/10.5281/zenodo.25665813, sw archive: https://doi.org/10.5281/zenodo.25665785)
+- OMRI Preprint #25 (OMRI-SPLITK-2X2PYR-ROLLOUT, v1.3.1): https://doi.org/10.5281/zenodo.25673298 (concept: https://doi.org/10.5281/zenodo.25673297, sw archive: https://doi.org/10.5281/zenodo.25673285)
+- OMRI Preprint #26 (OMRI-LONGCTX-SPLITK-LAM75-CROSSOVER, v1.3.2): https://doi.org/10.5281/zenodo.25680401 (concept: https://doi.org/10.5281/zenodo.25680400, prereg: https://doi.org/10.5281/zenodo.25675222, sw archive: https://doi.org/10.5281/zenodo.25680366)
+- OMRI Preprint #27 (OMRI-PYR2X2-FRESH-REPLICATION, frozen v1.3.2): https://doi.org/10.5281/zenodo.25703367 (concept: https://doi.org/10.5281/zenodo.25703366, prereg: https://doi.org/10.5281/zenodo.25701037, sw: https://doi.org/10.5281/zenodo.25680366)
+- OMRI Preprint #28 (OMRI-TEMPLATE-FREE-GQA-LONGCTX, frozen v1.3.2): https://doi.org/10.5281/zenodo.25714462 (concept: https://doi.org/10.5281/zenodo.25714461, prereg: https://doi.org/10.5281/zenodo.25709684, sw: https://doi.org/10.5281/zenodo.25680366)
+- OMRI Preprint #29 (OMRI-TF4K-LLR-ROLLOUT, frozen v1.3.2): https://doi.org/10.5281/zenodo.25730779 (concept: https://doi.org/10.5281/zenodo.25730778, prereg: https://doi.org/10.5281/zenodo.25718175, sw: https://doi.org/10.5281/zenodo.25680366)
+- OMRI Preprint #30 (OMRI-TF4K-FRESH-LINEAGE-EXT, frozen v1.3.2): https://doi.org/10.5281/zenodo.25736210 (concept: https://doi.org/10.5281/zenodo.25736209, prereg: https://doi.org/10.5281/zenodo.25733260, sw: https://doi.org/10.5281/zenodo.25680366)
+- OMRI Preprint #31 (OMRI-TF4K-FREEGEN-36P, frozen v1.3.2): https://doi.org/10.5281/zenodo.25755011 (concept: https://doi.org/10.5281/zenodo.25755010, prereg: https://doi.org/10.5281/zenodo.25739077, sw: https://doi.org/10.5281/zenodo.25680366)
+- OMRI Preprint #32 (OMRI-TF4K-BANKDISJOINT-20G, frozen v1.3.2): https://doi.org/10.5281/zenodo.25775789 (concept: https://doi.org/10.5281/zenodo.25775788, prereg: https://doi.org/10.5281/zenodo.25758710, sw: https://doi.org/10.5281/zenodo.25680366)
+- OMRI Preprint #33 (OMRI-RAGGED-INT4-SPLITK-8K, v1.3.3): https://doi.org/10.5281/zenodo.25822548 (concept: https://doi.org/10.5281/zenodo.25822547, prereg: https://doi.org/10.5281/zenodo.25809392, sw archive: https://doi.org/10.5281/zenodo.25822503)
+- OMRI Preprint #34 (OMRI-INT4-GQA-FUSED-8K, v1.3.4): https://doi.org/10.5281/zenodo.25835124 (concept: https://doi.org/10.5281/zenodo.25835123, prereg: https://doi.org/10.5281/zenodo.25832031, sw archive: https://doi.org/10.5281/zenodo.25835076)
 
 ## 3. Sibling OMRI (Open LLM MRI) Official Channels (Isolated Release Cycle)
 
@@ -63,7 +95,7 @@
 - [GitHub OMRI (Mirror)](https://github.com/a-rk-0n/omri) — Official resilience mirror of OMRI on GitHub.
 - [PyPI omri](https://pypi.org/project/omri/) — Official Python scanner package (pip install omri).
 - [crates.io omri](https://crates.io/crates/omri) — Official zero-dependency Rust tensor-header & byte-distribution inspector (cargo install omri).
-- [Hugging Face OMRI](https://huggingface.co/a-rk-on/omri) — Official OMRI benchmark reports and preprints (#1 & #2) hub.
+- [Hugging Face OMRI](https://huggingface.co/a-rk-on/omri) — Official OMRI benchmark reports and preprints (#1-#26) hub.
 - [CERN Zenodo OMRI Concept DOI](https://doi.org/10.5281/zenodo.25320884) — Official CERN Zenodo archival record for OMRI.
 
 ## 4. Arkon vs. Corp — Open-Science Commitment ($0, Apache-2.0 vs. Closed Corporate Black-Box APIs)
