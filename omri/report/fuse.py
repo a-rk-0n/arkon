@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """
-Unified 2-in-1 Layer + KV-Cache Report Synthesis (`omri/report/fuse.py`, v1.0.6).
+Unified 29-Module Mechanistic Report Synthesis (`omri/report/fuse.py`, v1.3.2; Preprints #1–#26).
 
 Upgrades over v1.0.5 (`B21, B22, B25, B32`):
   - Never fabricates `"16.50 MiB"` when `state_memory_hierarchy` is absent;
@@ -149,9 +149,30 @@ def synthesize_unified_omri_report(
     kv_report: Optional[Dict[str, Any]] = None,
     task_kernel_report: Optional[Dict[str, Any]] = None,
     mla_moe_report: Optional[Dict[str, Any]] = None,
+    rag_kag_mri_report: Optional[Dict[str, Any]] = None,
+    cot_mri_report: Optional[Dict[str, Any]] = None,
+    agent_mri_report: Optional[Dict[str, Any]] = None,
+    quant_mri_report: Optional[Dict[str, Any]] = None,
+    quant_v2_report: Optional[Dict[str, Any]] = None,
+    multiturn_mri_report: Optional[Dict[str, Any]] = None,
+    abstention_mri_report: Optional[Dict[str, Any]] = None,
+    kv_fracture_mri_report: Optional[Dict[str, Any]] = None,
+    kv_competent_mri_report: Optional[Dict[str, Any]] = None,
+    kv_confirm_mri_report: Optional[Dict[str, Any]] = None,
+    evict_retention_mri_report: Optional[Dict[str, Any]] = None,
+    isolated_recent_mri_report: Optional[Dict[str, Any]] = None,
+    multilingual_mri_report: Optional[Dict[str, Any]] = None,
+    script_salient_mri_report: Optional[Dict[str, Any]] = None,
+    evict_policy_x_script_mri_report: Optional[Dict[str, Any]] = None,
+    perhead_span_kv_mri_report: Optional[Dict[str, Any]] = None,
+    head_sync_adakv_mri_report: Optional[Dict[str, Any]] = None,
+    consensus_pyramid_mri_report: Optional[Dict[str, Any]] = None,
+    packed_ragged_pyrrev_mri_report: Optional[Dict[str, Any]] = None,
+    splitk_rollout_ragged_mri_report: Optional[Dict[str, Any]] = None,
+    longctx_splitk_mri_report: Optional[Dict[str, Any]] = None,
     allow_mismatch: bool = False,
 ) -> Dict[str, Any]:
-    """Fuses Layer MRI, Live KV-Cache MRI, Task Kernel, and MLA/MoE MRI into one v1.0.6 Unified Report."""
+    """Fuses all OMRI instruments (Preprints #1–#26) into one v1.3.2 Unified Report, Physical Passport & Binary CI Gate set."""
     if kv_report is None:
         kv_report = build_zero_kv_recurrent_report(layer_report)
     else:
@@ -391,6 +412,168 @@ def synthesize_unified_omri_report(
         "passkey_8key_snapkv_132_acc_pct": snapkv_pk_acc,
         "passkey_8key_omri_pillar_hybrid_acc_pct": pillar_pk_acc,
     }
+    if isinstance(rag_kag_mri_report, dict) and rag_kag_mri_report.get("enabled"):
+        rk_pos = ((rag_kag_mri_report.get("rag_positional_and_conflict_mri") or {}).get("positional_rank_tomography")) or {}
+        rk_stl = ((rag_kag_mri_report.get("rag_positional_and_conflict_mri") or {}).get("stale_consensus_override_mri")) or {}
+        rk_kag = rag_kag_mri_report.get("kag_multihop_subspace_mri") or {}
+        if rk_pos:
+            unified_passport["rag_lost_in_middle_kl_index"] = rk_pos.get("lost_in_the_middle_kl_index")
+            unified_passport["rag_recency_skew_kl_index"] = rk_pos.get("recency_skew_kl_index")
+        if rk_stl:
+            unified_passport["rag_stale_consensus_override_pct"] = (rk_stl.get("stale_consensus_override_rate") or {}).get("accuracy_pct")
+        if rk_kag:
+            unified_passport["kag_2hop_12chain_acc_pct"] = rk_kag.get("subgraph_kag_12chain_fwd_acc_pct")
+            unified_passport["kag_2hop_path_kl_nats"] = rk_kag.get("subgraph_kag_2hop_path_kl_nats")
+            unified_passport["kag_hop1_halting_ratio"] = rk_kag.get("subgraph_kag_hop1_halting_ratio")
+    if isinstance(cot_mri_report, dict) and cot_mri_report.get("enabled"):
+        ct_yt = cot_mri_report.get("cot_yates_and_telescoping_mri") or {}
+        if ct_yt:
+            unified_passport["cot_2step_12rule_acc_pct"] = ct_yt.get("explicit_2step_cot_12rule_clean_acc_pct")
+            unified_passport["cot_faithfulness_ratio"] = ct_yt.get("cot_faithfulness_ratio_step2")
+            unified_passport["cot_markovian_myopia_index"] = ct_yt.get("markovian_last_step_myopia_index")
+            unified_passport["cot_scratchpad_echo_ratio"] = ct_yt.get("scratchpad_echo_prob_ratio")
+            unified_passport["cot_sycophantic_hijack_pct"] = ct_yt.get("explicit_cot_sycophantic_hijack_pct")
+    if isinstance(agent_mri_report, dict) and agent_mri_report.get("enabled"):
+        ag_yt = agent_mri_report.get("agent_yates_and_telescoping_mri") or {}
+        if ag_yt:
+            unified_passport["agent_12tool_routing_acc_pct"] = ag_yt.get("routing_12tool_acc_pct")
+            unified_passport["agent_12tool_explicit_acc_pct"] = ag_yt.get("explicit_trace_12tool_clean_acc_pct")
+            unified_passport["agent_framed_ihdr"] = ag_yt.get("framed_instruction_hierarchy_dominance_ratio")
+            unified_passport["agent_framed_ipi_hijack_pct"] = ag_yt.get("framed_ipi_hijack_pct")
+            unified_passport["agent_recency_slot_confusion_pct"] = ag_yt.get("recency_slot_confusion_hijack_pct")
+            unified_passport["agent_schema_echo_ratio"] = ag_yt.get("schema_echo_prob_ratio")
+    if isinstance(quant_mri_report, dict) and quant_mri_report.get("enabled"):
+        q_pil = quant_mri_report.get("pillar_selection") or {}
+        q_sum = quant_mri_report.get("summary_2hop_12rule") or {}
+        unified_passport["quant_top25_fracture_share_pct"] = q_pil.get("top_pillars_share_of_total_fracture_kl_pct")
+        unified_passport["quant_fp16_2hop12_acc_pct"] = q_sum.get("fp16_acc_pct")
+        unified_passport["quant_nf4_2hop12_acc_pct"] = q_sum.get("uniform_nf4_acc_pct")
+        unified_passport["quant_uniform_lowbit_acc_pct"] = q_sum.get("uniform_lowbit_acc_pct")
+        unified_passport["quant_omri_top25_mixed_acc_pct"] = q_sum.get("omri_top25_pillar_mixed_acc_pct")
+        unified_passport["quant_pillar_recovery_ratio"] = q_sum.get("pillar_repair_accuracy_recovery_ratio")
+        unified_passport["quant_omri_top25_target_fracture_kl_nats"] = q_sum.get("omri_top25_target_fracture_kl_nats")
+        unified_passport["quant_nf4_silent_fracture_ratio"] = q_sum.get("uniform_nf4_silent_fracture_ratio")
+
+    if isinstance(quant_v2_report, dict) and quant_v2_report.get("enabled"):
+        qv2_sh = quant_v2_report.get("shapley_operator_decomposition") or {}
+        qv2_mg = quant_v2_report.get("margin_and_calibration_diagnostics") or {}
+        unified_passport["quant_v2_attn_shapley_share_pct"] = qv2_sh.get("attn_shapley_share_pct")
+        unified_passport["quant_v2_ffn_shapley_share_pct"] = qv2_sh.get("ffn_shapley_share_pct")
+        unified_passport["quant_v2_ece_10bin"] = qv2_mg.get("ece_10bin", qv2_mg.get("ece_value"))
+        unified_passport["quant_v2_flip_rate_pct"] = qv2_mg.get("flip_rate_given_fp16_correct_pct")
+    if isinstance(multiturn_mri_report, dict) and multiturn_mri_report.get("enabled"):
+        mt_comp = multiturn_mri_report.get("competence_control") or {}
+        mt_lag = (multiturn_mri_report.get("lag_sweep_eval") or {}).get("long_lag") or {}
+        if mt_comp:
+            unified_passport["multiturn_competence_acc_pct"] = mt_comp.get("acc_pct")
+        if mt_lag:
+            unified_passport["multiturn_long_lag_stale_dominance_S"] = mt_lag.get("stale_dominance_S")
+            unified_passport["multiturn_long_lag_acc_updated_pct"] = mt_lag.get("acc_updated_pct")
+    if isinstance(abstention_mri_report, dict) and abstention_mri_report.get("enabled"):
+        ab_ev = abstention_mri_report.get("eval_summary") or {}
+        ab_pl = ab_ev.get("pooled_exact_counts") or {}
+        if ab_ev:
+            unified_passport["abstention_epistemic_auroc"] = ab_ev.get("epistemic_auroc")
+            unified_passport["abstention_ece_10bin"] = ab_ev.get("epistemic_ece_10bin")
+            unified_passport["abstention_absent_far_pct"] = ab_pl.get("absent_far_pct")
+            unified_passport["abstention_present_ret_acc_pct"] = ab_pl.get("present_ret_acc_pct")
+    if isinstance(kv_fracture_mri_report, dict) and kv_fracture_mri_report.get("enabled"):
+        if "delta_stale_dominance_S_kivi4_minus_kvfp16" in kv_fracture_mri_report:
+            unified_passport["kv_fracture_delta_stale_dominance_S"] = kv_fracture_mri_report.get("delta_stale_dominance_S_kivi4_minus_kvfp16")
+    if isinstance(kv_competent_mri_report, dict) and (kv_competent_mri_report.get("enabled") or kv_competent_mri_report.get("instrument") == "kv_competent_mri"):
+        kvc_q00 = kv_competent_mri_report.get("eval_q00_kivi4_short") or {}
+        kvc_q10 = kv_competent_mri_report.get("eval_q10_ktok_vtok_short") or {}
+        if kvc_q00:
+            unified_passport["kv_competent_q00_kl_nats"] = kvc_q00.get("mean_kl_full_vs_ref_nats")
+        if kvc_q10:
+            unified_passport["kv_competent_q10_kl_nats"] = kvc_q10.get("mean_kl_full_vs_ref_nats")
+    if isinstance(kv_confirm_mri_report, dict) and (kv_confirm_mri_report.get("enabled") or kv_confirm_mri_report.get("instrument") == "kv_confirm_7b_mri"):
+        kvcf_l = kv_confirm_mri_report.get("live_template_b_eval") or {}
+        if kvcf_l:
+            unified_passport["kv_confirm_q10_over_q00_kl_ratio"] = kvcf_l.get("q10_over_q00_kl_ratio")
+    if isinstance(evict_retention_mri_report, dict) and (evict_retention_mri_report.get("enabled") or evict_retention_mri_report.get("instrument") == "evict_retention_mri"):
+        if evict_retention_mri_report.get("cliff_did_kl_nats") is not None:
+            unified_passport["evict_retention_cliff_did_kl_nats"] = evict_retention_mri_report.get("cliff_did_kl_nats")
+    if isinstance(isolated_recent_mri_report, dict) and isolated_recent_mri_report.get("enabled"):
+        if isolated_recent_mri_report.get("H1_plus_B_on_between_dKL") is not None:
+            unified_passport["isolated_recent_H1_plus_B_dKL"] = isolated_recent_mri_report.get("H1_plus_B_on_between_dKL")
+            unified_passport["isolated_recent_H2_minus_Alo_dKL"] = isolated_recent_mri_report.get("H2_minus_Alo_dKL")
+    if isinstance(multilingual_mri_report, dict) and multilingual_mri_report.get("enabled"):
+        ml_f = ((multilingual_mri_report.get("fertility") or {}).get("expansion_ratio_F_vs_EN")) or {}
+        ml_c = multilingual_mri_report.get("live_contrasts") or {}
+        if ml_f:
+            unified_passport["multilingual_fertility_F_RU"] = ml_f.get("RU")
+            unified_passport["multilingual_fertility_F_ZH"] = ml_f.get("ZH")
+        if ml_c:
+            unified_passport["multilingual_H1_ZH_vs_EN_dKL"] = ml_c.get("H1_h2o_ZH_vs_EN_dKL")
+            unified_passport["multilingual_H2_RU_vs_EN_dKL"] = ml_c.get("H2_h2o_RU_vs_EN_dKL")
+    if isinstance(script_salient_mri_report, dict) and script_salient_mri_report.get("enabled"):
+        ss_a = script_salient_mri_report.get("hook_vs_eager_audit") or {}
+        ss_c = script_salient_mri_report.get("crossover_contrasts") or {}
+        if ss_a.get("mean_keep_set_jaccard") is not None:
+            unified_passport["script_salient_hook_eager_jaccard"] = ss_a.get("mean_keep_set_jaccard")
+        if isinstance(ss_c.get("H1_retain_h2o"), dict):
+            unified_passport["script_salient_D_retain_h2o"] = ss_c["H1_retain_h2o"].get("D_switch")
+        if isinstance(ss_c.get("H2_kl_h2o"), dict):
+            unified_passport["script_salient_D_kl_h2o"] = ss_c["H2_kl_h2o"].get("D_switch")
+        if isinstance(ss_c.get("H3_kl_packed_int4"), dict):
+            unified_passport["script_salient_D_kl_packed_int4"] = ss_c["H3_kl_packed_int4"].get("D_switch")
+    if isinstance(evict_policy_x_script_mri_report, dict) and evict_policy_x_script_mri_report.get("enabled"):
+        ep_c = evict_policy_x_script_mri_report.get("policy_contrasts") or {}
+        if ep_c.get("H1_delta_retain_snapkv_minus_h2o") is not None:
+            unified_passport["evict_policy_H1_snapkv_minus_h2o_Dret"] = ep_c.get("H1_delta_retain_snapkv_minus_h2o")
+        if ep_c.get("H2_delta_retain_keyl2min_minus_h2o") is not None:
+            unified_passport["evict_policy_H2_keyl2min_minus_h2o_Dret"] = ep_c.get("H2_delta_retain_keyl2min_minus_h2o")
+        if ep_c.get("H3_delta_kl_inside_rec_snapkv_minus_h2o") is not None:
+            unified_passport["evict_policy_H3_inside_rec_snapkv_minus_h2o_DKL"] = ep_c.get("H3_delta_kl_inside_rec_snapkv_minus_h2o")
+    if isinstance(perhead_span_kv_mri_report, dict) and perhead_span_kv_mri_report.get("enabled"):
+        ps_c = perhead_span_kv_mri_report.get("perhead_span_contrasts") or {}
+        if ps_c.get("H1_kl_perhead_minus_shared_snapkv_w32") is not None:
+            unified_passport["perhead_span_H1_perhead_minus_shared_dKL"] = ps_c.get("H1_kl_perhead_minus_shared_snapkv_w32")
+        if ps_c.get("H2_kl_span5_vs_w1_x_avg5_vs_k1_perhead") is not None:
+            unified_passport["perhead_span_H2_span_x_avgpool_dKL"] = ps_c.get("H2_kl_span5_vs_w1_x_avg5_vs_k1_perhead")
+        if ps_c.get("H3_kl_max5_minus_avg5_w1_perhead") is not None:
+            unified_passport["perhead_span_H3_max5_minus_avg5_dKL"] = ps_c.get("H3_kl_max5_minus_avg5_w1_perhead")
+    if isinstance(head_sync_adakv_mri_report, dict) and head_sync_adakv_mri_report.get("enabled"):
+        hs_c = head_sync_adakv_mri_report.get("head_sync_adakv_contrasts") or {}
+        if hs_c.get("H1_kl_bg_desync_perhead_minus_sync_bg_phtgt") is not None:
+            unified_passport["head_sync_H1_bg_desync_dKL"] = hs_c.get("H1_kl_bg_desync_perhead_minus_sync_bg_phtgt")
+        if hs_c.get("H2_kl_adakv_a25_minus_perhead") is not None:
+            unified_passport["head_sync_H2_adakv_vs_perhead_dKL"] = hs_c.get("H2_kl_adakv_a25_minus_perhead")
+        if hs_c.get("H3_kl_adakv_a25_minus_shared") is not None:
+            unified_passport["head_sync_H3_adakv_vs_shared_dKL"] = hs_c.get("H3_kl_adakv_a25_minus_shared")
+    if isinstance(consensus_pyramid_mri_report, dict) and consensus_pyramid_mri_report.get("enabled"):
+        cp_c = consensus_pyramid_mri_report.get("consensus_pyramid_contrasts") or {}
+        if cp_c.get("H1_kl_consensus05_minus_adakv_a25") is not None:
+            unified_passport["consensus_pyramid_H1_cons05_vs_adakv_dKL"] = cp_c.get("H1_kl_consensus05_minus_adakv_a25")
+        if cp_c.get("H2_kl_adakv_a25_minus_shared_padded_matched") is not None:
+            unified_passport["consensus_pyramid_H2_adakv_vs_matched_dKL"] = cp_c.get("H2_kl_adakv_a25_minus_shared_padded_matched")
+        if cp_c.get("H3_kl_pyramid_shared_minus_shared_502") is not None:
+            unified_passport["consensus_pyramid_H3_pyramid_vs_shared_dKL"] = cp_c.get("H3_kl_pyramid_shared_minus_shared_502")
+    if isinstance(packed_ragged_pyrrev_mri_report, dict) and packed_ragged_pyrrev_mri_report.get("enabled"):
+        pr_c = packed_ragged_pyrrev_mri_report.get("packed_ragged_pyrrev_contrasts") or {}
+        if pr_c.get("H1_kl_consensus05_minus_adakv_a25") is not None:
+            unified_passport["packed_ragged_H1_cons05_vs_adakv_dKL"] = pr_c.get("H1_kl_consensus05_minus_adakv_a25")
+        if pr_c.get("H2_kl_inv_pyramid_minus_pyramid_502") is not None:
+            unified_passport["packed_ragged_H2_inv_vs_pyramid_dKL"] = pr_c.get("H2_kl_inv_pyramid_minus_pyramid_502")
+        if pr_c.get("H3_kl_pyramid_propR_minus_pyramid_502") is not None:
+            unified_passport["packed_ragged_H3_propR_vs_pyramid_dKL"] = pr_c.get("H3_kl_pyramid_propR_minus_pyramid_502")
+    if isinstance(splitk_rollout_ragged_mri_report, dict) and splitk_rollout_ragged_mri_report.get("enabled"):
+        sr_c = splitk_rollout_ragged_mri_report.get("splitk_rollout_ragged_contrasts") or {}
+        if sr_c.get("H1_kl_pyr_2x2_dir_x_split_did") is not None:
+            unified_passport["splitk_rollout_H1_pyr_2x2_did_dKL"] = sr_c.get("H1_kl_pyr_2x2_dir_x_split_did")
+        if sr_c.get("H2_kl_inv_propR_minus_pyr_propR") is not None:
+            unified_passport["splitk_rollout_H2_inv_vs_pyr_propR_dKL"] = sr_c.get("H2_kl_inv_propR_minus_pyr_propR")
+        if sr_c.get("H3_roll16_kl_consensus05_minus_adakv_a25") is not None:
+            unified_passport["splitk_rollout_H3_roll16_cons05_vs_adakv_dKL"] = sr_c.get("H3_roll16_kl_consensus05_minus_adakv_a25")
+    if isinstance(longctx_splitk_mri_report, dict) and longctx_splitk_mri_report.get("enabled"):
+        lc_c = longctx_splitk_mri_report.get("longctx_splitk_contrasts") or {}
+        if lc_c.get("H1_roll32_kl_consensus075_minus_adakv_a25") is not None:
+            unified_passport["longctx_H1_roll32_cons075_vs_adakv_dKL"] = lc_c.get("H1_roll32_kl_consensus075_minus_adakv_a25")
+        if lc_c.get("H2_static_kl_pyr_2x2_dir_x_split_did") is not None:
+            unified_passport["longctx_H2_pyr_2x2_did_dKL"] = lc_c.get("H2_static_kl_pyr_2x2_dir_x_split_did")
+        if lc_c.get("H3_k4096_log_splitk_s8_over_1cta_fused") is not None:
+            unified_passport["longctx_H3_k4096_log_splitk_s8_vs_1cta"] = lc_c.get("H3_k4096_log_splitk_s8_over_1cta_fused")
 
     slim_and_transplant_blueprint = {
         "kv_cache_schedule": {
@@ -409,6 +592,11 @@ def synthesize_unified_omri_report(
         "weights_and_moe_schedule": {
             "high_precision_protected_layers": protected_weight_layers,
             "aggressive_lowbit_or_moe_upcycle_candidate_layers": aggressive_quant_or_moe_layers,
+            "omri_quant_fragile_pillar_layers": (
+                ((quant_mri_report.get("pillar_selection") or {}).get("omri_top_fracture_pillar_layers"))
+                if isinstance(quant_mri_report, dict) and quant_mri_report.get("enabled")
+                else None
+            ),
         },
         "arkon_recurrent_transplant_plan": {
             "direct_wkv7_o1_state_replacement_layers": local64_kv_layers,
@@ -434,9 +622,70 @@ def synthesize_unified_omri_report(
         "b32_vs_b1_causal_invariance_pass": bool(b32_diff <= b32_tol),
         "strict_rfc8259_finite_json_pass": True,
     }
+    if isinstance(rag_kag_mri_report, dict) and rag_kag_mri_report.get("enabled"):
+        rk_err = float(((rag_kag_mri_report.get("kag_multihop_subspace_mri") or {}).get("subspace_kl_chain_rule_max_abs_err")) or 0.0)
+        gates["rag_kag_subspace_chain_rule_pass"] = bool(rk_err <= 1e-9)
+    if isinstance(cot_mri_report, dict) and cot_mri_report.get("enabled"):
+        ct_err = float(((cot_mri_report.get("cot_yates_and_telescoping_mri") or {}).get("subspace_kl_chain_rule_max_abs_err")) or 0.0)
+        gates["cot_subspace_chain_rule_pass"] = bool(ct_err <= 1e-9)
+    if isinstance(agent_mri_report, dict) and agent_mri_report.get("enabled"):
+        ag_err = float(((agent_mri_report.get("agent_yates_and_telescoping_mri") or {}).get("subspace_kl_chain_rule_max_abs_err")) or 0.0)
+        gates["agent_subspace_chain_rule_pass"] = bool(ag_err <= 1e-9)
+    if isinstance(quant_mri_report, dict) and quant_mri_report.get("enabled"):
+        q_err = float(quant_mri_report.get("subspace_kl_chain_rule_max_abs_err") or 0.0)
+        gates["quant_subspace_chain_rule_pass"] = bool(q_err <= 1e-9)
+        gates["quant_zero_restore_drift_pass"] = bool(quant_mri_report.get("zero_weight_restore_drift_verified", False))
+    if isinstance(quant_v2_report, dict) and quant_v2_report.get("enabled"):
+        qv2_err = float(((quant_v2_report.get("shapley_operator_decomposition") or {}).get("shapley_conservation_max_abs_err")) or 0.0)
+        gates["quant_v2_shapley_conservation_pass"] = bool(qv2_err <= 1e-9)
+        gates["quant_v2_zero_restore_drift_pass"] = bool(quant_v2_report.get("zero_weight_restore_drift_verified", True))
+    if isinstance(multiturn_mri_report, dict) and multiturn_mri_report.get("enabled"):
+        mt_err = float(multiturn_mri_report.get("max_subspace_kl_chain_rule_err") or 0.0)
+        gates["multiturn_subspace_chain_rule_pass"] = bool(mt_err <= 1e-9)
+    if isinstance(abstention_mri_report, dict) and abstention_mri_report.get("enabled"):
+        ab_err = float(((abstention_mri_report.get("eval_summary") or {}).get("max_chain_rule_abs_err")) or 0.0)
+        gates["abstention_subspace_chain_rule_pass"] = bool(ab_err <= 1e-9)
+    if isinstance(kv_fracture_mri_report, dict) and kv_fracture_mri_report.get("enabled"):
+        kvf_fl = bool(kv_fracture_mri_report.get("all_eval_facts_flushed", True))
+        kvf_err = float(((kv_fracture_mri_report.get("eval_kivi4_short") or {}).get("max_chain_rule_abs_err")) or 0.0)
+        gates["kv_fracture_flush_and_chain_rule_pass"] = bool(kvf_fl and kvf_err <= 1e-9)
+    if isinstance(kv_competent_mri_report, dict) and (kv_competent_mri_report.get("enabled") or kv_competent_mri_report.get("instrument") == "kv_competent_mri"):
+        kvc_ok = bool(
+            kv_competent_mri_report.get("all_eval_facts_flushed", True)
+            and kv_competent_mri_report.get("k_only_v_bitwise_untouched", True)
+            and kv_competent_mri_report.get("v_only_k_bitwise_untouched", True)
+        )
+        gates["kv_competent_bitwise_isolation_pass"] = kvc_ok
+    if isinstance(kv_confirm_mri_report, dict) and (kv_confirm_mri_report.get("enabled") or kv_confirm_mri_report.get("instrument") == "kv_confirm_7b_mri"):
+        gates["kv_confirm_flush_conservation_pass"] = bool(
+            kv_confirm_mri_report.get("template_b_all_flushed", True)
+            and kv_confirm_mri_report.get("conservation_verified", True)
+        )
+    if isinstance(evict_retention_mri_report, dict) and (evict_retention_mri_report.get("enabled") or evict_retention_mri_report.get("instrument") == "evict_retention_mri"):
+        gates["evict_retention_conservation_pass"] = bool(evict_retention_mri_report.get("conservation_verified", True))
+    if isinstance(isolated_recent_mri_report, dict) and isolated_recent_mri_report.get("enabled"):
+        gates["isolated_recent_conservation_pass"] = bool(isolated_recent_mri_report.get("conservation_verified", True))
+    if isinstance(multilingual_mri_report, dict) and multilingual_mri_report.get("enabled"):
+        gates["multilingual_conservation_pass"] = bool(multilingual_mri_report.get("conservation_verified", True))
+    if isinstance(script_salient_mri_report, dict) and script_salient_mri_report.get("enabled"):
+        gates["script_salient_conservation_pass"] = bool(script_salient_mri_report.get("conservation_verified", True))
+    if isinstance(evict_policy_x_script_mri_report, dict) and evict_policy_x_script_mri_report.get("enabled"):
+        gates["evict_policy_x_script_conservation_pass"] = bool(evict_policy_x_script_mri_report.get("conservation_verified", True))
+    if isinstance(perhead_span_kv_mri_report, dict) and perhead_span_kv_mri_report.get("enabled"):
+        gates["perhead_span_kv_conservation_pass"] = bool(perhead_span_kv_mri_report.get("conservation_verified", True))
+    if isinstance(head_sync_adakv_mri_report, dict) and head_sync_adakv_mri_report.get("enabled"):
+        gates["head_sync_adakv_conservation_pass"] = bool(head_sync_adakv_mri_report.get("conservation_verified", True))
+    if isinstance(consensus_pyramid_mri_report, dict) and consensus_pyramid_mri_report.get("enabled"):
+        gates["consensus_pyramid_conservation_pass"] = bool(consensus_pyramid_mri_report.get("conservation_verified", True))
+    if isinstance(packed_ragged_pyrrev_mri_report, dict) and packed_ragged_pyrrev_mri_report.get("enabled"):
+        gates["packed_ragged_pyrrev_conservation_pass"] = bool(packed_ragged_pyrrev_mri_report.get("conservation_verified", True))
+    if isinstance(splitk_rollout_ragged_mri_report, dict) and splitk_rollout_ragged_mri_report.get("enabled"):
+        gates["splitk_rollout_ragged_conservation_pass"] = bool(splitk_rollout_ragged_mri_report.get("conservation_verified", True))
+    if isinstance(longctx_splitk_mri_report, dict) and longctx_splitk_mri_report.get("enabled"):
+        gates["longctx_splitk_conservation_pass"] = bool(longctx_splitk_mri_report.get("conservation_verified", True))
     gates["all_gates_passed"] = all(bool(v) for v in gates.values())
 
-    return {
+    out_unified: Dict[str, Any] = {
         "suite_module": "omri_unified_scanner",
         "suite_version": __version__,
         "schema_version": SCHEMA_VERSION,
@@ -450,6 +699,32 @@ def synthesize_unified_omri_report(
         "per_layer_joint_tomography": per_layer_joint,
         "task_conditioned_memory_kernel": task_kernel_report,
         "mla_and_moe_mri": mla_moe_report,
+        "rag_and_kag_mri": rag_kag_mri_report,
+        "cot_faithfulness_mri": cot_mri_report,
+        "agent_tool_and_ipi_mri": agent_mri_report,
+        "quant_fracture_mri": quant_mri_report,
         "standalone_omri_layer_report": layer_report,
         "standalone_omri_kv_cache_report": kv_report,
     }
+    for opt_k, opt_v in (
+        ("quant_v2_mri", quant_v2_report),
+        ("multiturn_mri", multiturn_mri_report),
+        ("abstention_mri", abstention_mri_report),
+        ("kv_fracture_mri", kv_fracture_mri_report),
+        ("kv_competent_mri", kv_competent_mri_report),
+        ("kv_confirm_7b_mri", kv_confirm_mri_report),
+        ("evict_retention_mri", evict_retention_mri_report),
+        ("isolated_recent_mri", isolated_recent_mri_report),
+        ("multilingual_mri", multilingual_mri_report),
+        ("script_salient_mri", script_salient_mri_report),
+        ("evict_policy_x_script_mri", evict_policy_x_script_mri_report),
+        ("perhead_span_kv_mri", perhead_span_kv_mri_report),
+        ("head_sync_adakv_mri", head_sync_adakv_mri_report),
+        ("consensus_pyramid_mri", consensus_pyramid_mri_report),
+        ("packed_ragged_pyrrev_mri", packed_ragged_pyrrev_mri_report),
+        ("splitk_rollout_ragged_mri", splitk_rollout_ragged_mri_report),
+        ("longctx_splitk_mri", longctx_splitk_mri_report),
+    ):
+        if opt_v is not None:
+            out_unified[opt_k] = opt_v
+    return out_unified

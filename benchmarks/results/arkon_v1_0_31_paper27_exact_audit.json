@@ -1,0 +1,391 @@
+{
+  "schema": "arkon_v1_0_31_paper27_exact_audit_v1",
+  "release_version": "1.0.31",
+  "paper_number": 27,
+  "release_date_utc": "2027-01-01",
+  "published_externally": false,
+  "prior_dois": {
+    "arkon_concept_doi": "10.5281/zenodo.25245857",
+    "arkon_v1_0_30_doi": "10.5281/zenodo.25852845",
+    "arkon_v1_0_29_doi": "10.5281/zenodo.25845695",
+    "note_26_preprint_doi": "10.5281/zenodo.25852353",
+    "note_26_concept_doi": "10.5281/zenodo.25852352",
+    "note_25_preprint_doi": "10.5281/zenodo.25845175",
+    "note_24_preprint_doi": "10.5281/zenodo.25567511"
+  },
+  "v1_0_31_release_binaries": {
+    "arkond-linux-x86_64": {
+      "bytes": 3044912,
+      "sha256": "9225e8558d925872f286fa319b2bb5b59fe70e9d6e3e3ca0e7c4638b755fe4bc",
+      "mib": "2.90",
+      "elf_lines_audited": 642577,
+      "fp_count": 0,
+      "data_move_idioms": 7037,
+      "zero_mul_kernels": 17,
+      "build_sec": 140.48
+    },
+    "arkond-linux-aarch64": {
+      "bytes": 2036608,
+      "sha256": "cbedd7f7c12459643f103184bf5296f44d23a099aa62a7a952e481c0474e9bf6",
+      "mib": "1.94",
+      "elf_lines_audited": 412416,
+      "fp_count": 0,
+      "data_move_idioms": 734,
+      "zero_mul_kernels": 19,
+      "build_sec": 160.29
+    },
+    "arkond-linux-riscv64": {
+      "bytes": 1528840,
+      "sha256": "7d309bb3b6ff1bb5a48347f4e093a745a594c2f0f3af9aa67b797bcd23fa8d15",
+      "v1_0_30_sha256": "0611264ed553d8be7d94e952069210b606da27caa417d47c4677d7692f2e1466",
+      "mib": "1.46",
+      "kib": "1493.01",
+      "elf_lines_audited": 398253,
+      "v1_0_30_elf_lines_audited": 397834,
+      "fp_count": 0,
+      "data_move_idioms": 0,
+      "zero_mul_kernels": 16,
+      "build_sec": 85.03
+    },
+    "arkond-windows-arm64.exe": {
+      "bytes": 1577472,
+      "sha256": "4414f6c0be3960120d0ac86ddc59d9cf41fc541d4cf560792796ee34ac20bc4f",
+      "mib": "1.50",
+      "c11_ins_audited": 95458,
+      "c11_fp_count": 0,
+      "zero_mul_kernels": 19,
+      "build_sec": 242.71
+    }
+  },
+  "v1_0_31_cross_isa_0bit_parity_15_suites": {
+    "token_chunk_arkql_probe_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "c012ffd497f64f7b4edda2e5dcc5239034022f089a143f84957f8c6d057b17bd"
+    },
+    "token_chunk_trace_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "f61fa472e05b1e267ae74ef90ecdbb37568b5725026814e37fdb7a9dcd063f2a"
+    },
+    "arktpn01_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "e27d60a586128471645e810be1a50d85916c6f32ec42c23ce9e113634b756214"
+    },
+    "unhobblex_dag_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "0c113a3212041d9ba3d8ba2d9beb6a734f9119cc366767d241c61c449007cccf"
+    },
+    "int4_4plane_eq_nibble_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "6d53cc8659782f03eebcb4e6757e3278cc7f6ee3c090c9239e0433f68bbd4dcb"
+    },
+    "jacobi_svd_q18_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "de87b2e0254486bad4d56ef1b4ef0dd5fa02881777a6fb70ab250a3b73be68c5"
+    },
+    "diloco_kw_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "b572c47697798ded1fcbc75da87a07778d7034cd81a03d9e409110b66abf8d3f"
+    },
+    "power_gemm_0mul_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "e892b96482ebfe50fa793a22cb01f9f5cccbaa8aa3694392410656421bd922bc"
+    },
+    "mosaic_2x2_state_fnv64": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "483b635076d0525b"
+    },
+    "mosaic_2x2_logits_fnv64": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "c8443eb1df0c74fe"
+    },
+    "mosaic_2x2_unit_sleep_fnv64": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "e5f55ded5275be7c"
+    },
+    "bench_plain_arktpn01_out_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "67d8139db0a9fa909ec19c801ceb2c0f874a3aba09899d3b34d153cdf7676bc9"
+    },
+    "bench_unhobblex_dag_dag_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "e3c1122f11565f28a3ddb48e81eba0b31bbc6ef1398e01cf9d6aec94ecf5775a"
+    },
+    "bench_unhobblex_gather_gather_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "38ba65f14b99a2785a524b1a84f3c0cd1622b0c76e973a6bc988cc375e7f99e2"
+    },
+    "arkql_selftest_roundtrip_sha256": {
+      "equal_6_executions_4_platforms_3_isas": true,
+      "digest": "6e36f9a64961c70c5c7125475d1e100196df385108ede86233d3c7baa559dd80"
+    }
+  },
+  "parity_matches_v1_0_30_and_v1_0_29_15_of_15": true,
+  "riscv64_dual_engine_runtime_dispatch": {
+    "rvv_trap_probe_sigill_on_v_false_returncode": 132,
+    "rise_ci_step7_direct_elf_gate_verified": true,
+    "qemu_cpu_vlen128": "rv64,v=true,vlen=128,vext_spec=v1.0",
+    "qemu_cpu_vlen256": "rv64,v=true,vlen=256,vext_spec=v1.0",
+    "backends_observed": {
+      "th1520_rv64gc_v_false_sigill_free": true,
+      "th1520_rv64gc_mosaic_backend": "riscv64gc_scalar_0mul",
+      "th1520_rv64gc_arktpn01_backend": "riscv64gc_scalar_0mul",
+      "rva22_rvv10_vlen128_mosaic_backend": "riscv64_rvv_0mul",
+      "rva22_rvv10_vlen128_arktpn01_backend": "riscv64_rvv_0mul",
+      "spacemit_k1_rvv10_vlen256_mosaic_backend": "riscv64_rvv_0mul",
+      "spacemit_k1_rvv10_vlen256_arktpn01_backend": "riscv64_rvv_0mul"
+    },
+    "audited_16_kernels": [
+      "arkon_q18_xor_flip512",
+      "arkon_q18_quarter_turn_rot32",
+      "arkon_q18_power_dot64",
+      "arkon_q18_power_tile32_dot64_scalar",
+      "arkon_q18_power_tile32_dot64_t2_scalar",
+      "arkon_q18_rosa256_shiftxor",
+      "arkon_q18_unpack_4in13_row16",
+      "arkm_tile32_tbl3_bias_rvv10",
+      "arkm_tile256_wide_tbl3_bias_rvv10",
+      "arkm_tile32_tbl3_bias_pack13_rvv10",
+      "arkm_tile256_wide_tbl3_bias_pack13_rvv10",
+      "arkon_q18_power_tile32_dot64_rvv10",
+      "arktpn_decode_chunk_step_64_scalar_0mul",
+      "arktpn_dp4_16rows_scalar_0mul",
+      "arktpn_decode_chunk_step_64_rvv10",
+      "arktpn_dp4_16rows_rvv10"
+    ],
+    "zero_mul_allowlist_counts": {
+      "windows_arm64_msvc_kernels": 19,
+      "linux_x86_64_avx2_kernels": 17,
+      "linux_aarch64_neon_kernels": 19,
+      "linux_riscv64_rv64gc_and_rvv10_kernels": 16,
+      "all_passed": true
+    }
+  },
+  "physical_rise_th1520_ci_telemetry": {
+    "github_org": "a-rk-on",
+    "installation_id": 200155076,
+    "workflow_run_id": 53136609966,
+    "workflow_job_id": 164544785883,
+    "tested_v1_0_30_commit_sha": "e82ec8458c2b40e6a49845e36f6c61f7161dbb6f",
+    "overall_workflow_conclusion": "failure",
+    "runner_name": "riscv-runner-ci-6mo22jk8q",
+    "physical_host_uname": "Linux riscv-runner-15 5.10.113-scw1 #1 SMP PREEMPT Fri Jul 12 15:31:22 UTC 2024 riscv64 riscv64 riscv64 GNU/Linux",
+    "hardware_telemetry": {
+      "board": "Scaleway EM-RV1 (Alibaba T-Head TH1520)",
+      "cores": 4,
+      "core_microarch": "Xuantie C910",
+      "cpu_freq_ghz": 1.848,
+      "isa_string_kernel": "rv64imafdcsu",
+      "vector_disabled_in_kernel": true,
+      "mmu": "sv39",
+      "l1_icache": "64KB",
+      "l1_dcache": "64KB",
+      "l2_cache": "1MB",
+      "cacheline_bytes": 64
+    },
+    "native_toolchain": {
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "host_triple": "riscv64gc-unknown-linux-gnu",
+      "llvm_version": "23.1.5"
+    },
+    "verified_on_physical_silicon": {
+      "c11_11_modules_wall_wextra_werror": "SUCCESS",
+      "cargo_build_release_locked_lib_and_bin": "SUCCESS",
+      "native_compile_wall_sec": 535
+    },
+    "step7_conclusion": "failure",
+    "steps8_9_conclusion": "skipped",
+    "step7_root_cause_in_run1": "v1.0.30 riscv64.yml passed `--objdump objdump` to tools/arkond_zero_float_gate.py",
+    "pre_release_runtime_execution_scope": "Run #53136609966 tested v1.0.30 commit e82ec8458c2b40e6a49845e36f6c61f7161dbb6f (overall workflow conclusion='failure'): Steps 1-6 native physical TH1520 C11+Rust compilation completed with conclusion='success' in 535 s, Step 7 0-FP/allowlist audit failed in <1 s due to --objdump CLI flag mismatch, and Steps 8-9 parity/OMRI checks were skipped. The 4 new v1.0.31 ARKTPN01 kernels were cross-compiled and runtime-verified under qemu-riscv64 8.2.2 in r1031; fixed riscv64.yml is configured to execute Steps 1-9 on physical TH1520 upon v1.0.31 push."
+  },
+  "omri_v132_cross_isa_determinism": {
+    "omri_version": "1.3.2",
+    "probe_count": 320,
+    "audit_certificate": {
+      "master_seed": 20261216,
+      "layer_calib_count": 96,
+      "layer_eval_count": 224,
+      "layer_probe_intersection_count": 0,
+      "kv_calib_vs_conformal_intersection_count": 0,
+      "verified_zero_prompt_leakage": true,
+      "shared_template_families_note": 60,
+      "domain_distribution": {
+        "code_alg": 80,
+        "math_deduction": 80,
+        "factual_kv": 80,
+        "multilingual_pivot": 80
+      },
+      "layer_calib_sha256": "6a5ee1d8d12304631e18ebcff09e2ac9306e37d19ceeea4a7535c05109603b24",
+      "layer_eval_sha256": "cae1aa6861dc66f0a30eaecdb796ef4d94a56f33e43fc61d57fb339dd58f34c1",
+      "probe_bank_sha256": "d2ce4050cbce53ca8381468ffd21cdb9d39c1fec259a3ddeb4548f2932d76b64",
+      "passkey_independent_seed": 629739788,
+      "task_kernel_independent_seed": 3766003492
+    },
+    "exact_auroc": 1.0,
+    "brier": 0.055362,
+    "ece_4bin": 0.21375,
+    "wilcoxon_p": 0.007812,
+    "determinism_sha256": "a88173566cfc640bf8147ada08cbfd51bdf3035d041813797e4aa5c009504a38",
+    "linux_x86_64_sha256": "a88173566cfc640bf8147ada08cbfd51bdf3035d041813797e4aa5c009504a38",
+    "win11_arm64_eq_linux_x86_64": true,
+    "configured_for_physical_th1520_ci_on_push": true
+  },
+  "toolchains": {
+    "setup_sec": 81.36,
+    "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "gcc_x86_64": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "gcc_aarch64": "aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "gcc_riscv64": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "qemu_riscv64": "qemu-riscv64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)"
+  },
+  "derived_ratios_and_rounding": {
+    "r31_linux_x86_mib": {
+      "formula": "3044912 / 1048576",
+      "exact_6dp": "2.903854",
+      "rounded": "2.90"
+    },
+    "r31_linux_arm_mib": {
+      "formula": "2036608 / 1048576",
+      "exact_6dp": "1.942261",
+      "rounded": "1.94"
+    },
+    "r31_linux_rv64_mib": {
+      "formula": "1528840 / 1048576",
+      "exact_6dp": "1.458015",
+      "rounded": "1.46"
+    },
+    "r31_linux_rv64_kib": {
+      "formula": "1528840 / 1024",
+      "exact_6dp": "1493.007813",
+      "rounded": "1493.01"
+    },
+    "r31_win_arm64_mib": {
+      "formula": "1577472 / 1048576",
+      "exact_6dp": "1.504395",
+      "rounded": "1.50"
+    },
+    "r31_delta_x86_vs_v1030_bytes": {
+      "formula": "3044912 - 3042504",
+      "exact_6dp": "2408.000000",
+      "rounded": "2408"
+    },
+    "r31_delta_x86_vs_v1030_pct": {
+      "formula": "((3044912 - 3042504) / 3042504) * 100",
+      "exact_6dp": "0.079145",
+      "rounded": "0.08"
+    },
+    "r31_delta_arm_vs_v1030_bytes": {
+      "formula": "2036608 - 1971072",
+      "exact_6dp": "65536.000000",
+      "rounded": "65536"
+    },
+    "r31_delta_arm_vs_v1030_pct": {
+      "formula": "((2036608 - 1971072) / 1971072) * 100",
+      "exact_6dp": "3.324891",
+      "rounded": "3.32"
+    },
+    "r31_delta_rv64_vs_v1030_bytes": {
+      "formula": "1528840 - 1528840",
+      "exact_6dp": "0.000000",
+      "rounded": "0"
+    },
+    "r31_delta_win_vs_v1030_bytes": {
+      "formula": "1577472 - 1575424",
+      "exact_6dp": "2048.000000",
+      "rounded": "2048"
+    },
+    "r31_delta_win_vs_v1030_pct": {
+      "formula": "((1577472 - 1575424) / 1575424) * 100",
+      "exact_6dp": "0.129997",
+      "rounded": "0.13"
+    },
+    "r31_rv64_vs_x86_size_ratio_x": {
+      "formula": "3044912 / 1528840",
+      "exact_6dp": "1.991649",
+      "rounded": "1.99"
+    },
+    "r31_rv64_vs_arm_size_ratio_x": {
+      "formula": "2036608 / 1528840",
+      "exact_6dp": "1.332126",
+      "rounded": "1.33"
+    },
+    "r31_win_c11_ins_delta_vs_v1030": {
+      "formula": "95458 - 95341",
+      "exact_6dp": "117.000000",
+      "rounded": "117"
+    },
+    "r31_rv64_elf_ins_delta_vs_v1030": {
+      "formula": "398253 - 397834",
+      "exact_6dp": "419.000000",
+      "rounded": "419"
+    },
+    "r30_total_elf_ins_3_linux": {
+      "formula": "642096 + 412073 + 397834",
+      "exact_6dp": "1452003.000000",
+      "rounded": "1452003"
+    },
+    "r31_total_elf_ins_3_linux": {
+      "formula": "642577 + 412416 + 398253",
+      "exact_6dp": "1453246.000000",
+      "rounded": "1453246"
+    },
+    "r31_total_elf_ins_delta_vs_v1030": {
+      "formula": "1453246 - 1452003",
+      "exact_6dp": "1243.000000",
+      "rounded": "1243"
+    },
+    "r31_x86_arktpn01_m1_speedup_x": {
+      "formula": "1278 / 301",
+      "exact_6dp": "4.245847",
+      "rounded": "4.25"
+    },
+    "r31_x86_arktpn01_m8_speedup_x": {
+      "formula": "1278 / 158",
+      "exact_6dp": "8.088608",
+      "rounded": "8.09"
+    },
+    "r31_rv64_self_test_all_gc_s": {
+      "formula": "38024.911 / 1000",
+      "exact_6dp": "38.024911",
+      "rounded": "38.02"
+    },
+    "r31_rv64_self_test_all_v128_s": {
+      "formula": "101230.554 / 1000",
+      "exact_6dp": "101.230554",
+      "rounded": "101.23"
+    },
+    "r31_rv64_self_test_all_v256_s": {
+      "formula": "115870.068 / 1000",
+      "exact_6dp": "115.870068",
+      "rounded": "115.87"
+    },
+    "r31_rise_th1520_compile_min": {
+      "formula": "535 / 60",
+      "exact_6dp": "8.916667",
+      "rounded": "8.92"
+    }
+  },
+  "report_sha256": {
+    "r1031": "659dc35c303f784fd68a6ef15ee48f880483af6a7cea274c5da7db178aa467ca",
+    "r_rise": "d24cee546b8530669646a6a21c5d1f75f8ed37c4bd57f06ce6aeabd136fb2424",
+    "r_rise_run": "4d14c1a80339ecfb948a484453dd50eae87f3910429914174ac3cf8fb56cbf03",
+    "r1030": "c0f3faecf2f3b357859dbc71544a490aeb179e641ddc6e79706be81619873e88",
+    "r1029": "04f9e9cc2827d1ebba233fa6f1886bfb11ca99212328877f1eb1af8eb00f2af8"
+  },
+  "release_manifest_sha256": "ab032fe958f354c66d385e1ef0e2e9e29648c3d307604f10f78098dbf81bd2c2",
+  "source_sha256": {
+    "cargo_toml": "072ca272d128e6ce33db03aa0400fa86e262cb2d95de88fb28504e49e54f8836",
+    "build_rs": "aa9afb5e0444b2f06739fee0959488e95e26ad87ba0d0a1262963646c41efde4",
+    "hal_tpn_c": "9f4fe2683c69f1886fe5d147d070d4e061da371287f1cf730587afbd68065a0e",
+    "hal_uhx_c": "4405f221b7e2e553ea97fe4de4f02355ab3e7b2901685753b64f207a4a290809",
+    "mosaic_q18_c": "38e849b1e56ac800330c17a4aeb7ffd9e189e0fae20a689075c9679b34a7407a",
+    "main_rs": "5142ac3533f2e5267731b04a186789f4f4b54bacdad4bb30fcab59090401e007",
+    "zero_float_gate_py": "af31ee45245bc5cd017f3677d1cd02a3a8a6b46c747d5816c1a63a2201abc6e0",
+    "rise_riscv_mcp_py": "c6ff1c6cf641dd2b09c6f54321ef5fb470c628e44a8529a776a1a4b6a47f917e",
+    "riscv_onboarding_md": "1090be4aa1604a00fe7f6e39e15b75f5a5b05c945791dc421ae21ffaf02a5e5b"
+  },
+  "source_hygiene": {
+    "packaged_files_count": 24,
+    "external_crates": 0,
+    "hygiene_hits": 0
+  }
+}

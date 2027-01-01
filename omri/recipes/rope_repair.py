@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from ..config import atomic_write_json
+from ..core.cache_call import call_model_with_cache
 from ..core.numerics import kl_divergence_from_logits
 
 
@@ -277,7 +278,52 @@ def verify_zero_cost_inference_patch_identities(
          PLUS exact Pre-RoPE per-channel scale invariance:
            `R(theta, s)(gamma * u_s) -> q_t^T R(theta, s)(gamma * u_s)`.
     """
-    import torch
+    try:
+        import torch as _torch
+    except ImportError:
+        _torch = None  # type: ignore[assignment]
+
+    if _torch is None:
+        rng = np.random.default_rng(seed)
+        d2 = head_dim // 2
+        idx_f = np.arange(0, head_dim, 2, dtype=np.float64)
+        inv_f = 1.0 / (10000.0 ** (idx_f / float(head_dim)))
+
+        def _rope_np(x: np.ndarray, pos: np.ndarray, inv: bool = False) -> np.ndarray:
+            ang = pos[:, None] * inv_f[None, :]
+            c, s = np.cos(ang)[None, None, :, :], np.sin(ang)[None, None, :, :]
+            if inv:
+                s = -s
+            x1, x2 = x[..., :d2], x[..., d2:]
+            return np.concatenate([x1 * c - x2 * s, x2 * c + x1 * s], axis=-1)
+
+        q_pre = rng.normal(size=(1, 4, 1, head_dim))
+        w_kh = rng.normal(size=(1, 4, seq_len, head_dim))
+        b_k = rng.normal(size=(1, 4, 1, head_dim)) * 12.0
+        pos_q = np.array([float(seq_len)], dtype=np.float64)
+        pos_k = np.arange(seq_len, dtype=np.float64)
+        q_t = _rope_np(q_pre, pos_q, inv=False)
+        k_s = _rope_np(w_kh + b_k, pos_k, inv=False)
+        scores_exact = np.matmul(q_t, np.swapaxes(k_s, -1, -2))
+        b_rot_table = _rope_np(np.broadcast_to(b_k, (1, 4, seq_len, head_dim)), pos_k, inv=False)
+        k_core = k_s - b_rot_table
+        scores_patched_bk = np.matmul(q_t, np.swapaxes(k_core, -1, -2)) + np.matmul(q_t, np.swapaxes(b_rot_table, -1, -2))
+        bk_err = float(np.max(np.abs(scores_exact - scores_patched_bk)))
+        gamma_raw = np.exp(np.linspace(-1.5, 2.3, head_dim, dtype=np.float64)).reshape(1, 1, 1, head_dim)
+        g1, g2 = gamma_raw[..., :d2], gamma_raw[..., d2:]
+        g_pair = np.concatenate([np.sqrt(0.5 * (g1 * g1 + g2 * g2))] * 2, axis=-1)
+        scores_gamma_fold = np.matmul(q_t * g_pair, np.swapaxes(k_s / g_pair, -1, -2))
+        gamma_fold_err = float(np.max(np.abs(scores_exact - scores_gamma_fold)))
+        k_rerot = _rope_np(_rope_np(k_s, pos_k, inv=True), pos_k, inv=False)
+        roundtrip_err = float(np.max(np.abs(k_s - k_rerot)))
+        return {
+            "rope_roundtrip_max_abs_err": round(roundtrip_err, 9),
+            "bk_rank_d_patch_max_abs_err": round(bk_err, 9),
+            "gamma_pair_query_fold_max_abs_err": round(gamma_fold_err, 9),
+            "verified": bool(roundtrip_err < 1e-4 and bk_err < 1e-4 and gamma_fold_err < 1e-4),
+        }
+
+    torch = _torch
 
     g = torch.Generator().manual_seed(seed)
     idx_f = torch.arange(0, head_dim, 2, dtype=torch.float64)
@@ -400,11 +446,11 @@ def run_closed_loop_rope_and_repair_audit(
 
     with torch.no_grad():
         for snap, pkv_live, last_tok in snapshots_and_tokens:
-            z_base = model(input_ids=last_tok, past_key_values=snap.restore(pkv_live), use_cache=True).logits[0, -1].float()
+            z_base = call_model_with_cache(model, last_tok, snap.restore(pkv_live), use_cache=True).logits[0, -1].float()
 
             # 1. Naive Post-RoPE K-INT4 per-channel
             p1 = snap.restore(pkv_live, kv_mutator=lambda _l, k, v: (quant_fn(k, 4, "per_channel"), v))
-            z1 = model(input_ids=last_tok, past_key_values=p1, use_cache=True).logits[0, -1].float()
+            z1 = call_model_with_cache(model, last_tok, p1, use_cache=True).logits[0, -1].float()
             kl1, _ = kl_divergence_from_logits(z_base, z1)
             kl_post_chan.append(kl1)
 
@@ -421,7 +467,7 @@ def run_closed_loop_rope_and_repair_audit(
                     return apply_rope_rotation(kq_pre, inv_f, sc, inverse=False).to(dtype=k.dtype), v
 
                 p2 = snap.restore(pkv_live, kv_mutator=_mut_prerope)
-                z2 = model(input_ids=last_tok, past_key_values=p2, use_cache=True).logits[0, -1].float()
+                z2 = call_model_with_cache(model, last_tok, p2, use_cache=True).logits[0, -1].float()
                 kl2, _ = kl_divergence_from_logits(z_base, z2)
                 kl_pre_chan.append(kl2)
 
@@ -447,7 +493,7 @@ def run_closed_loop_rope_and_repair_audit(
                     return (kq_core.float() + b_rot.float()).to(dtype=k.dtype), v
 
                 p3 = snap.restore(pkv_live, kv_mutator=_mut_bk)
-                z3 = model(input_ids=last_tok, past_key_values=p3, use_cache=True).logits[0, -1].float()
+                z3 = call_model_with_cache(model, last_tok, p3, use_cache=True).logits[0, -1].float()
                 kl3, _ = kl_divergence_from_logits(z_base, z3)
                 kl_bk_patch.append(kl3)
 
@@ -466,7 +512,7 @@ def run_closed_loop_rope_and_repair_audit(
                     return (kq_eq.float() * gp).to(dtype=k.dtype), v
 
                 p4 = snap.restore(pkv_live, kv_mutator=_mut_gamma_pair_tok)
-                z4 = model(input_ids=last_tok, past_key_values=p4, use_cache=True).logits[0, -1].float()
+                z4 = call_model_with_cache(model, last_tok, p4, use_cache=True).logits[0, -1].float()
                 kl4, _ = kl_divergence_from_logits(z_base, z4)
                 kl_gamma_tok_fold.append(kl4)
 
@@ -487,7 +533,7 @@ def run_closed_loop_rope_and_repair_audit(
                         return k_restored.to(dtype=k.dtype), v
 
                     p5 = snap.restore(pkv_live, kv_mutator=_mut_knorm_iso_chan)
-                    z5 = model(input_ids=last_tok, past_key_values=p5, use_cache=True).logits[0, -1].float()
+                    z5 = call_model_with_cache(model, last_tok, p5, use_cache=True).logits[0, -1].float()
                     kl5, _ = kl_divergence_from_logits(z_base, z5)
                     kl_knorm_iso_chan.append(kl5)
 

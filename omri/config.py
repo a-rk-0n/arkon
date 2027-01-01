@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """
 Unified configuration, provenance metadata, atomic JSON serialization (`allow_nan=False`),
-and raw per-probe `.npz` sidecar writer for OMRI v1.0.6.
+and raw per-probe `.npz` sidecar writer for OMRI v1.3.2.
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ class ScanConfig:
     passkey_lag: int = 640
     passkey_trials: int = 48
 
-    # Optional v1.0.6 Breakthrough Modules
+    # Optional v1.0.6 / v1.1.0 Breakthrough Modules
     run_rope_repairs: bool = True
     run_rate_distortion: bool = False
     verify_slim_recipe: bool = False
@@ -72,6 +72,49 @@ class ScanConfig:
     task_kernel_num_keys: int = 32
     run_mla_moe: bool = False
     run_state_certificate: bool = False
+    run_rag_kag_mri: bool = False
+    rag_kag_jsonl: Optional[str] = None
+    run_cot_mri: bool = False
+    cot_jsonl: Optional[str] = None
+    run_agent_mri: bool = False
+    agent_jsonl: Optional[str] = None
+    run_quant_mri: bool = False
+    quant_lowbit_scheme: str = "w3_g64"
+    run_quant_v2: bool = False
+    run_multiturn_mri: bool = False
+    multiturn_jsonl: Optional[str] = None
+    run_abstention_mri: bool = False
+    abstention_jsonl: Optional[str] = None
+    run_kv_fracture_mri: bool = False
+    kv_fracture_jsonl: Optional[str] = None
+    run_kv_competent_mri: bool = False
+    kv_competent_jsonl: Optional[str] = None
+    run_kv_confirm_mri: bool = False
+    kv_confirm_jsonl: Optional[str] = None
+    run_evict_retention_mri: bool = False
+    evict_retention_jsonl: Optional[str] = None
+    run_isolated_recent_mri: bool = False
+    isolated_recent_jsonl: Optional[str] = None
+    run_multilingual_mri: bool = False
+    multilingual_jsonl: Optional[str] = None
+    run_script_salient_mri: bool = False
+    script_salient_jsonl: Optional[str] = None
+    run_evict_policy_x_script_mri: bool = False
+    evict_policy_x_script_jsonl: Optional[str] = None
+    run_perhead_span_kv_mri: bool = False
+    perhead_span_kv_jsonl: Optional[str] = None
+    run_head_sync_adakv_mri: bool = False
+    head_sync_adakv_jsonl: Optional[str] = None
+    run_consensus_pyramid_mri: bool = False
+    consensus_pyramid_jsonl: Optional[str] = None
+    run_packed_ragged_pyrrev_mri: bool = False
+    packed_ragged_pyrrev_jsonl: Optional[str] = None
+    run_splitk_rollout_ragged_mri: bool = False
+    splitk_rollout_ragged_jsonl: Optional[str] = None
+    run_longctx_splitk_mri: bool = False
+    longctx_splitk_jsonl: Optional[str] = None
+    ci_policy_json: Optional[str] = None
+    batch_size_lmin: int = 8
 
     # Determinism & Outputs
     seed: int = 20261216
@@ -94,7 +137,34 @@ class ScanConfig:
     def to_public_dict(self) -> Dict[str, Any]:
         d = dataclasses.asdict(self)
         # Strip host-specific local filesystem paths from public JSON provenance
-        for path_key in ("out_json", "out_npz", "out_html", "emit_kivi_config", "offload_dir", "vocab_path"):
+        for path_key in (
+            "out_json",
+            "out_npz",
+            "out_html",
+            "emit_kivi_config",
+            "offload_dir",
+            "vocab_path",
+            "rag_kag_jsonl",
+            "cot_jsonl",
+            "agent_jsonl",
+            "multiturn_jsonl",
+            "abstention_jsonl",
+            "kv_fracture_jsonl",
+            "kv_competent_jsonl",
+            "kv_confirm_jsonl",
+            "evict_retention_jsonl",
+            "isolated_recent_jsonl",
+            "multilingual_jsonl",
+            "script_salient_jsonl",
+            "evict_policy_x_script_jsonl",
+            "perhead_span_kv_jsonl",
+            "head_sync_adakv_jsonl",
+            "consensus_pyramid_jsonl",
+            "packed_ragged_pyrrev_jsonl",
+            "splitk_rollout_ragged_jsonl",
+            "longctx_splitk_jsonl",
+            "ci_policy_json",
+        ):
             if d.get(path_key):
                 d[path_key] = pathlib.Path(str(d[path_key])).name
         if self.arch == "rwkv7_pth" and d.get("model_id"):

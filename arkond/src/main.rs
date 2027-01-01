@@ -275,6 +275,8 @@ extern "C" {
     fn arktpn_kpad(k: usize) -> usize;
     fn arktpn_panel_stride(k: usize) -> usize;
     fn arktpn_simd_backend_code() -> i32;
+    fn arktpn_decode_chunk_step_64_scalar_0mul(state64: *mut u8, codes64: *mut u8);
+    fn arktpn_dp4_16rows_scalar_0mul(codes64: *const u8, q4: *const i8, acc16: *mut i32);
     fn arktpn_repack_from_i8(
         w_i8: *const i8,
         grp_scale_q16: *const i32,
@@ -854,6 +856,29 @@ fn cmd_self_test() -> Result<(), String> {
         }
         if out_ref != out_pan {
             return Err("ARKTPN01 16-row Base-3 panel self-test failed 0-LSB parity".to_string());
+        }
+        // Also verify standalone `0-MUL` 64-bit SWAR Base-3 decoder & 16-row dot-product kernel (`--gc-sections` anchor + 0-LSB check)
+        let mut st64 = Aligned64Buf::new_zeroed(64);
+        let mut cd64 = Aligned64Buf::new_zeroed(64);
+        st64.as_mut_ptr().wrapping_add(0);
+        let p_sl = panels.as_slice();
+        let st_sl = unsafe { std::slice::from_raw_parts_mut(st64.as_mut_ptr(), 64) };
+        st_sl.copy_from_slice(&p_sl[0..64]);
+        let q4_chk: [i8; 4] = [-127, 0, 73, 127];
+        let mut acc_0mul = [0i32; 16];
+        unsafe {
+            arktpn_decode_chunk_step_64_scalar_0mul(st64.as_mut_ptr(), cd64.as_mut_ptr());
+            arktpn_dp4_16rows_scalar_0mul(cd64.as_ptr(), q4_chk.as_ptr(), acc_0mul.as_mut_ptr());
+        }
+        let cd_sl = cd64.as_slice();
+        for r in 0..16 {
+            let exp = (cd_sl[r * 4] as i32) * (q4_chk[0] as i32)
+                + (cd_sl[r * 4 + 1] as i32) * (q4_chk[1] as i32)
+                + (cd_sl[r * 4 + 2] as i32) * (q4_chk[2] as i32)
+                + (cd_sl[r * 4 + 3] as i32) * (q4_chk[3] as i32);
+            if acc_0mul[r] != exp {
+                return Err("ARKTPN01 0-MUL scalar kernel failed 0-LSB check".to_string());
+            }
         }
     }
 
@@ -1534,6 +1559,8 @@ fn cmd_bench_plain(plain_human: bool, out_json: Option<&Path>) -> Result<(), Str
         1 => "x86_64_avx2",
         2 => "arm64_neon_v8",
         3 => "arm64_neon_dotprod",
+        4 => "riscv64_rvv_0mul",
+        5 => "riscv64gc_scalar_0mul",
         _ => "portable_c11_scalar",
     };
 

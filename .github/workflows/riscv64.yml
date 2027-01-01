@@ -1,28 +1,35 @@
 # SPDX-License-Identifier: Apache-2.0
-# Physical RISC-V Silicon CI (`RISE RISC-V Runners` — Scaleway EM-RV1, T-Head TH1520, 4x C910 @ 1.85 GHz, 16 GB RAM)
-# Prerequisite on GitHub org `a-rk-on`: install the free GitHub App `RISE RISC-V Runners`
-# (`https://github.com/apps/rise-risc-v-runners`, docs: `https://riscv-runners.riseproject.dev`).
-# Note: `actions/setup-python` does not support `riscv64`; Python 3 + NumPy are installed natively via `apt-get`.
+# Physical RISC-V Silicon CI (`RISE RISC-V Runners` — Scaleway EM-RV1, T-Head TH1520, 4x C910 @ 1.848 GHz, 16 GB RAM)
+# Installed on GitHub org `a-rk-on` via `RISE RISC-V Runners` (`https://github.com/apps/rise-risc-v-runners`).
+# Note: `actions/setup-python` does not support `riscv64`; Python 3 + NumPy are installed via `apt-get`.
 
 name: riscv64-physical-silicon
 
 on:
-  # Manual trigger until free GitHub App `RISE RISC-V Runners` (`https://github.com/apps/rise-risc-v-runners`)
-  # is installed on org `a-rk-on`. After installing, uncomment `push` & `pull_request` below.
+  push:
+    branches: [main]
+    paths:
+      - "arkond/**"
+      - "arkond_native/**"
+      - "tools/arkond_zero_float_gate.py"
+      - "omri/**"
+      - ".github/workflows/riscv64.yml"
+  pull_request:
+    paths:
+      - "arkond/**"
+      - "arkond_native/**"
+      - "tools/arkond_zero_float_gate.py"
+      - "omri/**"
+      - ".github/workflows/riscv64.yml"
   workflow_dispatch:
-  # push:
-  #   branches: [main]
-  #   paths:
-  #     - "arkond/**"
-  #     - "tools/arkond_zero_float_gate.py"
-  #     - ".github/workflows/riscv64.yml"
 
 permissions:
   contents: read
 
 jobs:
   arkond-riscv64-silicon:
-    name: arkond v1.0.30 + OMRI v1.3.2 on Physical RISC-V 64 (TH1520 C910)
+    if: github.repository_owner == 'a-rk-on'
+    name: arkond + OMRI on Physical RISC-V 64 (TH1520 C910)
     runs-on: ubuntu-24.04-riscv
     timeout-minutes: 45
 
@@ -36,52 +43,73 @@ jobs:
           uname -a
           test "$(uname -m)" = "riscv64"
           lscpu | head -n 30
-          cat /proc/cpuinfo | head -n 40
+          cat /proc/cpuinfo | head -n 60
 
       - name: Install native riscv64 C11 toolchain, binutils, and Python 3 + NumPy (via apt)
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            build-essential binutils curl ca-certificates python3 python3-numpy
+          if ! command -v gcc >/dev/null 2>&1 || ! command -v objdump >/dev/null 2>&1 || ! python3 -c "import numpy" >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              build-essential binutils curl ca-certificates python3 python3-numpy
+          fi
 
-      - name: Install native riscv64gc Rust stable toolchain
+      - name: Ensure native riscv64gc Rust stable toolchain
         run: |
           set -euo pipefail
           if ! command -v cargo >/dev/null 2>&1; then
             curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            "$HOME/.cargo/bin/rustc" -vV
+          else
+            rustc -vV
           fi
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          "$HOME/.cargo/bin/rustc" -vV
 
       - name: Strict C11 -Wall -Wextra -Werror gate & native arkond release build
         run: |
           set -euo pipefail
+          ARK_DIR="arkond_native"
+          [ -f "$ARK_DIR/Cargo.toml" ] || ARK_DIR="arkond"
+          echo "ARK_DIR=$ARK_DIR" >> "$GITHUB_ENV"
+
           python3 -B tools/arkond_zero_float_gate.py --self-test
-          for src in arkond/src/*.c; do
+          for src in "$ARK_DIR"/src/*.c; do
             if [ "$(basename "$src")" = "arkond_mosaic_arm64.c" ]; then continue; fi
             gcc -std=c11 -O3 -fno-fast-math -ffp-contract=off -pthread -march=rv64gc -mabi=lp64d -mstrict-align \
               -Wall -Wextra -Werror -DARKOND_LIB_BUILD=1 -c "$src" -o /tmp/check_rv64.o
           done
           rm -f /tmp/check_rv64.o
-          cargo build --manifest-path arkond/Cargo.toml --release --locked --lib
-          cargo build --manifest-path arkond/Cargo.toml --release --locked --bin arkond
+          cargo build --manifest-path "$ARK_DIR/Cargo.toml" --release --locked --lib
+          cargo build --manifest-path "$ARK_DIR/Cargo.toml" --release --locked --bin arkond
 
-      - name: Full-ELF 0-FP Gate & Default-DENY 12-Kernel RISC-V 0-MUL Allowlist Audit
+      - name: Full-ELF 0-FP Gate & Default-DENY 16-Kernel RISC-V 0-MUL Allowlist Audit
         run: |
           set -euo pipefail
-          STRIP_BIN="arkond/target/release/arkond"
-          Q18_OBJ="$(find arkond/target/release/build -name 'arkond_mosaic_q18.o' | head -n 1)"
+          STRIP_BIN="$ARK_DIR/target/release/arkond"
+          Q18_OBJ="$(find "$ARK_DIR/target/release/build" -name 'arkond_mosaic_q18.o' | head -n 1)"
+          TPN_OBJ="$(find "$ARK_DIR/target/release/build" -name 'hal_openset_panel_q14_18.o' | head -n 1)"
           test -n "$Q18_OBJ" && test -f "$Q18_OBJ"
-          RV64_KERNELS="arkon_q18_xor_flip512,arkon_q18_quarter_turn_rot32,arkon_q18_power_dot64,arkon_q18_power_tile32_dot64_scalar,arkon_q18_power_tile32_dot64_t2_scalar,arkon_q18_rosa256_shiftxor,arkon_q18_unpack_4in13_row16,arkm_tile32_tbl3_bias_rvv10,arkm_tile256_wide_tbl3_bias_rvv10,arkm_tile32_tbl3_bias_pack13_rvv10,arkm_tile256_wide_tbl3_bias_pack13_rvv10,arkon_q18_power_tile32_dot64_rvv10"
+          test -n "$TPN_OBJ" && test -f "$TPN_OBJ"
+          RV64_MOSAIC_12="arkon_q18_xor_flip512,arkon_q18_quarter_turn_rot32,arkon_q18_power_dot64,arkon_q18_power_tile32_dot64_scalar,arkon_q18_power_tile32_dot64_t2_scalar,arkon_q18_rosa256_shiftxor,arkon_q18_unpack_4in13_row16,arkm_tile32_tbl3_bias_rvv10,arkm_tile256_wide_tbl3_bias_rvv10,arkm_tile32_tbl3_bias_pack13_rvv10,arkm_tile256_wide_tbl3_bias_pack13_rvv10,arkon_q18_power_tile32_dot64_rvv10"
+          RV64_ARKTPN_4="arktpn_decode_chunk_step_64_scalar_0mul,arktpn_dp4_16rows_scalar_0mul,arktpn_decode_chunk_step_64_rvv10,arktpn_dp4_16rows_rvv10"
 
-          python3 -B tools/arkond_zero_float_gate.py "$STRIP_BIN" --objdump objdump
-          python3 -B tools/arkond_zero_float_gate.py "$Q18_OBJ" --objdump objdump \
-            --arch riscv64-gnu --require-0mul-kernels "$RV64_KERNELS"
-
+          objdump -d "$STRIP_BIN" > /tmp/arkond_full_riscv64.disasm
           objdump -d "$Q18_OBJ" > /tmp/arkond_mosaic_q18_riscv64.disasm
+          objdump -d "$TPN_OBJ" > /tmp/hal_openset_panel_riscv64.disasm
+
+          python3 -B tools/arkond_zero_float_gate.py /tmp/arkond_full_riscv64.disasm \
+            --json-out /tmp/gate_elf_riscv64.json
+          python3 -B tools/arkond_zero_float_gate.py /tmp/arkond_mosaic_q18_riscv64.disasm \
+            --arch riscv64-gnu --require-0mul-kernels "$RV64_MOSAIC_12" \
+            --json-out /tmp/gate_q18_riscv64.json
+          python3 -B tools/arkond_zero_float_gate.py /tmp/hal_openset_panel_riscv64.disasm \
+            --arch riscv64-gnu --require-0mul-kernels "$RV64_ARKTPN_4" \
+            --json-out /tmp/gate_tpn_riscv64.json
+
           "$STRIP_BIN" --audit-disasm /tmp/arkond_mosaic_q18_riscv64.disasm \
-            --arch riscv64-gnu --kernels "$RV64_KERNELS" --json
+            --arch riscv64-gnu --kernels "$RV64_MOSAIC_12" --json
+          "$STRIP_BIN" --audit-disasm /tmp/hal_openset_panel_riscv64.disasm \
+            --arch riscv64-gnu --kernels "$RV64_ARKTPN_4" --json
 
       - name: Verify 15/15 Cross-ISA 0-Bit Q14.18 Parity & OMRI v1.3.2 Determinism on Physical RISC-V
         run: |
@@ -90,7 +118,8 @@ jobs:
           import hashlib, json, os, pathlib, platform, subprocess, time
           import numpy as np
 
-          BIN = pathlib.Path("arkond/target/release/arkond")
+          ark_dir = os.environ.get("ARK_DIR", "arkond")
+          BIN = pathlib.Path(ark_dir) / "target" / "release" / "arkond"
           EXPECTED_15 = {
               "token_chunk_arkql_probe_sha256": "c012ffd497f64f7b4edda2e5dcc5239034022f089a143f84957f8c6d057b17bd",
               "token_chunk_trace_sha256": "f61fa472e05b1e267ae74ef90ecdbb37568b5725026814e37fdb7a9dcd063f2a",
@@ -108,16 +137,18 @@ jobs:
               "bench_unhobblex_gather_gather_sha256": "38ba65f14b99a2785a524b1a84f3c0cd1622b0c76e973a6bc988cc375e7f99e2",
               "arkql_selftest_roundtrip_sha256": "6e36f9a64961c70c5c7125475d1e100196df385108ede86233d3c7baa559dd80",
           }
+          EXPECTED_OMRI_SHA256 = "a88173566cfc640bf8147ada08cbfd51bdf3035d041813797e4aa5c009504a38"
 
           def run_json(args):
+              t0 = time.perf_counter()
               p = subprocess.run([str(BIN), *args], check=True, text=True, capture_output=True)
-              return json.loads(p.stdout.strip().splitlines()[-1])
+              return json.loads(p.stdout.strip().splitlines()[-1]), round((time.perf_counter() - t0) * 1000.0, 3)
 
-          st = run_json(["--self-test"])
-          sta = run_json(["--self-test-all"])
-          bp = run_json(["bench", "--plain", "--json"])
-          bu = run_json(["--bench-unhobblex", "--json"])
-          aq = run_json(["arkql", "selftest"])
+          st, st_ms = run_json(["--self-test"])
+          sta, sta_ms = run_json(["--self-test-all"])
+          bp, bp_ms = run_json(["bench", "--plain", "--json"])
+          bu, bu_ms = run_json(["--bench-unhobblex", "--json"])
+          aq, aq_ms = run_json(["arkql", "selftest"])
 
           observed = {
               "token_chunk_arkql_probe_sha256": sta["token_chunk_arkql_probe_sha256"],
@@ -145,11 +176,33 @@ jobs:
               probes = omri.build_standardized_320_probe_bank(seed=20261216)
               sr = omri.SplitRegistry.create(seed=20261216, n_layer_probes=320, n_kv_probes=24)
               cert = sr.audit_certificate()
-              assert cert["verified_zero_prompt_leakage"] is True
+              assert len(probes) == 320 and cert["verified_zero_prompt_leakage"] is True
+              scores = np.array([0.12, 0.88, 0.35, 0.91, 0.24, 0.77, 0.63, 0.19], dtype=np.float64)
+              labels = np.array([0, 1, 0, 1, 0, 1, 1, 0], dtype=np.int64)
+              auroc = round(float(omri.compute_exact_auroc(labels, scores)), 12)
+              ece_d = omri.compute_binary_ece_brier(labels, scores, n_bins=4)
+              diffs = np.array([0.42, 0.31, 0.55, 0.19, 0.64, 0.28, 0.49, 0.37], dtype=np.float64)
+              wilcox_p = round(float(omri.compute_exact_wilcoxon_signed_rank_p(diffs)["p_2s_exact"]), 12)
+              payload = {
+                  "omri_version": omri.__version__,
+                  "probe_ids_and_prompts": [f"{p['id']}|{p['domain']}|{p['lang']}|{p['prompt']}" for p in probes],
+                  "audit_certificate": cert,
+                  "exact_auroc": auroc,
+                  "brier": round(float(ece_d["brier"]), 12),
+                  "ece_4bin": round(float(ece_d["ece_4bin"]), 12),
+                  "wilcoxon_p": wilcox_p,
+              }
+              digest = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+              assert digest == EXPECTED_OMRI_SHA256, f"OMRI digest mismatch: {digest} != {EXPECTED_OMRI_SHA256}"
               omri_info = {
                   "omri_version": omri.__version__,
                   "probe_count": len(probes),
-                  "audit_certificate": cert,
+                  "exact_auroc": auroc,
+                  "brier": round(float(ece_d["brier"]), 12),
+                  "ece_4bin": round(float(ece_d["ece_4bin"]), 12),
+                  "wilcoxon_p": wilcox_p,
+                  "determinism_sha256": digest,
+                  "matches_win11_arm64_and_linux_x86_64": True,
               }
 
           report = {
@@ -157,11 +210,19 @@ jobs:
               "platform": platform.platform(),
               "arkond_version": sta["version"],
               "simd_backend": sta["simd_backend"],
+              "arktpn01_simd_backend": bp["simd_backend"],
               "parity_15_of_15_zero_bit_exact": True,
+              "wall_ms": {
+                  "self_test_ms": st_ms,
+                  "self_test_all_ms": sta_ms,
+                  "bench_plain_ms": bp_ms,
+                  "bench_unhobblex_ms": bu_ms,
+                  "arkql_selftest_ms": aq_ms,
+              },
               "power_gemm_1t_scalar_us": sta["power_gemm_1t_scalar_us"],
               "power_gemm_8t_zeroskip_us": sta["power_gemm_8t_zeroskip_us"],
-              "self_test": st,
-              "self_test_all": sta,
+              "bench_plain": bp,
+              "bench_unhobblex": bu,
               "omri_riscv64": omri_info,
           }
           out_p = pathlib.Path("/tmp/arkond_riscv64_silicon_report.json")
@@ -172,7 +233,7 @@ jobs:
       - name: Upload native arkond-linux-riscv64 binary & silicon parity report
         uses: actions/upload-artifact@v4
         with:
-          name: arkond-v1.0.30-linux-riscv64-silicon
+          name: arkond-linux-riscv64-silicon
           path: |
-            arkond/target/release/arkond
+            ${{ env.ARK_DIR }}/target/release/arkond
             /tmp/arkond_riscv64_silicon_report.json

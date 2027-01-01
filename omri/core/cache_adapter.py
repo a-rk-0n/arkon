@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """
-Universal HuggingFace `past_key_values` Cache Adapter for OMRI v1.0.6 (`B13–B20`).
+Universal HuggingFace `past_key_values` Cache Adapter for OMRI v1.2.4 (`B13–B20`).
 
 Supports all 7 modern cache topologies across `transformers 4.45 .. 5.x+`:
   1. `cache.layers` as `list`, `tuple`, OR `torch.nn.ModuleList` (`CacheLayerMixin`),
@@ -78,7 +78,7 @@ def infer_configured_attention_layer_indices(config: Any = None, model: Any = No
                     i
                     for i, kind in enumerate(lt)
                     if any(tok in str(kind).lower() for tok in ("attention", "attn", "swa", "sliding", "global", "mla"))
-                    and not any( bad in str(kind).lower() for bad in ("mamba", "ssm", "rwkv", "recurrent", "conv"))
+                    and not any(bad in str(kind).lower() for bad in ("mamba", "ssm", "rwkv", "recurrent", "conv", "linear"))
                 ]
                 return attn_idx
         attn_explicit = getattr(cfg, "attn_layer_indices", None)
@@ -90,7 +90,15 @@ def infer_configured_attention_layer_indices(config: Any = None, model: Any = No
 
     if model is not None:
         layers = None
-        for root_cand in (model, getattr(model, "model", None), getattr(model, "backbone", None), getattr(model, "transformer", None)):
+        for root_cand in (
+            model,
+            getattr(model, "model", None),
+            getattr(getattr(model, "model", None), "language_model", None),
+            getattr(model, "language_model", None),
+            getattr(model, "backbone", None),
+            getattr(model, "transformer", None),
+            getattr(model, "gpt_neox", None),
+        ):
             if root_cand is None:
                 continue
             for l_attr in ("layers", "h", "blocks"):
@@ -103,7 +111,7 @@ def infer_configured_attention_layer_indices(config: Any = None, model: Any = No
         if layers is not None:
             found: List[int] = []
             for idx, blk in enumerate(layers):
-                if any(hasattr(blk, a) for a in ("self_attn", "attn", "attention")):
+                if any(hasattr(blk, a) for a in ("self_attn", "self_attention", "attn", "attention")):
                     found.append(idx)
             return found
     return None

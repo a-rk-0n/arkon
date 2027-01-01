@@ -1621,10 +1621,13 @@ ARKM_API int32_t arkon_q18_has_rvv10(void) {
                 size_t n = (size_t)nr;
                 buf[n] = '\0';
                 if (arkm_ci_contains_ascii(buf, n, "thead") ||
+                    arkm_ci_contains_ascii(buf, n, "xthead") ||
                     arkm_ci_contains_ascii(buf, n, "th1520") ||
                     arkm_ci_contains_ascii(buf, n, "c910") ||
                     arkm_ci_contains_ascii(buf, n, "c906") ||
-                    arkm_ci_contains_ascii(buf, n, "c920")) {
+                    arkm_ci_contains_ascii(buf, n, "c920") ||
+                    arkm_ci_contains_ascii(buf, n, "cpu-vector") ||
+                    arkm_ci_contains_ascii(buf, n, "0.7.1")) {
                     __atomic_store_n(&s_cached, 1, __ATOMIC_RELEASE);
                     return 0;
                 }

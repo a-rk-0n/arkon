@@ -35,6 +35,10 @@
   #include <stdio.h>
   #include <unistd.h>
   #include <sys/mman.h>
+  #if defined(__riscv) && (__riscv_xlen == 64)
+    #include <fcntl.h>
+    #include <sys/auxv.h>
+  #endif
 #endif
 
 #if defined(__AVX2__) || (defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(ARKTPN_FORCE_SCALAR))
@@ -73,6 +77,131 @@
   #endif
 #else
   #define ARKON_PANEL_API __attribute__((visibility("default")))
+#endif
+
+#if defined(_MSC_VER) && !defined(__clang__)
+  #define ARKTPN_NOINLINE         __declspec(noinline)
+  #define ARKTPN_SCALAR_0MUL_ATTR __declspec(noinline)
+  #define ARKTPN_NOVEC_LOOP       __pragma(loop(no_vector))
+  #define ARKTPN_ALIGN16          __declspec(align(16))
+#elif defined(__clang__)
+  #define ARKTPN_NOINLINE         __attribute__((noinline))
+  #define ARKTPN_SCALAR_0MUL_ATTR __attribute__((noinline))
+  #define ARKTPN_NOVEC_LOOP       _Pragma("clang loop vectorize(disable)")
+  #define ARKTPN_ALIGN16          __attribute__((aligned(16)))
+#elif defined(__GNUC__)
+  #define ARKTPN_NOINLINE         __attribute__((noinline))
+  #define ARKTPN_SCALAR_0MUL_ATTR __attribute__((noinline, optimize("no-tree-vectorize")))
+  #define ARKTPN_NOVEC_LOOP
+  #define ARKTPN_ALIGN16          __attribute__((aligned(16)))
+#else
+  #define ARKTPN_NOINLINE
+  #define ARKTPN_SCALAR_0MUL_ATTR
+  #define ARKTPN_NOVEC_LOOP
+  #define ARKTPN_ALIGN16
+#endif
+
+#if defined(__riscv) && (__riscv_xlen == 64)
+  #define ARKTPN_HAS_RV64 1
+#else
+  #define ARKTPN_HAS_RV64 0
+#endif
+
+#if ARKTPN_HAS_RV64 && defined(__linux__)
+static inline int arktpn_ci_contains_ascii(const char* hay, size_t hay_len, const char* needle) {
+    size_t nlen = 0u;
+    while (needle[nlen] != '\0') ++nlen;
+    if (nlen == 0u || hay_len < nlen) return 0;
+    for (size_t i = 0u; i + nlen <= hay_len; ++i) {
+        size_t j = 0u;
+        for (; j < nlen; ++j) {
+            unsigned char ch = (unsigned char)hay[i + j];
+            if (ch >= 'A' && ch <= 'Z') ch = (unsigned char)(ch + ('a' - 'A'));
+            if (ch != (unsigned char)needle[j]) break;
+        }
+        if (j == nlen) return 1;
+    }
+    return 0;
+}
+#endif
+
+#if ARKTPN_HAS_RV64
+static int arktpn_cpu_has_rvv10(void) {
+#if defined(__linux__)
+    static int s_cached = 0; /* 0 = unprobed, 1 = no RVV 1.0, 2 = ratified RVV 1.0 */
+    int cur = __atomic_load_n(&s_cached, __ATOMIC_ACQUIRE);
+    if (cur != 0) return (cur == 2) ? 1 : 0;
+
+    const char* env_sc = getenv("ARKOND_FORCE_SCALAR");
+    if (env_sc && env_sc[0] == '1') {
+        __atomic_store_n(&s_cached, 1, __ATOMIC_RELEASE);
+        return 0;
+    }
+    const char* env_rv = getenv("ARKOND_FORCE_RVV10");
+    if (env_rv && env_rv[0] == '1') {
+        __atomic_store_n(&s_cached, 2, __ATOMIC_RELEASE);
+        return 1;
+    }
+
+    struct {
+        int64_t  key;
+        uint64_t value;
+    } pair;
+    pair.key = 4; /* RISCV_HWPROBE_KEY_IMA_EXT_0 */
+    pair.value = 0ULL;
+    {
+        register long a0 __asm__("a0") = (long)(uintptr_t)&pair;
+        register long a1 __asm__("a1") = 1L;
+        register long a2 __asm__("a2") = 0L;
+        register long a3 __asm__("a3") = 0L;
+        register long a4 __asm__("a4") = 0L;
+        register long a7 __asm__("a7") = 258L; /* __NR_riscv_hwprobe */
+        __asm__ __volatile__(
+            "ecall"
+            : "+r"(a0)
+            : "r"(a1), "r"(a2), "r"(a3), "r"(a4), "r"(a7)
+            : "memory"
+        );
+        if (a0 == 0L) {
+            int ok = ((pair.value & (1ULL << 2)) != 0ULL) ? 1 : 0; /* RISCV_HWPROBE_IMA_V */
+            __atomic_store_n(&s_cached, ok ? 2 : 1, __ATOMIC_RELEASE);
+            return ok;
+        }
+    }
+
+    {
+        int fd = open("/proc/cpuinfo", O_RDONLY);
+        if (fd >= 0) {
+            char buf[4096];
+            ssize_t nr = read(fd, buf, sizeof(buf) - 1u);
+            close(fd);
+            if (nr > 0) {
+                size_t n = (size_t)nr;
+                buf[n] = '\0';
+                if (arktpn_ci_contains_ascii(buf, n, "thead") ||
+                    arktpn_ci_contains_ascii(buf, n, "xthead") ||
+                    arktpn_ci_contains_ascii(buf, n, "th1520") ||
+                    arktpn_ci_contains_ascii(buf, n, "c910") ||
+                    arktpn_ci_contains_ascii(buf, n, "c906") ||
+                    arktpn_ci_contains_ascii(buf, n, "c920") ||
+                    arktpn_ci_contains_ascii(buf, n, "cpu-vector") ||
+                    arktpn_ci_contains_ascii(buf, n, "0.7.1")) {
+                    __atomic_store_n(&s_cached, 1, __ATOMIC_RELEASE);
+                    return 0;
+                }
+            }
+        }
+    }
+    {
+        unsigned long hwcap = getauxval(16UL /* AT_HWCAP */);
+        int ok = ((hwcap & (1UL << ('V' - 'A'))) != 0UL) ? 1 : 0;
+        __atomic_store_n(&s_cached, ok ? 2 : 1, __ATOMIC_RELEASE);
+        return ok;
+    }
+#else
+    return 0;
+#endif
+}
 #endif
 
 #define ARKTPN_ROWS       16
@@ -359,6 +488,175 @@ static void arktpn_decode_chunk_step_64_avx2(uint8_t state64[64], uint8_t codes6
 }
 #endif
 
+/* Exported Default-DENY Positive-Allowlist Audited `0-MUL` 64-Bit SWAR Base-3 `5-Trit` Chunk Decoder
+ * (`8` bytes/iter on 64-bit aligned buffers, `0` `mul*` opcodes, `0` misaligned traps under `-mstrict-align`). */
+ARKON_PANEL_API ARKTPN_SCALAR_0MUL_ATTR
+void arktpn_decode_chunk_step_64_scalar_0mul(uint8_t* state64, uint8_t* codes64) {
+    if ((((uintptr_t)state64 | (uintptr_t)codes64) & 7u) == 0u) {
+        uint64_t* st64 = (uint64_t*)(void*)state64;
+        uint64_t* cd64 = (uint64_t*)(void*)codes64;
+        const uint64_t m_lo = 0x00FF00FF00FF00FFULL;
+        const uint64_t m_hi = 0xFF00FF00FF00FF00ULL;
+        ARKTPN_NOVEC_LOOP
+        for (int i = 0; i < 8; ++i) {
+            uint64_t st  = st64[i];
+            uint64_t ev  = st & m_lo;
+            uint64_t od  = (st >> 8) & m_lo;
+            uint64_t ev2 = ev << 1;
+            uint64_t od2 = od << 1;
+#if defined(__GNUC__) || defined(__clang__)
+            __asm__ __volatile__("" : "+r"(ev2), "+r"(od2));
+#endif
+            uint64_t pev = ev2 + ev;
+            uint64_t pod = od2 + od;
+            cd64[i] = ((pev >> 8) & m_lo) | (pod & m_hi);
+            st64[i] = (pev & m_lo) | ((pod & m_lo) << 8);
+        }
+        return;
+    }
+    ARKTPN_NOVEC_LOOP
+    for (int j = 0; j < 64; ++j) {
+        uint32_t s  = (uint32_t)state64[j];
+        uint32_t s2 = s << 1;
+#if defined(__GNUC__) || defined(__clang__)
+        __asm__ __volatile__("" : "+r"(s2));
+#endif
+        uint32_t prod = s2 + s;
+        codes64[j] = (uint8_t)(prod >> 8);
+        state64[j] = (uint8_t)(prod & 0xFFu);
+    }
+}
+
+/* Exported Default-DENY Positive-Allowlist Audited `0-MUL` `16`-Row x `4`-Trit Dot-Product Kernel
+ * (`0` local stack arrays -> `0` stack-protector canary ops, `0` branches, `0` `mul*` opcodes!). */
+ARKON_PANEL_API ARKTPN_SCALAR_0MUL_ATTR
+void arktpn_dp4_16rows_scalar_0mul(
+    const uint8_t* codes64,
+    const int8_t*  q4,
+    int32_t*       acc16
+) {
+    const int32_t q0   = (int32_t)q4[0];
+    const int32_t q1   = (int32_t)q4[1];
+    const int32_t q2   = (int32_t)q4[2];
+    const int32_t q3   = (int32_t)q4[3];
+    const int32_t q0_2 = (int32_t)((uint32_t)q0 << 1);
+    const int32_t q1_2 = (int32_t)((uint32_t)q1 << 1);
+    const int32_t q2_2 = (int32_t)((uint32_t)q2 << 1);
+    const int32_t q3_2 = (int32_t)((uint32_t)q3 << 1);
+    ARKTPN_NOVEC_LOOP
+    for (int r = 0; r < 16; ++r) {
+        const uint8_t* cr = codes64 + ((size_t)r << 2);
+        const uint32_t c0 = (uint32_t)cr[0];
+        const uint32_t c1 = (uint32_t)cr[1];
+        const uint32_t c2 = (uint32_t)cr[2];
+        const uint32_t c3 = (uint32_t)cr[3];
+        int32_t m0_0 = -(int32_t)(c0 & 1u);
+        int32_t m0_1 = -(int32_t)((c0 >> 1) & 1u);
+        int32_t m1_0 = -(int32_t)(c1 & 1u);
+        int32_t m1_1 = -(int32_t)((c1 >> 1) & 1u);
+        int32_t m2_0 = -(int32_t)(c2 & 1u);
+        int32_t m2_1 = -(int32_t)((c2 >> 1) & 1u);
+        int32_t m3_0 = -(int32_t)(c3 & 1u);
+        int32_t m3_1 = -(int32_t)((c3 >> 1) & 1u);
+#if defined(__GNUC__) || defined(__clang__)
+        __asm__ __volatile__("" : "+r"(m0_0), "+r"(m1_0), "+r"(m2_0), "+r"(m3_0));
+        __asm__ __volatile__("" : "+r"(m0_1), "+r"(m1_1), "+r"(m2_1), "+r"(m3_1));
+#endif
+        int32_t s0 = (m0_0 & q0) + (m0_1 & q0_2) + (m1_0 & q1) + (m1_1 & q1_2);
+        int32_t s1 = (m2_0 & q2) + (m2_1 & q2_2) + (m3_0 & q3) + (m3_1 & q3_2);
+        acc16[r] += s0 + s1;
+    }
+}
+
+#if ARKTPN_HAS_RV64
+/* Exported Default-DENY Positive-Allowlist Audited `RVV 1.0` `VLEN`-Agnostic (`128/256/512+`) `0-MUL` Base-3 Decoder! */
+ARKON_PANEL_API ARKTPN_NOINLINE
+void arktpn_decode_chunk_step_64_rvv10(uint8_t* state64, uint8_t* codes64) {
+    uint8_t* sp = state64;
+    uint8_t* cp = codes64;
+    size_t rem  = 64u;
+    size_t vl   = 0u;
+    __asm__ __volatile__(
+        ".option push\n\t"
+        ".option arch, +v\n\t"
+        "1:\n\t"
+        "vsetvli   %[vl], %[rem], e8, m1, ta, ma\n\t"
+        "vle8.v    v0, (%[sp])\n\t"
+        "vsetvli   zero, %[vl], e16, m2, ta, ma\n\t"
+        "vzext.vf2 v2, v0\n\t"
+        "vsll.vi   v4, v2, 1\n\t"
+        "vadd.vv   v2, v4, v2\n\t"
+        "vsetvli   zero, %[vl], e8, m1, ta, ma\n\t"
+        "vnsrl.wi  v6, v2, 8\n\t"
+        "vnsrl.wi  v7, v2, 0\n\t"
+        "vse8.v    v6, (%[cp])\n\t"
+        "vse8.v    v7, (%[sp])\n\t"
+        "add       %[sp], %[sp], %[vl]\n\t"
+        "add       %[cp], %[cp], %[vl]\n\t"
+        "sub       %[rem], %[rem], %[vl]\n\t"
+        "bnez      %[rem], 1b\n\t"
+        ".option pop\n\t"
+        : [sp]  "+&r"(sp),
+          [cp]  "+&r"(cp),
+          [rem] "+&r"(rem),
+          [vl]  "=&r"(vl)
+        :
+        : "memory"
+    );
+}
+
+/* Exported Default-DENY Positive-Allowlist Audited `RVV 1.0` `16`-Lane `0-MUL` `ARKTPN01` Panel Dot-Product Kernel! */
+ARKON_PANEL_API ARKTPN_NOINLINE
+void arktpn_dp4_16rows_rvv10(
+    const uint8_t* codes64,
+    const int8_t*  q4,
+    int32_t*       acc16
+) {
+    const int64_t q0 = (int64_t)q4[0];
+    const int64_t q1 = (int64_t)q4[1];
+    const int64_t q2 = (int64_t)q4[2];
+    const int64_t q3 = (int64_t)q4[3];
+
+    #define ARKTPN_RVV10_TRIT_MAC(QREG)          \
+        "vand.vi  v12, v8, 1\n\t"                \
+        "vrsub.vi v12, v12, 0\n\t"               \
+        "vand.vx  v12, v12, %[" #QREG "]\n\t"    \
+        "vadd.vv  v16, v16, v12\n\t"             \
+        "vsrl.vi  v12, v8, 1\n\t"                \
+        "vand.vi  v12, v12, 1\n\t"               \
+        "vrsub.vi v12, v12, 0\n\t"               \
+        "vand.vx  v12, v12, %[" #QREG "]\n\t"    \
+        "vsll.vi  v12, v12, 1\n\t"               \
+        "vadd.vv  v16, v16, v12\n\t"
+
+    __asm__ __volatile__(
+        ".option push\n\t"
+        ".option arch, +v\n\t"
+        "vsetivli zero, 16, e32, m4, ta, ma\n\t"
+        "vle32.v  v8, (%[cp])\n\t"
+        "vle32.v  v16, (%[ap])\n\t"
+        ARKTPN_RVV10_TRIT_MAC(q0)
+        "vsrl.vi  v8, v8, 8\n\t"
+        ARKTPN_RVV10_TRIT_MAC(q1)
+        "vsrl.vi  v8, v8, 8\n\t"
+        ARKTPN_RVV10_TRIT_MAC(q2)
+        "vsrl.vi  v8, v8, 8\n\t"
+        ARKTPN_RVV10_TRIT_MAC(q3)
+        "vse32.v  v16, (%[ap])\n\t"
+        ".option pop\n\t"
+        :
+        : [cp] "r"(codes64),
+          [ap] "r"(acc16),
+          [q0] "r"(q0),
+          [q1] "r"(q1),
+          [q2] "r"(q2),
+          [q3] "r"(q3)
+        : "memory"
+    );
+    #undef ARKTPN_RVV10_TRIT_MAC
+}
+#endif
+
 static inline void arktpn_dp4_16rows(
     const uint8_t codes64[64], /* 16 rows x 4 unsigned trits in {0, 1, 2} */
     const int8_t  q4[4],       /* 4 signed int8 activations in [-127, +127] */
@@ -404,13 +702,7 @@ static inline void arktpn_dp4_16rows(
         vst1q_s32(acc16 + g * 4, acc);
     }
 #else
-    for (int r = 0; r < 16; ++r) {
-        const uint8_t* cr = codes64 + r * 4;
-        acc16[r] += (int32_t)cr[0] * (int32_t)q4[0]
-                  + (int32_t)cr[1] * (int32_t)q4[1]
-                  + (int32_t)cr[2] * (int32_t)q4[2]
-                  + (int32_t)cr[3] * (int32_t)q4[3];
-    }
+    arktpn_dp4_16rows_scalar_0mul(codes64, q4, acc16);
 #endif
 }
 
@@ -428,9 +720,7 @@ static inline void arktpn_decode_chunk_step_64(uint8_t state64[64], uint8_t code
         vst1q_u8(state64 + q * 16, nx);
     }
 #else
-    for (int j = 0; j < 64; ++j) {
-        codes64[j] = arktpn_decode_trit_step(&state64[j]);
-    }
+    arktpn_decode_chunk_step_64_scalar_0mul(state64, codes64);
 #endif
 }
 
@@ -448,6 +738,8 @@ ARKON_PANEL_API int32_t arktpn_simd_backend_code(void) {
     return 3;
 #elif defined(__aarch64__) && defined(__ARM_NEON)
     return 2;
+#elif ARKTPN_HAS_RV64
+    return arktpn_cpu_has_rvv10() ? 4 : 5;
 #else
     return 0;
 #endif
@@ -471,6 +763,9 @@ ARKON_PANEL_API int64_t arktpn_gemm_q16(
 #if defined(ARKTPN_RUNTIME_AVX2)
     const int use_rt_avx2 = arktpn_cpu_has_avx2();
 #endif
+#if ARKTPN_HAS_RV64
+    const int use_rt_rvv10 = arktpn_cpu_has_rvv10();
+#endif
 
     int64_t blocks_executed = 0LL;
 
@@ -481,7 +776,7 @@ ARKON_PANEL_API int64_t arktpn_gemm_q16(
         const size_t nr         = ((rows - row0) < ARKTPN_ROWS) ? (rows - row0) : ARKTPN_ROWS;
 
         int64_t total_q16[ARKTPN_MAX_BATCH][ARKTPN_ROWS];
-        int32_t blk_acc[ARKTPN_MAX_BATCH][ARKTPN_ROWS];
+        ARKTPN_ALIGN16 int32_t blk_acc[ARKTPN_MAX_BATCH][ARKTPN_ROWS];
         memset(total_q16, 0, sizeof(total_q16));
 
         /* Initialize block-0 accumulators directly to `-sum(q)` (zero subtraction uops!) */
@@ -520,8 +815,8 @@ ARKON_PANEL_API int64_t arktpn_gemm_q16(
                 }
             }
 
-            uint8_t state64[64];
-            uint8_t codes64[64];
+            ARKTPN_ALIGN16 uint8_t state64[64];
+            ARKTPN_ALIGN16 uint8_t codes64[64];
             memcpy(state64, p_chunks + c * 64u, 64u);
             blocks_executed += 1LL;
 
@@ -531,6 +826,12 @@ ARKON_PANEL_API int64_t arktpn_gemm_q16(
                     arktpn_decode_chunk_step_64_avx2(state64, codes64);
                 } else {
                     arktpn_decode_chunk_step_64(state64, codes64);
+                }
+#elif ARKTPN_HAS_RV64
+                if (use_rt_rvv10) {
+                    arktpn_decode_chunk_step_64_rvv10(state64, codes64);
+                } else {
+                    arktpn_decode_chunk_step_64_scalar_0mul(state64, codes64);
                 }
 #else
                 arktpn_decode_chunk_step_64(state64, codes64);
@@ -546,6 +847,12 @@ ARKON_PANEL_API int64_t arktpn_gemm_q16(
                             arktpn_dp4_16rows_avx2(codes64, blk->q + off32, blk_acc[t]);
                         } else {
                             arktpn_dp4_16rows(codes64, blk->q + off32, blk_acc[t]);
+                        }
+#elif ARKTPN_HAS_RV64
+                        if (use_rt_rvv10) {
+                            arktpn_dp4_16rows_rvv10(codes64, blk->q + off32, blk_acc[t]);
+                        } else {
+                            arktpn_dp4_16rows_scalar_0mul(codes64, blk->q + off32, blk_acc[t]);
                         }
 #else
                         arktpn_dp4_16rows(codes64, blk->q + off32, blk_acc[t]);

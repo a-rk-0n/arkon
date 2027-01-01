@@ -1,0 +1,42 @@
+{
+  "timestamp_utc": "2027-01-01T12:29:30Z",
+  "rise_github_app_installed": true,
+  "github_org": "a-rk-on",
+  "installation_id": 200155076,
+  "workflow_run_id": 53136609966,
+  "workflow_job_id": 164544785883,
+  "workflow_url": "https://github.com/a-rk-on/arkon/actions/runs/53136609966",
+  "runner_name": "riscv-runner-ci-6mo22jk8q",
+  "physical_host_uname": "Linux riscv-runner-15 5.10.113-scw1 #1 SMP PREEMPT Fri Jul 12 15:31:22 UTC 2024 riscv64 riscv64 riscv64 GNU/Linux",
+  "hardware_telemetry": {
+    "board": "Scaleway EM-RV1 (Alibaba T-Head TH1520)",
+    "cores": 4,
+    "core_microarch": "Xuantie C910",
+    "cpu_freq_ghz": 1.848,
+    "isa_string_kernel": "rv64imafdcsu",
+    "vector_disabled_in_kernel": true,
+    "mmu": "sv39",
+    "l1_icache": "64KB",
+    "l1_dcache": "64KB",
+    "l2_cache": "1MB",
+    "cacheline_bytes": 64
+  },
+  "native_toolchain": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "host_triple": "riscv64gc-unknown-linux-gnu",
+    "llvm_version": "23.1.5"
+  },
+  "verified_on_physical_silicon": {
+    "c11_11_modules_wall_wextra_werror": "SUCCESS",
+    "cargo_build_release_locked_lib_and_bin": "SUCCESS",
+    "native_compile_wall_sec": 535
+  },
+  "step7_cli_flag_fix_staged_locally": {
+    "root_cause": "v1.0.30 riscv64.yml passed `--objdump objdump` to tools/arkond_zero_float_gate.py",
+    "fixed_in": [
+      ".github/workflows/riscv64.yml",
+      "tools/arkond_zero_float_gate.py",
+      "arkond_native/src/arkond_mosaic_q18.c"
+    ]
+  }
+}

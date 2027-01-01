@@ -1,0 +1,109 @@
+{
+  "channel": "rise_github_actions_ubuntu_24_04_riscv",
+  "timestamp_utc": "2027-01-01T12:24:27Z",
+  "latest_run": {
+    "id": 53136609966,
+    "status": "completed",
+    "conclusion": "failure",
+    "head_sha": "e82ec8458c2b40e6a49845e36f6c61f7161dbb6f",
+    "created_at": "2027-01-01T12:11:22Z",
+    "updated_at": "2027-01-01T12:23:06Z",
+    "html_url": "https://github.com/a-rk-on/arkon/actions/runs/53136609966",
+    "jobs": [
+      {
+        "id": 164544785883,
+        "name": "arkond v1.0.30 + OMRI v1.3.2 on Physical RISC-V 64 (TH1520 C910)",
+        "status": "completed",
+        "conclusion": "failure",
+        "runner_name": "riscv-runner-ci-6mo22jk8q",
+        "runner_group_name": "rise risc-v runners",
+        "labels": [
+          "ubuntu-24.04-riscv"
+        ],
+        "started_at": "2027-01-01T12:12:35Z",
+        "completed_at": "2027-01-01T12:23:05Z",
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2027-01-01T12:12:40Z",
+            "completed_at": "2027-01-01T12:12:46Z"
+          },
+          {
+            "name": "Checkout repository",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2027-01-01T12:12:46Z",
+            "completed_at": "2027-01-01T12:12:53Z"
+          },
+          {
+            "name": "Inspect physical RISC-V silicon & kernel hwprobe state",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2027-01-01T12:12:53Z",
+            "completed_at": "2027-01-01T12:12:53Z"
+          },
+          {
+            "name": "Install native riscv64 C11 toolchain, binutils, and Python 3 + NumPy (via apt)",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2027-01-01T12:12:53Z",
+            "completed_at": "2027-01-01T12:14:05Z"
+          },
+          {
+            "name": "Install native riscv64gc Rust stable toolchain",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2027-01-01T12:14:05Z",
+            "completed_at": "2027-01-01T12:14:05Z"
+          },
+          {
+            "name": "Strict C11 -Wall -Wextra -Werror gate & native arkond release build",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2027-01-01T12:14:05Z",
+            "completed_at": "2027-01-01T12:23:00Z"
+          },
+          {
+            "name": "Full-ELF 0-FP Gate & Default-DENY 12-Kernel RISC-V 0-MUL Allowlist Audit",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2027-01-01T12:23:00Z",
+            "completed_at": "2027-01-01T12:23:00Z"
+          },
+          {
+            "name": "Verify 15/15 Cross-ISA 0-Bit Q14.18 Parity & OMRI v1.3.2 Determinism on Physical RISC-V",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2027-01-01T12:23:00Z",
+            "completed_at": "2027-01-01T12:23:00Z"
+          },
+          {
+            "name": "Upload native arkond-linux-riscv64 binary & silicon parity report",
+            "status": "completed",
+            "conclusion": "skipped",
+            "started_at": "2027-01-01T12:23:00Z",
+            "completed_at": "2027-01-01T12:23:00Z"
+          },
+          {
+            "name": "Post Checkout repository",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2027-01-01T12:23:00Z",
+            "completed_at": "2027-01-01T12:23:02Z"
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2027-01-01T12:23:02Z",
+            "completed_at": "2027-01-01T12:23:02Z"
+          }
+        ]
+      }
+    ]
+  },
+  "passed": false,
+  "public_log_tail": "unauthenticated_logs_unavailable: <HTTPError 403: 'Forbidden'>"
+}

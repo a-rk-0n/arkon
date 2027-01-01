@@ -34,6 +34,7 @@ import argparse
 import json
 import pathlib
 import re
+import subprocess
 import sys
 from typing import Any, Dict, List, Set, Tuple
 
@@ -482,8 +483,9 @@ def main(argv: List[str] | None = None) -> int:
         "disasm_path",
         nargs="?",
         default="/tmp/arkond_full.disasm",
-        help="Path to `objdump -d` output file (default: /tmp/arkond_full.disasm)",
+        help="Path to `objdump -d` output file or ELF/.o binary when `--objdump` is given",
     )
+    ap.add_argument("--objdump", default="", help="Optional objdump executable to disassemble an ELF/.o binary directly")
     ap.add_argument("--json-out", default="", help="Optional JSON report path")
     ap.add_argument("--arch", default="auto", help="Disassembly architecture (auto|arm64-msvc|aarch64-gnu|x86_64-gnu|riscv64-gnu)")
     ap.add_argument("--require-0mul-kernels", default="", help="Comma-separated 0-MUL kernel symbols for strict positive-allowlist audit")
@@ -495,7 +497,12 @@ def main(argv: List[str] | None = None) -> int:
         return 0
 
     p = pathlib.Path(args.disasm_path)
-    txt = p.read_text(encoding="utf-8", errors="replace")
+    raw_head = p.read_bytes()[:4]
+    if args.objdump or raw_head == b"\x7fELF":
+        objdump_cmd = args.objdump or "objdump"
+        txt = subprocess.check_output([objdump_cmd, "-d", str(p)], text=True, errors="replace")
+    else:
+        txt = p.read_text(encoding="utf-8", errors="replace")
     total_lines, fp_hits, move_count = scan_disassembly_text(txt)
     req_kernels = [k.strip() for k in args.require_0mul_kernels.split(",") if k.strip()]
     allowlist_rep = (
