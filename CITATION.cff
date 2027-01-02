@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, or its zero-float / 0-MUL x86_64, ARM64 & RI
 title: "Arkon (Ark-On / a-rk-on) v1.0.32: RISC-V 64 RVV 1.0 Fast-Path Parity, 19/19 0-MUL & RVWMO Gate (Green TH1520 CI for v1.0.31)"
 version: "1.0.32"
 date-released: "2027-01-02"
-doi: "10.5281/zenodo.25875894"
+doi: "10.5281/zenodo.25894414"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
