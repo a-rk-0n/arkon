@@ -1,8 +1,8 @@
 {
-  "title": "Arkon (Ark-On / a-rk-on) v1.0.32: RISC-V 64 RVV 1.0 Fast-Path Parity, 19/19 RV64 0-MUL Kernels & Multi-Threaded RVWMO Regression Gate (with Green Physical TH1520 CI for v1.0.31)",
+  "title": "Arkon (Ark-On / a-rk-on) v1.0.33: Statically Linked riscv64 musl (0 DT_NEEDED), Win11 ARM64 MSVC NEON ARKTPN01 (3.21x M=8) & Live Bare-Metal TH1520 Benchmark",
   "upload_type": "software",
   "license": "Apache-2.0",
-  "version": "1.0.32",
+  "version": "1.0.33",
   "publication_date": "2027-01-02",
   "creators": [
     {
@@ -10,5 +10,5 @@
       "orcid": "0009-0004-8539-6661"
     }
   ],
-  "description": "Synchronized 19-endpoint v1.0.32 release of Arkon publishing Engineering Technical Note / Preprint #28 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25894098) (preserving Note #27 10.5281/zenodo.25875165, Note #26 10.5281/zenodo.25852353, Note #25 10.5281/zenodo.25845175): adds 3 exported 0-MUL RVV 1.0 kernels (Dense-64 T2 tile32/wide256 & T2 Power-GEMM) plus strided INT4 g32 LM-head helper (non-0-MUL) inside arkond-linux-riscv64 (1,541,128 B / 1.47 MiB, +12,288 B vs v1.0.31), raising Linux riscv64 to 19/19 0-MUL; adds targeted multi-threaded RVWMO regression gate (SlotPool<u64> + Conflict-DAG 1T==2T==4T==8T, 6/6 runs); documents green physical Scaleway EM-RV1 TH1520 RISE CI Run #53184755812 (v1.0.31, 11/11 steps success, 688 s workflow / 663 s job); 0 FP across 3 Linux ELFs (1,459,573 lines, 0 SIMD data moves on riscv64) + 11/11 MSVC .obj (95,458 ins); 15/15 0-bit parity == v1.0.31..v1.0.29; OMRI v1.3.2 (AUROC=1.0). $350 author-reported spend (unverified Google revocation 2026-12-18)."
+  "description": "Synchronized 19-endpoint v1.0.33 release of Arkon publishing Engineering Technical Note / Preprint #29 (CERN Zenodo Preprint DOI: 10.5281/zenodo.25895370) (preserving Note #28 10.5281/zenodo.25894098, Note #27 10.5281/zenodo.25875165, Note #26 10.5281/zenodo.25852353): adds statically linked arkond-linux-riscv64-musl (1,594,176 B / 1.52 MiB, 0 DT_NEEDED libs, 19/19 0-MUL, 0 FP in 11/11 C11 .o, disclosing 126 static libc.a CRT FP mnemonics); closes NR-27 #3 via Win11 ARM64 MSVC <arm64_neon.h> ARKTPN01 (M=8 3349->1043 us/tok, 3.21x vs v1.0.32 scalar); publishes first live bare-metal Scaleway EM-RV1 TH1520 (4x C910) glibc vs musl benchmark (mmap cold boot 1.362/1.317 ms, DAG 4T 1.87x/1.74x, ARKTPN01 M=8 4300 vs 3773 us/tok, rvwmo_stress_ok=true); 0 FP across 3 dynamic Linux ELFs (1,459,749 lines); 15/15 0-bit parity == v1.0.32..v1.0.29; OMRI v1.3.2 (AUROC=1.0)."
 }

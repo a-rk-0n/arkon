@@ -131,7 +131,24 @@ fn build_with_msvc(out_dir: &Path, target_arch: &str) {
 }
 
 fn pick_gnu_compiler(target_arch: &str, host_arch: &str) -> String {
+    let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
+    if let Ok(triple) = env::var("TARGET") {
+        let var_name = format!("CC_{}", triple.replace('-', "_"));
+        if let Ok(cc_t) = env::var(&var_name) {
+            let t = cc_t.trim();
+            if !t.is_empty() && tool_works(t, "--version") {
+                return t.to_string();
+            }
+        }
+    }
     if target_arch == "aarch64" && host_arch != "aarch64" {
+        if target_env == "musl" {
+            for cand in ["aarch64-linux-musl-gcc", "aarch64-buildroot-linux-musl-gcc"] {
+                if tool_works(cand, "--version") {
+                    return cand.to_string();
+                }
+            }
+        }
         if let Ok(cc_t) = env::var("CC_aarch64_unknown_linux_gnu") {
             let t = cc_t.trim();
             if !t.is_empty() && tool_works(t, "--version") {
@@ -143,6 +160,21 @@ fn pick_gnu_compiler(target_arch: &str, host_arch: &str) -> String {
         }
     }
     if target_arch == "riscv64" && host_arch != "riscv64" {
+        if target_env == "musl" {
+            for var_name in ["CC_riscv64gc_unknown_linux_musl", "CC_riscv64_unknown_linux_musl"] {
+                if let Ok(cc_t) = env::var(var_name) {
+                    let t = cc_t.trim();
+                    if !t.is_empty() && tool_works(t, "--version") {
+                        return t.to_string();
+                    }
+                }
+            }
+            for cand in ["riscv64-linux-musl-gcc", "riscv64-buildroot-linux-musl-gcc"] {
+                if tool_works(cand, "--version") {
+                    return cand.to_string();
+                }
+            }
+        }
         for var_name in ["CC_riscv64gc_unknown_linux_gnu", "CC_riscv64_unknown_linux_gnu"] {
             if let Ok(cc_t) = env::var(var_name) {
                 let t = cc_t.trim();
@@ -170,7 +202,24 @@ fn pick_gnu_compiler(target_arch: &str, host_arch: &str) -> String {
 }
 
 fn pick_gnu_archiver(target_arch: &str, host_arch: &str) -> String {
+    let target_env = env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
+    if let Ok(triple) = env::var("TARGET") {
+        let var_name = format!("AR_{}", triple.replace('-', "_"));
+        if let Ok(ar_t) = env::var(&var_name) {
+            let t = ar_t.trim();
+            if !t.is_empty() {
+                return t.to_string();
+            }
+        }
+    }
     if target_arch == "aarch64" && host_arch != "aarch64" {
+        if target_env == "musl" {
+            for cand in ["aarch64-linux-musl-ar", "aarch64-buildroot-linux-musl-ar"] {
+                if tool_works(cand, "--version") {
+                    return cand.to_string();
+                }
+            }
+        }
         if let Ok(ar_t) = env::var("AR_aarch64_unknown_linux_gnu") {
             let t = ar_t.trim();
             if !t.is_empty() {
@@ -182,6 +231,21 @@ fn pick_gnu_archiver(target_arch: &str, host_arch: &str) -> String {
         }
     }
     if target_arch == "riscv64" && host_arch != "riscv64" {
+        if target_env == "musl" {
+            for var_name in ["AR_riscv64gc_unknown_linux_musl", "AR_riscv64_unknown_linux_musl"] {
+                if let Ok(ar_t) = env::var(var_name) {
+                    let t = ar_t.trim();
+                    if !t.is_empty() {
+                        return t.to_string();
+                    }
+                }
+            }
+            for cand in ["riscv64-linux-musl-ar", "riscv64-buildroot-linux-musl-ar"] {
+                if tool_works(cand, "--version") {
+                    return cand.to_string();
+                }
+            }
+        }
         for var_name in ["AR_riscv64gc_unknown_linux_gnu", "AR_riscv64_unknown_linux_gnu"] {
             if let Ok(ar_t) = env::var(var_name) {
                 let t = ar_t.trim();

@@ -66,8 +66,15 @@
   }
 #endif
 
-#if defined(__aarch64__) && defined(__ARM_NEON)
-  #include <arm_neon.h>
+#if ((defined(__aarch64__) && defined(__ARM_NEON)) || (defined(_M_ARM64) && !defined(ARKTPN_FORCE_SCALAR)))
+  #if defined(_MSC_VER) && !defined(__clang__)
+    #include <arm64_neon.h>
+  #else
+    #include <arm_neon.h>
+  #endif
+  #define ARKTPN_HAS_ARM64_NEON 1
+#else
+  #define ARKTPN_HAS_ARM64_NEON 0
 #endif
 
 #if defined(_WIN32)
@@ -664,7 +671,7 @@ static inline void arktpn_dp4_16rows(
 ) {
 #if defined(__AVX2__)
     arktpn_dp4_16rows_avx2(codes64, q4, acc16);
-#elif defined(__aarch64__) && defined(__ARM_NEON) && defined(__ARM_FEATURE_DOTPROD)
+#elif ARKTPN_HAS_ARM64_NEON && defined(__ARM_FEATURE_DOTPROD)
     /* ARMv8.2-A NEON `vdotq_s32`: codes are in `{0, 1, 2}` (non-negative in `int8_t`!),
      * so signed `sdot` == unsigned-by-signed `dpbusd` bit-for-bit! */
     const int32_t q_pack = (int32_t)(
@@ -680,8 +687,8 @@ static inline void arktpn_dp4_16rows(
         acc           = vdotq_s32(acc, cv, qv);
         vst1q_s32(acc16 + g * 4, acc);
     }
-#elif defined(__aarch64__) && defined(__ARM_NEON)
-    /* Baseline ARMv8.0-A NEON (`vmull_s8` + pairwise widening `vpaddlq_s16` + `vpadalq_s32`) */
+#elif ARKTPN_HAS_ARM64_NEON
+    /* Baseline ARMv8.0-A NEON (`vmull_s8` + pairwise widening `vpaddlq_s16` + `vpadd_s32`) — GNU/Clang & MSVC ARM64! */
     const int32_t q_pack = (int32_t)(
         ((uint32_t)(uint8_t)q4[0]) |
         (((uint32_t)(uint8_t)q4[1]) << 8) |
@@ -709,7 +716,7 @@ static inline void arktpn_dp4_16rows(
 static inline void arktpn_decode_chunk_step_64(uint8_t state64[64], uint8_t codes64[64]) {
 #if defined(__AVX2__)
     arktpn_decode_chunk_step_64_avx2(state64, codes64);
-#elif defined(__aarch64__) && defined(__ARM_NEON)
+#elif ARKTPN_HAS_ARM64_NEON
     for (int q = 0; q < 4; ++q) {
         uint8x16_t st   = vld1q_u8(state64 + q * 16);
         uint16x8_t p_lo = vmull_u8(vget_low_u8(st), vdup_n_u8(3));
@@ -734,9 +741,9 @@ ARKON_PANEL_API int32_t arktpn_simd_backend_code(void) {
     return 1;
 #elif defined(ARKTPN_RUNTIME_AVX2)
     return arktpn_cpu_has_avx2() ? 1 : 0;
-#elif defined(__aarch64__) && defined(__ARM_NEON) && defined(__ARM_FEATURE_DOTPROD)
+#elif ARKTPN_HAS_ARM64_NEON && defined(__ARM_FEATURE_DOTPROD)
     return 3;
-#elif defined(__aarch64__) && defined(__ARM_NEON)
+#elif ARKTPN_HAS_ARM64_NEON
     return 2;
 #elif ARKTPN_HAS_RV64
     return arktpn_cpu_has_rvv10() ? 4 : 5;

@@ -1,7 +1,7 @@
 cff-version: 1.2.0
-message: "If you use Arkon, arkond, or its zero-float / 0-MUL x86_64, ARM64 & RISC-V 64 runtime, please cite this software and its CERN Zenodo preprints/notes."
-title: "Arkon (Ark-On / a-rk-on) v1.0.32: RISC-V 64 RVV 1.0 Fast-Path Parity, 19/19 0-MUL & RVWMO Gate (Green TH1520 CI for v1.0.31)"
-version: "1.0.32"
+message: "If you use Arkon, arkond, or its zero-float / 0-MUL x86_64, ARM64 & RISC-V 64 (glibc + static musl) runtime, please cite this software and its CERN Zenodo preprints/notes."
+title: "Arkon (Ark-On / a-rk-on) v1.0.33: Static Zero-Libc riscv64 musl, Win11 ARM64 MSVC NEON ARKTPN01 & Bare-Metal TH1520 Benchmark"
+version: "1.0.33"
 date-released: "2027-01-02"
 doi: "10.5281/zenodo.25894414"
 license: Apache-2.0
@@ -12,6 +12,9 @@ authors:
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25895370"
+    description: "Arkon Engineering Technical Note / Preprint #29 CERN Zenodo (v1.0.33 Static musl riscv64, Win11 ARM64 NEON & Bare-Metal TH1520)"
   - type: doi
     value: "10.5281/zenodo.25894098"
     description: "Arkon Engineering Technical Note / Preprint #28 CERN Zenodo (v1.0.32 RVV 1.0 Fast-Path + RVWMO + Green TH1520 CI for v1.0.31)"
@@ -32,4 +35,4 @@ identifiers:
     description: "Arkon Engineering Technical Note / Preprint #23 CERN Zenodo (v1.0.27)"
   - type: doi
     value: "10.5281/zenodo.25546001"
-    description: "Arkon Engineering Technical Note #22 CERN Zenodo (v1.0.26)"
+    description: "Arkon Engineering Technical Note / Preprint #22 CERN Zenodo (v1.0.26)"

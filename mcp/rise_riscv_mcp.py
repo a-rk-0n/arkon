@@ -419,14 +419,18 @@ class IsolatedSSHBundle:
         self.config_path.write_text(cfg_text, encoding="utf-8")
 
     def run_ssh(self, remote_script: str, timeout: float = 900.0) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
+        lf_bytes = remote_script.replace("\r\n", "\n").encode("utf-8")
+        pr = subprocess.run(
             [self.ssh_exe, "-F", str(self.config_path), self.machine_id, "bash -s"],
-            input=remote_script,
-            text=True,
+            input=lf_bytes,
             capture_output=True,
             timeout=timeout,
-            encoding="utf-8",
-            errors="replace",
+        )
+        return subprocess.CompletedProcess(
+            args=pr.args,
+            returncode=pr.returncode,
+            stdout=pr.stdout.decode("utf-8", errors="replace"),
+            stderr=pr.stderr.decode("utf-8", errors="replace"),
         )
 
     def cleanup(self) -> None:

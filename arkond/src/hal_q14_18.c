@@ -1480,8 +1480,8 @@ ARKON_API int32_t arkon_hal_step_q14_18(
 
     /* 4. Bit-Exact Q14.18 / INT64 WKV-7 DPLR Update across H x [64_val, 64_key] Heads */
     const int HD = C / H;
-    int32_t kk_raw[128];
-    int64_t kk[128], ks[128], bb[128], y_h[128], y_gn[128], gn_sc[128];
+    int32_t kk_raw[128] = {0};
+    int64_t kk[128] = {0}, ks[128] = {0}, bb[128] = {0}, y_h[128] = {0}, y_gn[128] = {0}, gn_sc[128] = {0};
 
     for (int h = 0; h < H; ++h) {
         int off = h * HD;
@@ -1986,8 +1986,8 @@ static int32_t run_layer_window_tiled_q14_18(
 
     /* 3 & 4. Per-token low-rank gates + Bit-Exact Q14.18 WKV-7 DPLR recurrence */
     const int HD = C / H;
-    int32_t kk_raw[128];
-    int64_t kk[128], ks[128], bb[128], y_h[128], y_gn[128], gn_sc[128];
+    int32_t kk_raw[128] = {0};
+    int64_t kk[128] = {0}, ks[128] = {0}, bb[128] = {0}, y_h[128] = {0}, y_gn[128] = {0}, gn_sc[128] = {0};
 
     for (int32_t t = 0; t < W; ++t) {
         const int64_t* xw_t = ws->xw_seq + (size_t)t * (size_t)D;

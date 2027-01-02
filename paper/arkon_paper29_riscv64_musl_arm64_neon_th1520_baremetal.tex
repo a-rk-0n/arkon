@@ -1,0 +1,107 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\setlength{\emergencystretch}{3em}
+\sloppy
+
+\title{Statically Linked riscv64gc-unknown-linux-musl ELF (0 DT\_NEEDED Libs), Win11 ARM64 MSVC NEON ARKTPN01 (3.21$\times$ M=8), and Bare-Metal Scaleway EM-RV1 TH1520 glibc vs.\ musl Benchmarks in arkond v1.0.33}
+\author{Mike Mantush (ORCID: 0009-0004-8539-6661)\\\small Arkon v1.0.33 Engineering Technical Note / Preprint \#29 (Apache-2.0, 2027-01-02)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Following Arkon v1.0.32 (Note \#28, DOI \url{https://doi.org/10.5281/zenodo.25894098}; Software DOI \url{https://doi.org/10.5281/zenodo.25894414}), Arkon v1.0.33 ships 5 staged release binaries across 3 ISAs / 5 target environments, closing NR-27 \#3 and NR-28 \#2 alongside the project's first live bare-metal Scaleway EM-RV1 (T-Head TH1520, 4$\times$ Xuantie C910 @ 1.848 GHz, \texttt{Linux 5.10.113-scw1}) \texttt{glibc} vs.\ static \texttt{musl} benchmark (single-observation telemetry). (1) Cross-compiled with \texttt{Bootlin} GCC 15.3.0 after fixing \texttt{TARGET}-aware \texttt{build.rs} selection and \texttt{hal\_q14\_18.c} zero-init, \texttt{arkond-linux-riscv64-musl} (1,594,176 B / 1.52 MiB) has \textbf{0 \texttt{DT\_NEEDED} shared libraries}, runs with no \texttt{-L} sysroot, passes 19/19 \texttt{0-MUL}, and has \textbf{0 FP in all 11/11 user C11 \texttt{.o} modules} (not full-binary FP-free: 126 static \texttt{libc.a} CRT FP mnemonics disclosed: \texttt{fld=50, fsd=39, fmv=23, fmul=8, fcvt=5, fsw=1}). (2) Adding MSVC \texttt{<arm64\_neon.h>} \texttt{ARKTPN01} upgrades \texttt{arkond-windows-arm64.exe} (1,584,128 B, 0 FP in 11/11 audited C11 \texttt{.obj}, 19/19 \texttt{0-MUL}) from v1.0.32 \texttt{portable\_c11\_scalar} to \texttt{arm64\_neon\_v8}, speeding up $M=8$ from 3349 to \textbf{1043 $\mu$s/tok (3.21$\times$ vs.\ v1.0.32 scalar; 4.64$\times$ batching+NEON vs.\ r1033 scalar ref)}; scalar baseline drifted 1229$\to$4843 $\mu$s (3.94$\times$). (3) Bare-metal TH1520 (\texttt{riscv-runner-mcp-jz1fmr15e}) achieves \texttt{self\_test} 10.12 / 9.155 ms, \texttt{mmap} 1T cold boot 1.362 / 1.317 ms, \texttt{Conflict-DAG} 1T$\to$4T 1.87$\times$ / 1.74$\times$, and \texttt{ARKTPN01} $M=8$ 4300 vs.\ 3773 $\mu$s/tok (3 direct SHA-256 + harness 15/15 assert). Prospective self-deposited technical note (not peer-reviewed).
+\end{abstract}
+
+\section{5-Binary Release Matrix, musl Static \& MSVC NEON}
+Table~1 lists all 5 staged \texttt{arkond v1.0.33} artifacts (0 external crates; 3/3 dynamic Linux ELFs sum to ${1{,}459{,}749}$ lines with \texttt{fp\_count=0}, ${1{,}890{,}206}$ lines incl.\ static \texttt{musl}).
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\caption{Staged \texttt{arkond v1.0.33} 5-binary release matrix (17/19/19/19/19 \texttt{0-MUL}, 15/15 0-bit parity in \texttt{r1033}, \texttt{rvwmo=true}).}
+\begin{tabular}{lrrcc}
+\toprule
+Staged Binary (\texttt{v1.0.33}) & Bytes (MiB) & SHA-256 (12+8) & 0-FP Gate (lines/ins.) & 0-MUL \\
+\midrule
+\texttt{arkond-linux-x86\_64} & 3,051,256 (2.91) & \texttt{a42264e6ee68\dots{}95d51e9d} & 0 FP (643,966) & 17/17 \\
+\texttt{arkond-linux-aarch64} & 2,036,608 (1.94) & \texttt{66a3275635cd\dots{}ef3c3bfb} & 0 FP (413,711) & 19/19 \\
+\texttt{arkond-linux-riscv64} & 1,541,128 (1.47) & \texttt{ac23ecaa48af\dots{}9694c460} & 0 FP (402,072, 0 mv) & 19/19 \\
+\texttt{arkond-linux-riscv64-musl} & \textbf{1,594,176} (1.52) & \texttt{18fca5193cb7\dots{}cedc992a} & 0 C11 FP (126 \texttt{libc.a}) & \textbf{19/19} \\
+\texttt{arkond-windows-arm64.exe} & \textbf{1,584,128} (1.51) & \texttt{4acc76d411e5\dots{}ccfbc5c0} & 0 C11 FP (95,656 \texttt{.obj}) & \textbf{19/19} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+In \texttt{build.rs}, \texttt{TARGET}-aware \texttt{CC\_<triple>}/\texttt{AR\_<triple>} resolution selects \texttt{Bootlin GCC 15.3.0} (\texttt{riscv64-buildroot-linux-musl-gcc}) while \texttt{hal\_q14\_18.c} adds \texttt{= \{0\}} zero-init for \texttt{-Werror}. Static \texttt{arkond-linux-riscv64-musl} adds +53,048 B (+3.44\%) over \texttt{glibc}, links 0 \texttt{DT\_NEEDED} shared libs, and passes \texttt{qemu-riscv64} with no \texttt{-L} sysroot. On Windows 11 ARM64, MSVC \texttt{<arm64\_neon.h>} \texttt{ARKTPN01} upgrades \texttt{v1.0.32}'s \texttt{portable\_c11\_scalar} baseline (\texttt{c11\_ins\_audited}: 95,458$\to$95,656, $\Delta$+198 ins, 0 FP in 11/11 C11 \texttt{.obj}), cutting $M=8$ latency 3349$\to$1043 $\mu$s/tok (3.21$\times$ vs.\ v1.0.32; $M=1$: 2120$\to$2181 $\mu$s, +2.88\%; \texttt{scalar\_m1\_us} drifted 1229$\to$4843 $\mu$s / 3.94$\times$, 0 diff bits).
+
+\section{Bare-Metal TH1520 Benchmark (\texttt{glibc} vs.\ \texttt{musl})}
+Single-observation telemetry (no multi-rep dispersion) on ephemeral \texttt{Scaleway EM-RV1} (\texttt{riscv-runner-mcp-jz1fmr15e}, 4$\times$ Xuantie C910 @ 1.848 GHz, \texttt{rv64imafdcsu}, \texttt{Linux 5.10.113-scw1}) via \texttt{RISE MCP} SSH:
+\begin{table}[t]
+\centering
+\tiny
+\setlength{\tabcolsep}{1.2pt}
+\caption{Bare-metal TH1520 (\texttt{4$\times$ C910}) \texttt{glibc} vs.\ static \texttt{musl} (single obs.).}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Metric & \texttt{glibc} & \texttt{musl} static \\
+\midrule
+\texttt{self\_test} (ms) & 10.12 & \textbf{9.155} \\
+\texttt{self\_test\_all} (s) & 15.56 & \textbf{14.87} \\
+\texttt{Power-GEMM} 1T/8T ($\mu$s) & 13041/10205 & 12897/15637 \\
+\texttt{ARKTPN01} M1/M8 ($\mu$s, /tok) & 5215/4300 & \textbf{4776/3773} \\
+\texttt{DAG} 1T/4T ($\mu$s) & 3521/1880 (1.87$\times$) & 3473/2001 (1.74$\times$) \\
+\texttt{mmap} cold 1/2/4T (ms) & 1.362/2.021/1.632 & \textbf{1.317}/1.583/9.453 \\
+\texttt{mmap} dec 1/2/4T (ms) & 133.386/123.868/143.613 & 125.315/100.125/150.805 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Both match \texttt{state\_fnv64=f63b563481e53ae8} across 1T==2T==4T, \texttt{rvwmo\_stress\_ok=true}, and harness 15/15 assertion.
+
+\section{15/15 Cross-ISA Parity \& OMRI v1.3.2}
+\begin{table}[t]
+\centering
+\tiny
+\setlength{\tabcolsep}{1.1pt}
+\caption{15/15 digests: 7 \texttt{r1033} + TH1520 (\texttt{d}=direct, \texttt{h}=harness assert) + \texttt{r1032..r1029}.}
+\begin{tabular}{@{}llc@{}}
+\toprule
+Digest Key & SHA-256 / FNV64 & Runs \\
+\midrule
+\texttt{token\_chunk\_arkql\_probe\_sha256} & \texttt{c012ffd497f6\dots{}057b17bd} & 7+2h \\
+\texttt{token\_chunk\_trace\_sha256} & \texttt{f61fa472e05b\dots{}cd063f2a} & 7+2h \\
+\texttt{arktpn01\_sha256} & \texttt{e27d60a58612\dots{}4b756214} & 7+2h \\
+\texttt{unhobblex\_dag\_sha256} & \texttt{0c113a321204\dots{}9007cccf} & 7+2h \\
+\texttt{int4\_4plane\_eq\_nibble\_sha256} & \texttt{6d53cc865978\dots{}8bbd4dcb} & 7+2h \\
+\texttt{jacobi\_svd\_q18\_sha256} & \texttt{de87b2e02544\dots{}73be68c5} & 7+2h \\
+\texttt{diloco\_kw\_sha256} & \texttt{b572c4769779\dots{}6abf8d3f} & 7+2h \\
+\texttt{power\_gemm\_0mul\_sha256} & \texttt{e892b96482eb\dots{}1bd922bc} & 7+2h \\
+\texttt{mosaic\_2x2\_state\_fnv64} & \texttt{483b635076d0525b} & 7+2h \\
+\texttt{mosaic\_2x2\_logits\_fnv64} & \texttt{c8443eb1df0c74fe} & 7+2h \\
+\texttt{mosaic\_2x2\_unit\_sleep\_fnv64} & \texttt{e5f55ded5275be7c} & 7+2h \\
+\texttt{bench\_plain\_arktpn01\_out\_sha256} & \texttt{67d8139db0a9\dots{}f7676bc9} & 7+2d \\
+\texttt{bench\_unhobblex\_dag\_dag\_sha256} & \texttt{e3c1122f1156\dots{}ecf5775a} & 7+2d \\
+\texttt{bench\_unhobblex\_gather\_gather\_sha256} & \texttt{38ba65f14b99\dots{}5e7f99e2} & 7+2d \\
+\texttt{arkql\_selftest\_roundtrip\_sha256} & \texttt{6e36f9a64961\dots{}a559dd80} & 7+2h \\
+\bottomrule
+\end{tabular}
+\end{table}
+\texttt{OMRI v1.3.2} (320 probes, 0 intersections, 60 families; exact deterministic test) matches Win11 ARM64 == Linux x86\_64 (\texttt{AUROC=1.0}, \texttt{brier=0.055362}, \texttt{ece\_4bin=0.21375}, \texttt{wilcoxon\_p=0.007812}, \texttt{sha256=a88173566cfc640b\dots}).
+
+\section{Honest Boundaries (NR-29 \#1--\#3) \& Provenance}
+\begin{enumerate}
+  \item \textbf{NR-29 \#1 (Static \texttt{libc.a} FP):} All 11/11 user C11 \texttt{.o} units contain 0 FP; static \texttt{arkond-linux-riscv64-musl} links 126 CRT FP mnemonics from \texttt{libc.a} (\texttt{fld=50, fsd=39, fmv=23, fmul=8, fcvt=5, fsw=1}). Not full-binary FP-free.
+  \item \textbf{NR-29 \#2 (TH1520 scalar / 8T slowdown / 4T outlier):} TH1520 runs \texttt{rv64imafdcsu} (no ratified \texttt{RVV 1.0}; K1/K3 grant pending). Single-obs.\ \texttt{musl} 8T \texttt{Power-GEMM} slowed 12897$\to$15637 $\mu$s (+21.25\%, algo+threads changed; \texttt{glibc}: 10205 $\mu$s); \texttt{musl} 4T \texttt{mmap} cold boot 9.453 ms is a 5.79$\times$--7.18$\times$ outlier.
+  \item \textbf{NR-29 \#3 (Scope, archival \& cost):} Windows PE links \texttt{libucrt.lib}; Win11 DAG uses serial ref (\texttt{dag\_edges=0}); physical JSON saves 3 direct ledger SHA-256s + harness 15/15 assert; mirror \texttt{a-rk-0n} skips \texttt{riscv64.yml}. \$350 author-reported AI spend (unverified revocation 2026-12-18); \$0 servers/ads; 0 B weights on \texttt{C:} (17.525 GiB free).
+\end{enumerate}
+Provenance: \texttt{SHA256SUMS\_v1.0.33\_paper29.txt} (\texttt{r1033}: \texttt{44278987eb6e0509\dots}, \texttt{r\_th1520\_bm}: \texttt{0f3c882c5c9ca89a\dots}). Prior: \url{https://doi.org/10.5281/zenodo.25894414}; Concept: \url{https://doi.org/10.5281/zenodo.25245857}.
+
+\end{document}
