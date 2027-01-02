@@ -82,7 +82,7 @@ jobs:
           cargo build --manifest-path "$ARK_DIR/Cargo.toml" --release --locked --lib
           cargo build --manifest-path "$ARK_DIR/Cargo.toml" --release --locked --bin arkond
 
-      - name: Full-ELF 0-FP Gate & Default-DENY 16-Kernel RISC-V 0-MUL Allowlist Audit
+      - name: Full-ELF 0-FP Gate & Default-DENY 19-Kernel RISC-V 0-MUL Allowlist Audit
         run: |
           set -euo pipefail
           STRIP_BIN="$ARK_DIR/target/release/arkond"
@@ -90,7 +90,7 @@ jobs:
           TPN_OBJ="$(find "$ARK_DIR/target/release/build" -name 'hal_openset_panel_q14_18.o' | head -n 1)"
           test -n "$Q18_OBJ" && test -f "$Q18_OBJ"
           test -n "$TPN_OBJ" && test -f "$TPN_OBJ"
-          RV64_MOSAIC_12="arkon_q18_xor_flip512,arkon_q18_quarter_turn_rot32,arkon_q18_power_dot64,arkon_q18_power_tile32_dot64_scalar,arkon_q18_power_tile32_dot64_t2_scalar,arkon_q18_rosa256_shiftxor,arkon_q18_unpack_4in13_row16,arkm_tile32_tbl3_bias_rvv10,arkm_tile256_wide_tbl3_bias_rvv10,arkm_tile32_tbl3_bias_pack13_rvv10,arkm_tile256_wide_tbl3_bias_pack13_rvv10,arkon_q18_power_tile32_dot64_rvv10"
+          RV64_MOSAIC_15="arkon_q18_xor_flip512,arkon_q18_quarter_turn_rot32,arkon_q18_power_dot64,arkon_q18_power_tile32_dot64_scalar,arkon_q18_power_tile32_dot64_t2_scalar,arkon_q18_rosa256_shiftxor,arkon_q18_unpack_4in13_row16,arkm_tile32_tbl3_bias_rvv10,arkm_tile256_wide_tbl3_bias_rvv10,arkm_tile32_tbl3_bias_dense64_t2_rvv10,arkm_tile256_wide_tbl3_bias_dense64_t2_rvv10,arkm_tile32_tbl3_bias_pack13_rvv10,arkm_tile256_wide_tbl3_bias_pack13_rvv10,arkon_q18_power_tile32_dot64_rvv10,arkon_q18_power_tile32_dot64_t2_rvv10"
           RV64_ARKTPN_4="arktpn_decode_chunk_step_64_scalar_0mul,arktpn_dp4_16rows_scalar_0mul,arktpn_decode_chunk_step_64_rvv10,arktpn_dp4_16rows_rvv10"
 
           objdump -d "$STRIP_BIN" > /tmp/arkond_full_riscv64.disasm
@@ -100,14 +100,14 @@ jobs:
           python3 -B tools/arkond_zero_float_gate.py /tmp/arkond_full_riscv64.disasm \
             --json-out /tmp/gate_elf_riscv64.json
           python3 -B tools/arkond_zero_float_gate.py /tmp/arkond_mosaic_q18_riscv64.disasm \
-            --arch riscv64-gnu --require-0mul-kernels "$RV64_MOSAIC_12" \
+            --arch riscv64-gnu --require-0mul-kernels "$RV64_MOSAIC_15" \
             --json-out /tmp/gate_q18_riscv64.json
           python3 -B tools/arkond_zero_float_gate.py /tmp/hal_openset_panel_riscv64.disasm \
             --arch riscv64-gnu --require-0mul-kernels "$RV64_ARKTPN_4" \
             --json-out /tmp/gate_tpn_riscv64.json
 
           "$STRIP_BIN" --audit-disasm /tmp/arkond_mosaic_q18_riscv64.disasm \
-            --arch riscv64-gnu --kernels "$RV64_MOSAIC_12" --json
+            --arch riscv64-gnu --kernels "$RV64_MOSAIC_15" --json
           "$STRIP_BIN" --audit-disasm /tmp/hal_openset_panel_riscv64.disasm \
             --arch riscv64-gnu --kernels "$RV64_ARKTPN_4" --json
 

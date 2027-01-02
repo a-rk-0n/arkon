@@ -1,0 +1,98 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\setlength{\emergencystretch}{3em}
+\sloppy
+
+\title{RISC-V 64 RVV 1.0 Fast-Path Parity (T2 Power-GEMM, Dense-64 T2 tile32/wide256 0-MUL, and Strided INT4 g32 LM-Head), 19/19 RV64 0-MUL Kernels, and Multi-Threaded RVWMO Regression Gate in arkond v1.0.32, with Green Physical TH1520 RISE CI for v1.0.31}
+\author{Mike Mantush (ORCID: 0009-0004-8539-6661)\\\small Arkon v1.0.32 Engineering Technical Note / Preprint \#28 (Apache-2.0, 2027-01-02)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Following Arkon v1.0.31 (Note \#27, DOI \url{https://doi.org/10.5281/zenodo.25875165}; Software DOI \url{https://doi.org/10.5281/zenodo.25875894}), Arkon v1.0.32 closes the remaining \texttt{RVV 1.0} fast-path parity gaps in \texttt{arkond\_mosaic\_q18.c}, adds a targeted multi-threaded \texttt{RVWMO} concurrency regression gate, and documents the first fully green physical Scaleway EM-RV1 (\texttt{T-Head TH1520}) RISE CI run across 6 immutable audit reports (\texttt{r1032}, \texttt{r\_rise\_run2}, \texttt{r\_rise\_run1}, \texttt{r1031}, \texttt{r1030}, \texttt{r1029}). (1) Three new exported default-DENY-audited \texttt{0-MUL} \texttt{RVV 1.0} kernels---\texttt{arkm\_tile32\_tbl3\_bias\_dense64\_t2\_rvv10}, \texttt{arkm\_tile256\_wide\_tbl3\_bias\_dense64\_t2\_rvv10}, and \texttt{arkon\_q18\_power\_tile32\_dot64\_t2\_rvv10}---raise Linux \texttt{riscv64} from 16/16 to \textbf{19/19 \texttt{0-MUL} kernels} (19/19 Win11 ARM64, 17/17 Linux x86\_64, 19/19 Linux aarch64, 19/19 Linux riscv64), alongside strided \texttt{arkm\_dot32\_i4pack\_x16\_rvv10} (\texttt{vlse16.v} + \texttt{vwmul.vv}/\texttt{vwmacc.vv}/\texttt{vredsum.vs}, outside \texttt{0-MUL} allowlist like NEON/AVX2 twins). (2) A scoped 4-thread \texttt{SlotPool<u64>} recycle storm (targeting $4\times 500$ ops) and 128-slot/256-task \texttt{Conflict-DAG} parity test ($1\text{T}=2\text{T}=4\text{T}=8\text{T}$ $\times$ 4 epochs) pass with \texttt{rvwmo\_stress\_ok=true} on 6/6 runs across 4 platforms / 3 ISAs. (3) Physical RISE Run \#53184755812 (\texttt{riscv-runner-ci-yo4bxjger}, \textbf{v1.0.31 commit \texttt{053f31ba98fa}}) completed \textbf{11/11 steps \texttt{success}} (688 s = 11.47 min workflow wall; 663 s = 11.05 min job wall; 11 steps sum 654 s + 9 s overhead; Step 6 530 s, Step 7 12 s, Step 8 19 s, Step 9 923,191 B in 5 s). (4) Staged \texttt{arkond-linux-riscv64} is 1,541,128 B (1.47 MiB, +12,288 B vs.\ v1.0.31, 0 gate-classified data-move idioms); full-ELF \texttt{objdump -d} reports \textbf{\texttt{fp\_count=0}} across all 3 Linux ELFs (1,459,573 lines vs.\ 1,453,246 in v1.0.31) and 11/11 MSVC \texttt{.obj} (95,458 ins, $\Delta 0$ ins); 15/15 digests match 0-bit across 6/6 runs and \texttt{r1031}/\texttt{r1030}/\texttt{r1029}. Prospective self-deposited technical note (not peer-reviewed).
+\end{abstract}
+
+\section{RVV 1.0 Fast-Path Kernels \& 19/19 0-MUL}
+All new \texttt{RVV 1.0} routines in \texttt{arkond\_mosaic\_q18.c} use scoped \texttt{.option push / .option arch, +v / .option pop} blocks (0 external Cargo crates, 11/11 C11 modules under \texttt{-Wall -Wextra -Werror}):
+\begin{itemize}
+  \item \textbf{Dense-64 T2 3-Plane Lookup (L1938, L2055, L2064):} \texttt{arkm\_\allowbreak tile32\_\allowbreak tbl3\_\allowbreak bias\_\allowbreak dense64\_\allowbreak t2\_\allowbreak rvv10} and \texttt{arkm\_\allowbreak tile256\_\allowbreak wide\_\allowbreak tbl3\_\allowbreak bias\_\allowbreak dense64\_\allowbreak t2\_\allowbreak rvv10} share \texttt{arkm\_\allowbreak rvv10\_\allowbreak tbl3\_\allowbreak exec32\_\allowbreak dense64\_\allowbreak t2} and \texttt{arkm\_\allowbreak rvv10\_\allowbreak combine\_\allowbreak planes\_\allowbreak to\_\allowbreak out32}, amortizing weight loads across 2-token pairs (\texttt{L4544}, \texttt{L6349}, \texttt{L6680}).
+  \item \textbf{T2 Power-GEMM 0-MUL Twin (L2428):} \texttt{arkon\_\allowbreak q18\_\allowbreak power\_\allowbreak tile32\_\allowbreak dot64\_\allowbreak t2\_\allowbreak rvv10} runs \texttt{vsetivli zero, 4, e32, m1, ta, ma} with \texttt{vsra.vv}/\texttt{vxor.vv}/\texttt{vsub.vv}/\texttt{vand.vv}/\texttt{vadd.vv} over 8 packed nibbles into 16 vector accumulators (\texttt{v0..v15}), wired into \texttt{arkon\_\allowbreak q18\_\allowbreak power\_\allowbreak tile32\_\allowbreak dot64\_\allowbreak t2\_\allowbreak auto} (\texttt{L2575}).
+  \item \textbf{Strided INT4 g32 LM-Head Helper (L8271, non-0-MUL):} \texttt{arkm\_\allowbreak dot32\_\allowbreak i4pack\_\allowbreak x16\_\allowbreak rvv10} (\texttt{VLEN >= 128}) avoids interleaving via \texttt{vlse16.v} (stride 4 B), \texttt{vsext.vf2}, \texttt{vwmul.vv}, \texttt{vwmacc.vv}, and \texttt{vredsum.vs}. Intentionally excluded from the 0-MUL allowlist (like NEON/AVX2 LM-head twins); differential self-tested at \texttt{L14427} (returns \texttt{-28} on mismatch).
+\end{itemize}
+Combined with 12 prior Mosaic + 4 \texttt{ARKTPN01} kernels, Linux \texttt{riscv64} passes \textbf{19/19 default-DENY \texttt{0-MUL} allowlist checks} alongside 19/19 Win11 ARM64, 17/17 Linux x86\_64, and 19/19 Linux aarch64.
+
+\section{RVWMO Gate, Matrix \& RISE Run \#53184755812 (v1.0.31)}
+In \texttt{arkond\_cmd.rs} (\texttt{L5698--5783}), \texttt{self\_test\_all} runs a targeted concurrency regression gate (not formal weak-memory proof): (i) a 4-thread \texttt{SlotPool<u64>} (capacity 64, targeting $4\times 500$ insert/read/detach/recycle iterations checking magic identity, post-recycle rejection, and \texttt{total\_ops > 0} via \texttt{SeqCst} error latches), and (ii) a 128-slot / 256-task \texttt{Conflict-DAG} test asserting bit-exact $1\text{T}=2\text{T}=4\text{T}=8\text{T}$ across 4 epochs (\texttt{seed=0x2027\_0101\_1032\_CAFE}). All 6/6 runs pass \texttt{rvwmo\_stress\_ok=true}.
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\caption{Staged \texttt{arkond v1.0.32} 4-platform binary audit (0 crates, 11/11 C11 modules, \texttt{fp\_count=0}, 15/15 0-bit parity, \texttt{rvwmo=true}).}
+\begin{tabular}{lrrccc}
+\toprule
+Staged Binary (\texttt{v1.0.32}) & Bytes (MiB) & $\Delta$ vs.\ \texttt{v1.0.31} & SHA-256 (12+8) & 0-FP Gate (lines/ins.) & 0-MUL \\
+\midrule
+\texttt{arkond-linux-x86\_64} & 3,051,032 (2.91) & +6,120 B (+0.20\%) & \texttt{00e94af3295c\dots{}c34ffc50} & 0 FP (643,946) & 17/17 \\
+\texttt{arkond-linux-aarch64} & 2,036,608 (1.94) & +0 B (new SHA) & \texttt{4e02100df4a3\dots{}741fd3b9} & 0 FP (413,623) & 19/19 \\
+\texttt{arkond-linux-riscv64} & \textbf{1,541,128} (\textbf{1.47}) & +12,288 B (+0.80\%) & \texttt{97619416d11e\dots{}97fd209c} & \textbf{0 FP} (402,004, 0 mv) & \textbf{19/19} \\
+\texttt{arkond-windows-arm64.exe} & 1,583,616 (1.51) & +6,144 B (+0.39\%) & \texttt{5841fa950711\dots{}5a63dfd7} & 0 FP (95,458 \texttt{.obj}) & 19/19 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~1 summarizes the 4 staged v1.0.32 binaries (Linux \texttt{objdump -d} lines sum to ${643{,}946} + {413{,}623} + {402{,}004} = {1{,}459{,}573}$ vs.\ $1{,}453{,}246$ in \texttt{r1031}, $+{6{,}327}$ lines; rustc 1.101.0 (4fe83d837 2026-12-22), GCC 13.3.0, MSVC ARM64 \texttt{+crt-static}). Under \texttt{qemu-riscv64 8.2.2}, \texttt{v=false} traps an unguarded probe (\texttt{SIGILL rc=132}) while \texttt{arkond-linux-riscv64} dispatches \texttt{riscv64gc\_scalar\_0mul} for both engines (48.76 s); \texttt{vlen=128/256} (\texttt{vext\_spec=v1.0}) switch both engines in-place to \texttt{riscv64\_rvv\_0mul} (102.33 s and 105.22 s under QEMU interpreter).
+
+\textbf{Green Physical RISE TH1520 Run \#53184755812 (\texttt{r\_rise\_run2}, \texttt{v1.0.31}):} Compared to \texttt{v1.0.30} Run \#53136609966 (12/12 baseline; \texttt{r\_rise\_run1} records \texttt{rv64imafdcsu}, \texttt{vector\_disabled\_in\_kernel=true}, Step 6: 535 s \texttt{success}, Step 7: \texttt{failure} on \texttt{--objdump}; Steps 8--9 not in \texttt{r\_rise\_run1}), \texttt{v1.0.31} commit \texttt{053f31ba98fa} passed \textbf{11/11 steps \texttt{success}} on physical \texttt{Scaleway EM-RV1 TH1520} (\texttt{riscv-runner-ci-yo4bxjger}, 688 s = 11.47 min workflow wall, 663 s = 11.05 min job wall, 11 steps sum 654 s + 9 s overhead): Step 4 \texttt{apt} (74 s), Step 6 native C11 + Rust \texttt{--release} (530 s), Step 7 0-FP + 16/16 0-MUL (12 s, direct \texttt{\textbackslash x7fELF}), Step 8 15/15 parity + \texttt{OMRI v1.3.2} \texttt{conclusion=success} (19 s), and Step 9 artifact \texttt{arkond-linux-riscv64-silicon} (923,191 B / 901.55 KiB, 5 s).
+
+\section{Cross-ISA 15/15 Parity \& OMRI v1.3.2}
+
+\begin{table}[t]
+\centering
+\tiny
+\setlength{\tabcolsep}{1.1pt}
+\caption{15/15 identical digests across 6 runs (\texttt{r1032 == r1031 == r1030 == r1029}).}
+\begin{tabular}{@{}llc@{}}
+\toprule
+Digest Key & SHA-256 / FNV64 & Runs \\
+\midrule
+\texttt{token\_chunk\_arkql\_probe\_sha256} & \texttt{c012ffd497f6\dots{}057b17bd} & 6/6 \\
+\texttt{token\_chunk\_trace\_sha256} & \texttt{f61fa472e05b\dots{}cd063f2a} & 6/6 \\
+\texttt{arktpn01\_sha256} & \texttt{e27d60a58612\dots{}4b756214} & 6/6 \\
+\texttt{unhobblex\_dag\_sha256} & \texttt{0c113a321204\dots{}9007cccf} & 6/6 \\
+\texttt{int4\_4plane\_eq\_nibble\_sha256} & \texttt{6d53cc865978\dots{}8bbd4dcb} & 6/6 \\
+\texttt{jacobi\_svd\_q18\_sha256} & \texttt{de87b2e02544\dots{}73be68c5} & 6/6 \\
+\texttt{diloco\_kw\_sha256} & \texttt{b572c4769779\dots{}6abf8d3f} & 6/6 \\
+\texttt{power\_gemm\_0mul\_sha256} & \texttt{e892b96482eb\dots{}1bd922bc} & 6/6 \\
+\texttt{mosaic\_2x2\_state\_fnv64} & \texttt{483b635076d0525b} & 6/6 \\
+\texttt{mosaic\_2x2\_logits\_fnv64} & \texttt{c8443eb1df0c74fe} & 6/6 \\
+\texttt{mosaic\_2x2\_unit\_sleep\_fnv64} & \texttt{e5f55ded5275be7c} & 6/6 \\
+\texttt{bench\_plain\_arktpn01\_out\_sha256} & \texttt{67d8139db0a9\dots{}f7676bc9} & 6/6 \\
+\texttt{bench\_unhobblex\_dag\_dag\_sha256} & \texttt{e3c1122f1156\dots{}ecf5775a} & 6/6 \\
+\texttt{bench\_unhobblex\_gather\_gather\_sha256} & \texttt{38ba65f14b99\dots{}5e7f99e2} & 6/6 \\
+\texttt{arkql\_selftest\_roundtrip\_sha256} & \texttt{6e36f9a64961\dots{}a559dd80} & 6/6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Micro-Benchmarks \& \texttt{OMRI v1.3.2}:} Native Linux \texttt{x86\_64 AVX2} executes \texttt{ARKTPN01} ($1024\times 4096$, $3.95\times$ compression, 0 diff bits) at 329 $\mu$s ($M=1$, 4.04$\times$) and 154 $\mu$s/tok ($M=8$, 8.64$\times$ vs.\ 1330 $\mu$s scalar), \texttt{Power-GEMM} (1T scalar $\to$ 8T zero-skip: 15215 $\to$ 2769 $\mu$s), and \texttt{Conflict-DAG} (2,724 \texttt{pthread} edges) at 2351 $\mu$s (4T, 1.38$\times$ vs.\ 3248 $\mu$s 1T, 99.66\% pruned, 0 bad skips). Win11 ARM64 \texttt{ARKTPN01} remains \texttt{portable\_c11\_scalar} (2120 / 3349 $\mu$s(/tok), 0 diff bits) and \texttt{\_WIN32} \texttt{bench\_unhobblex} calls \texttt{arkuhx\_dag\_serial\_ref\_q18} (\texttt{dag\_edges=0}, identical \texttt{dag\_sha256}). \texttt{OMRI v1.3.2} (320 probes, 0 prompt intersections, 60 shared template families, \texttt{master\_seed=20261216}) yields \texttt{AUROC=1.0}, \texttt{brier=0.055362}, \texttt{ece\_4bin=0.21375}, exact-test \texttt{wilcoxon\_p=0.007812}, and identical \texttt{determinism\_sha256} (\texttt{a88173566cfc640b\dots}) across Win11 ARM64 == Linux x86\_64 in \texttt{r1032} (physical \texttt{TH1520} Step 8 attests exit \texttt{success}, 19 s; raw silicon digest log outside \texttt{r\_rise\_run2}).
+
+\section{Honest Boundaries (NR-28 \#1--\#4) \& Provenance}
+\begin{enumerate}
+  \item \textbf{NR-28 \#1 (Run \#53184755812 vs.\ v1.0.32 scope):} Green Run \#53184755812 tested \texttt{v1.0.31} (16/16 \texttt{0-MUL}; \texttt{rv64imafdcsu}/\texttt{vector\_disabled\_in\_kernel=true} recorded in \texttt{r\_rise\_run1}, inferred for Run 2); \texttt{r1032.manifest.\allowbreak rise\_physical\_\allowbreak silicon\_\allowbreak onboarding.\allowbreak physical\_\allowbreak compile\_\allowbreak verified\_\allowbreak run\_\allowbreak id} retains prior failed Run \#53136609966 while separate immutable \texttt{r\_rise\_run2} attests \#53184755812. \texttt{v1.0.32}'s 3 new \texttt{RVV 1.0} \texttt{0-MUL} kernels and \texttt{RVWMO} gate ran under \texttt{qemu-riscv64 8.2.2} pre-freeze, with updated 19-kernel \texttt{riscv64.yml} configured to run on physical \texttt{TH1520} on push. \texttt{arkm\_dot32\_i4pack\_x16\_rvv10} uses \texttt{vwmul.vv}/\texttt{vwmacc.vv} by design (outside 0-MUL allowlist). Physical \texttt{SpacemiT K1} (\texttt{RVV 1.0}) awaits external grant.
+  \item \textbf{NR-28 \#2 (\texttt{musl} static ELF):} \texttt{riscv64gc-unknown-linux-musl} target was registered via \texttt{rustup}, with \texttt{cross\_cc\_available=false} and \texttt{built\_static\_elf=false} in \texttt{r1032}.
+  \item \textbf{NR-28 \#3 (Win11 \texttt{ARKTPN01}):} Remains \texttt{portable\_c11\_scalar} in \texttt{v1.0.32} (MSVC \texttt{<arm64\_neon.h>} port deferred).
+  \item \textbf{NR-28 \#4 (PE CRT \& mirror CI):} Windows PE links static \texttt{libucrt.lib} outside 11/11 0-FP C11 \texttt{.obj} units; mirror org \texttt{a-rk-0n} skips \texttt{riscv64.yml}; \texttt{linux\_aarch64} ran on Colab cross-audit container.
+\end{enumerate}
+
+\textbf{Provenance \& Cost:} Full 64-hex SHA-256 checksums ship in \texttt{SHA256SUMS\_v1.0.32\_paper28.txt} and \texttt{arkon\_v1\_0\_32\_paper28\_exact\_audit.json} (\texttt{r1032}: \texttt{b4c505f17f0f7e96\dots}, \texttt{r\_rise\_run2}: \texttt{6bd9fd4e7241af4f\dots}). Author-self-reported cost: \$350 cumulative AI subscriptions (author-reported Google revocation 2026-12-18, externally unverified); \$0 servers/ads; 0 B weights on local \texttt{C:} (17.568 GiB free). Prior release: \url{https://doi.org/10.5281/zenodo.25875894}; Concept DOI: \url{https://doi.org/10.5281/zenodo.25245857}.
+
+\end{document}

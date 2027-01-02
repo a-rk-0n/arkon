@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arkond"
-version = "1.0.31"
-description = "Arkon v1.0.31 — Zero-float / 0-MUL Q14.18 fixed-point runtime across x86_64 AVX2, ARM64 NEON & RISC-V 64 (RV64GC SWAR + runtime RVV 1.0 Mosaic 2x2 & ARKTPN01, RISE TH1520 CI), ROSA-256, ARKQL, TPU Pallas & OMRI tools (Python 3.10-3.12)."
+version = "1.0.32"
+description = "Arkon v1.0.32 — Zero-float / 0-MUL Q14.18 fixed-point runtime across x86_64 AVX2, ARM64 NEON & RISC-V 64 (19/19 RV64 0-MUL, RVV 1.0 fast-path parity, RVWMO stress gate, RISE TH1520 CI), ROSA-256, ARKQL, TPU Pallas & OMRI tools (Python 3.10-3.12)."
 readme = "README.md"
 license = {text = "Apache-2.0"}
 requires-python = ">=3.10"

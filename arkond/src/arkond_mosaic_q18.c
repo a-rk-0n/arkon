@@ -1856,6 +1856,222 @@ void arkm_tile256_wide_tbl3_bias_rvv10(
         }
     }
 }
+
+/* `VLEN`-agnostic (`VLEN >= 128`) `RVV 1.0` 3-plane combine & 4x4 interleave epilogue for `raw6[6][16]` (`0-MUL`). */
+static ARKM_FORCEINLINE void arkm_rvv10_combine_planes_to_out32(
+    const uint16_t raw6[6 * 16],
+    int32_t bias32,
+    int32_t* out_acc32
+) {
+    static const uint32_t ARKM_ALIGN64 perm16[16] = {
+        0u, 4u, 8u, 12u,  1u, 5u, 9u, 13u,  2u, 6u, 10u, 14u,  3u, 7u, 11u, 15u
+    };
+    ARKM_ALIGN64 int32_t tmp32[32];
+    const uint16_t* rp = raw6;
+    int32_t* tlo = tmp32;
+    int32_t* thi = tmp32 + 16;
+    int32_t* outp = out_acc32;
+    int64_t rem = 4;
+
+    __asm__ __volatile__(
+        ".option push\n\t"
+        ".option arch, +v\n\t"
+        "vsetivli    zero, 16, e16, m2, ta, ma\n\t"
+        "vle16.v     v8, (%[rp])\n\t"
+        "addi        %[rp], %[rp], 32\n\t"
+        "vle16.v     v10, (%[rp])\n\t"
+        "addi        %[rp], %[rp], 32\n\t"
+        "vle16.v     v12, (%[rp])\n\t"
+        "addi        %[rp], %[rp], 32\n\t"
+        "vle16.v     v14, (%[rp])\n\t"
+        "addi        %[rp], %[rp], 32\n\t"
+        "vle16.v     v16, (%[rp])\n\t"
+        "addi        %[rp], %[rp], 32\n\t"
+        "vle16.v     v18, (%[rp])\n\t"
+        "vsetivli    zero, 16, e32, m4, ta, ma\n\t"
+        "vle32.v     v28, (%[perm])\n\t"
+        "vzext.vf2   v20, v8\n\t"
+        "vzext.vf2   v24, v10\n\t"
+        "vsll.vi     v24, v24, 8\n\t"
+        "vadd.vv     v20, v20, v24\n\t"
+        "vzext.vf2   v24, v12\n\t"
+        "vsll.vi     v24, v24, 16\n\t"
+        "vadd.vv     v20, v20, v24\n\t"
+        "vsub.vx     v20, v20, %[bias]\n\t"
+        "vrgather.vv v24, v20, v28\n\t"
+        "vse32.v     v24, (%[tlo])\n\t"
+        "vzext.vf2   v20, v14\n\t"
+        "vzext.vf2   v24, v16\n\t"
+        "vsll.vi     v24, v24, 8\n\t"
+        "vadd.vv     v20, v20, v24\n\t"
+        "vzext.vf2   v24, v18\n\t"
+        "vsll.vi     v24, v24, 16\n\t"
+        "vadd.vv     v20, v20, v24\n\t"
+        "vsub.vx     v20, v20, %[bias]\n\t"
+        "vrgather.vv v24, v20, v28\n\t"
+        "vse32.v     v24, (%[thi])\n\t"
+        "vsetivli    zero, 4, e32, m1, ta, ma\n\t"
+        "1:\n\t"
+        "vle32.v     v0, (%[tlo])\n\t"
+        "vle32.v     v1, (%[thi])\n\t"
+        "addi        %[tlo], %[tlo], 16\n\t"
+        "addi        %[thi], %[thi], 16\n\t"
+        "vse32.v     v0, (%[outp])\n\t"
+        "addi        %[outp], %[outp], 16\n\t"
+        "vse32.v     v1, (%[outp])\n\t"
+        "addi        %[outp], %[outp], 16\n\t"
+        "addi        %[rem], %[rem], -1\n\t"
+        "bnez        %[rem], 1b\n\t"
+        ".option pop\n\t"
+        : [rp]   "+&r"(rp),
+          [tlo]  "+&r"(tlo),
+          [thi]  "+&r"(thi),
+          [outp] "+&r"(outp),
+          [rem]  "+&r"(rem)
+        : [perm] "r"(perm16),
+          [bias] "r"((int64_t)bias32)
+        : "memory"
+    );
+}
+
+/* Weight-stationary 2-token dense `na == 64` `RVV 1.0` `vrgather.vv + vwaddu.wv` `0-MUL` core (loads `w` ONCE!). */
+static ARKM_FORCEINLINE void arkm_rvv10_tbl3_exec32_dense64_t2(
+    const uint8_t* tp0_in,
+    const uint8_t* tp1_in,
+    const uint8_t* w_base,
+    size_t w_stride,
+    int32_t* out0,
+    int32_t* out1
+) {
+    ARKM_ALIGN64 uint16_t raw0[6 * 16];
+    ARKM_ALIGN64 uint16_t raw1[6 * 16];
+    const uint8_t* tp0 = tp0_in;
+    const uint8_t* tp1 = tp1_in;
+    const uint8_t* wp  = w_base;
+    uint16_t* r0       = raw0;
+    uint16_t* r1       = raw1;
+    int64_t rem        = 64;
+
+    __asm__ __volatile__(
+        ".option push\n\t"
+        ".option arch, +v\n\t"
+        "vsetivli    zero, 16, e16, m2, ta, ma\n\t"
+        "vmv.v.i     v8, 0\n\t"
+        "vmv.v.i     v10, 0\n\t"
+        "vmv.v.i     v12, 0\n\t"
+        "vmv.v.i     v14, 0\n\t"
+        "vmv.v.i     v16, 0\n\t"
+        "vmv.v.i     v18, 0\n\t"
+        "vmv.v.i     v20, 0\n\t"
+        "vmv.v.i     v22, 0\n\t"
+        "vmv.v.i     v24, 0\n\t"
+        "vmv.v.i     v26, 0\n\t"
+        "vmv.v.i     v28, 0\n\t"
+        "vmv.v.i     v30, 0\n\t"
+        "vsetivli    zero, 16, e8, m1, ta, ma\n\t"
+        "1:\n\t"
+        "vle8.v      v0, (%[wp])\n\t"
+        "add         %[wp], %[wp], %[str]\n\t"
+        "vand.vi     v1, v0, 15\n\t"
+        "vsrl.vi     v2, v0, 4\n\t"
+        "vle8.v      v3, (%[tp0])\n\t"
+        "addi        %[tp0], %[tp0], 16\n\t"
+        "vle8.v      v4, (%[tp0])\n\t"
+        "addi        %[tp0], %[tp0], 16\n\t"
+        "vle8.v      v5, (%[tp0])\n\t"
+        "addi        %[tp0], %[tp0], 16\n\t"
+        "vrgather.vv v6, v3, v1\n\t"
+        "vrgather.vv v7, v3, v2\n\t"
+        "vwaddu.wv   v8, v8, v6\n\t"
+        "vwaddu.wv   v14, v14, v7\n\t"
+        "vrgather.vv v6, v4, v1\n\t"
+        "vrgather.vv v7, v4, v2\n\t"
+        "vwaddu.wv   v10, v10, v6\n\t"
+        "vwaddu.wv   v16, v16, v7\n\t"
+        "vrgather.vv v6, v5, v1\n\t"
+        "vrgather.vv v7, v5, v2\n\t"
+        "vwaddu.wv   v12, v12, v6\n\t"
+        "vwaddu.wv   v18, v18, v7\n\t"
+        "vle8.v      v3, (%[tp1])\n\t"
+        "addi        %[tp1], %[tp1], 16\n\t"
+        "vle8.v      v4, (%[tp1])\n\t"
+        "addi        %[tp1], %[tp1], 16\n\t"
+        "vle8.v      v5, (%[tp1])\n\t"
+        "addi        %[tp1], %[tp1], 16\n\t"
+        "vrgather.vv v6, v3, v1\n\t"
+        "vrgather.vv v7, v3, v2\n\t"
+        "vwaddu.wv   v20, v20, v6\n\t"
+        "vwaddu.wv   v26, v26, v7\n\t"
+        "vrgather.vv v6, v4, v1\n\t"
+        "vrgather.vv v7, v4, v2\n\t"
+        "vwaddu.wv   v22, v22, v6\n\t"
+        "vwaddu.wv   v28, v28, v7\n\t"
+        "vrgather.vv v6, v5, v1\n\t"
+        "vrgather.vv v7, v5, v2\n\t"
+        "vwaddu.wv   v24, v24, v6\n\t"
+        "vwaddu.wv   v30, v30, v7\n\t"
+        "addi        %[rem], %[rem], -1\n\t"
+        "bnez        %[rem], 1b\n\t"
+        "vsetivli    zero, 16, e16, m2, ta, ma\n\t"
+        "vse16.v     v8, (%[r0])\n\t"
+        "addi        %[r0], %[r0], 32\n\t"
+        "vse16.v     v10, (%[r0])\n\t"
+        "addi        %[r0], %[r0], 32\n\t"
+        "vse16.v     v12, (%[r0])\n\t"
+        "addi        %[r0], %[r0], 32\n\t"
+        "vse16.v     v14, (%[r0])\n\t"
+        "addi        %[r0], %[r0], 32\n\t"
+        "vse16.v     v16, (%[r0])\n\t"
+        "addi        %[r0], %[r0], 32\n\t"
+        "vse16.v     v18, (%[r0])\n\t"
+        "vse16.v     v20, (%[r1])\n\t"
+        "addi        %[r1], %[r1], 32\n\t"
+        "vse16.v     v22, (%[r1])\n\t"
+        "addi        %[r1], %[r1], 32\n\t"
+        "vse16.v     v24, (%[r1])\n\t"
+        "addi        %[r1], %[r1], 32\n\t"
+        "vse16.v     v26, (%[r1])\n\t"
+        "addi        %[r1], %[r1], 32\n\t"
+        "vse16.v     v28, (%[r1])\n\t"
+        "addi        %[r1], %[r1], 32\n\t"
+        "vse16.v     v30, (%[r1])\n\t"
+        ".option pop\n\t"
+        : [rem] "+&r"(rem),
+          [tp0] "+&r"(tp0),
+          [tp1] "+&r"(tp1),
+          [wp]  "+&r"(wp),
+          [r0]  "+&r"(r0),
+          [r1]  "+&r"(r1)
+        : [str] "r"(w_stride)
+        : "memory"
+    );
+    const int32_t bias64 = (int32_t)(64u << 23);
+    arkm_rvv10_combine_planes_to_out32(raw0, bias64, out0);
+    arkm_rvv10_combine_planes_to_out32(raw1, bias64, out1);
+}
+
+/* Exported Default-DENY Positive-Allowlist Audited `RVV 1.0` Dense-64 `T2` `0-MUL` `32-col` Kernel! */
+ARKM_API ARKM_NOINLINE
+void arkm_tile32_tbl3_bias_dense64_t2_rvv10(
+    const ArkTblGroupBias3_48* g0, const ArkTblGroupBias3_48* g1,
+    const uint32_t* w_tile_u32, int32_t* out0, int32_t* out1
+) {
+    arkm_rvv10_tbl3_exec32_dense64_t2(g0->t[0], g1->t[0], (const uint8_t*)w_tile_u32, 16u, out0, out1);
+}
+
+/* Exported Default-DENY Positive-Allowlist Audited `RVV 1.0` Dense-64 `T2` `0-MUL` `wide256` Split-Half (`128` cols) Kernel! */
+ARKM_API ARKM_NOINLINE
+void arkm_tile256_wide_tbl3_bias_dense64_t2_rvv10(
+    const ArkTblGroupBias3_48* g0, const ArkTblGroupBias3_48* g1,
+    const uint8_t* w_blk128, int32_t half, int32_t* out0_128, int32_t* out1_128
+) {
+    const uint8_t* base_h = w_blk128 + ((size_t)half << 6);
+    for (int32_t tk_l = 0; tk_l < 4; ++tk_l) {
+        size_t off = (size_t)tk_l << 5;
+        arkm_rvv10_tbl3_exec32_dense64_t2(
+            g0->t[0], g1->t[0], base_h + ((size_t)tk_l << 4), 128u, out0_128 + off, out1_128 + off);
+    }
+}
 #endif
 
 #if ARKM_HAS_TBL3
@@ -2206,6 +2422,144 @@ void arkon_q18_power_tile32_dot64_t2_avx2(
 #endif
 }
 
+#if ARKM_HAS_RVV10
+/* Exported Default-DENY Positive-Allowlist Audited `RVV 1.0` Weight-Stationary `T2` `0-MUL` `vsra.vv` Twin! */
+ARKM_API ARKM_NOINLINE
+void arkon_q18_power_tile32_dot64_t2_rvv10(
+    const int32_t* x0_grp, const int32_t* x1_grp,
+    const uint32_t* w_tile_u32, int32_t group_len,
+    int32_t use_zero_skip, uint64_t nz_mask0, uint64_t nz_mask1,
+    int32_t* out_acc0, int32_t* out_acc1
+) {
+    (void)nz_mask0;
+    (void)nz_mask1;
+    const int32_t* xp0 = x0_grp;
+    const int32_t* xp1 = x1_grp;
+    const uint32_t* wp = w_tile_u32;
+    int64_t rem = (int64_t)group_len;
+    int32_t* op0 = out_acc0;
+    int32_t* op1 = out_acc1;
+    int64_t xu0 = 0, xu1 = 0;
+
+    #define ARKM_RVV10_T2_NIB_STEP(A0, A1) \
+        "vand.vi  v19, v18, 3\n\t"         \
+        "vand.vi  v20, v18, 4\n\t"         \
+        "vsrl.vi  v20, v20, 2\n\t"         \
+        "vrsub.vi v20, v20, 0\n\t"         \
+        "vand.vi  v21, v18, 8\n\t"         \
+        "vsrl.vi  v21, v21, 3\n\t"         \
+        "vrsub.vi v21, v21, 0\n\t"         \
+        "vsra.vv  v22, v16, v19\n\t"       \
+        "vxor.vv  v22, v22, v21\n\t"       \
+        "vsub.vv  v22, v22, v21\n\t"       \
+        "vand.vv  v22, v22, v20\n\t"       \
+        "vadd.vv  " #A0 ", " #A0 ", v22\n\t" \
+        "vsra.vv  v23, v17, v19\n\t"       \
+        "vxor.vv  v23, v23, v21\n\t"       \
+        "vsub.vv  v23, v23, v21\n\t"       \
+        "vand.vv  v23, v23, v20\n\t"       \
+        "vadd.vv  " #A1 ", " #A1 ", v23\n\t"
+
+    __asm__ __volatile__(
+        ".option push\n\t"
+        ".option arch, +v\n\t"
+        "vsetivli zero, 4, e32, m1, ta, ma\n\t"
+        "vmv.v.i  v0, 0\n\t"
+        "vmv.v.i  v1, 0\n\t"
+        "vmv.v.i  v2, 0\n\t"
+        "vmv.v.i  v3, 0\n\t"
+        "vmv.v.i  v4, 0\n\t"
+        "vmv.v.i  v5, 0\n\t"
+        "vmv.v.i  v6, 0\n\t"
+        "vmv.v.i  v7, 0\n\t"
+        "vmv.v.i  v8, 0\n\t"
+        "vmv.v.i  v9, 0\n\t"
+        "vmv.v.i  v10, 0\n\t"
+        "vmv.v.i  v11, 0\n\t"
+        "vmv.v.i  v12, 0\n\t"
+        "vmv.v.i  v13, 0\n\t"
+        "vmv.v.i  v14, 0\n\t"
+        "vmv.v.i  v15, 0\n\t"
+        "blez     %[rem], 3f\n\t"
+        "1:\n\t"
+        "lw       %[xu0], 0(%[xp0])\n\t"
+        "lw       %[xu1], 0(%[xp1])\n\t"
+        "addi     %[xp0], %[xp0], 4\n\t"
+        "addi     %[xp1], %[xp1], 4\n\t"
+        "beqz     %[zs], 2f\n\t"
+        "or       %[xu0], %[xu0], %[xu1]\n\t"
+        "beqz     %[xu0], 4f\n\t"
+        "lw       %[xu0], -4(%[xp0])\n\t"
+        "2:\n\t"
+        "vmv.v.x  v16, %[xu0]\n\t"
+        "vmv.v.x  v17, %[xu1]\n\t"
+        "vle32.v  v18, (%[wp])\n\t"
+        ARKM_RVV10_T2_NIB_STEP(v0, v8)
+        "vsrl.vi  v18, v18, 4\n\t"
+        ARKM_RVV10_T2_NIB_STEP(v1, v9)
+        "vsrl.vi  v18, v18, 4\n\t"
+        ARKM_RVV10_T2_NIB_STEP(v2, v10)
+        "vsrl.vi  v18, v18, 4\n\t"
+        ARKM_RVV10_T2_NIB_STEP(v3, v11)
+        "vsrl.vi  v18, v18, 4\n\t"
+        ARKM_RVV10_T2_NIB_STEP(v4, v12)
+        "vsrl.vi  v18, v18, 4\n\t"
+        ARKM_RVV10_T2_NIB_STEP(v5, v13)
+        "vsrl.vi  v18, v18, 4\n\t"
+        ARKM_RVV10_T2_NIB_STEP(v6, v14)
+        "vsrl.vi  v18, v18, 4\n\t"
+        ARKM_RVV10_T2_NIB_STEP(v7, v15)
+        "4:\n\t"
+        "addi     %[wp], %[wp], 16\n\t"
+        "addi     %[rem], %[rem], -1\n\t"
+        "bnez     %[rem], 1b\n\t"
+        "3:\n\t"
+        "vse32.v  v0,  (%[op0])\n\t"
+        "addi     %[op0], %[op0], 16\n\t"
+        "vse32.v  v1,  (%[op0])\n\t"
+        "addi     %[op0], %[op0], 16\n\t"
+        "vse32.v  v2,  (%[op0])\n\t"
+        "addi     %[op0], %[op0], 16\n\t"
+        "vse32.v  v3,  (%[op0])\n\t"
+        "addi     %[op0], %[op0], 16\n\t"
+        "vse32.v  v4,  (%[op0])\n\t"
+        "addi     %[op0], %[op0], 16\n\t"
+        "vse32.v  v5,  (%[op0])\n\t"
+        "addi     %[op0], %[op0], 16\n\t"
+        "vse32.v  v6,  (%[op0])\n\t"
+        "addi     %[op0], %[op0], 16\n\t"
+        "vse32.v  v7,  (%[op0])\n\t"
+        "vse32.v  v8,  (%[op1])\n\t"
+        "addi     %[op1], %[op1], 16\n\t"
+        "vse32.v  v9,  (%[op1])\n\t"
+        "addi     %[op1], %[op1], 16\n\t"
+        "vse32.v  v10, (%[op1])\n\t"
+        "addi     %[op1], %[op1], 16\n\t"
+        "vse32.v  v11, (%[op1])\n\t"
+        "addi     %[op1], %[op1], 16\n\t"
+        "vse32.v  v12, (%[op1])\n\t"
+        "addi     %[op1], %[op1], 16\n\t"
+        "vse32.v  v13, (%[op1])\n\t"
+        "addi     %[op1], %[op1], 16\n\t"
+        "vse32.v  v14, (%[op1])\n\t"
+        "addi     %[op1], %[op1], 16\n\t"
+        "vse32.v  v15, (%[op1])\n\t"
+        ".option pop\n\t"
+        : [xp0] "+&r"(xp0),
+          [xp1] "+&r"(xp1),
+          [wp]  "+&r"(wp),
+          [rem] "+&r"(rem),
+          [op0] "+&r"(op0),
+          [op1] "+&r"(op1),
+          [xu0] "=&r"(xu0),
+          [xu1] "=&r"(xu1)
+        : [zs]  "r"((int64_t)use_zero_skip)
+        : "memory"
+    );
+    #undef ARKM_RVV10_T2_NIB_STEP
+}
+#endif
+
 static inline void arkon_q18_power_tile32_dot64_t2_auto(
     const int32_t* x0_grp, const int32_t* x1_grp,
     const uint32_t* w_tile_u32, int32_t group_len,
@@ -2216,6 +2570,12 @@ static inline void arkon_q18_power_tile32_dot64_t2_auto(
     arkon_q18_power_tile32_dot64_t2_neon(x0_grp, x1_grp, w_tile_u32, group_len, use_zero_skip, nz_mask0, nz_mask1, out_acc0, out_acc1);
 #elif ARKM_HAS_AVX2
     arkon_q18_power_tile32_dot64_t2_avx2(x0_grp, x1_grp, w_tile_u32, group_len, use_zero_skip, nz_mask0, nz_mask1, out_acc0, out_acc1);
+#elif ARKM_HAS_RVV10
+    if (arkon_q18_has_rvv10()) {
+        arkon_q18_power_tile32_dot64_t2_rvv10(x0_grp, x1_grp, w_tile_u32, group_len, use_zero_skip, nz_mask0, nz_mask1, out_acc0, out_acc1);
+    } else {
+        arkon_q18_power_tile32_dot64_t2_scalar(x0_grp, x1_grp, w_tile_u32, group_len, use_zero_skip, nz_mask0, nz_mask1, out_acc0, out_acc1);
+    }
 #else
     arkon_q18_power_tile32_dot64_t2_scalar(x0_grp, x1_grp, w_tile_u32, group_len, use_zero_skip, nz_mask0, nz_mask1, out_acc0, out_acc1);
 #endif
@@ -4176,9 +4536,25 @@ static void arkm_power_gemm_tile_worker_q18(void* vctx, int32_t tile_idx, ArkWor
                         wt = (const uint32_t*)(const void*)sc->w_unp;
                     }
                 }
-                for (int32_t tl = 0; tl < tb; ++tl) {
+                for (int32_t tl = 0; tl < tb; ) {
+                    if (tl + 1 < tb && gl == 64) {
+                        const ArkTblGroupBias3_48* tg0 = &tg_base[(size_t)(t_base + tl) * (size_t)ng + (size_t)b];
+                        const ArkTblGroupBias3_48* tg1 = &tg_base[(size_t)(t_base + tl + 1) * (size_t)ng + (size_t)b];
+                        if (tg0->bias3_ok && tg1->bias3_ok && tg0->n_act == 64 && tg1->n_act == 64) {
+                            arkm_tile32_tbl3_bias_dense64_t2_rvv10(tg0, tg1, wt, acc0, acc1);
+                            if (a_i16) {
+                                arkm_alpha_fold32_i16sh_i64(acc0, (const int16_t*)(const void*)al, a_sh, sum64_blk + (size_t)tl * 32u);
+                                arkm_alpha_fold32_i16sh_i64(acc1, (const int16_t*)(const void*)al, a_sh, sum64_blk + (size_t)(tl + 1) * 32u);
+                            } else {
+                                arkm_alpha_fold32_i64(acc0, al, sum64_blk + (size_t)tl * 32u);
+                                arkm_alpha_fold32_i64(acc1, al, sum64_blk + (size_t)(tl + 1) * 32u);
+                            }
+                            tl += 2;
+                            continue;
+                        }
+                    }
                     const ArkTblGroupBias3_48* tg = &tg_base[(size_t)(t_base + tl) * (size_t)ng + (size_t)b];
-                    if (tg->n_act == 0) continue;
+                    if (tg->n_act == 0) { tl++; continue; }
                     if (tg->bias3_ok) {
                         arkm_tile32_tbl3_bias_rvv10(tg, wt, acc0);
                     } else {
@@ -4187,6 +4563,7 @@ static void arkm_power_gemm_tile_worker_q18(void* vctx, int32_t tile_idx, ArkWor
                     }
                     if (a_i16) arkm_alpha_fold32_i16sh_i64(acc0, (const int16_t*)(const void*)al, a_sh, sum64_blk + (size_t)tl * 32u);
                     else       arkm_alpha_fold32_i64(acc0, al, sum64_blk + (size_t)tl * 32u);
+                    tl++;
                 }
                 continue;
             }
@@ -5960,15 +6337,16 @@ static void arkm_multi_gemm_w256_half_exec(
                     }
                 }
                 for (int32_t tl = 0; tl < tb; ) {
-#if ARKM_HAS_NEON || ARKM_HAS_AVX2
                     if (tl + 1 < tb && gl == 64 &&
                         tg_row[tl].bias3_ok && tg_row[tl + 1].bias3_ok &&
                         tg_row[tl].n_act == 64 && tg_row[tl + 1].n_act == 64) {
                         int32_t acc128_1[128];
 #if ARKM_HAS_NEON
                         arkm_tile256_wide_tbl3_bias_dense64_t2_neon(&tg_row[tl], &tg_row[tl + 1], blk, half_ker, acc128, acc128_1);
-#else
+#elif ARKM_HAS_AVX2
                         arkm_tile256_wide_tbl3_bias_dense64_t2_avx2(&tg_row[tl], &tg_row[tl + 1], blk, half_ker, acc128, acc128_1);
+#else
+                        arkm_tile256_wide_tbl3_bias_dense64_t2_rvv10(&tg_row[tl], &tg_row[tl + 1], blk, half_ker, acc128, acc128_1);
 #endif
                         if (a_i16) {
                             const int16_t* al16_b = (const int16_t*)(const void*)al;
@@ -5996,7 +6374,6 @@ static void arkm_multi_gemm_w256_half_exec(
                         tl += 2;
                         continue;
                     }
-#endif
                     const ArkTblGroupBias3_48* tg = &tg_row[tl];
                     if (tg->n_act == 0) { tl++; continue; }
                     if (tg->bias3_ok) {
@@ -6296,9 +6673,23 @@ static void arkm_multi_gemm_q18_worker(void* vctx, int32_t global_tile, ArkWorke
                         wt = (const uint32_t*)(const void*)sc->w_unp;
                     }
                 }
-                for (int32_t tl = 0; tl < tb; ++tl) {
+                for (int32_t tl = 0; tl < tb; ) {
+                    if (tl + 1 < tb && gl == 64 &&
+                        tg_row[tl].bias3_ok && tg_row[tl + 1].bias3_ok &&
+                        tg_row[tl].n_act == 64 && tg_row[tl + 1].n_act == 64) {
+                        arkm_tile32_tbl3_bias_dense64_t2_rvv10(&tg_row[tl], &tg_row[tl + 1], wt, acc0, acc1);
+                        if (a_i16) {
+                            arkm_alpha_fold32_i16sh_i64(acc0, (const int16_t*)(const void*)al, a_sh, sum64_blk + (size_t)tl * 32u);
+                            arkm_alpha_fold32_i16sh_i64(acc1, (const int16_t*)(const void*)al, a_sh, sum64_blk + (size_t)(tl + 1) * 32u);
+                        } else {
+                            arkm_alpha_fold32_i64(acc0, al, sum64_blk + (size_t)tl * 32u);
+                            arkm_alpha_fold32_i64(acc1, al, sum64_blk + (size_t)(tl + 1) * 32u);
+                        }
+                        tl += 2;
+                        continue;
+                    }
                     const ArkTblGroupBias3_48* tg = &tg_row[tl];
-                    if (tg->n_act == 0) continue;
+                    if (tg->n_act == 0) { tl++; continue; }
                     if (tg->bias3_ok) {
                         arkm_tile32_tbl3_bias_rvv10(tg, wt, acc0);
                     } else {
@@ -6307,6 +6698,7 @@ static void arkm_multi_gemm_q18_worker(void* vctx, int32_t global_tile, ArkWorke
                     }
                     if (a_i16) arkm_alpha_fold32_i16sh_i64(acc0, (const int16_t*)(const void*)al, a_sh, sum64_blk + (size_t)tl * 32u);
                     else       arkm_alpha_fold32_i64(acc0, al, sum64_blk + (size_t)tl * 32u);
+                    tl++;
                 }
                 continue;
             }
@@ -7873,6 +8265,42 @@ static inline int32_t arkm_dot32_i4pack_x16_avx2(const int8_t* bp, __m256i xv0, 
     s128 = _mm_add_epi32(s128, _mm_srli_si128(s128, 4));
     return _mm_cvtsi128_si32(s128);
 }
+#elif ARKM_HAS_RVV10
+/* `VLEN`-agnostic (`VLEN >= 128`) `RVV 1.0` `INT4 g32` LM-head dot product via strided `vlse16.v` (0 interleave!).
+ * Note: LM-head helper (like `NEON`/`AVX2` twins), intentionally outside `0-MUL` allowlist. */
+static inline int32_t arkm_dot32_i4pack_x16_rvv10(const int8_t* bp, const int16_t* xp) {
+    int64_t res = 0;
+    const int64_t st4 = 4;
+    const int16_t* xo = xp + 1;
+    __asm__ __volatile__(
+        ".option push\n\t"
+        ".option arch, +v\n\t"
+        "vsetivli  zero, 16, e8, m1, ta, ma\n\t"
+        "vle8.v    v0, (%[bp])\n\t"
+        "vsll.vi   v2, v0, 4\n\t"
+        "vsra.vi   v2, v2, 4\n\t"
+        "vsra.vi   v3, v0, 4\n\t"
+        "vsetivli  zero, 16, e16, m2, ta, ma\n\t"
+        "vsext.vf2 v4, v2\n\t"
+        "vsext.vf2 v6, v3\n\t"
+        "vlse16.v  v8, (%[xe]), %[st]\n\t"
+        "vlse16.v  v10, (%[xo]), %[st]\n\t"
+        "vwmul.vv  v12, v4, v8\n\t"
+        "vwmacc.vv v12, v6, v10\n\t"
+        "vsetivli  zero, 16, e32, m4, ta, ma\n\t"
+        "vmv.v.i   v16, 0\n\t"
+        "vredsum.vs v16, v12, v16\n\t"
+        "vmv.x.s   %[res], v16\n\t"
+        ".option pop\n\t"
+        : [res] "=&r"(res)
+        : [bp] "r"(bp),
+          [xe] "r"(xp),
+          [xo] "r"(xo),
+          [st] "r"(st4)
+        : "memory"
+    );
+    return (int32_t)res;
+}
 #endif
 
 static inline int32_t arkm_dot32_i4pack_x16_scalar(const int8_t* bp, const int16_t* xp) {
@@ -7931,6 +8359,26 @@ static void arkm_lm_head_i4_g32_single_hemi_tile256(
                 s4[1] += (int64_t)arkm_dot32_i4pack_x16_avx2(p1 + boff, xv0, xv1) * (int64_t)q1[b];
                 s4[2] += (int64_t)arkm_dot32_i4pack_x16_avx2(p2 + boff, xv0, xv1) * (int64_t)q2[b];
                 s4[3] += (int64_t)arkm_dot32_i4pack_x16_avx2(p3 + boff, xv0, xv1) * (int64_t)q3[b];
+            }
+#elif ARKM_HAS_RVV10
+            if (arkon_q18_has_rvv10()) {
+                for (int32_t b = 0; b < n_blk; ++b) {
+                    const int16_t* xp = x16 + ((size_t)b << 5);
+                    size_t boff = (size_t)b << 4;
+                    s4[0] += (int64_t)arkm_dot32_i4pack_x16_rvv10(p0 + boff, xp) * (int64_t)q0[b];
+                    s4[1] += (int64_t)arkm_dot32_i4pack_x16_rvv10(p1 + boff, xp) * (int64_t)q1[b];
+                    s4[2] += (int64_t)arkm_dot32_i4pack_x16_rvv10(p2 + boff, xp) * (int64_t)q2[b];
+                    s4[3] += (int64_t)arkm_dot32_i4pack_x16_rvv10(p3 + boff, xp) * (int64_t)q3[b];
+                }
+            } else {
+                for (int32_t b = 0; b < n_blk; ++b) {
+                    const int16_t* xp = x16 + ((size_t)b << 5);
+                    size_t boff = (size_t)b << 4;
+                    s4[0] += (int64_t)arkm_dot32_i4pack_x16_scalar(p0 + boff, xp) * (int64_t)q0[b];
+                    s4[1] += (int64_t)arkm_dot32_i4pack_x16_scalar(p1 + boff, xp) * (int64_t)q1[b];
+                    s4[2] += (int64_t)arkm_dot32_i4pack_x16_scalar(p2 + boff, xp) * (int64_t)q2[b];
+                    s4[3] += (int64_t)arkm_dot32_i4pack_x16_scalar(p3 + boff, xp) * (int64_t)q3[b];
+                }
             }
 #else
             for (int32_t b = 0; b < n_blk; ++b) {
@@ -13931,6 +14379,52 @@ ARKM_API int32_t arkond_mosaic_q18_self_test(
                 arkm_tile32_tbl3_bias_avx2(&gb, wt_t, r_tb);
                 if (memcmp(r_sc, r_tb, 128) != 0) return -23;
             }
+        }
+#elif ARKM_HAS_RVV10
+        /* `arkond v1.0.32`: Ratified `RVV 1.0` `T2`, Dense-64 `T2` (`tile32` + `wide256`), and `INT4 g32` differential test! */
+        if (arkon_q18_has_rvv10()) {
+            static const int32_t edges[16] = {
+                (-2147483647 - 1), 2147483647, -8388608, -8388607, -8, -7, -1, 0,
+                1, 7, 8, 8388607, 8388608, -1234567, 1234567, -262144
+            };
+            int32_t xe0[64], xe1[64], xb0[64], xb1[64], r0_s[32], r1_s[32], r0_v[32], r1_v[32];
+            for (int i = 0; i < 64; ++i) {
+                xe0[i] = edges[i & 15];
+                xe1[i] = edges[(i + 5) & 15];
+                xb0[i] = ((i * 12345) - 400000) | 1;
+                xb1[i] = ((i * 9871) - 310000) | 1;
+            }
+            ArkTblGroupBias3_48 g0, g1;
+            for (int zs = 0; zs <= 1; ++zs) {
+                arkon_q18_power_tile32_dot64_t2_scalar(xe0, xe1, wt_t, 64, zs, arkm_group_nz_mask64(xe0, 64, zs), arkm_group_nz_mask64(xe1, 64, zs), r0_s, r1_s);
+                arkon_q18_power_tile32_dot64_t2_rvv10(xe0, xe1, wt_t, 64, zs, arkm_group_nz_mask64(xe0, 64, zs), arkm_group_nz_mask64(xe1, 64, zs), r0_v, r1_v);
+                if (memcmp(r0_s, r0_v, 128) != 0 || memcmp(r1_s, r1_v, 128) != 0) return -24;
+            }
+            arkm_build_tbl_bias3_rv64_48(xb0, 64, 1, &g0);
+            arkm_build_tbl_bias3_rv64_48(xb1, 64, 1, &g1);
+            if (g0.bias3_ok != 1 || g1.bias3_ok != 1 || g0.n_act != 64 || g1.n_act != 64) return -25;
+            arkon_q18_power_tile32_dot64_scalar(xb0, wt_t, 64, 1, r0_s);
+            arkon_q18_power_tile32_dot64_scalar(xb1, wt_t, 64, 1, r1_s);
+            arkm_tile32_tbl3_bias_dense64_t2_rvv10(&g0, &g1, wt_t, r0_v, r1_v);
+            if (memcmp(r0_s, r0_v, 128) != 0 || memcmp(r1_s, r1_v, 128) != 0) return -26;
+
+            uint8_t wb128[64 * 128];
+            int32_t w0_ref[128], w1_ref[128], w0_v[128], w1_v[128];
+            for (int u = 0; u < 64; ++u) {
+                for (int b = 0; b < 128; ++b) {
+                    wb128[u * 128 + b] = (uint8_t)((u * 37 + b * 17 + 0x5A) & 0xFF);
+                }
+            }
+            arkm_tile256_wide_tbl3_bias_rvv10(&g0, wb128, 1, w0_ref);
+            arkm_tile256_wide_tbl3_bias_rvv10(&g1, wb128, 1, w1_ref);
+            arkm_tile256_wide_tbl3_bias_dense64_t2_rvv10(&g0, &g1, wb128, 1, w0_v, w1_v);
+            if (memcmp(w0_ref, w0_v, sizeof(w0_ref)) != 0 || memcmp(w1_ref, w1_v, sizeof(w1_ref)) != 0) return -27;
+
+            int8_t i4b[16];
+            int16_t xi4[32];
+            for (int i = 0; i < 16; ++i) i4b[i] = (int8_t)((i * 29 - 113) & 0xFF);
+            for (int i = 0; i < 32; ++i) xi4[i] = (int16_t)(i * 733 - 11000);
+            if (arkm_dot32_i4pack_x16_rvv10(i4b, xi4) != arkm_dot32_i4pack_x16_scalar(i4b, xi4)) return -28;
         }
 #endif
     }

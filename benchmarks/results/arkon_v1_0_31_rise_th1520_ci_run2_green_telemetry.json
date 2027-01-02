@@ -1,0 +1,109 @@
+{
+  "workflow_run_id": 53184755812,
+  "workflow_name": "riscv64-physical-silicon",
+  "head_sha": "053f31ba98fa66ee973840e519c998c5bcac5ac5",
+  "status": "completed",
+  "conclusion": "success",
+  "html_url": "https://github.com/a-rk-on/arkon/actions/runs/53184755812",
+  "created_at": "2027-01-01T19:02:19Z",
+  "run_started_at": "2027-01-01T19:02:19Z",
+  "updated_at": "2027-01-01T19:13:47Z",
+  "jobs": [
+    {
+      "id": 164696335173,
+      "name": "arkond + OMRI on Physical RISC-V 64 (TH1520 C910)",
+      "runner_name": "riscv-runner-ci-yo4bxjger",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2027-01-01T19:02:44Z",
+      "completed_at": "2027-01-01T19:13:47Z",
+      "steps": [
+        {
+          "number": 1,
+          "name": "Set up job",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:02:50Z",
+          "completed_at": "2027-01-01T19:02:54Z"
+        },
+        {
+          "number": 2,
+          "name": "Checkout repository",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:02:54Z",
+          "completed_at": "2027-01-01T19:03:01Z"
+        },
+        {
+          "number": 3,
+          "name": "Inspect physical RISC-V silicon & kernel hwprobe state",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:03:01Z",
+          "completed_at": "2027-01-01T19:03:02Z"
+        },
+        {
+          "number": 4,
+          "name": "Install native riscv64 C11 toolchain, binutils, and Python 3 + NumPy (via apt)",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:03:02Z",
+          "completed_at": "2027-01-01T19:04:16Z"
+        },
+        {
+          "number": 5,
+          "name": "Ensure native riscv64gc Rust stable toolchain",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:04:16Z",
+          "completed_at": "2027-01-01T19:04:16Z"
+        },
+        {
+          "number": 6,
+          "name": "Strict C11 -Wall -Wextra -Werror gate & native arkond release build",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:04:16Z",
+          "completed_at": "2027-01-01T19:13:06Z"
+        },
+        {
+          "number": 7,
+          "name": "Full-ELF 0-FP Gate & Default-DENY 16-Kernel RISC-V 0-MUL Allowlist Audit",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:13:06Z",
+          "completed_at": "2027-01-01T19:13:18Z"
+        },
+        {
+          "number": 8,
+          "name": "Verify 15/15 Cross-ISA 0-Bit Q14.18 Parity & OMRI v1.3.2 Determinism on Physical RISC-V",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:13:18Z",
+          "completed_at": "2027-01-01T19:13:37Z"
+        },
+        {
+          "number": 9,
+          "name": "Upload native arkond-linux-riscv64 binary & silicon parity report",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:13:37Z",
+          "completed_at": "2027-01-01T19:13:42Z"
+        },
+        {
+          "number": 18,
+          "name": "Post Checkout repository",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:13:42Z",
+          "completed_at": "2027-01-01T19:13:44Z"
+        },
+        {
+          "number": 19,
+          "name": "Complete job",
+          "conclusion": "success",
+          "started_at": "2027-01-01T19:13:44Z",
+          "completed_at": "2027-01-01T19:13:44Z"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 18420800894,
+      "name": "arkond-linux-riscv64-silicon",
+      "size_in_bytes": 923191,
+      "expired": false
+    }
+  ]
+}

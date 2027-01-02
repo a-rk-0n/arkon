@@ -1,0 +1,378 @@
+{
+  "schema": "arkon_v1_0_32_paper28_exact_audit_v1",
+  "release_version": "1.0.32",
+  "paper_number": 28,
+  "release_date_utc": "2027-01-02",
+  "prior_release_doi": "10.5281/zenodo.25875894",
+  "prior_paper27_doi": "10.5281/zenodo.25875165",
+  "prior_paper26_doi": "10.5281/zenodo.25852353",
+  "concept_doi": "10.5281/zenodo.25245857",
+  "external_crates": 0,
+  "c11_zero_float_modules": 11,
+  "riscv64_19_0mul_kernels": [
+    "arkon_q18_xor_flip512",
+    "arkon_q18_quarter_turn_rot32",
+    "arkon_q18_power_dot64",
+    "arkon_q18_power_tile32_dot64_scalar",
+    "arkon_q18_power_tile32_dot64_t2_scalar",
+    "arkon_q18_rosa256_shiftxor",
+    "arkon_q18_unpack_4in13_row16",
+    "arkm_tile32_tbl3_bias_rvv10",
+    "arkm_tile256_wide_tbl3_bias_rvv10",
+    "arkm_tile32_tbl3_bias_dense64_t2_rvv10",
+    "arkm_tile256_wide_tbl3_bias_dense64_t2_rvv10",
+    "arkm_tile32_tbl3_bias_pack13_rvv10",
+    "arkm_tile256_wide_tbl3_bias_pack13_rvv10",
+    "arkon_q18_power_tile32_dot64_rvv10",
+    "arkon_q18_power_tile32_dot64_t2_rvv10",
+    "arktpn_decode_chunk_step_64_scalar_0mul",
+    "arktpn_dp4_16rows_scalar_0mul",
+    "arktpn_decode_chunk_step_64_rvv10",
+    "arktpn_dp4_16rows_rvv10"
+  ],
+  "zero_mul_allowlist_counts": {
+    "windows_arm64_msvc": 19,
+    "linux_x86_64_avx2": 17,
+    "linux_aarch64_neon": 19,
+    "linux_riscv64_rv64gc_and_rvv10": 19
+  },
+  "rvwmo_multithreaded_stress_verified_all_6_runs": true,
+  "musl_static_target_info": {
+    "rustup_target_added": true,
+    "cross_cc_available": false,
+    "built_static_elf": false
+  },
+  "v1_0_32_release_binaries": {
+    "arkond-linux-x86_64": {
+      "bytes": 3051032,
+      "sha256": "00e94af3295c1fddf95750660b6803d4772e16dac71c67421f4fb5c6c34ffc50",
+      "elf_lines_audited": 643946,
+      "fp_count": 0,
+      "data_move_idioms": 7050,
+      "zero_mul_kernels": 17
+    },
+    "arkond-linux-aarch64": {
+      "bytes": 2036608,
+      "sha256": "4e02100df4a3142ea3d53ec500167e7c119d9b2548592655a29f0349741fd3b9",
+      "elf_lines_audited": 413623,
+      "fp_count": 0,
+      "data_move_idioms": 735,
+      "zero_mul_kernels": 19
+    },
+    "arkond-linux-riscv64": {
+      "bytes": 1541128,
+      "sha256": "97619416d11ef748098c1358fb23ebff28875b37f756a294e9376c5397fd209c",
+      "elf_lines_audited": 402004,
+      "fp_count": 0,
+      "data_move_idioms": 0,
+      "zero_mul_kernels": 19
+    },
+    "arkond-windows-arm64.exe": {
+      "bytes": 1583616,
+      "sha256": "5841fa9507117e39013ba704fc16cf8e1d9d9c9df5b216b0f297fc7e5a63dfd7",
+      "c11_ins_audited": 95458,
+      "c11_fp_count": 0,
+      "zero_mul_kernels": 19
+    }
+  },
+  "green_physical_rise_th1520_run2": {
+    "workflow_run_id": 53184755812,
+    "tested_release_version": "1.0.31",
+    "head_sha": "053f31ba98fa66ee973840e519c998c5bcac5ac5",
+    "runner_name": "riscv-runner-ci-yo4bxjger",
+    "job_id": 164696335173,
+    "conclusion": "success",
+    "steps_passed": "11/11",
+    "run_wall_sec": 688,
+    "job_wall_sec": 663,
+    "step4_apt_sec": 74,
+    "step6_native_compile_sec": 530,
+    "step7_0fp_16kernel_gate_sec": 12,
+    "step8_15of15_parity_omri_sec": 19,
+    "step9_artifact_upload_sec": 5,
+    "artifact_id": 18420800894,
+    "artifact_name": "arkond-linux-riscv64-silicon",
+    "artifact_bytes": 923191,
+    "html_url": "https://github.com/a-rk-on/arkon/actions/runs/53184755812"
+  },
+  "run1_contrast": {
+    "workflow_run_id": 53136609966,
+    "tested_release_version": "1.0.30",
+    "conclusion": "failure",
+    "step6_native_compile_sec": 535,
+    "failure_cause": "Step 7 --objdump CLI flag mismatch (fixed in v1.0.31)"
+  },
+  "toolchains": {
+    "setup_sec": 68.21,
+    "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "gcc_x86_64": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "gcc_aarch64": "aarch64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "gcc_riscv64": "riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "qemu_riscv64": "qemu-riscv64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)"
+  },
+  "host_c_drive_free_gib": 17.568,
+  "omri_v132_cross_isa_determinism": {
+    "omri_version": "1.3.2",
+    "probe_count": 320,
+    "audit_certificate": {
+      "master_seed": 20261216,
+      "layer_calib_count": 96,
+      "layer_eval_count": 224,
+      "layer_probe_intersection_count": 0,
+      "kv_calib_vs_conformal_intersection_count": 0,
+      "verified_zero_prompt_leakage": true,
+      "shared_template_families_note": 60,
+      "domain_distribution": {
+        "code_alg": 80,
+        "math_deduction": 80,
+        "factual_kv": 80,
+        "multilingual_pivot": 80
+      },
+      "layer_calib_sha256": "6a5ee1d8d12304631e18ebcff09e2ac9306e37d19ceeea4a7535c05109603b24",
+      "layer_eval_sha256": "cae1aa6861dc66f0a30eaecdb796ef4d94a56f33e43fc61d57fb339dd58f34c1",
+      "probe_bank_sha256": "d2ce4050cbce53ca8381468ffd21cdb9d39c1fec259a3ddeb4548f2932d76b64",
+      "passkey_independent_seed": 629739788,
+      "task_kernel_independent_seed": 3766003492
+    },
+    "exact_auroc": 1.0,
+    "brier": 0.055362,
+    "ece_4bin": 0.21375,
+    "wilcoxon_p": 0.007812,
+    "determinism_sha256": "a88173566cfc640bf8147ada08cbfd51bdf3035d041813797e4aa5c009504a38"
+  },
+  "cross_isa_15of15_0bit_parity": {
+    "token_chunk_arkql_probe_sha256": {
+      "digest": "c012ffd497f64f7b4edda2e5dcc5239034022f089a143f84957f8c6d057b17bd",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "token_chunk_trace_sha256": {
+      "digest": "f61fa472e05b1e267ae74ef90ecdbb37568b5725026814e37fdb7a9dcd063f2a",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "arktpn01_sha256": {
+      "digest": "e27d60a586128471645e810be1a50d85916c6f32ec42c23ce9e113634b756214",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "unhobblex_dag_sha256": {
+      "digest": "0c113a3212041d9ba3d8ba2d9beb6a734f9119cc366767d241c61c449007cccf",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "int4_4plane_eq_nibble_sha256": {
+      "digest": "6d53cc8659782f03eebcb4e6757e3278cc7f6ee3c090c9239e0433f68bbd4dcb",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "jacobi_svd_q18_sha256": {
+      "digest": "de87b2e0254486bad4d56ef1b4ef0dd5fa02881777a6fb70ab250a3b73be68c5",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "diloco_kw_sha256": {
+      "digest": "b572c47697798ded1fcbc75da87a07778d7034cd81a03d9e409110b66abf8d3f",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "power_gemm_0mul_sha256": {
+      "digest": "e892b96482ebfe50fa793a22cb01f9f5cccbaa8aa3694392410656421bd922bc",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "mosaic_2x2_state_fnv64": {
+      "digest": "483b635076d0525b",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "mosaic_2x2_logits_fnv64": {
+      "digest": "c8443eb1df0c74fe",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "mosaic_2x2_unit_sleep_fnv64": {
+      "digest": "e5f55ded5275be7c",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "bench_plain_arktpn01_out_sha256": {
+      "digest": "67d8139db0a9fa909ec19c801ceb2c0f874a3aba09899d3b34d153cdf7676bc9",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "bench_unhobblex_dag_dag_sha256": {
+      "digest": "e3c1122f11565f28a3ddb48e81eba0b31bbc6ef1398e01cf9d6aec94ecf5775a",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "bench_unhobblex_gather_gather_sha256": {
+      "digest": "38ba65f14b99a2785a524b1a84f3c0cd1622b0c76e973a6bc988cc375e7f99e2",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    },
+    "arkql_selftest_roundtrip_sha256": {
+      "digest": "6e36f9a64961c70c5c7125475d1e100196df385108ede86233d3c7baa559dd80",
+      "equal_all_6_runs_r1032": true,
+      "equal_r1031_r1030_r1029": true
+    }
+  },
+  "derived_ratios_and_rounding": {
+    "r32_linux_x86_mib": {
+      "formula": "3051032 / 1048576",
+      "value_6dp": "2.909691",
+      "rounded": "2.91"
+    },
+    "r32_linux_arm_mib": {
+      "formula": "2036608 / 1048576",
+      "value_6dp": "1.942261",
+      "rounded": "1.94"
+    },
+    "r32_linux_rv64_mib": {
+      "formula": "1541128 / 1048576",
+      "value_6dp": "1.469734",
+      "rounded": "1.47"
+    },
+    "r32_win_arm64_mib": {
+      "formula": "1583616 / 1048576",
+      "value_6dp": "1.510254",
+      "rounded": "1.51"
+    },
+    "r32_linux_rv64_kib": {
+      "formula": "1541128 / 1024",
+      "value_6dp": "1505.007813",
+      "rounded": "1505.01"
+    },
+    "r32_delta_x86_vs_v1031_bytes": {
+      "formula": "3051032 - 3044912",
+      "value_6dp": "6120.000000",
+      "rounded": "6120"
+    },
+    "r32_delta_x86_vs_v1031_pct": {
+      "formula": "100 * (3051032 - 3044912) / 3044912",
+      "value_6dp": "0.200991",
+      "rounded": "0.20"
+    },
+    "r32_delta_arm_vs_v1031_bytes": {
+      "formula": "2036608 - 2036608",
+      "value_6dp": "0.000000",
+      "rounded": "0"
+    },
+    "r32_delta_rv64_vs_v1031_bytes": {
+      "formula": "1541128 - 1528840",
+      "value_6dp": "12288.000000",
+      "rounded": "12288"
+    },
+    "r32_delta_rv64_vs_v1031_pct": {
+      "formula": "100 * (1541128 - 1528840) / 1528840",
+      "value_6dp": "0.803747",
+      "rounded": "0.80"
+    },
+    "r32_delta_win_vs_v1031_bytes": {
+      "formula": "1583616 - 1577472",
+      "value_6dp": "6144.000000",
+      "rounded": "6144"
+    },
+    "r32_delta_win_vs_v1031_pct": {
+      "formula": "100 * (1583616 - 1577472) / 1577472",
+      "value_6dp": "0.389484",
+      "rounded": "0.39"
+    },
+    "r32_rv64_vs_x86_size_ratio_x": {
+      "formula": "3051032 / 1541128",
+      "value_6dp": "1.979740",
+      "rounded": "1.98"
+    },
+    "r32_rv64_vs_arm_size_ratio_x": {
+      "formula": "2036608 / 1541128",
+      "value_6dp": "1.321505",
+      "rounded": "1.32"
+    },
+    "r32_total_elf_ins_3_linux": {
+      "formula": "643946 + 413623 + 402004",
+      "value_6dp": "1459573.000000",
+      "rounded": "1459573"
+    },
+    "r32_elf_ins_delta_vs_v1031": {
+      "formula": "1459573 - 1453246",
+      "value_6dp": "6327.000000",
+      "rounded": "6327"
+    },
+    "r32_rv64_elf_ins_delta_vs_v1031": {
+      "formula": "402004 - 398253",
+      "value_6dp": "3751.000000",
+      "rounded": "3751"
+    },
+    "r32_rv64_self_test_all_gc_s": {
+      "formula": "48757.216 / 1000",
+      "value_6dp": "48.757216",
+      "rounded": "48.76"
+    },
+    "r32_rv64_self_test_all_v128_s": {
+      "formula": "102328.899 / 1000",
+      "value_6dp": "102.328899",
+      "rounded": "102.33"
+    },
+    "r32_rv64_self_test_all_v256_s": {
+      "formula": "105219.388 / 1000",
+      "value_6dp": "105.219388",
+      "rounded": "105.22"
+    },
+    "r32_rise_run2_wall_min": {
+      "formula": "688 / 60",
+      "value_6dp": "11.466667",
+      "rounded": "11.47"
+    },
+    "r32_rise_run2_job_min": {
+      "formula": "663 / 60",
+      "value_6dp": "11.050000",
+      "rounded": "11.05"
+    },
+    "r32_rise_run2_step6_min": {
+      "formula": "530 / 60",
+      "value_6dp": "8.833333",
+      "rounded": "8.83"
+    },
+    "r32_rise_run2_artifact_kib": {
+      "formula": "923191 / 1024",
+      "value_6dp": "901.553711",
+      "rounded": "901.55"
+    },
+    "r32_x86_arktpn01_m1_speedup_x": {
+      "formula": "1330 / 329",
+      "value_6dp": "4.042553",
+      "rounded": "4.04"
+    },
+    "r32_x86_arktpn01_m8_speedup_x": {
+      "formula": "1330 / 154",
+      "value_6dp": "8.636364",
+      "rounded": "8.64"
+    },
+    "r32_x86_dag_4t_speedup_x": {
+      "formula": "3248 / 2351",
+      "value_6dp": "1.381540",
+      "rounded": "1.38"
+    }
+  },
+  "provenance_sha256": {
+    "reports": {
+      "r1032": "b4c505f17f0f7e964a9f9ed775782bf734c32fc801912ccaf436569ede0c9bcf",
+      "r_rise_run2": "6bd9fd4e7241af4f7f2598536b36f4aa639e8e4d8747302625792c3109fd0187",
+      "r_rise_run1": "d24cee546b8530669646a6a21c5d1f75f8ed37c4bd57f06ce6aeabd136fb2424",
+      "r1031": "659dc35c303f784fd68a6ef15ee48f880483af6a7cea274c5da7db178aa467ca",
+      "r1030": "c0f3faecf2f3b357859dbc71544a490aeb179e641ddc6e79706be81619873e88",
+      "r1029": "04f9e9cc2827d1ebba233fa6f1886bfb11ca99212328877f1eb1af8eb00f2af8"
+    },
+    "release_manifest": "a6ceab8e47f1e23e5230276a47904f621da6663cbb3b35d3f381ae3b365c66ee",
+    "sources": {
+      "cargo_toml": "dc3b9829c566ba67860efd87da445ab1f1501ea7d993e301edbde11e04f90b88",
+      "build_rs": "aa9afb5e0444b2f06739fee0959488e95e26ad87ba0d0a1262963646c41efde4",
+      "mosaic_q18_c": "acf7e5312f9932da51c3616365bb00016863ae317df9ee5dca43859aef085c1f",
+      "hal_tpn_c": "9f4fe2683c69f1886fe5d147d070d4e061da371287f1cf730587afbd68065a0e",
+      "hal_uhx_c": "4405f221b7e2e553ea97fe4de4f02355ab3e7b2901685753b64f207a4a290809",
+      "arkond_cmd_rs": "823edcb0d5bc1eb4fc4b01c666eb2048ff7fd6a8f059f2e31e68605e486b9cba",
+      "zero_float_gate_py": "af31ee45245bc5cd017f3677d1cd02a3a8a6b46c747d5816c1a63a2201abc6e0",
+      "riscv64_yml": "62e60f704c8b8fec933e9414cf3852524a01402fc4b63557498b24c563fc8e4c"
+    }
+  }
+}

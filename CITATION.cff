@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use Arkon, arkond, or its zero-float / 0-MUL x86_64, ARM64 & RISC-V 64 runtime, please cite this software and its CERN Zenodo preprints/notes."
-title: "Arkon (Ark-On / a-rk-on) v1.0.31: Dual 0-MUL RISC-V 64 ARKTPN01 (RV64GC SWAR + Runtime RVV 1.0), Physical RISE TH1520 CI & 15/15 0-Bit Parity"
-version: "1.0.31"
-date-released: "2027-01-01"
+title: "Arkon (Ark-On / a-rk-on) v1.0.32: RISC-V 64 RVV 1.0 Fast-Path Parity, 19/19 0-MUL & RVWMO Gate (Green TH1520 CI for v1.0.31)"
+version: "1.0.32"
+date-released: "2027-01-02"
 doi: "10.5281/zenodo.25875894"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
@@ -12,6 +12,9 @@ authors:
     given-names: "Mike"
     orcid: "https://orcid.org/0009-0004-8539-6661"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25894098"
+    description: "Arkon Engineering Technical Note / Preprint #28 CERN Zenodo (v1.0.32 RVV 1.0 Fast-Path + RVWMO + Green TH1520 CI for v1.0.31)"
   - type: doi
     value: "10.5281/zenodo.25875165"
     description: "Arkon Engineering Technical Note / Preprint #27 CERN Zenodo (v1.0.31 RISC-V 64 ARKTPN01 + RISE TH1520 CI)"

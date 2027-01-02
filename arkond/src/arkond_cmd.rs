@@ -5694,9 +5694,96 @@ pub fn cmd_self_test_all(out_json: Option<&Path>) -> Result<(), String> {
         drop(s_scal);
         cleanup_p3();
     }
+
+    // `arkond v1.0.32`: Multi-threaded `RVWMO` weak-memory stress gate
+    // (`SlotPool<u64>` 4-thread ABA/recycle storm + `arkuhx_dag_exec_q18` `1T == 2T == 4T == 8T` x4 epochs!)
+    {
+        let pool = SlotPool::<u64>::with_fixed_capacity(64);
+        let err_flag = AtomicU32::new(0);
+        let total_ops = AtomicU64::new(0);
+        std::thread::scope(|sc| {
+            for tid in 0u64..4u64 {
+                let p_ref = &pool;
+                let e_ref = &err_flag;
+                let o_ref = &total_ops;
+                sc.spawn(move || {
+                    for iter in 0u64..500u64 {
+                        let magic = (tid << 48) ^ iter.wrapping_mul(0x9E37_79B9);
+                        if let Ok(h) = p_ref.insert(magic) {
+                            if let Some(rg) = p_ref.try_acquire_read(h) {
+                                if *rg != magic {
+                                    e_ref.store(1, Ordering::SeqCst);
+                                }
+                            } else {
+                                e_ref.store(2, Ordering::SeqCst);
+                            }
+                            let _ = p_ref.detach(h);
+                            let _ = p_ref.finish_detached_recycle();
+                            if p_ref.try_acquire_read(h).is_some() {
+                                e_ref.store(3, Ordering::SeqCst);
+                            }
+                            o_ref.fetch_add(1, Ordering::Relaxed);
+                        } else {
+                            let _ = p_ref.finish_detached_recycle();
+                        }
+                    }
+                });
+            }
+        });
+        let _ = pool.finish_detached_recycle();
+        if err_flag.load(Ordering::SeqCst) != 0 || pool.live_count() != 0 || total_ops.load(Ordering::SeqCst) == 0 {
+            return Err(format!(
+                "RVWMO SlotPool stress failed: err={} live={} ops={}",
+                err_flag.load(Ordering::SeqCst),
+                pool.live_count(),
+                total_ops.load(Ordering::SeqCst)
+            ));
+        }
+
+        let n_slots_rv = 128usize;
+        let n_tasks_rv = 256usize;
+        let mut sd_rv = 0x2027_0101_1032_CAFEu64;
+        let mut tasks_rv = Vec::with_capacity(n_tasks_rv);
+        for ti in 0..n_tasks_rv {
+            sd_rv = sd_rv.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let s0 = (sd_rv % (n_slots_rv as u64)) as i32;
+            let s1 = ((sd_rv >> 16) % (n_slots_rv as u64)) as i32;
+            let s2 = ((sd_rv >> 32) % (n_slots_rv as u64)) as i32;
+            let val = (((sd_rv >> 8) % 65_535) as i32) - 32_767;
+            tasks_rv.push(ArkuhxSlotTaskC {
+                slots: [s0, s1, s2, -1],
+                n_slots: 3,
+                decay_q18: 229_376 + ((ti as i32) & 0x1FFF),
+                delta_q18: val,
+                work_iters: 2,
+            });
+        }
+        let init_rv: Vec<i32> = (0..n_slots_rv).map(|i| ((i as i32) * 199) - 12_000).collect();
+        let mut ref_rv = init_rv.clone();
+        unsafe {
+            let rc_r = arkuhx_dag_exec_q18(ref_rv.as_mut_ptr(), n_slots_rv, tasks_rv.as_ptr(), n_tasks_rv, 1, 8);
+            if rc_r < 0 {
+                return Err(format!("RVWMO DAG ref failed rc={}", rc_r));
+            }
+        }
+        for _epoch in 0..4 {
+            for &nt in &[2i32, 4i32, 8i32] {
+                let mut cur_rv = init_rv.clone();
+                unsafe {
+                    let rc_c = arkuhx_dag_exec_q18(cur_rv.as_mut_ptr(), n_slots_rv, tasks_rv.as_ptr(), n_tasks_rv, nt, 8);
+                    if rc_c < 0 {
+                        return Err(format!("RVWMO DAG {}T failed rc={}", nt, rc_c));
+                    }
+                }
+                if cur_rv != ref_rv {
+                    return Err(format!("RVWMO DAG {}T bit-exactness mismatch vs 1T", nt));
+                }
+            }
+        }
+    }
     let elapsed_ms = intfmt::ms3(t0.elapsed().as_micros() as u64);
     let report = format!(
-        "{{\"status\":\"ok\",\"gate\":\"self_test_all_v3\",\"version\":\"{}\",\"zero_external_crates\":true,\"zero_float_hal\":true,\"c11_modules_verified\":11,\"simd_backend\":\"{}\",\"slot_pool_aba_ok\":true,\"slot_pool_atomic_reader_epoch_ok\":true,\"positive_allowlist_opcode_gate_ok\":true,\"arktok02_ok\":true,\"arkunit02_ab_recovery_ok\":true,\"pending_token_multiturn_ok\":true,\"spec_verify_draft_k_ok\":true,\"multistep_calc_shunt_ok\":true,\"shared_cache_pool_64k_ok\":true,\"shared_cache_pool_64k_discarded_kib\":{},\"shared_cache_pool_64k_api_kind\":{},\"token_chunk_64b_aligned\":true,\"token_chunk_live_exec_eq_prefill\":true,\"token_chunk_arkql_probe_sha256\":\"{}\",\"token_chunk_trace_sha256\":\"{}\",\"arkql_roundtrip_ok\":true,\"arktpn01_sha256\":\"{}\",\"unhobblex_dag_sha256\":\"{}\",\"hnet_utf8_guard_ok\":true,\"ternary_wval_zeroskip_ok\":true,\"int4_4plane_eq_nibble_sha256\":\"{}\",\"jacobi_svd_q18_sha256\":\"{}\",\"jacobi_max_unitarity_lsb\":{},\"diloco_kw_fnv64\":\"{:016x}\",\"diloco_kw_sha256\":\"{}\",\"net2arkon_zero_drift_ok\":true,\"power_gemm_0mul_sha256\":\"{}\",\"power_gemm_1t_scalar_us\":{},\"power_gemm_8t_zeroskip_us\":{},\"mosaic_2x2_q18_simd_eq_scalar\":true,\"mosaic_2x2_state_fnv64\":\"{:016x}\",\"mosaic_2x2_logits_fnv64\":\"{:016x}\",\"mosaic_2x2_unit_sleep_fnv64\":\"{:016x}\",\"arkpwr02_discarded_brick_kib\":{},\"elapsed_ms\":{}}}",
+        "{{\"status\":\"ok\",\"gate\":\"self_test_all_v3\",\"version\":\"{}\",\"zero_external_crates\":true,\"zero_float_hal\":true,\"c11_modules_verified\":11,\"simd_backend\":\"{}\",\"slot_pool_aba_ok\":true,\"slot_pool_atomic_reader_epoch_ok\":true,\"rvwmo_stress_ok\":true,\"positive_allowlist_opcode_gate_ok\":true,\"arktok02_ok\":true,\"arkunit02_ab_recovery_ok\":true,\"pending_token_multiturn_ok\":true,\"spec_verify_draft_k_ok\":true,\"multistep_calc_shunt_ok\":true,\"shared_cache_pool_64k_ok\":true,\"shared_cache_pool_64k_discarded_kib\":{},\"shared_cache_pool_64k_api_kind\":{},\"token_chunk_64b_aligned\":true,\"token_chunk_live_exec_eq_prefill\":true,\"token_chunk_arkql_probe_sha256\":\"{}\",\"token_chunk_trace_sha256\":\"{}\",\"arkql_roundtrip_ok\":true,\"arktpn01_sha256\":\"{}\",\"unhobblex_dag_sha256\":\"{}\",\"hnet_utf8_guard_ok\":true,\"ternary_wval_zeroskip_ok\":true,\"int4_4plane_eq_nibble_sha256\":\"{}\",\"jacobi_svd_q18_sha256\":\"{}\",\"jacobi_max_unitarity_lsb\":{},\"diloco_kw_fnv64\":\"{:016x}\",\"diloco_kw_sha256\":\"{}\",\"net2arkon_zero_drift_ok\":true,\"power_gemm_0mul_sha256\":\"{}\",\"power_gemm_1t_scalar_us\":{},\"power_gemm_8t_zeroskip_us\":{},\"mosaic_2x2_q18_simd_eq_scalar\":true,\"mosaic_2x2_state_fnv64\":\"{:016x}\",\"mosaic_2x2_logits_fnv64\":\"{:016x}\",\"mosaic_2x2_unit_sleep_fnv64\":\"{:016x}\",\"arkpwr02_discarded_brick_kib\":{},\"elapsed_ms\":{}}}",
         env!("CARGO_PKG_VERSION"),
         simd_backend,
         cache64k_disc_kib,
