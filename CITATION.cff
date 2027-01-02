@@ -3,7 +3,7 @@ message: "If you use Arkon, arkond, or its zero-float / 0-MUL x86_64, ARM64 & RI
 title: "Arkon (Ark-On / a-rk-on) v1.0.33: Static Zero-Libc riscv64 musl, Win11 ARM64 MSVC NEON ARKTPN01 & Bare-Metal TH1520 Benchmark"
 version: "1.0.33"
 date-released: "2027-01-02"
-doi: "10.5281/zenodo.25894414"
+doi: "10.5281/zenodo.25895710"
 license: Apache-2.0
 url: "https://a-rk-on.github.io"
 repository-code: "https://github.com/a-rk-on/arkon"
